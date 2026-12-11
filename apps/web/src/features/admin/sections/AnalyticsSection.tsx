@@ -111,7 +111,7 @@ export function AnalyticsSection({ store }: { store: AdminStoreState }): React.J
             testID="admin-analytics-new-7d"
           />
           <KpiCard
-            labelKey="web.admin.overview.kpi.newUsers30d"
+            labelKey="web.admin.analytics.newUsers"
             value={activity?.newUsers30d ?? 0}
             icon={Users}
             color="var(--ht-color-success)"

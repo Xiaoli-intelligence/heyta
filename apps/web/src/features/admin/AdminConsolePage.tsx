@@ -13,10 +13,12 @@
 
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
-import { ArrowLeft, ChevronsLeft, LogIn, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronsLeft, LogIn, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { Badge } from '../../components/hta/index.js';
 import { AdminPanel } from './AdminPanel.js';
+import { envBadgeInfo } from './formatters.js';
 import { ADMIN_NAV_GROUPS, resolveAdminSection } from './nav.js';
 import { appEntryHref } from './route.js';
 import { canSignInFrom, useAdminStore } from './store.js';
@@ -46,6 +48,10 @@ export function AdminConsolePage(): React.JSX.Element {
 
   const showSignIn = canSignInFrom(store.errorKey);
   const forcedSignIn = networkAllowed && access !== 'admin' && showSignIn && !loginDismissed;
+  const meta = store.meta;
+  const envInfo = meta !== null ? envBadgeInfo(meta.env) : null;
+  const adminEmail = meta?.adminEmail ?? '';
+  const adminInitial = adminEmail !== '' ? adminEmail.slice(0, 1).toUpperCase() : 'A';
 
   return (
     <div className="ht-settings__console" data-testid="admin-console">
@@ -61,6 +67,15 @@ export function AdminConsolePage(): React.JSX.Element {
                 <ShieldCheck size={ICON_SIZE.sm} />
               </span>
               <span className="ht-settings__console-navItem-label">{t('web.admin.console.title')}</span>
+              {envInfo !== null && (
+                <span
+                  className="ht-settings__console-navItem-label hta-brand-env"
+                  title={meta?.dbNameMasked}
+                  data-testid="admin-env-badge"
+                >
+                  <Badge tone={envInfo.tone}>{t(envInfo.labelKey)}</Badge>
+                </span>
+              )}
             </div>
 
             <nav className="ht-settings__console-navScroll" aria-label={t('web.admin.console.navLabel')}>
@@ -93,6 +108,19 @@ export function AdminConsolePage(): React.JSX.Element {
             </nav>
 
             <div className="ht-settings__console-navFooter">
+              {adminEmail !== '' && (
+                <div className="hta-rail-user" data-testid="admin-rail-user">
+                  <span className="hta-rail-user__avatar" aria-hidden="true">
+                    {adminInitial}
+                  </span>
+                  <div className="hta-rail-user__meta ht-settings__console-navItem-label">
+                    <span className="hta-rail-user__email" title={adminEmail}>
+                      {adminEmail}
+                    </span>
+                    <span className="hta-rail-user__role">{t('web.admin.console.adminRole')}</span>
+                  </div>
+                </div>
+              )}
               <a className="ht-settings__console-navfootLink" href={appEntryHref()}>
                 <ArrowLeft size={ICON_SIZE.xs} aria-hidden="true" />
                 <span className="ht-settings__console-navItem-label">{t('web.admin.console.back')}</span>
@@ -114,6 +142,15 @@ export function AdminConsolePage(): React.JSX.Element {
         )}
 
         <main className="ht-settings__console-content">
+          {access === 'admin' && meta?.env === 'staging' && (
+            <div className="hta-env-strip" role="status" data-testid="admin-env-staging-banner">
+              <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" />
+              <span>{t('web.admin.console.envBannerStaging')}</span>
+              {meta.dbNameMasked !== '' && (
+                <Badge tone="warning">{meta.dbNameMasked}</Badge>
+              )}
+            </div>
+          )}
           <div className="hta-console-inner">
             {(!networkAllowed || access !== 'admin') && (
               <div className="ht-settings__console-status" data-testid="admin-console-status">

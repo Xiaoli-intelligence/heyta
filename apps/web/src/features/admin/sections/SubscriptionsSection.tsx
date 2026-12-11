@@ -1,53 +1,34 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { ICON_SIZE } from '@heyta/design-system';
 import type { AdminSubscriptionRow } from '@heyta/app-host';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
+import { Gift, Search } from 'lucide-react';
 
 import {
   Badge,
   Button,
   DataTable,
+  InlineFeedback,
+  Select,
   SideSheet,
-  type BadgeTone,
   type DataTableColumn,
+  type SelectOption,
 } from '../../../components/hta/index.js';
+import { FormField } from '../../../lib/form/FormField.js';
 
+import { formatExpectedExpiry, skuLabel, subscriptionStatusInfo } from '../formatters.js';
 import {
   ADMIN_PAGE_SIZE,
   capabilityLabelKey,
+  grantCodeKey,
   providerLabelKey,
   type AdminStoreState,
 } from '../store.js';
 
 import { Pager, formatTime } from './shared.js';
-import { GrantComposer, UserPicker } from './GrantComposer.js';
+import { DayPresets, GiftSubscriptionSheet, buildSkuOptions } from './GrantComposer.js';
 
-/**
- * 订阅状态 → 徽标语义色。
- *
- * 🔴 状态码由支付通道给出、服务端原样搬回，这一层**不把它枚举成中文**：
- * 认识的那几枚给语义色，其余一律 `neutral` 并念出码本身 —— 一个没翻译的码
- * 是"这里要加词条"的响亮提示，编一个中文名是安静的错。
- */
-function statusTone(status: string | null): BadgeTone {
-  switch (status) {
-    case 'active':
-    case 'trialing':
-      return 'success';
-    case 'past_due':
-    case 'incomplete':
-    case 'unpaid':
-      return 'warning';
-    case 'canceled':
-    case 'expired':
-    case 'revoked':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
-}
-
-/** `grants[]` → 可读能力名。码表外的能力念裸码、不编中文名。 */
 function grantsLabel(grants: readonly string[], t: (key: MessageKey) => string): string {
   if (grants.length === 0) return '—';
   return grants
@@ -58,16 +39,6 @@ function grantsLabel(grants: readonly string[], t: (key: MessageKey) => string):
     .join(' · ');
 }
 
-/**
- * 订阅（只读台账）。
- *
- * 迁移口径（`.local/admin-redesign/05-reuse-map.md` §10、`02-admin-ia.md` §3.3）：
- *   · 列表从"无表头 flex 行"换成 `DataTable`（表头/列/对齐），三态由它内部的
- *     `ListState` 承担（loading→Skeleton / error→ErrorState+retry / empty→EmptyState）；
- *   · 补齐原先全不展示的字段：`userId`、`provider`、`priceId`、`grants[]`、`createdAt`
- *     （原来只念 email/status/expires）；`status` 用 `Badge` 表达语义色，不再是裸文本。
- *   · 仍只读：无详情、无动作、无批量、无筛选（与 IA 一致）。
- */
 export function SubscriptionsSection({
   store,
 }: {
@@ -75,15 +46,76 @@ export function SubscriptionsSection({
 }): React.JSX.Element {
   const { t } = useI18n();
   const [giftOpen, setGiftOpen] = useState(false);
-  const [giftTarget, setGiftTarget] = useState('');
+  const [detailRow, setDetailRow] = useState<AdminSubscriptionRow | null>(null);
+
+  const [queryText, setQueryText] = useState(store.subscriptionsFilter.q);
+  const [statusFilter, setStatusFilter] = useState(store.subscriptionsFilter.status);
+  const [providerFilter, setProviderFilter] = useState(store.subscriptionsFilter.provider);
+
+  // 订阅详情抽屉内的延期 / 改档 / 收回表单态
+  const [extendDays, setExtendDays] = useState('30');
+  const [extendReason, setExtendReason] = useState('');
+  const [upgradeSku, setUpgradeSku] = useState('');
+  const [pendingRevoke, setPendingRevoke] = useState(false);
+  const requestedBoard = useRef(false);
+
+  useEffect(() => {
+    if (detailRow === null) return;
+    setExtendDays('30');
+    setExtendReason('');
+    setUpgradeSku(detailRow.priceId ?? '');
+    setPendingRevoke(false);
+    if (!requestedBoard.current && store.grantBoard === null) {
+      requestedBoard.current = true;
+      void store.loadGrantBoard();
+    }
+  }, [detailRow, store]);
 
   const subscriptions = store.subscriptions;
-  // 首屏（还没拉过、也没有失败）→ 骨架；失败 → ErrorState。刷新已知条数时不叠骨架。
   const firstLoad = subscriptions === null && store.errorKey === null;
   const listError =
     subscriptions === null && store.errorKey !== null
       ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
       : null;
+
+  const skuOptions = useMemo(
+    () => buildSkuOptions(store.grantBoard?.skus, t, t('web.admin.grant.skuUnsellable')),
+    [store.grantBoard, t],
+  );
+
+  const statusOptions: readonly SelectOption[] = [
+    { value: '__all__', label: t('web.admin.filter.statusAll') },
+    { value: 'active', label: t('web.admin.status.subscription.active') },
+    { value: 'trialing', label: t('web.admin.status.subscription.trialing') },
+    { value: 'past_due', label: t('web.admin.status.subscription.past_due') },
+    { value: 'canceled', label: t('web.admin.status.subscription.canceled') },
+    { value: 'expired', label: t('web.admin.status.subscription.expired') },
+    { value: 'revoked', label: t('web.admin.status.subscription.revoked') },
+  ];
+
+  const providerOptions: readonly SelectOption[] = [
+    { value: '__all__', label: t('web.admin.filter.providerAll') },
+    { value: 'admin-grant', label: t('web.admin.provider.adminGrant') },
+    { value: 'invite', label: t('web.admin.provider.invite') },
+    { value: 'wechat', label: t('web.admin.provider.wechat') },
+    { value: 'paycenter', label: t('web.admin.provider.paycenter') },
+  ];
+
+  const applyFilters = (next?: { q?: string; status?: string; provider?: string }): void => {
+    const q = next?.q ?? queryText;
+    const status = next?.status ?? statusFilter;
+    const provider = next?.provider ?? providerFilter;
+    void store.loadSubscriptions(0, { q: q.trim(), status, provider });
+  };
+
+  const resetFilters = (): void => {
+    setQueryText('');
+    setStatusFilter('');
+    setProviderFilter('');
+    void store.loadSubscriptions(0, { q: '', status: '', provider: '' });
+  };
+
+  const hasFilter = queryText.trim() !== '' || statusFilter !== '' || providerFilter !== '';
 
   const columns: readonly DataTableColumn<AdminSubscriptionRow>[] = [
     {
@@ -94,11 +126,10 @@ export function SubscriptionsSection({
     {
       key: 'userId',
       header: t('web.admin.grant.user'),
-      render: (row) => row.userId,
+      render: (row) => `#${String(row.userId)}`,
     },
     {
       key: 'provider',
-      // 后端 provider 码：admin-grant / invite / wechat / paycenter，码表外念裸码。
       header: t('web.admin.table.provider'),
       render: (row) => {
         const key = providerLabelKey(row.provider);
@@ -108,18 +139,24 @@ export function SubscriptionsSection({
     {
       key: 'priceId',
       header: t('web.admin.table.tier'),
-      render: (row) => row.priceId ?? '—',
+      render: (row) => skuLabel(row.priceId, t),
     },
     {
       key: 'grants',
-      // 这一列是客服端的解读：grant 只认服务端给的原文，不重排。
       header: t('web.admin.subscription.grants'),
       render: (row) => grantsLabel(row.grants, t),
     },
     {
       key: 'status',
       header: t('web.admin.table.status'),
-      render: (row) => <Badge tone={statusTone(row.status)}>{row.status ?? '—'}</Badge>,
+      render: (row) => {
+        const info = subscriptionStatusInfo(row.status);
+        return (
+          <Badge tone={info.tone}>
+            {info.labelKey === null ? info.fallback : t(info.labelKey)}
+          </Badge>
+        );
+      },
     },
     {
       key: 'currentPeriodEnd',
@@ -133,23 +170,81 @@ export function SubscriptionsSection({
     },
   ];
 
+  const isAdminGrantRow = detailRow?.provider === 'admin-grant';
+  const extendDaysNum = Number(extendDays);
+  const extendDaysValid = Number.isInteger(extendDaysNum) && extendDaysNum > 0;
+  const reasonTrimmed = extendReason.trim();
+  const detailBusy = store.pending.extend || store.pending.upgrade || store.pending.revoke;
+  const codeKey = store.grantCode === null ? null : grantCodeKey(store.grantCode);
+
+  const reloadCurrentPage = (): void => {
+    void store.loadSubscriptions(subscriptions?.offset ?? 0);
+  };
+
   return (
     <>
-      <div className="ht-settings__admin-actions">
-        <Button
-          tone="secondary"
-          data-testid="admin-subscriptions-gift"
-          onClick={() => {
-            setGiftTarget('');
-            setGiftOpen(true);
+      <div className="hta-toolbar">
+        <form
+          className="hta-toolbar__filters"
+          onSubmit={(event) => {
+            event.preventDefault();
+            applyFilters();
           }}
         >
-          {t('web.admin.subscriptions.give')}
-        </Button>
+          <div className="hta-searchbar">
+            <Search size={ICON_SIZE.xs} aria-hidden="true" className="hta-searchbar__icon" />
+            <input
+              className="hta-searchbar__input"
+              type="search"
+              placeholder={t('web.admin.grant.userPlaceholder')}
+              aria-label={t('web.admin.grant.userPlaceholder')}
+              value={queryText}
+              onChange={(event) => setQueryText(event.target.value)}
+            />
+          </div>
+          <Select
+            id="admin-subs-filter-status"
+            label={t('web.admin.table.status')}
+            layout="inline"
+            value={statusFilter === '' ? '__all__' : statusFilter}
+            options={statusOptions}
+            onChange={(val) => {
+              const next = val === '__all__' ? '' : val;
+              setStatusFilter(next);
+              applyFilters({ status: next });
+            }}
+          />
+          <Select
+            id="admin-subs-filter-provider"
+            label={t('web.admin.table.provider')}
+            layout="inline"
+            value={providerFilter === '' ? '__all__' : providerFilter}
+            options={providerOptions}
+            onChange={(val) => {
+              const next = val === '__all__' ? '' : val;
+              setProviderFilter(next);
+              applyFilters({ provider: next });
+            }}
+          />
+          {hasFilter && (
+            <Button type="button" tone="ghost" onClick={resetFilters}>
+              {t('web.admin.filter.reset')}
+            </Button>
+          )}
+        </form>
+
+        <div className="hta-toolbar__actions">
+          <Button
+            tone="primary"
+            data-testid="admin-subscriptions-gift"
+            onClick={() => setGiftOpen(true)}
+          >
+            <Gift size={ICON_SIZE.xs} aria-hidden="true" />
+            <span>{t('web.admin.subscriptions.give')}</span>
+          </Button>
+        </div>
       </div>
 
-      {/* 外层保留 `data-testid`（e2e 的定位钩子），不把它交给 DataTable，
-          否则 ListState 与 <table> 会各带一份同名 testid（strict mode 命中两个）。 */}
       <div data-testid="admin-subscriptions">
         <DataTable
           columns={columns}
@@ -157,8 +252,10 @@ export function SubscriptionsSection({
           rowKey={(row) => String(row.id)}
           loading={firstLoad}
           error={listError}
-          onRetry={() => {
-            void store.loadSubscriptions(subscriptions?.offset ?? 0);
+          onRetry={reloadCurrentPage}
+          onRowClick={(row) => {
+            store.clearFeedback();
+            setDetailRow(row);
           }}
           emptyTitle={t('web.admin.list.none')}
           caption={t('web.admin.tab.subscriptions')}
@@ -179,43 +276,228 @@ export function SubscriptionsSection({
         />
       </div>
 
-      {giftOpen && (
+      <GiftSubscriptionSheet
+        store={store}
+        open={giftOpen}
+        onClose={() => setGiftOpen(false)}
+        onDone={reloadCurrentPage}
+      />
+
+      {detailRow !== null && (
         <SideSheet
-          testId="admin-subscription-gift"
-          labelledBy="admin-subscription-gift-title"
-          title={t('web.admin.grant.giftTitle')}
+          testId="admin-subscription-detail"
+          labelledBy="admin-subscription-detail-title"
+          title={t('web.admin.grant.detailTitle')}
+          busy={detailBusy}
           onCancel={() => {
-            setGiftOpen(false);
+            if (!detailBusy) setDetailRow(null);
           }}
           footer={
             <div className="ht-settings__admin-actions">
               <Button
                 tone="secondary"
-                onClick={() => {
-                  setGiftOpen(false);
-                }}
+                disabled={detailBusy}
+                onClick={() => setDetailRow(null)}
               >
                 {t('web.admin.close')}
               </Button>
             </div>
           }
         >
-          <UserPicker
-            store={store}
-            id="admin-subscription-gift-user"
-            value={giftTarget}
-            onChange={setGiftTarget}
-            layout="stacked"
-          />
-          <GrantComposer
-            key={giftTarget}
-            store={store}
-            userId={Number(giftTarget)}
-            withUpgradeRevoke={false}
-            onDone={() => {
-              void store.loadSubscriptions(subscriptions?.offset ?? 0);
-            }}
-          />
+          <div className="hta-sheet-form">
+            <dl className="hta-detail-meta">
+              <div>
+                <dt>{t('web.admin.table.owner')}</dt>
+                <dd>{detailRow.email}</dd>
+              </div>
+              <div>
+                <dt>{t('web.admin.grant.user')}</dt>
+                <dd>#{String(detailRow.userId)}</dd>
+              </div>
+              <div>
+                <dt>{t('web.admin.table.provider')}</dt>
+                <dd>
+                  {(() => {
+                    const key = providerLabelKey(detailRow.provider);
+                    return key === null ? (detailRow.provider ?? '—') : t(key);
+                  })()}
+                </dd>
+              </div>
+              <div>
+                <dt>{t('web.admin.table.tier')}</dt>
+                <dd>{skuLabel(detailRow.priceId, t)}</dd>
+              </div>
+              <div>
+                <dt>{t('web.admin.table.status')}</dt>
+                <dd>
+                  {(() => {
+                    const info = subscriptionStatusInfo(detailRow.status);
+                    return (
+                      <Badge tone={info.tone}>
+                        {info.labelKey === null ? info.fallback : t(info.labelKey)}
+                      </Badge>
+                    );
+                  })()}
+                </dd>
+              </div>
+              <div>
+                <dt>{t('web.admin.table.expires')}</dt>
+                <dd>{formatTime(detailRow.currentPeriodEnd)}</dd>
+              </div>
+            </dl>
+
+            {isAdminGrantRow ? (
+              <>
+                <FormField id="admin-sub-detail-days" label={t('web.admin.grant.days')}>
+                  {(field) => (
+                    <div className="hta-sheet-form">
+                      <DayPresets value={extendDays} onPick={setExtendDays} />
+                      <input
+                        {...field}
+                        className="ht-input"
+                        type="text"
+                        inputMode="numeric"
+                        value={extendDays}
+                        onChange={(event) => setExtendDays(event.target.value)}
+                      />
+                    </div>
+                  )}
+                </FormField>
+
+                {extendDaysValid && (
+                  <div className="hta-sheet-form__preview">
+                    <span>{t('web.admin.grant.expectedExpiry')}</span>
+                    <strong>
+                      {formatExpectedExpiry(
+                        extendDaysNum,
+                        Math.max(detailRow.currentPeriodEnd ?? 0, Date.now()),
+                      )}
+                    </strong>
+                  </div>
+                )}
+
+                <Select
+                  id="admin-sub-detail-sku"
+                  label={t('web.admin.grant.sku')}
+                  value={upgradeSku}
+                  onChange={setUpgradeSku}
+                  options={skuOptions}
+                  placeholder={t('web.admin.grant.skuPick')}
+                />
+
+                <FormField id="admin-sub-detail-reason" label={t('web.admin.grant.reason')}>
+                  {(field) => (
+                    <input
+                      {...field}
+                      className="ht-input"
+                      type="text"
+                      placeholder={t('web.admin.grant.reasonPlaceholder')}
+                      value={extendReason}
+                      onChange={(event) => setExtendReason(event.target.value)}
+                    />
+                  )}
+                </FormField>
+
+                <div className="ht-settings__admin-actions">
+                  <Button
+                    type="button"
+                    tone="primary"
+                    disabled={!extendDaysValid || reasonTrimmed === '' || detailBusy}
+                    loading={store.pending.extend}
+                    onClick={() => {
+                      void (async () => {
+                        const ok = await store.extendSubscription(detailRow.id, {
+                          days: extendDaysNum,
+                          reason: reasonTrimmed,
+                        });
+                        if (ok) {
+                          reloadCurrentPage();
+                          setDetailRow(null);
+                        }
+                      })();
+                    }}
+                  >
+                    {t('web.admin.grant.extendAction')}
+                  </Button>
+
+                  <Button
+                    type="button"
+                    tone="secondary"
+                    disabled={upgradeSku === '' || reasonTrimmed === '' || detailBusy}
+                    loading={store.pending.upgrade}
+                    onClick={() => {
+                      void (async () => {
+                        const ok = await store.upgradeGrant(
+                          { sku: upgradeSku, daysText: extendDays, reasonText: reasonTrimmed },
+                          detailRow.userId,
+                        );
+                        if (ok) {
+                          reloadCurrentPage();
+                          setDetailRow(null);
+                        }
+                      })();
+                    }}
+                  >
+                    {t('web.admin.grant.upgrade')}
+                  </Button>
+
+                  {pendingRevoke ? (
+                    <>
+                      <Button
+                        type="button"
+                        tone="danger"
+                        commit
+                        disabled={reasonTrimmed === '' || detailBusy}
+                        loading={store.pending.revoke}
+                        onClick={() => {
+                          void (async () => {
+                            const ok = await store.revokeGrant(
+                              { sku: upgradeSku, daysText: extendDays, reasonText: reasonTrimmed },
+                              detailRow.userId,
+                            );
+                            if (ok) {
+                              reloadCurrentPage();
+                              setDetailRow(null);
+                            }
+                          })();
+                        }}
+                      >
+                        {t('web.admin.grant.revokeConfirm')}
+                      </Button>
+                      <Button
+                        type="button"
+                        tone="secondary"
+                        disabled={detailBusy}
+                        onClick={() => setPendingRevoke(false)}
+                      >
+                        {t('web.admin.aiGateway.deleteCancel')}
+                      </Button>
+                    </>
+                  ) : (
+                    <Button
+                      type="button"
+                      tone="danger"
+                      disabled={detailBusy}
+                      onClick={() => setPendingRevoke(true)}
+                    >
+                      {t('web.admin.grant.revoke')}
+                    </Button>
+                  )}
+                </div>
+              </>
+            ) : (
+              <InlineFeedback tone="info">
+                {t('web.admin.grant.paidRowNotExtendable')}
+              </InlineFeedback>
+            )}
+
+            {store.feedback !== null && (
+              <InlineFeedback tone={store.feedback.tone} testID="admin-subscription-detail-notice">
+                {t(store.feedback.message as MessageKey) +
+                  (codeKey !== null ? ` ${t(codeKey)}` : '')}
+              </InlineFeedback>
+            )}
+          </div>
         </SideSheet>
       )}
     </>

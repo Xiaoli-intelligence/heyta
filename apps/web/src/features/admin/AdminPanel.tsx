@@ -12,24 +12,15 @@ import { AiGatewaySection } from './sections/AiGatewaySection.js';
 import { AnalyticsSection } from './sections/AnalyticsSection.js';
 import { AnnouncementsSection } from './sections/AnnouncementsSection.js';
 import { AuditLogSection } from './sections/AuditLogSection.js';
-import { AutoDiscountSection } from './sections/AutoDiscountSection.js';
 import { BlocklistSection } from './sections/BlocklistSection.js';
-import { ChannelRevenueSection } from './sections/ChannelRevenueSection.js';
 import { CouponsSection } from './sections/CouponsSection.js';
-import { ExperimentSection } from './sections/ExperimentSection.js';
 import { ExpiringSection } from './sections/ExpiringSection.js';
-import { ExportSection } from './sections/ExportSection.js';
-import { FeedbackSection } from './sections/FeedbackSection.js';
 import { GrantsSection } from './sections/GrantsSection.js';
 import { HolidaysSection } from './sections/HolidaysSection.js';
 import { InvitesSection } from './sections/InvitesSection.js';
-import { MarketingSection } from './sections/MarketingSection.js';
-import { ModerationSection } from './sections/ModerationSection.js';
 import { OrdersSection } from './sections/OrdersSection.js';
 import { OverviewSection } from './sections/OverviewSection.js';
 import { PlansSection } from './sections/PlansSection.js';
-import { PushSection } from './sections/PushSection.js';
-import { RateLimitSection } from './sections/RateLimitSection.js';
 import { RefundsSection } from './sections/RefundsSection.js';
 import { RevenueSection } from './sections/RevenueSection.js';
 import { SubscriptionsSection } from './sections/SubscriptionsSection.js';
@@ -211,25 +202,8 @@ export function AdminPanel({
           </>
         )}
 
-        {bareChrome && (
-          <header className="hta-pagehead">
-            <span className="hta-pagehead__icon" aria-hidden="true">
-              <ActiveIcon size={ICON_SIZE.sm} />
-            </span>
-            <h1 className="hta-pagehead__title">{t(activeSection.labelKey)}</h1>
-            <button
-              type="button"
-              className="ht-settings__console-action hta-pagehead__refresh"
-              onClick={() => ensureTabLoaded(store, tab, true)}
-            >
-              <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
-              <span>{t('web.admin.refresh')}</span>
-            </button>
-          </header>
-        )}
-
         {hasSubTabs && (
-          <div className="hta-subtabs" role="tablist" aria-label={t(activeSection.labelKey)}>
+          <div className="hta-topbar-tabs" role="tablist" aria-label={t(activeSection.labelKey)}>
             {activeSection.tabs.map((sub) => {
               const selected = tab === sub.key;
               return (
@@ -246,6 +220,23 @@ export function AdminPanel({
               );
             })}
           </div>
+        )}
+
+        {bareChrome && (
+          <header className="hta-pagehead">
+            <span className="hta-pagehead__icon" aria-hidden="true">
+              <ActiveIcon size={ICON_SIZE.sm} />
+            </span>
+            <h1 className="hta-pagehead__title">{t(activeSection.labelKey)}</h1>
+            <button
+              type="button"
+              className="ht-settings__console-action hta-pagehead__refresh"
+              onClick={() => ensureTabLoaded(store, tab, true)}
+            >
+              <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
+              <span>{t('web.admin.refresh')}</span>
+            </button>
+          </header>
         )}
 
         {store.errorKey !== null && (
@@ -282,16 +273,7 @@ export function AdminPanel({
         {tab === 'blocklist' && <BlocklistSection store={store} />}
         {tab === 'plans' && <PlansSection store={store} />}
         {tab === 'expiring' && <ExpiringSection store={store} />}
-        {tab === 'marketing' && <MarketingSection store={store} />}
-        {tab === 'feedback' && <FeedbackSection store={store} />}
-        {tab === 'push' && <PushSection store={store} />}
-        {tab === 'channel' && <ChannelRevenueSection />}
-        {tab === 'moderation' && <ModerationSection store={store} />}
-        {tab === 'ratelimit' && <RateLimitSection store={store} />}
         {tab === 'analytics' && <AnalyticsSection store={store} />}
-        {tab === 'auto-discount' && <AutoDiscountSection store={store} />}
-        {tab === 'export' && <ExportSection store={store} />}
-        {tab === 'experiment' && <ExperimentSection store={store} />}
       </div>
     </HeytaUiProvider>
   );
