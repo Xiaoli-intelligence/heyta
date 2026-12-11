@@ -41,6 +41,13 @@
 @define-color ht_color_info #0284c7;
 @define-color ht_color_info_strong #0369a1;
 @define-color ht_color_info_subtle #f0f9ff;
+@define-color ht_color_admin_rail_surface #16191f;
+@define-color ht_color_admin_rail_foreground #f8fafc;
+@define-color ht_color_admin_rail_muted #a8b2c1;
+@define-color ht_color_admin_rail_subtle #8893a4;
+@define-color ht_color_admin_rail_hover #22262f;
+@define-color ht_color_admin_rail_active #333a46;
+@define-color ht_color_admin_rail_border #3a424f;
 @define-color ht_color_file_doc #2563eb;
 @define-color ht_color_file_sheet #059669;
 @define-color ht_color_file_slide #d97706;
