@@ -308,6 +308,16 @@ describe('暗色主题覆盖完整性', () => {
     const SAME_IN_BOTH = new Set([
       // blue-500 在近白与近黑底上都够亮，无需分主题
       '--ht-color-heat-3',
+      /*
+        管理后台侧栏的三级文字。侧栏在亮/暗主题里都是同一块炭灰结构面，
+        变的只有底面/悬停/选中/分隔线（暗色把它们各抬深一档）；文字若跟着
+        主题换值，侧栏就会从"一块固定的深色导航"变成"随主题换脸的表面"，
+        与它不消费预设表面的语义矛盾。三档在同一条炭灰底上仍达标
+        （暗色底面更深，实测反而更高：17.31 / 8.46 / 5.83）。
+      */
+      '--ht-color-admin-rail-foreground',
+      '--ht-color-admin-rail-muted',
+      '--ht-color-admin-rail-subtle',
     ]);
     const colorTokens = TOKEN_GROUPS.color.map((n) => `--ht-color-${n}`);
     const identical = colorTokens.filter(
@@ -404,6 +414,28 @@ describe('非颜色 token 的尺度合理性', () => {
     const raw = resolveVar(vars.get('--ht-touch-target-min')!, vars);
     const px = Number(raw.replace('rem', '')) * 16;
     expect(px, `触控目标 ${px}px 低于 44px 硬下限`).toBeGreaterThanOrEqual(44);
+  });
+
+  it('管理后台四条结构尺寸互成尺度关系（不是四个各写各的裸数字）', () => {
+    // 只钉**关系**，不钉具体 rem：值可以按后台版式调整，但一旦有人把
+    // 「收起态」调得比展开态宽、或把抽屉调到比内容列上限还宽，这里必须先红。
+    // 取值理由（16/4/87.5/34rem）见 tokens.css 的 size 段。
+    const px = (name: string): number => {
+      const raw = resolveVar(vars.get(`--ht-size-admin-${name}`)!, vars);
+      const m = raw.match(/^([\d.]+)rem$/);
+      expect(m, `--ht-size-admin-${name} 应为 rem 值，实际 ${raw}`).toBeTruthy();
+      return Number(m![1]) * 16;
+    };
+    const rail = px('rail');
+    const collapsed = px('rail-collapsed');
+    const contentMax = px('content-max');
+    const sheet = px('sheet');
+
+    expect(collapsed, '收起态宽度必须为正').toBeGreaterThan(0);
+    expect(rail, '展开态必须宽于收起态').toBeGreaterThan(collapsed);
+    expect(contentMax, '内容列上限必须宽于导航').toBeGreaterThan(rail);
+    expect(sheet, '抽屉必须宽于导航').toBeGreaterThan(rail);
+    expect(sheet, '抽屉不应宽过内容列上限').toBeLessThan(contentMax);
   });
 });
 

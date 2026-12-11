@@ -94,6 +94,33 @@
   --ht-ink-400: #2b3b5c;
 
   /*
+    管理后台深色侧栏（charcoal）—— 给「深炭灰、不发蓝」的那块结构面一族。
+    ============================================================
+    侧栏在亮色与暗色主题里都是**同一块深色结构面**，而现有中性族都带蓝调：
+    slate 偏冷（slate-900 是海军蓝 #0f172a）、ink 是暗色主题的蓝黑面 —— 拿它们
+    当侧栏底，在浅灰主内容区旁边会读成"另一块蓝"，这正是要避免的"发蓝"。
+
+    所以这里补一族**纯中性炭灰**：色相收到肉眼读作炭灰的程度，不参与任何
+    品牌/状态语义。取值不是挑的，是按 `tests/tokens.spec.ts` 的对比度矩阵反解：
+    主文字 ≥ 12、次级 ≥ 7、分组标题 ≥ 5.5，悬停/选中/分隔线各自与底面 ≥ 1.15。
+
+    ⚠️ 与 ink 同一条纪律：档号只表**本族内的明度次序**（950 最深 → 200 最浅），
+    **不与 slate/blue 的同号档可比**；**刻意稀疏**，只登记侧栏真用到的 10 档。
+    950/800/650/600 服务暗色主题（侧栏在近黑画布上要抬一档才看得见边界），
+    900/700/550/500 服务亮色主题；300/200 是两种主题共用的两级文字。
+  */
+  --ht-charcoal-950: #13161c;
+  --ht-charcoal-900: #16191f;
+  --ht-charcoal-800: #1f232c;
+  --ht-charcoal-700: #22262f;
+  --ht-charcoal-650: #272c35;
+  --ht-charcoal-600: #313743;
+  --ht-charcoal-550: #333a46;
+  --ht-charcoal-500: #3a424f;
+  --ht-charcoal-300: #8893a4;
+  --ht-charcoal-200: #a8b2c1;
+
+  /*
     语义色阶
     300/400 是暗色的**提亮档**（R9）：暗色不是亮色反相，状态色要整体提亮才读得清，
     而这一族此前只登记了 50/600/700，暗色块没有可指的名字，于是自己抄了 8 枚 hex。
@@ -253,6 +280,29 @@
   --ht-color-info: var(--ht-sky-600);
   --ht-color-info-strong: var(--ht-sky-700);
   --ht-color-info-subtle: var(--ht-sky-50);
+
+  /* ── 管理后台深色侧栏（2026-12，对标创业OS）──────────────────────
+     语义 = **管理后台左侧那块固定的深色导航结构**，不是"某个深色"。
+     它不是主题表面：亮色与暗色主题下都是同一块深炭灰，所以下面七枚在
+     `:root` 与 `[data-theme='dark']` 里**都要有**（暗色只是把底面/悬停/选中/
+     分隔线各抬深一档，让它贴着近黑画布仍有边界；文字三档两主题同值）。
+
+     取值为什么是这几枚（实测，由 tokens.spec.ts 的 AA_PAIRS + GRAPHIC_PAIRS 现算）：
+       主文字 16.82:1（要求 ≥12）· 次级 8.22:1（要求 ≥7）· 分组标题 5.66:1（要求 ≥5.5）
+       悬停/选中/分隔线三档各自与底面 ≥1.15 —— 鼠标在哪、当前在哪、分组从哪断，各是一件事。
+     🔴 门槛比 AA 的 4.5 更严，是**产品对后台的档位**：深色面上的细字（表格数字、
+        分组标题）要经得起 13px/11px 的两档字号，而不是刚好擦过 4.5。
+
+     🔴 不写 warm/mist 预设覆盖：这一组**不消费**任何预设表面（不引用
+        background/surface/border），预设换的是内容区的纸色/雾青，侧栏仍是那块炭灰。
+        给它写一份预设覆盖反而会造出"暖纸版侧栏"这种没人要的第三种脸。 */
+  --ht-color-admin-rail-surface: var(--ht-charcoal-900);
+  --ht-color-admin-rail-foreground: var(--ht-slate-50);
+  --ht-color-admin-rail-muted: var(--ht-charcoal-200);
+  --ht-color-admin-rail-subtle: var(--ht-charcoal-300);
+  --ht-color-admin-rail-hover: var(--ht-charcoal-700);
+  --ht-color-admin-rail-active: var(--ht-charcoal-550);
+  --ht-color-admin-rail-border: var(--ht-charcoal-500);
 
   /* ── 文件类型着色（附件 chip 的文件图标）──
      语义 = "这是哪一类文件"，便于一眼扫出，不是外观命名。取值全部指向本文件的色阶。
@@ -773,6 +823,25 @@
   --ht-size-focus-ring: 16rem;             /* 256px —— 进度环直径（容纳 5xl 大数字） */
   --ht-size-focus-ring-stroke: 0.625rem;   /* 10px —— 进度环描边 */
 
+  /* 管理后台（admin）的四条结构尺寸。
+     🔴 与 `layout.*` 的分工：`layout` 管的是**客户端外壳**（rail + sidebar +
+     内容列的组合），这四枚管的是**管理后台这一块结构面自己的解剖** ——
+     左侧导航宽度、收起后的窄条、内容列上限、右侧抽屉宽度。
+     放进 `size` 而不是 `layout` 是因为它们是"这块面板多大"，不是
+     "外壳怎么分栏"；而且这四个值会同时被 Web 管理后台与后续管理端共享，
+     裸数字在共享层里没有约束力（理由同 grabber / focus-ring）。
+     · rail 16rem = 256px：容得下"任务 / 日历 / 习惯"这类两字分组名 + 图标 + 计数。
+     · rail-collapsed 4rem = 64px：与客户端 `layout.rail-width` 同宽 —— 收起态
+       只剩图标，两者并排时视觉上是同一条竖线。
+     · content-max 87.5rem = 1400px：后台表格/看板的可读上限，再宽一行要横跨
+       两个视区才读得完。
+     · sheet 34rem = 544px：右侧详情/编辑抽屉，比客户端详情列宽一档，
+       因为后台抽屉里放的是表单而不是只读字段。 */
+  --ht-size-admin-rail: 16rem;
+  --ht-size-admin-rail-collapsed: 4rem;
+  --ht-size-admin-content-max: 87.5rem;
+  --ht-size-admin-sheet: 34rem;
+
   /* 字距（tracking）。
      🔴 Apple 规则：字距**随字号变**，一个固定值必然在某处是错的 ——
      大字号视觉上字距偏大要收紧，小字号要放宽才清楚。
@@ -947,6 +1016,20 @@
   --ht-color-info: var(--ht-sky-400);
   --ht-color-info-strong: var(--ht-sky-300);
   --ht-color-info-subtle: rgb(2 132 199 / 0.16);
+
+  /* 管理后台深色侧栏（暗色）—— 与亮色那组同名，但**不是**换一套语义：
+     侧栏在两种主题下都是同一块炭灰结构面，暗色只是把底面/悬停/选中/分隔线
+     各抬深一档（charcoal-950/800/600/650），让它在近黑画布上仍有边界；
+     文字三档两主题同值（slate-50 / charcoal-200 / charcoal-300），
+     因此它们在下面 tokens.spec.ts 的 SAME_IN_BOTH 里按约定登记。
+     🔴 不消费任何预设表面：预设换的是内容区的纸色/雾青，侧栏仍是那块炭灰。 */
+  --ht-color-admin-rail-surface: var(--ht-charcoal-950);
+  --ht-color-admin-rail-foreground: var(--ht-slate-50);
+  --ht-color-admin-rail-muted: var(--ht-charcoal-200);
+  --ht-color-admin-rail-subtle: var(--ht-charcoal-300);
+  --ht-color-admin-rail-hover: var(--ht-charcoal-800);
+  --ht-color-admin-rail-active: var(--ht-charcoal-600);
+  --ht-color-admin-rail-border: var(--ht-charcoal-650);
 
   /* 文件类型着色（暗色提亮档）—— 与亮色那组同名，改用 *-400 让暗底上读得清。 */
   --ht-color-file-doc: var(--ht-blue-400);

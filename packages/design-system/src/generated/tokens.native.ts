@@ -51,6 +51,13 @@ export interface HeytaNativeTokens {
   readonly 'color.info': string;
   readonly 'color.info-strong': string;
   readonly 'color.info-subtle': string;
+  readonly 'color.admin-rail-surface': string;
+  readonly 'color.admin-rail-foreground': string;
+  readonly 'color.admin-rail-muted': string;
+  readonly 'color.admin-rail-subtle': string;
+  readonly 'color.admin-rail-hover': string;
+  readonly 'color.admin-rail-active': string;
+  readonly 'color.admin-rail-border': string;
   readonly 'color.file-doc': string;
   readonly 'color.file-sheet': string;
   readonly 'color.file-slide': string;
@@ -256,6 +263,10 @@ export interface HeytaNativeTokens {
   readonly 'size.grabber-height': number;
   readonly 'size.focus-ring': number;
   readonly 'size.focus-ring-stroke': number;
+  readonly 'size.admin-rail': number;
+  readonly 'size.admin-rail-collapsed': number;
+  readonly 'size.admin-content-max': number;
+  readonly 'size.admin-sheet': number;
   /** 🔴 导出的是**比例**（em），不是点数。RN 的 letterSpacing、SwiftUI 的 .tracking()、ArkTS 的 letterSpacing 都要的是点值，必须按 `比例 × 字号` 换算（见 native-values.ts 的 resolveTracking）。直接把比例当点用会让字距小到等于没有，且两端都不报错。 */
   readonly 'tracking.display': number;
   /** 🔴 导出的是**比例**（em），不是点数。RN 的 letterSpacing、SwiftUI 的 .tracking()、ArkTS 的 letterSpacing 都要的是点值，必须按 `比例 × 字号` 换算（见 native-values.ts 的 resolveTracking）。直接把比例当点用会让字距小到等于没有，且两端都不报错。 */
@@ -326,6 +337,13 @@ export const lightTokens: HeytaNativeTokens = {
   'color.info': "#0284c7",
   'color.info-strong': "#0369a1",
   'color.info-subtle': "#f0f9ff",
+  'color.admin-rail-surface': "#16191f",
+  'color.admin-rail-foreground': "#f8fafc",
+  'color.admin-rail-muted': "#a8b2c1",
+  'color.admin-rail-subtle': "#8893a4",
+  'color.admin-rail-hover': "#22262f",
+  'color.admin-rail-active': "#333a46",
+  'color.admin-rail-border': "#3a424f",
   'color.file-doc': "#2563eb",
   'color.file-sheet': "#059669",
   'color.file-slide': "#d97706",
@@ -515,6 +533,10 @@ export const lightTokens: HeytaNativeTokens = {
   'size.grabber-height': 5,
   'size.focus-ring': 256,
   'size.focus-ring-stroke': 10,
+  'size.admin-rail': 256,
+  'size.admin-rail-collapsed': 64,
+  'size.admin-content-max': 1400,
+  'size.admin-sheet': 544,
   'tracking.display': -0.022,
   'tracking.title': -0.019,
   'tracking.body': -0.011,
@@ -581,6 +603,13 @@ export const darkTokens: HeytaNativeTokens = {
   'color.info': "#38bdf8",
   'color.info-strong': "#7dd3fc",
   'color.info-subtle': "#0284c729",
+  'color.admin-rail-surface': "#13161c",
+  'color.admin-rail-foreground': "#f8fafc",
+  'color.admin-rail-muted': "#a8b2c1",
+  'color.admin-rail-subtle': "#8893a4",
+  'color.admin-rail-hover': "#1f232c",
+  'color.admin-rail-active': "#313743",
+  'color.admin-rail-border': "#272c35",
   'color.file-doc': "#60a5fa",
   'color.file-sheet': "#34d399",
   'color.file-slide': "#fbbf24",
@@ -770,6 +799,10 @@ export const darkTokens: HeytaNativeTokens = {
   'size.grabber-height': 5,
   'size.focus-ring': 256,
   'size.focus-ring-stroke': 10,
+  'size.admin-rail': 256,
+  'size.admin-rail-collapsed': 64,
+  'size.admin-content-max': 1400,
+  'size.admin-sheet': 544,
   'tracking.display': -0.022,
   'tracking.title': -0.019,
   'tracking.body': -0.011,

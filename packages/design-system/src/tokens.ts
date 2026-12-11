@@ -63,6 +63,21 @@ export const TOKEN_GROUPS = {
     'info',
     'info-strong',
     'info-subtle',
+    /**
+     * 管理后台左侧的深色导航结构面（charcoal 族）。
+     *
+     * 🔴 语义是「管理后台的那块固定深色导航」，**不是**“某个深色表面”：
+     * 亮/暗两套主题下它都是同一块炭灰，不随预设的表面色系变化。
+     * 七枚必须成对出现在 `:root` 与 `[data-theme='dark']` 里；文字三档
+     * 两主题同值，按 tokens.spec.ts 的 `SAME_IN_BOTH` 约定登记。
+     */
+    'admin-rail-surface',
+    'admin-rail-foreground',
+    'admin-rail-muted',
+    'admin-rail-subtle',
+    'admin-rail-hover',
+    'admin-rail-active',
+    'admin-rail-border',
     /* 文件类型着色（附件 chip 的文件图标）：与 tokens.css 的 --ht-color-file-* 一一对应。 */
     'file-doc',
     'file-sheet',
@@ -281,6 +296,15 @@ export const TOKEN_GROUPS = {
      */
     'focus-ring',
     'focus-ring-stroke',
+    /**
+     * 管理后台四条结构尺寸（导航宽 / 收起态宽 / 内容列上限 / 右侧抽屉宽）。
+     * 它们描述的是后台这块结构面自己的解剖，不是客户端外壳的分栏 ——
+     * 判据与取值理由见 tokens.css；`tokens.spec.ts` 会校验它们的尺度关系。
+     */
+    'admin-rail',
+    'admin-rail-collapsed',
+    'admin-content-max',
+    'admin-sheet',
   ],
   /**
    * 字距。Apple 规则：字距随字号变，一个固定值必然在某处是错的。
@@ -535,6 +559,20 @@ export const AA_PAIRS: ReadonlyArray<{
   { fg: 'color.quadrant-2', bg: 'color.surface', min: 4.5, why: 'Q2 标签' },
   { fg: 'color.quadrant-3', bg: 'color.surface', min: 4.5, why: 'Q3 标签' },
   { fg: 'color.quadrant-4', bg: 'color.surface', min: 4.5, why: 'Q4 标签' },
+  /*
+     管理后台深色侧栏的文字三档。
+
+     🔴 门槛**比 AA 的 4.5 更严**（12 / 7 / 5.5），这是产品对后台的档位，不是
+     忘了改回 4.5：侧栏上的细字是 13px 的表单数字与 11px 的分组标题，
+     刚好擦过 4.5 在深炭灰上会读成"灰得发虚"。三条取值由 `tokens.spec.ts`
+     在亮/暗两套表上各算一遍（暗色侧文字同值、底面更深，实测只会更高）。
+     · foreground 主文字 ≥12：侧栏条目名
+     · muted 次级 ≥7：计数 / 副标题
+     · subtle 分组标题 ≥5.5：11px 的分组小标题
+  */
+  { fg: 'color.admin-rail-foreground', bg: 'color.admin-rail-surface', min: 12, why: '后台侧栏主文字' },
+  { fg: 'color.admin-rail-muted', bg: 'color.admin-rail-surface', min: 7, why: '后台侧栏次级文字' },
+  { fg: 'color.admin-rail-subtle', bg: 'color.admin-rail-surface', min: 5.5, why: '后台侧栏分组标题' },
 ];
 
 /**
@@ -555,6 +593,19 @@ export const GRAPHIC_PAIRS: ReadonlyArray<{
   */
   { fg: 'color.heat-0', bg: 'color.surface', min: 1.2, why: '热力图空格子（网格要能读成网格）' },
   { fg: 'color.ring', bg: 'color.background', min: 3, why: '焦点环' },
+  /*
+    管理后台侧栏的三个**结构档**：悬停底、当前项底、分组分隔线。
+
+     它们不相对于文字，而是相对于侧栏底面 —— 判据只有「与底面差得出来」：
+     鼠标停在哪（hover）、当前在哪一节（active）、分组从哪断（border），
+     是三件不同的事，所以各自与 surface ≥1.15:1，而不是互相比。
+     ⚠️ 1.15 不是 WCAG 的 3:1（它们不承载信息，是背景/分隔），沿用本文件
+     对 `color.border` 那条「可见即可」的口径；实测亮色 1.16/1.54/1.74、
+     暗色 1.15/1.52/1.29，由 tokens.spec.ts 两套表各算一遍。
+  */
+  { fg: 'color.admin-rail-hover', bg: 'color.admin-rail-surface', min: 1.15, why: '后台侧栏悬停底' },
+  { fg: 'color.admin-rail-active', bg: 'color.admin-rail-surface', min: 1.15, why: '后台侧栏当前项底' },
+  { fg: 'color.admin-rail-border', bg: 'color.admin-rail-surface', min: 1.15, why: '后台侧栏分组分隔线' },
   // 分类色槽位只当**图形**用（色块 / 堆叠条的段），故走 3:1 这条线。
   // ⚠️ 它们**不**保证 4.5:1，所以不许拿去写正文（见 TOKEN_GROUPS 里的注释）。
   ...CATEGORY_SLOT_TOKENS.map((token) => ({

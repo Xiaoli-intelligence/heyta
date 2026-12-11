@@ -44,6 +44,13 @@
     <SolidColorBrush x:Key="HeytaColorInfo" Color="#FF0284C7" />
     <SolidColorBrush x:Key="HeytaColorInfoStrong" Color="#FF0369A1" />
     <SolidColorBrush x:Key="HeytaColorInfoSubtle" Color="#FFF0F9FF" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailSurface" Color="#FF16191F" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailForeground" Color="#FFF8FAFC" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailMuted" Color="#FFA8B2C1" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailSubtle" Color="#FF8893A4" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailHover" Color="#FF22262F" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailActive" Color="#FF333A46" />
+    <SolidColorBrush x:Key="HeytaColorAdminRailBorder" Color="#FF3A424F" />
     <SolidColorBrush x:Key="HeytaColorFileDoc" Color="#FF2563EB" />
     <SolidColorBrush x:Key="HeytaColorFileSheet" Color="#FF059669" />
     <SolidColorBrush x:Key="HeytaColorFileSlide" Color="#FFD97706" />
@@ -233,6 +240,10 @@
     <x:Double x:Key="HeytaSizeGrabberHeight">5</x:Double>
     <x:Double x:Key="HeytaSizeFocusRing">256</x:Double>
     <x:Double x:Key="HeytaSizeFocusRingStroke">10</x:Double>
+    <x:Double x:Key="HeytaSizeAdminRail">256</x:Double>
+    <x:Double x:Key="HeytaSizeAdminRailCollapsed">64</x:Double>
+    <x:Double x:Key="HeytaSizeAdminContentMax">1400</x:Double>
+    <x:Double x:Key="HeytaSizeAdminSheet">544</x:Double>
     <x:Double x:Key="HeytaTrackingDisplay">-0.022</x:Double>
     <x:Double x:Key="HeytaTrackingTitle">-0.019</x:Double>
     <x:Double x:Key="HeytaTrackingBody">-0.011</x:Double>
