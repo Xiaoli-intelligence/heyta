@@ -32,12 +32,20 @@
  *   node scripts/deploy-ssh.mjs                          # 沙箱验 HEAD（默认，安全）
  *   node scripts/deploy-ssh.mjs --ref <sha>              # 沙箱验指定提交
  *   node scripts/deploy-ssh.mjs --dry-run                # 只打印计划，一个字节都不写
+ *   node scripts/deploy-ssh.mjs --env staging --apply    # 发 Staging（独立目录/域名/端口，无需 --yes-production）
  *   node scripts/deploy-ssh.mjs --apply --yes-production # 真发生产（要人明确授权）
  *   `--rollback` 当前未实现；不要把它当作生产回滚命令使用。
+ *
+ * `--env staging|production`（默认 production）：
+ *   · production：远程目录 `~/heyta`、域名 `heyta.waytofuture.cn`、宿主端口 1900、镜像 `supersync:local`；
+ *     `--apply` 必须同时给 `--yes-production`。
+ *   · staging：远程目录 `~/heyta-staging`、域名 `staging.heyta.waytofuture.cn`、宿主端口 1910、
+ *     镜像 `supersync:staging`，并使用 `server/.env.staging` 作为 compose 环境文件。
  *
  * 环境变量：
  *   HEYTA_DEPLOY_HOST   默认 `ubuntu-jcli`（= finlaw）
  *   HEYTA_DEPLOY_DIR    生产目录，默认 `~/heyta`（脚本从不动它，除非 --apply）
+ *   HEYTA_STAGING_DEPLOY_DIR  Staging 目录，默认 `~/heyta-staging`（与生产互不覆盖）
  *   HEYTA_DEPLOY_SANDBOX_DIR 沙箱根，默认 `~/heyta-deploy-sandbox`
  *   HEYTA_SANDBOX_KEEP_RUNS  沙箱轮次保留数（含本趟），默认 2；旧轮次每轮约 530 MB
  *   HEYTA_LOCAL_STAGING_KEEP_HOURS  只清超过这么多小时的本地暂存 tar，默认 1
@@ -63,9 +71,6 @@ const val = (f, d) => (A.includes(f) ? A[A.indexOf(f) + 1] : d);
 const DRY = has('--dry-run');
 const APPLY = has('--apply');
 const SANDBOX = !APPLY;
-const HOST = process.env.HEYTA_DEPLOY_HOST || 'ubuntu-jcli';
-const PROD_DIR = process.env.HEYTA_DEPLOY_DIR || '~/heyta';
-const SBX = process.env.HEYTA_DEPLOY_SANDBOX_DIR || '~/heyta-deploy-sandbox';
 const APK = process.env.APK_MIRROR || 'mirrors.aliyun.com';
 const NPM = process.env.NPM_REGISTRY || 'https://registry.npmmirror.com/';
 const PRISMA = process.env.PRISMA_ENGINES_MIRROR || 'https://binaries.prisma.sh';
@@ -92,6 +97,34 @@ const die = (step, detail, extra = '') => {
   process.exit(1);
 };
 const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+
+/* ── 目标环境：默认 production，但默认不 apply（--apply 才碰线上） ──────────
+ * `--env staging` 使用完全独立的远程目录、域名与端口；生产必须 `--yes-production`。
+ */
+const TARGET_ENV = val('--env', process.env.HEYTA_DEPLOY_ENV || 'production');
+if (TARGET_ENV !== 'staging' && TARGET_ENV !== 'production') {
+  die(
+    '参数 --env',
+    `只接受 staging 或 production（读到：${JSON.stringify(TARGET_ENV)}）`,
+    '   默认 production；--env staging 会用独立的远程目录、域名与端口。',
+  );
+}
+const IS_STAGING = TARGET_ENV === 'staging';
+const HOST = process.env.HEYTA_DEPLOY_HOST || 'ubuntu-jcli';
+const SBX = process.env.HEYTA_DEPLOY_SANDBOX_DIR || '~/heyta-deploy-sandbox';
+const DEPLOY_DIR = IS_STAGING
+  ? process.env.HEYTA_STAGING_DEPLOY_DIR || '~/heyta-staging'
+  : process.env.HEYTA_DEPLOY_DIR || '~/heyta';
+const TARGET_DOMAIN = IS_STAGING ? 'staging.heyta.waytofuture.cn' : 'heyta.waytofuture.cn';
+const TARGET_HOST_PORT = IS_STAGING ? 1910 : 1900;
+// Staging 不发布 80/443，直接从宿主机回环 1910 取健康；生产走边缘 Caddy 的域名。
+const HEALTH_URL = IS_STAGING
+  ? `http://127.0.0.1:${TARGET_HOST_PORT}/health`
+  : `https://${TARGET_DOMAIN}/health`;
+const CONTAINER_NAME = IS_STAGING ? 'heyta-staging-server' : 'supersync-server';
+const IMAGE_NAME = IS_STAGING ? 'supersync:staging' : 'supersync:local';
+const ROLLBACK_REPO = IS_STAGING ? 'supersync-staging' : 'supersync';
+const COMPOSE_ENV_FILE = IS_STAGING ? '.env.staging' : '';
 
 /**
  * 沙箱轮次保留数（含本趟）。旧轮次每轮约 530 MB，此前无人清理 ⇒ 2026-10-31 实测
@@ -169,11 +202,17 @@ function pruneSandboxRuns() {
   }
 }
 
-if (APPLY && !has('--yes-production')) {
+if (APPLY && !IS_STAGING && !has('--yes-production')) {
   die(
     '授权闸门',
-    '--apply 会覆盖在用的镜像 tag、写生产库、重启 supersync-server。三个都不可逆或影响可用性。',
-    '   要真做，请 `--apply --yes-production` 两个旗标同时给（由人拍，不由脚本顺手做）。'
+    `--env production --apply 会覆盖在用的镜像 tag、写生产库、重启 ${CONTAINER_NAME}。三个都不可逆或影响可用性。`,
+    '   要真做，请 `--apply --yes-production --env production` 三个旗标同时给（由人拍，不由脚本顺手做）。',
+  );
+}
+
+if (APPLY && IS_STAGING) {
+  console.log(
+    `🔐 目标环境：staging（独立目录 ${DEPLOY_DIR}、域名 ${TARGET_DOMAIN}、端口 ${TARGET_HOST_PORT}）`,
   );
 }
 
@@ -323,7 +362,7 @@ if (!DRY) {
 const localSha = DRY ? '<dry-run>' : sha256(tar);
 
 /* ── 步骤 3：SSH 送达 + 🔴 逐字对账 ── */
-const DIR = SANDBOX ? `${SBX}/runs/${runId}` : `${PROD_DIR}`;
+const DIR = SANDBOX ? `${SBX}/runs/${runId}` : `${DEPLOY_DIR}`;
 console.log(`步骤 3：送达 ${HOST}:${DIR}（SSH 22 端口）`);
 // 先清旧的沙箱轮次，再创建本趟 —— 保留策略至少留 1（含本趟）。
 if (!DRY && SANDBOX) pruneSandboxRuns();
@@ -398,7 +437,7 @@ if (absent.length) {
 }
 
 /* ── 步骤 5：建镜像（proxy build-arg 显式置空 + 国内直连源） ── */
-const IMAGE = SANDBOX ? `supersync:canary-${short}` : 'supersync:local';
+const IMAGE = SANDBOX ? `supersync:canary-${short}` : IMAGE_NAME;
 console.log(`步骤 5：构建镜像 → ${IMAGE}（VCS_REF=${short}，PRISMA_ENGINES_MIRROR=${PRISMA}）`);
 const proxyArgs = ['http_proxy=', 'https_proxy=', 'HTTP_PROXY=', 'HTTPS_PROXY=', 'all_proxy=', 'ALL_PROXY=']
   .map((a) => `--build-arg ${a}`)
@@ -472,19 +511,19 @@ echo DB=NOT_READY; exit 6`);
     die('步骤 6（健康判据）', '/health 不是 200。命令退出码 0 **不算**这条判据 —— 只有这个读数是。');
   }
   console.log(`\n结论：沙箱 ✅ 镜像可建、迁移可在空库跑通、容器可健康、产物身份可对账。`);
-  console.log(`     这一趟**没有**碰生产：${PROD_DIR} 未写、supersync:local 未覆盖、生产容器未重启。`);
+  console.log(`     这一趟**没有**碰${TARGET_ENV === 'staging' ? ' Staging' : '生产'}：${DEPLOY_DIR} 未写、${IMAGE_NAME} 未覆盖、${CONTAINER_NAME} 未重启。`);
   console.log(`     要真发生产：--apply --yes-production（会先留回滚 tag）。`);
   process.exit(0);
 }
 
-/* ── 生产路径：先留回滚点 → 同步源码 → 迁移 → 只换 supersync → 线上判据 ── */
-console.log('步骤 6（生产）：留回滚 tag → 跑迁移 → 只换 supersync 容器');
+/* ── 发布路径（production 或 staging）：先留回滚点 → 迁移 → 只换目标容器 → 线上判据 ── */
+console.log(`步骤 6（${TARGET_ENV}）：留回滚 tag → 跑迁移 → 只换 ${CONTAINER_NAME} 容器`);
 const prod = `
 set -e
-cd ${PROD_DIR}/server
-CUR=$(docker inspect -f '{{.Image}}' supersync-server 2>/dev/null || echo none)
+cd ${DEPLOY_DIR}/server
+CUR=$(docker inspect -f '{{.Image}}' ${CONTAINER_NAME} 2>/dev/null || echo none)
 echo "ROLLBACK_TARGET=${'$'}{CUR:0:19}"
-ROLLBACK_TAG="supersync:rollback-${stamp}"
+ROLLBACK_TAG="${ROLLBACK_REPO}:rollback-${stamp}"
 if docker image inspect "${'$'}CUR" >/dev/null 2>&1; then
   docker tag "${'$'}CUR" "${'$'}ROLLBACK_TAG"
   echo ROLLBACK_TAG=${'$'}ROLLBACK_TAG
@@ -493,7 +532,7 @@ else
   # Export the live filesystem as the rollback source in that case.
   echo ROLLBACK_SOURCE=image-content-missing
   SNAPSHOT_TAR=$(mktemp /tmp/heyta-rollback.XXXXXX.tar)
-  docker export supersync-server > "${'$'}SNAPSHOT_TAR"
+  docker export ${CONTAINER_NAME} > "${'$'}SNAPSHOT_TAR"
   ROLLBACK_BASE="${'$'}ROLLBACK_TAG-base"
   docker import "${'$'}SNAPSHOT_TAR" "${'$'}ROLLBACK_BASE" >/dev/null
   rm -f "${'$'}SNAPSHOT_TAR"
@@ -510,29 +549,31 @@ fi
 MIGRATE_RC=0
 MIGRATE_ENV=$(mktemp)
 chmod 600 "${'$'}MIGRATE_ENV"
-docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' supersync-server > "${'$'}MIGRATE_ENV"
-docker run --rm --network container:supersync-server --env-file "${'$'}MIGRATE_ENV" \\
-  --entrypoint sh supersync:local -ec 'sh scripts/migrate-deploy.sh' || MIGRATE_RC=$?
+docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' ${CONTAINER_NAME} > "${'$'}MIGRATE_ENV"
+docker run --rm --network container:${CONTAINER_NAME} --env-file "${'$'}MIGRATE_ENV" \\
+  --entrypoint sh ${IMAGE_NAME} -ec 'sh scripts/migrate-deploy.sh' || MIGRATE_RC=$?
 rm -f "${'$'}MIGRATE_ENV"
 echo "MIGRATE_RC=$MIGRATE_RC"
 [ "$MIGRATE_RC" = "0" ] || { echo "拒绝换容器（迁移未成功，旧容器继续服务）"; exit 8; }
-PROJECT=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' supersync-server)
-FILES=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' supersync-server)
+PROJECT=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' ${CONTAINER_NAME})
+FILES=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' ${CONTAINER_NAME})
 [ -n "$PROJECT" ] && [ -n "$FILES" ] || { echo COMPOSE_IDENTITY_MISSING; exit 10; }
 set --
 OLD_IFS="$IFS"
 IFS=,
 for file in $FILES; do set -- "$@" -f "$file"; done
 IFS="$OLD_IFS"
-docker compose -p "$PROJECT" "$@" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync && echo SWAPPED
-EXPECTED_IMAGE=$(docker image inspect -f '{{.Id}}' supersync:local)
-ACTUAL_IMAGE=$(docker inspect -f '{{.Image}}' supersync-server)
+ENV_FILE_OPT=""
+[ -n "${COMPOSE_ENV_FILE}" ] && ENV_FILE_OPT="--env-file ${COMPOSE_ENV_FILE}"
+SUPERSYNC_IMAGE=${IMAGE_NAME} docker compose ${'$'}ENV_FILE_OPT -p "$PROJECT" "$@" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync && echo SWAPPED
+EXPECTED_IMAGE=$(docker image inspect -f '{{.Id}}' ${IMAGE_NAME})
+ACTUAL_IMAGE=$(docker inspect -f '{{.Image}}' ${CONTAINER_NAME})
 [ "$EXPECTED_IMAGE" = "$ACTUAL_IMAGE" ] || { echo INSTALLED_IMAGE_MISMATCH; exit 11; }
 echo INSTALLED_IMAGE=OK
-for i in $(seq 1 20); do c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 https://$(grep -E '^DOMAIN=' .env | cut -d= -f2 | tr -d '"' | tr -d " ")/health); [ "$c" = "200" ] && { echo HEALTH=$c; exit 0; }; sleep 3; done
+for i in $(seq 1 20); do c=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 ${HEALTH_URL}); [ "$c" = "200" ] && { echo HEALTH=$c; exit 0; }; sleep 3; done
 echo HEALTH=$c; exit 9`;
 const pr = ssh(prod);
 console.log((pr.stdout || '').trim().split('\n').map((l) => '   ' + l).join('\n'));
 if (pr.status !== 0 && pr.stderr) console.log(pr.stderr.trim().slice(-2000));
-if (!DRY && pr.status !== 0) die('步骤 6（生产）', `rc=${pr.status} —— 回滚：在服务器上执行 docker tag supersync:rollback-${stamp} supersync:local 再 up -d`);
+if (!DRY && pr.status !== 0) die('步骤 6（发布）', `rc=${pr.status} —— 回滚：在服务器上执行 docker tag ${ROLLBACK_REPO}:rollback-${stamp} ${IMAGE_NAME} 再 up -d`);
 console.log(`\n线上判据请随后单独取（deployment.md §3.8.1 那五条）；本脚本只证 /health=200 与产物身份。`);

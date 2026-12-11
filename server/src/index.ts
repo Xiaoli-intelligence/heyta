@@ -5,6 +5,29 @@ import { Logger } from './logger';
 import { PRODUCT_NAME } from './config';
 import { assertPasswordBackend } from './password/hash';
 import { resolveAutomationEntitlementMode } from './entitlement';
+import {
+  getRuntimeEnvironmentSummary,
+  resolveAppEnv,
+  validateDatabaseEnvironment,
+} from './util/env-guard';
+
+// 🔴 数据库身份在**创建服务实例之前**校验：生产环境指向 Staging 库（或反过来）
+// 时，正确的失败形态是进程根本起不来，而不是先接流量再在第一次写入时把数据
+// 写进另一个环境。Test 环境不跑这条启动门（单测用内存/PGlite，不需要真实 URL）。
+try {
+  const appEnv = resolveAppEnv();
+  if (appEnv !== 'test') {
+    validateDatabaseEnvironment();
+    const summary = getRuntimeEnvironmentSummary();
+    Logger.info(
+      `🧭 HEYTA_ENV=${summary.env}  DB=${summary.dbHostMasked}  DB_NAME=${summary.dbNameMasked}`,
+    );
+  }
+} catch (err) {
+  Logger.error('❌ Database environment guard failed — refusing to start.');
+  Logger.error(`   ${err instanceof Error ? err.message : String(err)}`);
+  process.exit(1);
+}
 
 // Create server instance with config overrides
 // The server will load additional config from environment variables

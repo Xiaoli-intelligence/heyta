@@ -56,6 +56,18 @@ set -eu
 
 SCHEMA="prisma/schema.prisma"
 MIGRATIONS_DIR="prisma/migrations"
+
+# 环境护栏：迁移虽然不改数据，但把迁移跑到另一个环境的库同样会让两个环境
+# 的结构不可逆地漂移。这里校验 HEYTA_ENV 与 DATABASE_URL 的库名不交叉污染，
+# 并打印脱敏后的 host:port/dbName（不含用户名与密码）。
+ENV_SAFETY_LIB="$(dirname "$0")/lib/env-safety.sh"
+if [ ! -f "$ENV_SAFETY_LIB" ]; then
+  echo "ERROR: missing env-safety library at $ENV_SAFETY_LIB" >&2
+  exit 1
+fi
+# shellcheck disable=SC1090
+. "$ENV_SAFETY_LIB"
+heyta_env_assert_safe_target || exit 1
 # 5 recoverable CONCURRENTLY migrations today (20260512000000, 20260514000000,
 # 20260514000002, 20260828000001, 20260829000000) + a final clean pass + slack.
 # Raise this WITH the list: each recoverable migration can cost one attempt, so

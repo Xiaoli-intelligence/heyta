@@ -41,11 +41,15 @@ else
     HEALTH_URL="https://$DOMAIN/health"
 fi
 
-# Parse arguments
+# Parse arguments. Existing `--build` keeps its meaning; the two confirmation
+# flags are consumed by the env-safety guard below (they are intentionally
+# required for destructive targets, not for a local development database).
 BUILD_LOCAL=false
-if [ "${1:-}" = "--build" ]; then
-    BUILD_LOCAL=true
-fi
+for arg in "$@"; do
+    case "$arg" in
+        --build) BUILD_LOCAL=true ;;
+    esac
+done
 
 echo "==> SuperSync Deployment"
 echo "    Server dir: $SERVER_DIR"
@@ -95,9 +99,27 @@ load_env_value() {
     export "$key=$value"
 }
 
-for env_key in GHCR_USER GHCR_TOKEN DATABASE_URL POSTGRES_SERVICE POSTGRES_WAIT_TIMEOUT MIGRATION_TIMEOUT MIGRATE_STEP_TIMEOUT DEPLOY_WAIT_TIMEOUT SUPERSYNC_SKIP_IMAGE_REVISION_CHECK SUPERSYNC_INSTALL_REPO_TERMS; do
+for env_key in HEYTA_ENV GHCR_USER GHCR_TOKEN DATABASE_URL POSTGRES_DB POSTGRES_SERVICE POSTGRES_WAIT_TIMEOUT MIGRATION_TIMEOUT MIGRATE_STEP_TIMEOUT DEPLOY_WAIT_TIMEOUT SUPERSYNC_SKIP_IMAGE_REVISION_CHECK SUPERSYNC_INSTALL_REPO_TERMS; do
     load_env_value "$env_key"
 done
+
+# compose 在 DATABASE_URL 未显式设置时会用 POSTGRES_DB 生成 URL。host 脚本
+# 拿不到那个默认值时，把同一个库名交给护栏，避免“库名未设置”被当成通过。
+if [ -z "${DATABASE_URL:-}" ]; then
+    export HEYTA_DB_NAME="${POSTGRES_DB:-supersync}"
+fi
+
+# 统一环境护栏：打印脱敏的 HEYTA_ENV / DB host:port/dbName，并在生产库
+# 落进非生产目标时拒绝继续。`--yes-production` 与 `--confirm-db <dbName>`
+# 原样从命令行读取；本地 development 库不需要任何额外参数。
+ENV_SAFETY_LIB="$SCRIPT_DIR/lib/env-safety.sh"
+if [ ! -f "$ENV_SAFETY_LIB" ]; then
+    echo "ERROR: missing env-safety library at $ENV_SAFETY_LIB" >&2
+    exit 1
+fi
+# shellcheck disable=SC1090
+. "$ENV_SAFETY_LIB"
+heyta_env_assert_destructive_allowed "deploy.sh" "$@" || exit 1
 
 if [ "${SUPERSYNC_SKIP_IMAGE_REVISION_CHECK:-}" != "true" ] && ! command -v jq >/dev/null 2>&1; then
     echo "ERROR: jq is required to read the supersync image from docker compose config."

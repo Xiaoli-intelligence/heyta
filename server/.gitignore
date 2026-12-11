@@ -9,6 +9,9 @@ data
 #    这里再写一遍是为了"在哪个目录里看都看得出来这条纪律"。
 .env.*
 !.env.example
+# 环境模板（不含真实密钥）要进仓库：它们描述生产/Staging 两套隔离规则。
+!.env.staging.example
+!.env.production.example
 
 # Generated from the *.template.html files at server startup
 public/privacy.html

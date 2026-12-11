@@ -1,0 +1,121 @@
+# heyta Staging —— 与 Production 完全独立的第二套栈。
+#
+# ```sh
+# cp .env.staging.example .env.staging
+# docker compose --env-file .env.staging -f docker-compose.staging.yml up -d
+# ```
+#
+# 🔴 不复用生产任何一项：项目名、容器名、卷名、网络名、宿主机端口、数据库名
+# 全部独立。Staging 不发布 80/443，也不包含 caddy —— 对外由宿主机上的边缘
+# 反代到 127.0.0.1:1910（见 deploy/caddy/03-heyta-staging.caddy.example）。
+name: heyta-staging
+
+x-logging: &default-logging
+  driver: 'json-file'
+  options:
+    max-size: '10m'
+    max-file: '3'
+
+services:
+  supersync:
+    image: ${SUPERSYNC_IMAGE:-supersync:staging}
+    container_name: heyta-staging-server
+    restart: unless-stopped
+    environment:
+      - HEYTA_ENV=staging
+      - NODE_ENV=${NODE_ENV:-production}
+      - PORT=1900
+      - HOST=0.0.0.0
+      - DATABASE_URL=${DATABASE_URL:-postgresql://${POSTGRES_USER:-supersync}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-heyta_staging}?connection_limit=20&pool_timeout=10}
+      - JWT_SECRET=${JWT_SECRET}
+      - PASSWORD_PEPPER=${PASSWORD_PEPPER}
+      - PUBLIC_URL=${PUBLIC_URL:-https://staging.heyta.waytofuture.cn}
+      - CORS_ORIGINS=${CORS_ORIGINS:-https://staging.heyta.waytofuture.cn}
+      - RUN_MIGRATIONS_ON_STARTUP=${RUN_MIGRATIONS_ON_STARTUP:-true}
+      - REQUIRE_DATABASE_POOL_LIMITS=${REQUIRE_DATABASE_POOL_LIMITS:-false}
+      - MIGRATE_RECOVERY_RUNTIME=compose
+      - TEST_MODE=false
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - SMTP_FROM=${SMTP_FROM:-}
+      # Staging 的支付/推送/AI 凭证独立填写；留空即该能力在 Staging 不存在。
+      - PAYCENTER_ENABLED=${PAYCENTER_ENABLED:-false}
+      - PAYCENTER_BASE_URL=${PAYCENTER_BASE_URL:-}
+      - PAYCENTER_CLIENT_ID=${PAYCENTER_CLIENT_ID:-}
+      - PAYCENTER_CLIENT_SECRET=${PAYCENTER_CLIENT_SECRET:-}
+      - MANAGED_AI_ENABLED=${MANAGED_AI_ENABLED:-false}
+      - MANAGED_AI_UPSTREAM_BASE_URL=${MANAGED_AI_UPSTREAM_BASE_URL:-}
+      - MANAGED_AI_UPSTREAM_API_KEY=${MANAGED_AI_UPSTREAM_API_KEY:-}
+      - MANAGED_AI_UPSTREAM_MODEL_ID=${MANAGED_AI_UPSTREAM_MODEL_ID:-}
+    ports:
+      # 只绑回环，由宿主机边缘反代；不占用生产 1900，也不发布 80/443。
+      - '127.0.0.1:${SUPERSYNC_HOST_PORT:-1910}:1900'
+    volumes:
+      - heyta-staging-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '--no-verbose',
+          '--tries=1',
+          '--spider',
+          'http://localhost:1900/health',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 768m
+    cpus: '1.0'
+    networks:
+      - internal
+    logging: *default-logging
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: heyta-staging-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-supersync}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB:-heyta_staging}
+    volumes:
+      - heyta-staging-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
+          psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT 1" > /dev/null 2>&1
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: ${POSTGRES_MEM_LIMIT:-1024m}
+    networks:
+      - internal
+    logging: *default-logging
+
+volumes:
+  heyta-staging-data:
+  heyta-staging-postgres-data:
+
+networks:
+  internal:
+    name: heyta-staging-internal
+    driver: bridge

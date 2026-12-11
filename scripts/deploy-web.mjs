@@ -31,12 +31,18 @@
  * ## 用法
  *
  *   node scripts/deploy-web.mjs                       # 构建 + 自洽校验 + 打印发布计划（不动线上）
- *   node scripts/deploy-web.mjs --apply               # 真发布（备份 → rsync → 线上逐资源验证；失败自动回滚）
+ *   node scripts/deploy-web.mjs --env staging --apply # 发 Staging（独立目录/域名，无需 --yes-production）
+ *   node scripts/deploy-web.mjs --apply --yes-production # 真发生产（要人明确授权）
  *   node scripts/deploy-web.mjs --mount /app/ --apply # 显式指定挂载（默认已是 /app/）
  *   node scripts/deploy-web.mjs --no-build --apply     # 复用现有 dist（仍会做自洽 + 线上验证）
  *
- * 环境变量：HEYTA_WEB_HOST(默认 ubuntu-jcli) / HEYTA_WEB_DIR(默认 /var/www/heyta-app)
- *          HEYTA_WEB_ORIGIN(默认 https://heyta.waytofuture.cn) / HEYTA_WEB_MOUNT(默认 /app/)
+ * `--env staging|production`（默认 production）：
+ *   · production：远程目录 `/var/www/heyta-app`、origin `https://heyta.waytofuture.cn`；
+ *     `--apply` 必须同时给 `--yes-production`。
+ *   · staging：远程目录 `/var/www/heyta-staging-app`、origin `https://staging.heyta.waytofuture.cn`。
+ *
+ * 环境变量：HEYTA_WEB_HOST(默认 ubuntu-jcli)
+ *          HEYTA_WEB_ENV(默认 production) / HEYTA_WEB_DIR / HEYTA_WEB_ORIGIN / HEYTA_WEB_MOUNT(默认 /app/)
  */
 
 import { spawnSync } from 'node:child_process';
@@ -53,10 +59,6 @@ const val = (f, d) => (A.includes(f) ? A[A.indexOf(f) + 1] : d);
 
 const APPLY = has('--apply');
 const NO_BUILD = has('--no-build');
-const HOST = val('--host', process.env.HEYTA_WEB_HOST || 'ubuntu-jcli');
-const DIR = val('--dir', process.env.HEYTA_WEB_DIR || '/var/www/heyta-app');
-const ORIGIN = val('--origin', process.env.HEYTA_WEB_ORIGIN || 'https://heyta.waytofuture.cn');
-const MOUNT_RAW = val('--mount', process.env.HEYTA_WEB_MOUNT || '/app/');
 
 const die = (title, detail, extra = '') => {
   console.error(`\n🔴 ${title}\n   ${detail}`);
@@ -64,6 +66,24 @@ const die = (title, detail, extra = '') => {
   console.error('\n   拒绝继续。');
   process.exit(1);
 };
+
+const TARGET_ENV = val('--env', process.env.HEYTA_WEB_ENV || 'production');
+if (TARGET_ENV !== 'staging' && TARGET_ENV !== 'production') {
+  die(
+    '--env 取值不对',
+    `只接受 staging 或 production（读到：${JSON.stringify(TARGET_ENV)}）`,
+    '   默认 production；--env staging 会使用独立的远程目录与域名。',
+  );
+}
+const IS_STAGING = TARGET_ENV === 'staging';
+const HOST = val('--host', process.env.HEYTA_WEB_HOST || 'ubuntu-jcli');
+const DEFAULT_DIR = IS_STAGING ? '/var/www/heyta-staging-app' : '/var/www/heyta-app';
+const DEFAULT_ORIGIN = IS_STAGING
+  ? 'https://staging.heyta.waytofuture.cn'
+  : 'https://heyta.waytofuture.cn';
+const DIR = val('--dir', process.env.HEYTA_WEB_DIR || DEFAULT_DIR);
+const ORIGIN = val('--origin', process.env.HEYTA_WEB_ORIGIN || DEFAULT_ORIGIN);
+const MOUNT_RAW = val('--mount', process.env.HEYTA_WEB_MOUNT || '/app/');
 
 // mount 必须是首尾带斜杠的路径（根用 "/"）。
 function normalizeMount(p) {
@@ -74,6 +94,45 @@ function normalizeMount(p) {
 }
 const MOUNT = normalizeMount(MOUNT_RAW);
 const mountNoSlashes = MOUNT.replace(/^\/+|\/+$/g, '');
+
+if (APPLY && !IS_STAGING && !has('--yes-production')) {
+  die(
+    '生产发布需要 --yes-production',
+    '--env production --apply 会备份、覆盖线上目录并按线上资源逐条验证（失败自动回滚）。',
+    '   要真发生产，请 `--apply --yes-production --env production` 同时给。',
+  );
+}
+
+const originHost = (() => {
+  try {
+    return new URL(ORIGIN).hostname.toLowerCase();
+  } catch {
+    die('--origin 不是合法 URL', `收到 ${JSON.stringify(ORIGIN)}`);
+  }
+})();
+if (IS_STAGING) {
+  if (originHost === 'heyta.waytofuture.cn' || originHost === 'www.heyta.waytofuture.cn') {
+    die(
+      'Staging 发布不能指向生产域名',
+      `--env staging 的 origin 是 ${ORIGIN}`,
+      '   用默认的 https://staging.heyta.waytofuture.cn，或显式 --origin 指向 Staging。',
+    );
+  }
+  if (DIR.replace(/\/+$/, '') === '/var/www/heyta-app') {
+    die('Staging 发布不能用生产目录', `--env staging 的 dir 是 ${DIR}`);
+  }
+} else {
+  if (originHost.includes('staging')) {
+    die(
+      '生产发布不能指向 Staging 域名',
+      `--env production 的 origin 是 ${ORIGIN}`,
+      '   生产 origin 应为 https://heyta.waytofuture.cn。',
+    );
+  }
+  if (/heyta-staging/i.test(DIR)) {
+    die('生产发布不能用 Staging 目录', `--env production 的 dir 是 ${DIR}`);
+  }
+}
 
 const run = (bin, args, o = {}) => {
   if (o.dry) {
@@ -88,7 +147,7 @@ const ssh = (c, o = {}) => run('ssh', [...SSH_OPTS, HOST, c], o);
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
 async function main() {
-  console.log(`\n=== deploy-web ===\n  mount=${MOUNT}  host=${HOST}  dir=${DIR}  origin=${ORIGIN}  apply=${APPLY}  build=${!NO_BUILD}\n`);
+  console.log(`\n=== deploy-web ===\n  env=${TARGET_ENV}  mount=${MOUNT}  host=${HOST}  dir=${DIR}  origin=${ORIGIN}  apply=${APPLY}  build=${!NO_BUILD}\n`);
 
   // ── 步骤 1：构建（base 与 mount 同一个变量，物理上不可能对不上） ──
   if (!NO_BUILD) {
@@ -127,7 +186,7 @@ async function main() {
     run('ssh', [...SSH_OPTS, HOST, `tar czf ${backupPath} -C ${parent} ${leaf}`], { dry: true });
     run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${DIR}/`], { dry: true });
     console.log(`   [dry-run] 线上验证：GET ${ORIGIN}${MOUNT} → 校验 index 字节 + ${localRefs.length} 条资源 2xx`);
-    console.log('\n✅ dry-run 通过（未碰线上）。真发布：`--apply`。');
+    console.log(`\n✅ dry-run 通过（未碰线上）。真发布：\`--env ${TARGET_ENV} --apply${IS_STAGING ? '' : ' --yes-production'}\`。`);
     return;
   }
 

@@ -1,0 +1,39 @@
+# heyta Staging 站点片段（示例，不是仓库自动部署的源）。
+#
+# 用法：复制到宿主机 Caddy 的 sites.d/ 后 reload。
+#   cp 03-heyta-staging.caddy.example /etc/caddy/sites.d/03-heyta-staging.caddy
+#   caddy validate --config /etc/caddy/Caddyfile && systemctl reload caddy
+#
+# 🔴 Staging 应用只监听宿主机回环 127.0.0.1:1910；这一段不占用生产的
+#    1900，也不把 Staging 的 80/443 交给 hello 容器。
+staging.heyta.waytofuture.cn {
+	encode zstd gzip
+
+	handle /api/* {
+		reverse_proxy 127.0.0.1:1910
+	}
+	@serverPages path_regexp serverPages ^/(health|live)$
+	handle @serverPages {
+		reverse_proxy 127.0.0.1:1910
+	}
+	@legalHtml path_regexp legalHtml ^/(terms|privacy)\.html$
+	handle @legalHtml {
+		reverse_proxy 127.0.0.1:1910
+	}
+	@credPages path_regexp credPages ^/(verify-email|recover-passkey|magic-login|reset-password|change-email)$
+	handle @credPages {
+		reverse_proxy 127.0.0.1:1910
+	}
+	@credJs path_regexp credJs ^/(recover-passkey|magic-login-confirm|reset-password|change-email)\.js$
+	handle @credJs {
+		reverse_proxy 127.0.0.1:1910
+	}
+	handle /simplewebauthn-browser.min.js {
+		reverse_proxy 127.0.0.1:1910
+	}
+
+	# Staging 没有独立落地页；未知路径明确 404，避免软兜底掩盖错误。
+	handle {
+		respond 404
+	}
+}

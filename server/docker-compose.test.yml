@@ -1,29 +1,99 @@
-# 测试用覆盖文件：在 Docker 里跑 P0 验收脚本。
+# heyta Test —— 完全独立的验收栈。
 #
-# 用法：
-#   docker compose -f docker-compose.yml -f docker-compose.build.yml \
-#                  -f docker-compose.test.yml up -d postgres supersync
-#   pnpm verify:sync --base-url http://127.0.0.1:1900
-#   docker compose -f docker-compose.yml -f docker-compose.build.yml \
-#                  -f docker-compose.test.yml down -v
+# ```sh
+# docker compose -f docker-compose.test.yml up -d --build
+# pnpm verify:sync --base-url http://127.0.0.1:1920
+# docker compose -f docker-compose.test.yml down -v
+# ```
 #
-# 为什么单独一个文件：生产 compose 里 NODE_ENV=production，而服务端**禁止**
-# 在 production 下启用 TEST_MODE（见 src/config.ts）。所以验收所需的
-# TEST_MODE 必须通过覆盖文件注入，绝不能写进生产 compose。
-#
-# ⚠️ TEST_MODE 会暴露 /api/test/*（免邮件验证造账号）。**仅用于本地/CI 验收。**
-# 同时它把 NODE_ENV 降级为 development，这会关掉一批生产环境的启动校验 ——
-# 所以这个文件**不能**用于任何真实部署。
+# 🔴 它是独立文件，不再作为生产 compose 的覆盖层：项目名、容器名、卷、
+# 网络、端口、数据库名全部独立，绝不会读写生产的 postgres-data 卷。
+# Postgres 数据目录用 tmpfs（容器退出即消失），任何真实数据都不会落到宿主机。
+name: heyta-test
 
 services:
   supersync:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    image: ${SUPERSYNC_IMAGE:-supersync:test}
+    container_name: heyta-test-server
+    restart: unless-stopped
     environment:
+      - HEYTA_ENV=test
       - NODE_ENV=development
+      - PORT=1900
+      - HOST=0.0.0.0
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-supersync}:${POSTGRES_PASSWORD:-test-password}@postgres:5432/${POSTGRES_DB:-heyta_test}?connection_limit=20&pool_timeout=10
+      - JWT_SECRET=${JWT_SECRET:-test-jwt-secret-not-for-production-000000000000}
+      - PASSWORD_PEPPER=${PASSWORD_PEPPER:-test-pepper-not-for-production-000000000000}
+      - PUBLIC_URL=http://localhost:1920
+      - WEBAUTHN_RP_ID=localhost
+      - WEBAUTHN_ORIGIN=http://localhost:1920
       - TEST_MODE=true
       - TEST_MODE_CONFIRM=yes-i-understand-the-risks
-      # 首启时自动跑迁移。走的是项目自己的 migrate-deploy.sh，
-      # 它会把 CONCURRENTLY 迁移拆到事务外执行（见 PROVENANCE.md）。
       - RUN_MIGRATIONS_ON_STARTUP=true
-      - PUBLIC_URL=http://localhost:1900
-      - WEBAUTHN_RP_ID=localhost
-      - WEBAUTHN_ORIGIN=http://localhost:1900
+      - MIGRATE_RECOVERY_RUNTIME=compose
+    ports:
+      - '127.0.0.1:1920:1900'
+    volumes:
+      - heyta-test-data:/app/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'wget',
+          '--no-verbose',
+          '--tries=1',
+          '--spider',
+          'http://localhost:1900/health',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - internal
+
+  postgres:
+    image: ${POSTGRES_IMAGE:-postgres:16-alpine}
+    container_name: heyta-test-postgres
+    restart: unless-stopped
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-supersync}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-test-password}
+      - POSTGRES_DB=${POSTGRES_DB:-heyta_test}
+    # 测试数据不落盘：tmpfs 随容器销毁，绝不触碰生产的 postgres-data 卷。
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >
+          pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" &&
+          psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -c "SELECT 1" > /dev/null 2>&1
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - internal
+
+volumes:
+  # 只保存应用 dataDir；数据库本身在 tmpfs 上。
+  heyta-test-data:
+
+networks:
+  internal:
+    name: heyta-test-internal
+    driver: bridge
