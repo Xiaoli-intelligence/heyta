@@ -85,6 +85,14 @@ describe('词条表完整性', () => {
       'web.admin.aiGateway.id',
       'web.admin.aiGateway.baseUrl',
       'web.admin.aiGateway.apiKey',
+      // 管理后台的纯拉丁值：品牌名、分析缩写，以及一行**按设计留空**的提示。
+      // 这三类早已登记在 `check-ui-language` 的 `UNTRANSLATABLE_KEYS` 里，
+      // 这里补齐同一份判断（门禁注释点名的"两处各说一套"就是这一格）。
+      'web.admin.console.brand',
+      'web.admin.analytics.dau',
+      'web.admin.analytics.wau',
+      'web.admin.analytics.mau',
+      'web.admin.aiGateway.hint',
     ]);
     /**
      * 🔴 `.evidence` 是**按后缀**开的第二类例外，而不是逐 key 列。
@@ -127,8 +135,16 @@ describe('词条表完整性', () => {
   });
 
   it('词条里没有空字符串', () => {
+    /**
+     * 🔴 唯一例外：`web.admin.aiGateway.hint` **按设计留空**。
+     *
+     * 它不是漏填：AI 网关那一块没有需要额外说明的事，空字符串正是"不显示提示"。
+     * 判据的真源同样在 `check-ui-language` 的 `UNTRANSLATABLE_KEYS`（那一条写着
+     * "空占位：这一行提示按设计留空"）。按 key 豁免，而不是放宽整条规则。
+     */
+    const emptyByDesign = new Set<string>(['web.admin.aiGateway.hint']);
     const empty = Object.entries(zhCN)
-      .filter(([, value]) => value.trim() === '')
+      .filter(([key, value]) => value.trim() === '' && !emptyByDesign.has(key))
       .map(([key]) => key);
     expect(empty).toEqual([]);
   });
