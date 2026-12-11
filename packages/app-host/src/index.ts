@@ -511,6 +511,13 @@ export {
   fetchAdminRetention,
   type AdminRetentionItem,
   type AdminRetention,
+  fetchAdminMeta,
+  suggestAdminUsers,
+  extendAdminSubscription,
+  type AdminMeta,
+  type AdminUserSuggestion,
+  type AdminExtendInput,
+  type AdminExtendOutcome,
 } from './admin-client.js';
 
 /**
