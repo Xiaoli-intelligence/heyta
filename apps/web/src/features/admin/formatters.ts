@@ -110,6 +110,7 @@ export function blocklistReasonKey(reason: string | null): MessageKey | null {
 const SKU_KEYS: Readonly<Record<string, MessageKey>> = {
   'hosted-monthly': 'web.admin.sku.hosted-monthly',
   'hosted-ai-monthly': 'web.admin.sku.hosted-ai-monthly',
+  e2e: 'web.admin.sku.e2e',
 };
 
 /** 价目表里的档位 → 可读名；未知档位念裸 `priceId`，空值给占位。 */
@@ -117,6 +118,59 @@ export function skuLabel(priceId: string | null, t: (k: MessageKey) => string): 
   if (priceId === null || priceId === '') return '—';
   const key = SKU_KEYS[priceId];
   return key === undefined ? priceId : t(key);
+}
+
+const AUDIT_ACTION_LABELS: Readonly<Record<string, string>> = {
+  CRT: '新建',
+  UPD: '更新',
+  DEL: '删除',
+  MOV: '移动',
+  SYNC: '同步',
+  SYNC_IMPORT: '全量导入',
+  ADD_TASK: '新建任务',
+  UPDATE_TASK: '更新任务',
+  DELETE_TASK: '删除任务',
+  ADD_PROJECT: '新建清单',
+  UPDATE_PROJECT: '更新清单',
+  DELETE_PROJECT: '删除清单',
+  ADD_TAG: '新建标签',
+  UPDATE_TAG: '更新标签',
+  DELETE_TAG: '删除标签',
+  ADD_NOTE: '新建笔记',
+  UPDATE_NOTE: '更新笔记',
+  DELETE_NOTE: '删除笔记',
+};
+
+const AUDIT_ENTITY_LABELS: Readonly<Record<string, string>> = {
+  TASK: '任务',
+  PROJECT: '清单',
+  TAG: '标签',
+  NOTE: '笔记',
+  HABIT: '习惯',
+  REMINDER: '提醒',
+  BOOKMARK: '收藏',
+  SIMPLE_COUNTER: '计数',
+  GLOBAL_CONFIG: '全局设置',
+  ALL: '全部数据',
+};
+
+/** 审计日志操作码转中文，未知码保留原文。 */
+export function auditActionLabel(action: string): string {
+  const direct = AUDIT_ACTION_LABELS[action];
+  if (direct !== undefined) return direct;
+  return AUDIT_ACTION_LABELS[action.toUpperCase()] ?? action;
+}
+
+/** 审计日志目标实体前缀转中文（如 `TASK:abc` → `任务 · abc`）。 */
+export function auditTargetLabel(target: string): string {
+  const idx = target.indexOf(':');
+  if (idx <= 0) {
+    return AUDIT_ENTITY_LABELS[target.toUpperCase()] ?? target;
+  }
+  const head = target.slice(0, idx).toUpperCase();
+  const rest = target.slice(idx + 1);
+  const mapped = AUDIT_ENTITY_LABELS[head];
+  return mapped === undefined ? target : `${mapped} · ${rest}`;
 }
 
 const ENV_KEYS: Readonly<Record<string, MessageKey>> = {
@@ -154,8 +208,24 @@ export function formatExpectedExpiry(days: number, fromMs: number = Date.now()):
   return `${String(date.getFullYear())}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
 }
 
-/** 金额最小单位 → `12.34 CNY`。后台只做展示，不做汇率换算。 */
+const CURRENCY_SYMBOLS: Readonly<Record<string, string>> = {
+  CNY: '¥',
+  USD: '$',
+  EUR: '€',
+  GBP: '£',
+  JPY: '¥',
+};
+
+/** 金额最小单位 → `¥6,237.00`（带千分位与货币符号）。后台只做展示，不做汇率换算。 */
 export function formatMinorAmount(minor: number, currency: string): string {
   if (!Number.isFinite(minor)) return '—';
-  return `${(minor / 100).toFixed(2)} ${currency}`;
+  const neg = minor < 0 ? '-' : '';
+  const abs = Math.abs(minor);
+  const formatted = (abs / 100).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  const code = currency.toUpperCase();
+  const sym = CURRENCY_SYMBOLS[code];
+  return sym !== undefined ? `${neg}${sym}${formatted}` : `${neg}${formatted} ${code}`;
 }

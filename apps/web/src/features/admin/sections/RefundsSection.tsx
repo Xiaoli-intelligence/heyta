@@ -16,6 +16,7 @@ import {
 
 import { refundStatusInfo } from '../formatters.js';
 import {
+  providerLabelKey,
   type AdminStoreState,
   type RefundRequestInput,
 } from '../store.js';
@@ -90,7 +91,10 @@ export function RefundsSection(props: { store: AdminStoreState }): React.JSX.Ele
     {
       key: 'provider',
       header: t('web.admin.table.provider'),
-      render: (refund) => refund.provider,
+      render: (refund) => {
+        const key = providerLabelKey(refund.provider);
+        return key === null ? refund.provider : t(key);
+      },
     },
     {
       key: 'status',

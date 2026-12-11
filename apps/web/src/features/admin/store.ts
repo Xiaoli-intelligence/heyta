@@ -297,6 +297,9 @@ export const ADMIN_PROVIDER_KEY: Record<string, MessageKey> = {
   invite: 'web.admin.provider.invite',
   wechat: 'web.admin.provider.wechat',
   paycenter: 'web.admin.provider.paycenter',
+  alipay: 'web.admin.provider.alipay',
+  apple: 'web.admin.provider.apple',
+  e2e: 'web.admin.provider.e2e',
 };
 
 export const providerLabelKey = (provider: string | null): MessageKey | null =>

@@ -282,7 +282,7 @@ export function UsersSection({
                 const providerKey = providerLabelKey(source.provider);
                 return t('web.admin.user.entitlementSource', {
                   provider: providerKey === null ? (source.provider ?? '—') : t(providerKey),
-                  priceId: source.priceId ?? '—',
+                  priceId: skuLabel(source.priceId, t),
                   until: formatTime(source.currentPeriodEnd),
                 });
               });

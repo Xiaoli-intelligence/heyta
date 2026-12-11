@@ -28,9 +28,11 @@ export function formatBytes(value: number): string {
   return `${size.toFixed(1)} ${units[unit] ?? 'TiB'}`;
 }
 
-/** 金额（最小单位）→ `12.34 CNY`。后台只做展示，不做换算。 */
+import { formatMinorAmount } from '../formatters.js';
+
+/** 金额（最小单位）→ `¥6,237.00`。复用 formatters.ts 单一事实源。 */
 export function formatMoney(minor: number, currency: string): string {
-  return `${(minor / 100).toFixed(2)} ${currency}`;
+  return formatMinorAmount(minor, currency);
 }
 
 /**

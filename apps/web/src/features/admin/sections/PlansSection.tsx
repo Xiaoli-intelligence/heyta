@@ -19,10 +19,9 @@ export function PlansSection({ store }: { store: AdminStoreState }): React.JSX.E
       key: 'sku',
       header: t('web.admin.plans.col.sku'),
       render: (r) => (
-        <div className="hta-picker-selected__body">
-          <span className="hta-picker-selected__email">{skuLabel(r.priceId, t)}</span>
-          <span className="hta-picker-list__id">{r.priceId}</span>
-        </div>
+        <span className="hta-picker-selected__email" title={r.priceId}>
+          {skuLabel(r.priceId, t)}
+        </span>
       ),
     },
     {

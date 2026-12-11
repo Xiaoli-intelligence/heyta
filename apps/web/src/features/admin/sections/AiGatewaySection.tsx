@@ -166,6 +166,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="text"
                     value={r.id}
                     onChange={(event) => patch(i, { id: event.target.value })}
@@ -183,6 +184,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="text"
                     value={r.label}
                     onChange={(event) => patch(i, { label: event.target.value })}
@@ -197,6 +199,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="text"
                     value={r.baseUrl}
                     onChange={(event) => patch(i, { baseUrl: event.target.value })}
@@ -211,6 +214,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="text"
                     value={r.modelId}
                     onChange={(event) => patch(i, { modelId: event.target.value })}
@@ -226,6 +230,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="password"
                     value={r.apiKey}
                     onChange={(event) => patch(i, { apiKey: event.target.value })}
@@ -240,6 +245,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="number"
                     inputMode="numeric"
                     value={r.priority}
@@ -255,6 +261,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 {(fieldProps) => (
                   <input
                     {...fieldProps}
+                    className="ht-input"
                     type="number"
                     inputMode="numeric"
                     value={r.weight}

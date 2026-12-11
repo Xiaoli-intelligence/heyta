@@ -149,12 +149,14 @@ export function AdminConsolePage(): React.JSX.Element {
 
         <main className="ht-settings__console-content">
           {access === 'admin' && meta?.env === 'staging' && (
-            <div className="hta-env-strip" role="status" data-testid="admin-env-staging-banner">
+            <div
+              className="hta-env-strip"
+              role="status"
+              title={meta.dbNameMasked}
+              data-testid="admin-env-staging-banner"
+            >
               <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" />
               <span>{t('web.admin.console.envBannerStaging')}</span>
-              {meta.dbNameMasked !== '' && (
-                <Badge tone="warning">{meta.dbNameMasked}</Badge>
-              )}
             </div>
           )}
           <div className="hta-console-inner">

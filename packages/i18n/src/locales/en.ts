@@ -5953,6 +5953,10 @@ export const en = {
   'web.admin.provider.invite': 'referral reward',
   'web.admin.provider.wechat': 'WeChat Pay',
   'web.admin.provider.paycenter': 'checkout',
+  'web.admin.provider.alipay': 'Alipay',
+  'web.admin.provider.apple': 'Apple IAP',
+  'web.admin.provider.e2e': 'Automated test',
+  'web.admin.sku.e2e': 'Test tier',
   // Denial reasons: the server sends a machine code, this table looks copy up by code.
   // Codes not listed here get no reason text at all — the console never invents one.
   'web.admin.entitlement.reason.NO_SUBSCRIPTION': 'no tier was ever subscribed',
