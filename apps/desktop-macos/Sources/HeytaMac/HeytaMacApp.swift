@@ -334,7 +334,8 @@ enum SelfCapture {
             guard !captured else { return }
             captured = true
             guard let path = ProcessInfo.processInfo.environment["HEYTA_SELF_CAPTURE"] else { return }
-            guard let window = NSApp.windows.first(where: { $0.isVisible }),
+            guard let window = NSApp.windows.first(where: { $0.isVisible })
+                    ?? NSApp.windows.first(where: { $0.contentView != nil && $0.frame.width >= 400 }),
                   let view = window.contentView else {
                 FileHandle.standardError.write(Data("没有可见窗口\n".utf8))
                 exit(2)
