@@ -1,5 +1,5 @@
 import type { AdminAuditLogItem } from '@heyta/app-host';
-import { useI18n } from '@heyta/i18n/provider';
+import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 
 import { DataTable, type DataTableColumn } from '../../../components/hta/DataTable.js';
 import type { AdminStoreState } from '../store.js';
@@ -9,7 +9,13 @@ import type { AdminStoreState } from '../store.js';
  */
 export function AuditLogSection({ store }: { store: AdminStoreState }) {
   const { t } = useI18n();
-  const rows: readonly AdminAuditLogItem[] = store.auditLogs?.items ?? [];
+  const auditLogs = store.auditLogs;
+  const rows: readonly AdminAuditLogItem[] = auditLogs?.items ?? [];
+  const firstLoad = auditLogs === null && store.errorKey === null;
+  const listError =
+    auditLogs === null && store.errorKey !== null
+      ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
+      : null;
 
   const columns: readonly DataTableColumn<AdminAuditLogItem>[] = [
     { key: 'at', header: t('web.admin.audit.col.at'), render: (r) => r.at },
@@ -25,6 +31,11 @@ export function AuditLogSection({ store }: { store: AdminStoreState }) {
         rows={rows}
         columns={columns}
         rowKey={(row) => String(row.id)}
+        loading={firstLoad}
+        error={listError}
+        onRetry={() => {
+          void store.loadAuditLogs();
+        }}
         emptyTitle={t('web.admin.list.none')}
       />
     </div>
