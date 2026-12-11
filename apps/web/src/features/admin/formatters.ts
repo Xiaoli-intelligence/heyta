@@ -42,6 +42,7 @@ const ORDER_STATUS_KEYS: Readonly<Record<string, MessageKey>> = {
   failed: 'web.admin.status.order.failed',
   refunded: 'web.admin.status.order.refunded',
   canceled: 'web.admin.status.order.canceled',
+  expired: 'web.admin.status.order.expired',
 };
 
 const ORDER_STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
@@ -50,20 +51,27 @@ const ORDER_STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
   failed: 'danger',
   refunded: 'info',
   canceled: 'neutral',
+  expired: 'neutral',
 };
 
 const REFUND_STATUS_KEYS: Readonly<Record<string, MessageKey>> = {
+  requested: 'web.admin.status.refund.requested',
   pending: 'web.admin.status.refund.pending',
   approved: 'web.admin.status.refund.approved',
+  processing: 'web.admin.status.refund.processing',
   rejected: 'web.admin.status.refund.rejected',
+  success: 'web.admin.status.refund.succeeded',
   succeeded: 'web.admin.status.refund.succeeded',
   failed: 'web.admin.status.refund.failed',
 };
 
 const REFUND_STATUS_TONES: Readonly<Record<string, BadgeTone>> = {
+  requested: 'warning',
   pending: 'warning',
   approved: 'info',
+  processing: 'info',
   rejected: 'neutral',
+  success: 'success',
   succeeded: 'success',
   failed: 'danger',
 };
