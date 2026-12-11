@@ -169,6 +169,10 @@ const ALL_ROUTES: readonly (readonly [string, string])[] = [
   ['GET', '/api/admin/audit-logs'],
   ['GET', '/api/admin/blocklist'],
   ['GET', '/api/admin/subscriptions/expiring'],
+  // 2026-12-11 管理后台升级与环境标识接口
+  ['GET', '/api/admin/meta'],
+  ['GET', '/api/admin/users/suggest'],
+  ['POST', '/api/admin/subscriptions/1/extend'],
 ];
 
 /**

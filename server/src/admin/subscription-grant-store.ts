@@ -53,7 +53,7 @@ import { grantsForSku, notSellableReason, SKU_GRANTS } from '../billing/price-bo
 export const ADMIN_GRANT_PROVIDER = 'admin-grant';
 
 /** 三种动作。**封闭词表**，词表外直接抛（库里不设 CHECK，理由见迁移头部）。 */
-export const SUBSCRIPTION_GRANT_ACTIONS = ['grant', 'upgrade', 'revoke'] as const;
+export const SUBSCRIPTION_GRANT_ACTIONS = ['grant', 'upgrade', 'revoke', 'extend'] as const;
 export type SubscriptionGrantAction = (typeof SUBSCRIPTION_GRANT_ACTIONS)[number];
 
 export function isSubscriptionGrantAction(value: unknown): value is SubscriptionGrantAction {
@@ -157,6 +157,35 @@ export class UnknownGrantActionError extends Error {
   constructor(readonly storedAction: string) {
     super(`subscription_grants.action 词表外的存量行：${JSON.stringify(storedAction)}`);
     this.name = 'UnknownGrantActionError';
+  }
+}
+
+/** 目标订阅行不存在（`/subscriptions/:id/extend` 的 404）。 */
+export class SubscriptionNotFoundError extends Error {
+  readonly code = 'SUBSCRIPTION_NOT_FOUND';
+  constructor(readonly subscriptionId: number) {
+    super(`订阅 #${String(subscriptionId)} 不存在`);
+    this.name = 'SubscriptionNotFoundError';
+  }
+}
+
+/**
+ * 只能延长发放行。
+ *
+ * 🔴 一条 `provider='wechat'`（或任何非 `admin-grant`）的行是"有人付过钱"的证据，
+ * 延长它就是替收钱通道伪造一段购买事实 —— 而改前的值没有地方存，不可还原。
+ * 这是 ADR-0076 §2 二在本文件里**唯一**按 `id` 找到行之后必须做的第二道判断。
+ */
+export class PaidRowNotExtendableError extends Error {
+  readonly code = 'PAID_ROW_NOT_EXTENDABLE';
+  constructor(
+    readonly subscriptionId: number,
+    readonly provider: string | null,
+  ) {
+    super(
+      `订阅 #${String(subscriptionId)} 的 provider 是 ${JSON.stringify(provider)} —— 只能延长 admin-grant 行`,
+    );
+    this.name = 'PaidRowNotExtendableError';
   }
 }
 
@@ -604,6 +633,77 @@ export async function revokeSubscriptionGrant(
         grants: [],
         beforePeriodEnd: before === null ? null : BigInt(before),
         afterPeriodEnd: BigInt(input.now),
+        reason,
+        createdAt: BigInt(input.now),
+      },
+    });
+
+    return { subscription: toGrantView(row), audit: toAuditRow(audit) };
+  });
+}
+
+/**
+ * **按订阅 id 延长发放行**（后台订阅列表上的「延长」动作）。
+ *
+ * 与 `grantSubscription` 的差别：那条按 `userId` 找**发放行**并在没有时新建；
+ * 这一条按 `id` 找**已经存在的那一行**，而且只接受发放行（`provider='admin-grant'`）。
+ * 把 id 直接暴露给运营的界面需要一个"我看到的就是它"的动作，所以入口是 id，
+ * 但"能改的仍然只有发放行"这条边界一格不让 —— 付费行是购买事实（ADR-0076 §2 二）。
+ *
+ * 周期公式复用收钱路径的 `extendSubscriptionPeriod`：`max(现在, 已有到期) + N 天`，
+ * 不在这里重写一次加法（见 `invite.ts` 文件头那条"第二份实现"纪律）。
+ *
+ * 🔴 审计与订阅写在**同一个事务**：崩溃时不许出现"权益已经顺延但没人知道是谁动的"。
+ */
+export async function extendSubscriptionGrant(
+  input: {
+    readonly subscriptionId: number;
+    readonly days: number;
+    readonly reason: string;
+    readonly actorUserId: number;
+    readonly now: number;
+  },
+  client: GrantDb = prisma,
+): Promise<GrantOutcome> {
+  assertGrantDays(input.days);
+  const reason = assertGrantReason(input.reason);
+
+  return client.$transaction(async (tx) => {
+    const existing = await tx.subscription.findUnique({ where: { id: input.subscriptionId } });
+    if (existing === null) throw new SubscriptionNotFoundError(input.subscriptionId);
+    if (existing.provider !== ADMIN_GRANT_PROVIDER) {
+      throw new PaidRowNotExtendableError(input.subscriptionId, existing.provider);
+    }
+
+    const before = existing.currentPeriodEnd === null ? null : Number(existing.currentPeriodEnd);
+    const after = extendSubscriptionPeriod({
+      now: input.now,
+      currentPeriodEnd: before,
+      days: input.days,
+    });
+
+    const row = await tx.subscription.update({
+      where: { id: existing.id },
+      data: {
+        // 顺延必须把一行已经过期的发放行拉回 active —— 否则"加完天数却仍然不可用"。
+        status: 'active',
+        currentPeriodEnd: BigInt(after),
+        lastEventAt: BigInt(input.now),
+        updatedAt: BigInt(input.now),
+      },
+    });
+
+    const audit = await tx.subscriptionGrant.create({
+      data: {
+        userId: existing.userId,
+        actorUserId: input.actorUserId,
+        action: 'extend',
+        // 延长不重新声明档位：`sku`/`grants` 取它**当前**的那一份（动作史要能读出在哪一档上延长）。
+        sku: existing.priceId,
+        days: input.days,
+        grants: existing.grants,
+        beforePeriodEnd: before === null ? null : BigInt(before),
+        afterPeriodEnd: BigInt(after),
         reason,
         createdAt: BigInt(input.now),
       },

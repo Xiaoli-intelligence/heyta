@@ -114,6 +114,48 @@ export interface AdminOverview {
     referralsActivated: number;
     referralsRewarded: number;
   };
+  // ── 可选增强字段（旧服务端没有这些键；界面按"有没有"决定画不画那一格）──
+  readonly activity?: {
+    readonly dau: number;
+    readonly wau: number;
+    readonly mau: number;
+    readonly newUsers7d: number;
+    readonly newUsers30d: number;
+    readonly activeDevices30d: number;
+    readonly lockedUsers: number;
+  };
+  readonly alerts?: {
+    readonly expiring30d: number;
+    readonly pendingRefunds: number;
+    readonly lockedUsers: number;
+  };
+  readonly subscriptionsBySku?: readonly { readonly priceId: string; readonly count: number }[];
+  readonly aiUsage30d?: { readonly requests: number; readonly activeUsers: number };
+}
+
+/** `GET /api/admin/meta` —— 运维一眼要的那几件事（均为脱敏投影）。 */
+export interface AdminMeta {
+  readonly env: string;
+  /** 只有库名，**不是**整条 DSN（DSN 里有口令、主机名、端口）。 */
+  readonly dbNameMasked: string;
+  readonly publicUrl: string | null;
+  readonly serverVersion: string;
+  readonly adminEmail: string;
+}
+
+/** 用户联想项：`activeSubscription` 只是呈现摘要，不是权益裁决。 */
+export interface AdminUserSuggestion {
+  readonly id: number;
+  readonly email: string;
+  readonly isAdmin: boolean;
+  readonly lockedUntil: number | null;
+  readonly activeSubscription: {
+    readonly id: number;
+    readonly priceId: string | null;
+    readonly provider: string | null;
+    readonly status: string | null;
+    readonly currentPeriodEnd: number | null;
+  } | null;
 }
 
 export interface AdminUserRow {
@@ -558,22 +600,47 @@ export const adminForceUserLogout = (
     body: {},
   });
 
+export const fetchAdminMeta = (
+  options: AdminClientOptions,
+): Promise<AdminResult<AdminMeta>> =>
+  adminRequest<AdminMeta>(options, `${ADMIN_API_PREFIX}/meta`);
+
+export const suggestAdminUsers = (
+  options: AdminClientOptions,
+  params: { q?: string; limit?: number } = {},
+): Promise<AdminResult<{ readonly items: readonly AdminUserSuggestion[] }>> =>
+  adminRequest<{ readonly items: readonly AdminUserSuggestion[] }>(
+    options,
+    `${ADMIN_API_PREFIX}/users/suggest${query({ q: params.q, limit: params.limit })}`,
+  );
+
 export const fetchAdminSubscriptions = (
   options: AdminClientOptions,
-  params: { limit?: number; offset?: number } = {},
+  params: { limit?: number; offset?: number; q?: string; status?: string; provider?: string } = {},
 ): Promise<AdminResult<AdminPage<AdminSubscriptionRow>>> =>
   adminRequest<AdminPage<AdminSubscriptionRow>>(
     options,
-    `${ADMIN_API_PREFIX}/subscriptions${query({ limit: params.limit, offset: params.offset })}`,
+    `${ADMIN_API_PREFIX}/subscriptions${query({
+      limit: params.limit,
+      offset: params.offset,
+      q: params.q,
+      status: params.status,
+      provider: params.provider,
+    })}`,
   );
 
 export const fetchAdminOrders = (
   options: AdminClientOptions,
-  params: { limit?: number; offset?: number } = {},
+  params: { limit?: number; offset?: number; q?: string; status?: string } = {},
 ): Promise<AdminResult<AdminPage<AdminOrderRow>>> =>
   adminRequest<AdminPage<AdminOrderRow>>(
     options,
-    `${ADMIN_API_PREFIX}/orders${query({ limit: params.limit, offset: params.offset })}`,
+    `${ADMIN_API_PREFIX}/orders${query({
+      limit: params.limit,
+      offset: params.offset,
+      q: params.q,
+      status: params.status,
+    })}`,
   );
 
 export const fetchAdminCoupons = (
@@ -965,6 +1032,25 @@ export const adminUpgradeSubscription = (
     body: input,
   });
 
+export interface AdminExtendInput {
+  readonly days: number;
+  readonly reason: string;
+}
+
+export interface AdminExtendOutcome {
+  readonly ok: true;
+  readonly subscription: {
+    readonly id: number;
+    readonly userId: number;
+    readonly priceId: string | null;
+    readonly provider: string | null;
+    readonly status: string;
+    readonly currentPeriodEnd: number;
+  };
+  readonly beforeEnd: number;
+  readonly afterEnd: number;
+}
+
 /** `POST /api/admin/subscriptions/revoke` —— 收回发放（只作用在发放行上）。 */
 export const adminRevokeSubscriptionGrant = (
   options: AdminClientOptions,
@@ -974,6 +1060,21 @@ export const adminRevokeSubscriptionGrant = (
     method: 'POST',
     body: input,
   });
+
+/** `POST /api/admin/subscriptions/:id/extend` —— 延期单条发放订阅（仅允许 admin-grant 行）。 */
+export const extendAdminSubscription = (
+  options: AdminClientOptions,
+  subscriptionId: number,
+  input: AdminExtendInput,
+): Promise<AdminResult<AdminExtendOutcome>> =>
+  adminRequest<AdminExtendOutcome>(
+    options,
+    `${ADMIN_API_PREFIX}/subscriptions/${String(subscriptionId)}/extend`,
+    {
+      method: 'POST',
+      body: input,
+    },
+  );
 
 
 // ─────────────────────────────────────────────────────────────────────

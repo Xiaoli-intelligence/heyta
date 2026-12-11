@@ -84,6 +84,7 @@ import {
   type AnyEntitlementDenialReason,
   type EntitlementSubscription,
 } from '../entitlement';
+import { HEYTA_DEPLOYED_APP_VERSION } from '../app-version/deployed-app-version.generated';
 import { getAuthUser } from '../middleware';
 import { Logger } from '../logger';
 import { revokeAllTokens } from '../auth';
@@ -119,8 +120,11 @@ import {
   InvalidGrantDaysError,
   MissingGrantReasonError,
   NoActiveGrantError,
+  PaidRowNotExtendableError,
   SkuNotDeliverableError,
+  SubscriptionNotFoundError,
   UnknownGrantSkuError,
+  extendSubscriptionGrant,
   grantSubscription,
   listGrantSkuOptions,
   listSubscriptionGrants,
@@ -154,6 +158,227 @@ const DEFAULT_LIMIT = 50;
 const UserListQuerySchema = PageQuerySchema.extend({
   q: z.string().trim().max(200).optional(),
 });
+
+/** 后台运行环境。`HEYTA_ENV` 优先，其次按 `NODE_ENV` 推断。 */
+export const ADMIN_ENVS = ['development', 'test', 'staging', 'production'] as const;
+export type AdminEnv = (typeof ADMIN_ENVS)[number];
+
+export function resolveAdminEnv(env: NodeJS.ProcessEnv = process.env): AdminEnv {
+  const explicit = env.HEYTA_ENV?.trim().toLowerCase();
+  if (explicit !== undefined && (ADMIN_ENVS as readonly string[]).includes(explicit)) {
+    return explicit as AdminEnv;
+  }
+  if (env.NODE_ENV === 'test') return 'test';
+  if (env.NODE_ENV === 'production') return 'production';
+  return 'development';
+}
+
+/**
+ * 从 `DATABASE_URL` 里只取数据库名。
+ *
+ * 🔴 这里**绝不**把整条 DSN 原样交出去：DSN 里有口令、主机名、端口。
+ * 返回的是路径里的最后一段（去掉查询串），解析失败时 `unknown`。
+ * 字段名保留 `dbNameMasked` 是给运维一眼认出是哪一库用的：它已经是
+ * “只保留库名”的脱敏投影，而不是另一份连接串。
+ */
+export function maskedDatabaseName(raw: string | undefined = process.env.DATABASE_URL): string {
+  const value = raw?.trim();
+  if (value === undefined || value === '') return 'unknown';
+
+  try {
+    const url = new URL(value);
+    const name = decodeURIComponent(url.pathname.replace(/^\/+/, '').split('/')[0] ?? '');
+    return name === '' ? 'unknown' : name;
+  } catch {
+    // 不是标准 URL（少数部署把 DSN 写成 `host/db` 形状）时走保守的字符串切分：
+    // 先去掉查询串与凭据段，再取最后一个 `/` 之后的部分。
+    const withoutQuery = value.split('?')[0]?.split('#')[0] ?? '';
+    const afterCredentials = withoutQuery.slice(withoutQuery.lastIndexOf('@') + 1);
+    const slash = afterCredentials.indexOf('/');
+    if (slash < 0) return 'unknown';
+    try {
+      const name = decodeURIComponent(afterCredentials.slice(slash + 1));
+      return name === '' ? 'unknown' : name;
+    } catch {
+      return 'unknown';
+    }
+  }
+}
+
+/** 建议搜索：纯数字走 ID 精确匹配，其余（以及数字本身）都按邮箱包含匹配。 */
+const UserSuggestQuerySchema = z.object({
+  q: z.string().trim().max(200).optional(),
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+});
+
+/** 订阅列表：原有的分页 + 可选的 q/status/provider。 */
+const SubscriptionListQuerySchema = PageQuerySchema.extend({
+  q: z.string().trim().max(200).optional(),
+  status: z.string().trim().min(1).max(50).optional(),
+  provider: z.string().trim().min(1).max(50).optional(),
+});
+
+/** 订单列表：原有的分页 + 可选的 q/status。 */
+const OrderListQuerySchema = PageQuerySchema.extend({
+  q: z.string().trim().max(200).optional(),
+  status: z.string().trim().min(1).max(50).optional(),
+});
+
+/** 纯数字查询词同时按 `id` / `userId` 精确匹配。 */
+const numericQuery = (q: string | undefined): number | null => {
+  if (q === undefined || !/^\d+$/.test(q)) return null;
+  const value = Number(q);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 后台概览的增强查询要能在**只 mock 了一部分表的单测**里跑。
+ *
+ * 这不只是为了测试好写：概览是一个“顺手看一眼”的页面，它不该因为某个
+ * 可选统计表在当前部署里不存在/迁移落后就整页 500。所以每个增强块都单独
+ * `try` + 缺方法即 0 —— 已有的五组读数是既有契约，绝不受这些新块影响。
+ */
+const prismaModels = prisma as unknown as Record<string, Record<string, unknown> | undefined>;
+
+async function callOptionalModel<T>(
+  model: string,
+  method: string,
+  args: unknown,
+  fallback: T,
+): Promise<T> {
+  const target = prismaModels[model];
+  const fn = target?.[method];
+  if (typeof fn !== 'function') return fallback;
+  try {
+    return (await (fn as (arg: unknown) => Promise<T>).call(target, args)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function countOptional(model: string, args: unknown = {}): Promise<number> {
+  const value = await callOptionalModel<unknown>(model, 'count', args, 0);
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+/** 近 N 天有过活动的**去重用户数**。AccessSession 优先，其次 Operation。 */
+async function activeUsersSince(cutoffMs: number): Promise<number> {
+  const since = BigInt(cutoffMs);
+  for (const [model, field] of [
+    ['accessSession', 'lastSeenAt'],
+    ['operation', 'receivedAt'],
+  ] as const) {
+    const rows = await callOptionalModel<unknown>(
+      model,
+      'groupBy',
+      { by: ['userId'], where: { [field]: { gte: since } } },
+      null,
+    );
+    if (Array.isArray(rows)) return rows.length;
+    const count = await callOptionalModel<unknown>(
+      model,
+      'count',
+      { where: { [field]: { gte: since } } },
+      null,
+    );
+    if (typeof count === 'number' && Number.isFinite(count)) return count;
+  }
+  return 0;
+}
+
+async function activeDevicesSince(cutoffMs: number): Promise<number> {
+  const args = { where: { lastSeenAt: { gte: BigInt(cutoffMs) } } };
+  for (const model of ['syncDevice', 'device'] as const) {
+    const value = await callOptionalModel<unknown>(model, 'count', args, null);
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+  }
+  return 0;
+}
+
+async function countExpiringSubscriptions(now: number): Promise<number> {
+  return countOptional('subscription', {
+    where: {
+      status: { in: ['active', 'trialing'] },
+      currentPeriodEnd: { gte: BigInt(now), lte: BigInt(now + 30 * DAY_MS) },
+    },
+  });
+}
+
+async function subscriptionsBySku(): Promise<{ priceId: string; count: number }[]> {
+  const rows = await callOptionalModel<unknown>(
+    'subscription',
+    'groupBy',
+    {
+      by: ['priceId'],
+      where: { status: { in: ['active', 'trialing'] }, priceId: { not: null } },
+      _count: { _all: true },
+    },
+    [],
+  );
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .flatMap((row) => {
+      if (typeof row !== 'object' || row === null) return [];
+      const record = row as Record<string, unknown>;
+      const priceId = record['priceId'];
+      const count = (record['_count'] as { _all?: unknown } | undefined)?._all;
+      if (typeof priceId !== 'string' || priceId === '') return [];
+      if (typeof count !== 'number' || !Number.isFinite(count)) return [];
+      return [{ priceId, count }];
+    })
+    .sort((a, b) => b.count - a.count || a.priceId.localeCompare(b.priceId));
+}
+
+async function aiUsage30d(cutoffMs: number): Promise<{ requests: number; activeUsers: number }> {
+  const where = { updatedAt: { gte: BigInt(cutoffMs) } };
+
+  const groups = await callOptionalModel<unknown>(
+    'aiUsageCounter',
+    'groupBy',
+    { by: ['userId'], where, _sum: { requests: true } },
+    null,
+  );
+  if (Array.isArray(groups)) {
+    let requests = 0;
+    for (const row of groups) {
+      const sum = (row as { _sum?: { requests?: unknown } } | null)?._sum?.requests;
+      if (typeof sum === 'number' && Number.isFinite(sum)) requests += sum;
+    }
+    return { requests, activeUsers: groups.length };
+  }
+
+  const aggregate = await callOptionalModel<unknown>(
+    'aiUsageCounter',
+    'aggregate',
+    { where, _sum: { requests: true } },
+    null,
+  );
+  if (typeof aggregate === 'object' && aggregate !== null) {
+    const sum = (aggregate as { _sum?: { requests?: unknown } })._sum?.requests;
+    const requests = typeof sum === 'number' && Number.isFinite(sum) ? sum : 0;
+    return { requests, activeUsers: 0 };
+  }
+
+  const rows = await callOptionalModel<unknown>(
+    'aiUsageCounter',
+    'findMany',
+    { where, select: { userId: true, requests: true } },
+    null,
+  );
+  if (!Array.isArray(rows)) return { requests: 0, activeUsers: 0 };
+  const users = new Set<number>();
+  let requests = 0;
+  for (const row of rows) {
+    const record = row as { userId?: unknown; requests?: unknown } | null;
+    if (typeof record?.userId === 'number') users.add(record.userId);
+    if (typeof record?.requests === 'number' && Number.isFinite(record.requests)) {
+      requests += record.requests;
+    }
+  }
+  return { requests, activeUsers: users.size };
+}
 
 const QuotaBodySchema = z.object({
   // 1 MiB 下限：把配额设成 0 会让那台设备**立刻**同步不了，且用户看不懂为什么。
@@ -323,6 +548,29 @@ export const adminRoutes = async (
   //    而漏写是**静默**的。认证与判权都在 `requireAdmin` 内部按代码顺序完成。
   fastify.addHook('preHandler', requireAdmin);
 
+  // 所有管理端响应（含 401/403/500）都带一枚环境标记：运维从一个响应头就能
+  // 看出自己刚才点的是哪套环境，不必去翻部署信息。
+  fastify.addHook('onSend', async (_req, reply, payload) => {
+    reply.header('x-heyta-env', resolveAdminEnv());
+    return payload;
+  });
+
+  // ── 元信息 ────────────────────────────────────────────────────────
+  fastify.get('/meta', async (req, reply) => {
+    const authUser = getAuthUser(req);
+    const admin = await prisma.user.findUnique({
+      where: { id: authUser.userId },
+      select: { email: true },
+    });
+    return reply.send({
+      env: resolveAdminEnv(),
+      dbNameMasked: maskedDatabaseName(),
+      publicUrl: process.env.PUBLIC_URL?.trim() || null,
+      serverVersion: HEYTA_DEPLOYED_APP_VERSION,
+      adminEmail: admin?.email ?? authUser.email,
+    });
+  });
+
   // ── 概览 ──────────────────────────────────────────────────────────
   fastify.get('/overview', async (_req, reply) => {
     try {
@@ -377,6 +625,34 @@ export const adminRoutes = async (
         .filter((group) => group.status !== null && entitledStatuses.includes(group.status))
         .reduce((sum, group) => sum + group._count._all, 0);
 
+      // 增强读数：每一块都独立兜底，缺表/mock 未覆盖时回到 0，
+      // 绝不影响上面那五组既有契约字段。
+      const [
+        dau,
+        wau,
+        mau,
+        newUsers7d,
+        newUsers30d,
+        activeDevices30d,
+        expiring30d,
+        pendingRefunds,
+        subscriptionsBySkuRows,
+        aiUsage,
+      ] = await Promise.all([
+        activeUsersSince(now - DAY_MS),
+        activeUsersSince(now - 7 * DAY_MS),
+        activeUsersSince(now - 30 * DAY_MS),
+        countOptional('user', { where: { createdAt: { gte: new Date(now - 7 * DAY_MS) } } }),
+        countOptional('user', { where: { createdAt: { gte: new Date(now - 30 * DAY_MS) } } }),
+        activeDevicesSince(now - 30 * DAY_MS),
+        countExpiringSubscriptions(now),
+        countOptional('refund', {
+          where: { status: { in: ['requested', 'approved', 'processing'] } },
+        }),
+        subscriptionsBySku(),
+        aiUsage30d(now - 30 * DAY_MS),
+      ]);
+
       return reply.send({
         users: {
           total: usersTotal,
@@ -417,6 +693,19 @@ export const adminRoutes = async (
           referralsActivated,
           referralsRewarded,
         },
+        // ── 以下为可选增强字段（旧客户端忽略即可）──────────────────
+        activity: {
+          dau,
+          wau,
+          mau,
+          newUsers7d,
+          newUsers30d,
+          activeDevices30d,
+          lockedUsers: usersLocked,
+        },
+        alerts: { expiring30d, pendingRefunds, lockedUsers: usersLocked },
+        subscriptionsBySku: subscriptionsBySkuRows,
+        aiUsage30d: aiUsage,
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
@@ -465,6 +754,88 @@ export const adminRoutes = async (
       const message = err instanceof Error ? err.message : 'Unknown error';
       Logger.error(`Admin user list error: ${message}`);
       return reply.status(500).send({ code: 'failed_to_load_users', message: 'Failed to load users.' });
+    }
+  });
+
+  /**
+   * 用户联想（后台搜索框的自动补全）。
+   *
+   * 纯数字查询词同时按 `id` 精确匹配与邮箱包含匹配：运营手里可能是一个账号号，
+   * 也可能是一段邮箱；两种都试一次，比让他在两种搜索框之间切换便宜。
+   *
+   * `activeSubscription` 是"当前挂着的那一条 active 订阅"（取到期日最晚的一条）。
+   * 它只是一个**呈现用的摘要**，不是权益裁决 —— 真正的并集读数在 `/users/:id`。
+   */
+  fastify.get('/users/suggest', async (req, reply) => {
+    const parsed = UserSuggestQuerySchema.safeParse(req.query);
+    if (!parsed.success) {
+      return reply.status(400).send({ code: 'invalid_query_parameters', message: 'Invalid query parameters.' });
+    }
+    const { q, limit } = parsed.data;
+    const numeric = q === undefined || q === '' ? null : numericQuery(q);
+
+    const where =
+      q === undefined || q === ''
+        ? {}
+        : numeric !== null
+          ? {
+              OR: [
+                { id: numeric },
+                { email: { contains: q, mode: 'insensitive' as const } },
+              ],
+            }
+          : { email: { contains: q, mode: 'insensitive' as const } };
+
+    try {
+      const rows = await prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          email: true,
+          isAdmin: true,
+          lockedUntil: true,
+          subscriptions: {
+            where: { status: 'active' },
+            orderBy: { currentPeriodEnd: 'desc' },
+            take: 1,
+            select: {
+              id: true,
+              priceId: true,
+              provider: true,
+              status: true,
+              currentPeriodEnd: true,
+            },
+          },
+        },
+        orderBy: { id: 'desc' },
+        take: limit,
+      });
+
+      return reply.send({
+        items: rows.map((row) => {
+          const active = row.subscriptions[0];
+          return {
+            id: row.id,
+            email: row.email,
+            isAdmin: row.isAdmin,
+            lockedUntil: toMs(row.lockedUntil),
+            activeSubscription:
+              active === undefined
+                ? null
+                : {
+                    id: active.id,
+                    priceId: active.priceId,
+                    provider: active.provider,
+                    status: active.status,
+                    currentPeriodEnd: toMs(active.currentPeriodEnd),
+                  },
+          };
+        }),
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      Logger.error(`Admin user suggest error: ${message}`);
+      return reply.status(500).send({ code: 'failed_to_suggest_users', message: 'Failed to suggest users.' });
     }
   });
 
@@ -709,14 +1080,29 @@ export const adminRoutes = async (
 
   // ── 订阅 / 订单 / 优惠码 / 邀请 ────────────────────────────────────
   fastify.get('/subscriptions', async (req, reply) => {
-    const parsed = PageQuerySchema.safeParse(req.query);
+    const parsed = SubscriptionListQuerySchema.safeParse(req.query);
     if (!parsed.success) return reply.status(400).send({ code: 'invalid_query_parameters', message: 'Invalid query parameters.' });
     const { take, skip } = pageParams(parsed.data);
+    const { q, status, provider } = parsed.data;
+    const numeric = q === undefined || q === '' ? null : numericQuery(q);
+
+    // `q` 的两种口径：纯数字当 userId 精确匹配，其余按用户邮箱包含匹配。
+    // `status` / `provider` 是各自独立的等值过滤，与 q 之间是 AND。
+    const where = {
+      ...(q === undefined || q === ''
+        ? {}
+        : numeric !== null
+          ? { userId: numeric }
+          : { user: { email: { contains: q, mode: 'insensitive' as const } } }),
+      ...(status === undefined ? {} : { status }),
+      ...(provider === undefined ? {} : { provider }),
+    };
 
     try {
       const [total, rows] = await Promise.all([
-        prisma.subscription.count(),
+        prisma.subscription.count({ where }),
         prisma.subscription.findMany({
+          where,
           select: {
             id: true,
             userId: true,
@@ -754,6 +1140,70 @@ export const adminRoutes = async (
       const message = err instanceof Error ? err.message : 'Unknown error';
       Logger.error(`Admin subscriptions error: ${message}`);
       return reply.status(500).send({ code: 'failed_to_load_subscriptions', message: 'Failed to load subscriptions.' });
+    }
+  });
+
+  /** 「延长」的载荷：天数与一句人话理由（理由是会改变别人处境的必需项）。 */
+  const ExtendBodySchema = z.object({
+    // 上下界与发放共用同一对常量（`GRANT_DAYS_MIN` / `GRANT_DAYS_MAX`）：
+    // 两处各写一个数字，下一次抬上界时一定有一处被忘掉。
+    days: z.coerce.number().int().min(GRANT_DAYS_MIN).max(GRANT_DAYS_MAX),
+    reason: z.string().trim().min(1).max(500),
+  });
+
+  /**
+   * `POST /subscriptions/:id/extend` —— 延长一条**发放行**的周期。
+   *
+   * | 失败 | 码 | 为什么不是别的 |
+   * |---|---|---|
+   * | 订阅不存在 | 404 | "没有可动的东西"不是一句"已完成" |
+   * | 不是 `admin-grant` 行 | 409 `PAID_ROW_NOT_EXTENDABLE` | 付费行是购买事实，改它就是伪造（ADR-0076 §2 二） |
+   *
+   * `beforeEnd` / `afterEnd` 原样交出去：界面要能当场核对"加了几天"，
+   * 而不是只在刷新后看到一个变了的时间戳。
+   */
+  fastify.post('/subscriptions/:id/extend', async (req, reply) => {
+    const params = IdParamSchema.safeParse(req.params);
+    if (!params.success) {
+      return reply.status(400).send({ code: 'invalid_subscription_id', message: 'Invalid subscription id.' });
+    }
+    const body = ExtendBodySchema.safeParse(req.body);
+    if (!body.success) {
+      return reply.status(400).send({
+        code: 'invalid_extend',
+        message: 'Invalid extend payload.',
+        details: body.error.issues.map((issue) => issue.message),
+      });
+    }
+
+    try {
+      const outcome = await extendSubscriptionGrant({
+        subscriptionId: params.data.id,
+        days: body.data.days,
+        reason: body.data.reason,
+        actorUserId: getAuthUser(req).userId,
+        now: Date.now(),
+      });
+      Logger.info(
+        `Admin extended subscription #${String(params.data.id)} by ${String(body.data.days)}d`,
+      );
+      return reply.send({
+        ok: true,
+        subscription: outcome.subscription,
+        beforeEnd: outcome.audit.beforePeriodEnd,
+        afterEnd: outcome.audit.afterPeriodEnd,
+      });
+    } catch (err) {
+      if (err instanceof SubscriptionNotFoundError) {
+        return reply.status(404).send({ code: 'subscription_not_found', message: 'Subscription not found.' });
+      }
+      if (err instanceof PaidRowNotExtendableError) {
+        // 🔴 精确形状 `{ error: ... }`：界面按这个码说"这是付费行，不能在这里延长"。
+        return reply.status(409).send({ error: 'PAID_ROW_NOT_EXTENDABLE' });
+      }
+      const message = err instanceof Error ? err.message : 'Unknown error';
+      Logger.error(`Admin subscription extend error: ${message}`);
+      return reply.status(500).send({ code: 'failed_to_extend_subscription', message: 'Failed to extend subscription.' });
     }
   });
 
@@ -921,14 +1371,32 @@ export const adminRoutes = async (
   });
 
   fastify.get('/orders', async (req, reply) => {
-    const parsed = PageQuerySchema.safeParse(req.query);
+    const parsed = OrderListQuerySchema.safeParse(req.query);
     if (!parsed.success) return reply.status(400).send({ code: 'invalid_query_parameters', message: 'Invalid query parameters.' });
     const { take, skip } = pageParams(parsed.data);
+    const { q, status } = parsed.data;
+    const numeric = q === undefined || q === '' ? null : numericQuery(q);
+
+    // `q` 一次匹配三个地方：订单号包含、纯数字时的 userId 精确、用户邮箱包含。
+    // 运营手里拿着的东西不一定是哪一种（工单里经常只贴一个订单号或一段邮箱）。
+    const where = {
+      ...(q === undefined || q === ''
+        ? {}
+        : {
+            OR: [
+              { outTradeNo: { contains: q, mode: 'insensitive' as const } },
+              ...(numeric === null ? [] : [{ userId: numeric }]),
+              { user: { email: { contains: q, mode: 'insensitive' as const } } },
+            ],
+          }),
+      ...(status === undefined ? {} : { status }),
+    };
 
     try {
       const [total, rows] = await Promise.all([
-        prisma.checkoutOrder.count(),
+        prisma.checkoutOrder.count({ where }),
         prisma.checkoutOrder.findMany({
+          where,
           select: {
             id: true,
             outTradeNo: true,
