@@ -1,52 +1,32 @@
+import { useEffect, useState } from 'react';
+
 import type { AdminOrderRow } from '@heyta/app-host';
+import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
+import { Search } from 'lucide-react';
 
 import {
   Badge,
   Button,
   DataTable,
-  type BadgeTone,
+  Select,
   type DataTableColumn,
+  type SelectOption,
 } from '../../../components/hta/index.js';
 
+import { formatMinorAmount, orderStatusInfo } from '../formatters.js';
 import { ADMIN_PAGE_SIZE, type AdminStoreState } from '../store.js';
 
-import { Pager, formatMoney, formatTime } from './shared.js';
+import { Pager, formatTime } from './shared.js';
 
-/**
- * 订单状态 → 徽标语义色。
- *
- * 🔴 状态码的词表住在支付通道（服务端投影原样搬回），这一层**不把它枚举成中文**：
- * 认识的那几枚给语义色，其余一律 `neutral` 并把码本身原样念出来 —— 一个没翻译的码
- * 是"这里要加词条"的响亮提示，编一个中文名是安静的错。补中文名属于 i18n 词条。
- */
-function orderStatusTone(status: string): BadgeTone {
-  switch (status) {
-    case 'paid':
-      return 'success';
-    case 'pending':
-    case 'created':
-      return 'warning';
-    case 'refunded':
-      return 'info';
-    case 'failed':
-    case 'closed':
-      return 'danger';
-    default:
-      return 'neutral';
-  }
-}
+/** 订单状态筛选：只列运营真会用到的那几档，值就是服务端存的码。 */
+const ORDER_STATUS_VALUES = ['paid', 'pending', 'failed', 'refunded', 'canceled'] as const;
 
 /**
  * 订单（只读台账）。
  *
- * 迁移口径（`.local/admin-redesign/05-reuse-map.md` §10、`02-admin-ia.md` §3.5）：
- *   · 列表从"无表头 flex 行"换成 `DataTable`（表头/列/对齐），三态由它内部的
- *     `ListState` 承担（loading→Skeleton / error→ErrorState+retry / empty→EmptyState）；
- *   · 补齐原先几乎不展示的字段：`outTradeNo`、`originalAmountMinor/finalAmountMinor`、
- *     `paidAt`、`userId`；`status` 用 `Badge` 表达语义色，不再是一段裸文本；
- *   · 修 IA 硬伤"订单 → 退款断链"：行内给「去退款」，点了切到退款分区
- *     （跨 tab 预填 orderId 见行内 TODO —— store 目前没有这个能力）。
+ * 搜索与状态筛选都交给服务端（`GET /api/admin/orders` 的 `q` / `status`）：
+ * `q` 在服务端同时匹配订单号、用户编号与邮箱，界面不再自己过滤一页数据。
  */
 export function OrdersSection({
   store,
@@ -54,14 +34,32 @@ export function OrdersSection({
   store: AdminStoreState;
 }): React.JSX.Element | null {
   const { t } = useI18n();
-
   const orders = store.orders;
-  // 首屏（还没拉过、也没有失败）→ 骨架；失败 → ErrorState。刷新已知条数时不叠骨架。
+  const applied = store.ordersFilter;
+  const [query, setQuery] = useState(applied.q);
+  const [status, setStatus] = useState(applied.status);
+
+  useEffect(() => {
+    setQuery(applied.q);
+    setStatus(applied.status);
+  }, [applied.q, applied.status]);
+
   const firstLoad = orders === null && store.errorKey === null;
   const listError =
     orders === null && store.errorKey !== null
       ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
       : null;
+
+  const statusOptions: readonly SelectOption[] = [
+    { value: '', label: t('web.admin.filter.statusAll') },
+    ...ORDER_STATUS_VALUES.map((value) => {
+      const info = orderStatusInfo(value);
+      return {
+        value,
+        label: info.labelKey === null ? info.fallback : t(info.labelKey),
+      };
+    }),
+  ];
 
   const columns: readonly DataTableColumn<AdminOrderRow>[] = [
     {
@@ -71,11 +69,9 @@ export function OrdersSection({
     },
     {
       key: 'amount',
-      // 一个「金额」列里放「原价 → 实付」：箭头本身说明哪个是折后价，
-      // 既同时展示两个字段，又不必为「原价/实付」各造一个词条。
       header: t('web.admin.table.amount'),
       render: (order) =>
-        `${formatMoney(order.originalAmountMinor, order.currency)} → ${formatMoney(
+        `${formatMinorAmount(order.originalAmountMinor, order.currency)} → ${formatMinorAmount(
           order.finalAmountMinor,
           order.currency,
         )}`,
@@ -83,7 +79,14 @@ export function OrdersSection({
     {
       key: 'status',
       header: t('web.admin.table.status'),
-      render: (order) => <Badge tone={orderStatusTone(order.status)}>{order.status}</Badge>,
+      render: (order) => {
+        const info = orderStatusInfo(order.status);
+        return (
+          <Badge tone={info.tone}>
+            {info.labelKey === null ? info.fallback : t(info.labelKey)}
+          </Badge>
+        );
+      },
     },
     {
       key: 'paidAt',
@@ -97,17 +100,13 @@ export function OrdersSection({
     },
     {
       key: 'refund',
-      // 动作列表头留空：按钮文字本身说明动作，不需要列标题。
       header: '',
       render: (order) => (
         <Button
           size="sm"
           tone="ghost"
           onClick={() => {
-            // TODO: store 目前没有「订单 → 退款」的跨 tab 预填能力。
-            // 现在只能切到退款分区；要真正把这一单带过去，需要 store 新增
-            // 形如 openRefundForOrder(orderId) 的动作（参考 openGrantForUser），
-            // 把 order.id（数字主键，正是退款表单要的 orderId）落到退款分区表单初值。
+            store.setRefundPrefillOrderId(String(order.id));
             store.setActiveTab('refunds');
           }}
         >
@@ -119,6 +118,56 @@ export function OrdersSection({
 
   return (
     <>
+      <form
+        className="hta-toolbar"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void store.loadOrders(0, { q: query.trim(), status });
+        }}
+      >
+        <div className="hta-toolbar__filters">
+          <div className="hta-searchbar">
+            <Search size={ICON_SIZE.xs} aria-hidden="true" className="hta-searchbar__icon" />
+            <input
+              id="admin-order-search"
+              className="hta-searchbar__input"
+              type="search"
+              value={query}
+              placeholder={t('web.admin.filter.searchPlaceholder')}
+              aria-label={t('web.admin.filter.searchPlaceholder')}
+              onChange={(event) => {
+                setQuery(event.target.value);
+              }}
+            />
+          </div>
+          <Select
+            id="admin-order-status"
+            label={t('web.admin.table.status')}
+            layout="inline"
+            value={status}
+            options={statusOptions}
+            onChange={setStatus}
+          />
+        </div>
+        <div className="hta-toolbar__actions">
+          <Button type="submit" tone="primary" size="sm">
+            {t('web.admin.query')}
+          </Button>
+          <Button
+            type="button"
+            tone="secondary"
+            size="sm"
+            onClick={() => {
+              setQuery('');
+              setStatus('');
+              void store.loadOrders(0, { q: '', status: '' });
+            }}
+          >
+            {t('web.admin.reset')}
+          </Button>
+        </div>
+      </form>
+
       <DataTable
         columns={columns}
         rows={orders?.items ?? []}
@@ -126,7 +175,7 @@ export function OrdersSection({
         loading={firstLoad}
         error={listError}
         onRetry={() => {
-          void store.loadOrders(orders?.offset ?? 0);
+          void store.loadOrders(orders?.offset ?? 0, applied);
         }}
         emptyTitle={t('web.admin.list.none')}
         caption={t('web.admin.tab.orders')}
@@ -137,10 +186,10 @@ export function OrdersSection({
               total={orders.total}
               offset={orders.offset}
               onPrev={() => {
-                void store.loadOrders(Math.max(0, orders.offset - ADMIN_PAGE_SIZE));
+                void store.loadOrders(Math.max(0, orders.offset - ADMIN_PAGE_SIZE), applied);
               }}
               onNext={() => {
-                void store.loadOrders(orders.offset + ADMIN_PAGE_SIZE);
+                void store.loadOrders(orders.offset + ADMIN_PAGE_SIZE, applied);
               }}
             />
           )

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { AdminUserRow } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
-import { Search } from 'lucide-react';
+import { Check, Search, X } from 'lucide-react';
 
 import {
   ADMIN_PAGE_SIZE,
@@ -21,6 +21,8 @@ import { InlineFeedback } from '../../../components/hta/InlineFeedback.js';
 import { SideSheet } from '../../../components/hta/SideSheet.js';
 
 import { FormField } from '../../../lib/form/FormField.js';
+
+import { skuLabel, subscriptionStatusInfo } from '../formatters.js';
 
 import { Pager, formatBytes, formatMoney, formatTime } from './shared.js';
 import { GrantComposer } from './GrantComposer.js';
@@ -286,7 +288,12 @@ export function UsersSection({
               });
               return (
                 <div key={item.capability} className="hta-ent" data-testid={`admin-user-entitlement-${item.capability}`}>
-                  <span className={`hta-badge ${item.allowed ? 'hta-badge--success' : 'hta-badge--danger'}`}>{item.allowed ? '✓' : '✕'}</span>
+                  <span
+                    className={`hta-badge ${item.allowed ? 'hta-badge--success' : 'hta-badge--danger'}`}
+                    aria-hidden="true"
+                  >
+                    {item.allowed ? <Check size={ICON_SIZE.xs} /> : <X size={ICON_SIZE.xs} />}
+                  </span>
                   <span className="hta-ent__label">{labelKey === null ? item.capability : t(labelKey)}</span>
                   {item.allowed
                     ? (sources.length === 0 ? null : <span className="hta-ent__meta">{sources.join(' · ')}</span>)
@@ -299,14 +306,6 @@ export function UsersSection({
           <dl className="hta-kv">
             <div className="hta-kv__row"><dt>{t('web.admin.user.consent')}</dt><dd>{detail.user.termsAcceptedAt === null ? t('web.admin.user.consentNone') : `${formatTime(detail.user.termsAcceptedAt)} · ${detail.user.termsDocumentVersion ?? t('web.admin.user.consentNoVersion')}`}</dd></div>
           </dl>
-
-          {/* 统一回执（审计 R1）：写动作成功/失败都折进 `store.feedback`，这里只按
-              `tone` 渲染 —— 计时归宿主，回执字段只有一个来源。 */}
-          {store.feedback !== null && (
-            <InlineFeedback tone={store.feedback.tone} testID="admin-action-notice">
-              {t(store.feedback.message as MessageKey)}
-            </InlineFeedback>
-          )}
 
           {/* 配额那一行是**一整行**：`FormField` 的控件格只放输入框，保存按钮跟着它排在
               同一行的动作位（`.ht-input-field__fieldrow`）。不再把按钮塞进标签里，
@@ -376,21 +375,33 @@ export function UsersSection({
             }}
           />
 
+          {store.feedback !== null && (
+            <InlineFeedback tone={store.feedback.tone} testID="admin-action-notice">
+              {t(store.feedback.message as MessageKey)}
+            </InlineFeedback>
+          )}
+
           <h5 className="ht-settings__admin-h5">{t('web.admin.user.subscriptions')}</h5>
           {detail.subscriptions.length === 0 ? (
             <p className="ht-settings__hint">{t('web.admin.user.none')}</p>
           ) : (
             <ul className="ht-settings__admin-list">
-              {detail.subscriptions.map((sub) => (
-                <li key={sub.id} className="ht-settings__admin-staticRow">
-                  <span className="ht-settings__admin-rowMain">
-                    {sub.priceId ?? '—'} · {sub.status ?? '—'}
-                  </span>
-                  <span className="ht-settings__admin-rowMeta">
-                    {t('web.admin.table.expires')}: {formatTime(sub.currentPeriodEnd)}
-                  </span>
-                </li>
-              ))}
+              {detail.subscriptions.map((sub) => {
+                const info = subscriptionStatusInfo(sub.status);
+                return (
+                  <li key={sub.id} className="ht-settings__admin-staticRow">
+                    <span className="ht-settings__admin-rowMain">
+                      <span>{skuLabel(sub.priceId, t)}</span>
+                      <Badge tone={info.tone}>
+                        {info.labelKey === null ? info.fallback : t(info.labelKey)}
+                      </Badge>
+                    </span>
+                    <span className="ht-settings__admin-rowMeta">
+                      {t('web.admin.table.expires')}: {formatTime(sub.currentPeriodEnd)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           )}
 
