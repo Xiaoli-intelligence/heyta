@@ -10,12 +10,11 @@ import {
   Button,
   Checkbox,
   DataTable,
-  IconButton,
   InlineFeedback,
-  type BadgeTone,
   type DataTableColumn,
 } from '../../../components/hta/index.js';
 
+import { refundStatusInfo } from '../formatters.js';
 import {
   type AdminStoreState,
   type RefundRequestInput,
@@ -24,7 +23,7 @@ import {
 import { DangerConfirmDialog } from '../../../lib/dialog/DangerConfirmDialog.js';
 import { FormField } from '../../../lib/form/FormField.js';
 
-import { formatMoney, formatTime } from './shared.js';
+import { formatMoney } from './shared.js';
 
 /** 退款申请表单的初值。同上：**不预填订单号**，也不默认勾上"例外"。 */
 const EMPTY_REFUND_FORM: RefundRequestInput = {

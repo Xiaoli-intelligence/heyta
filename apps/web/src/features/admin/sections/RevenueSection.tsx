@@ -1,11 +1,14 @@
-import { Skeleton } from '@heyta/ui';
-import { useI18n } from '@heyta/i18n/provider';
+import { useRef } from 'react';
 
+import { useI18n } from '@heyta/i18n/provider';
+import { Skeleton } from '@heyta/ui';
+
+import { formatMinorAmount } from '../formatters.js';
 import type { AdminStoreState } from '../store.js';
 
 import { DataTable, MetricGrid, StatCard, Tabs } from '../../../components/hta/index.js';
 
-import { AdminEmpty, formatMoney, formatTime } from './shared.js';
+import { AdminEmpty, formatTime } from './shared.js';
 
 /** `formatTime` 的前十个字符 = 本地日 `YYYY-MM-DD`。 */
 function formatDay(ms: number): string {
@@ -34,9 +37,13 @@ const REVENUE_WINDOWS: readonly number[] = [30, 90, 365];
  */
 export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX.Element {
   const { t } = useI18n();
-  const revenue = store.revenue;
+  // `loadRevenue` 会先把 store.revenue 置 null；上一份非空读数留在 ref 里，
+  // 切窗口时继续画上一帧，不在加载期间闪白。
+  const lastRevenueRef = useRef<NonNullable<AdminStoreState['revenue']> | null>(null);
+  if (store.revenue !== null) lastRevenueRef.current = store.revenue;
+  const revenue = store.revenue ?? lastRevenueRef.current;
 
-  // `null` 是"还没问"，不是"没有营收" —— 这一格只可能出现在切过来的那一瞬。
+  // 首次进入、还没有任何读数 ⇒ 骨架。
   if (revenue === null) return <Skeleton rows={6} testID="revenue-loading" />;
 
   if (revenue.series.length === 0) {
@@ -88,15 +95,15 @@ export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX
               <MetricGrid>
                 <StatCard
                   label={t('web.admin.revenue.paid')}
-                  value={formatMoney(series.totalPaidMinor, series.currency)}
+                  value={formatMinorAmount(series.totalPaidMinor, series.currency)}
                 />
                 <StatCard
                   label={t('web.admin.revenue.refunded')}
-                  value={formatMoney(series.totalRefundedMinor, series.currency)}
+                  value={formatMinorAmount(series.totalRefundedMinor, series.currency)}
                 />
                 <StatCard
                   label={t('web.admin.revenue.net')}
-                  value={formatMoney(series.totalNetMinor, series.currency)}
+                  value={formatMinorAmount(series.totalNetMinor, series.currency)}
                   tone={series.totalNetMinor < 0 ? 'danger' : 'default'}
                 />
                 <StatCard
@@ -108,6 +115,32 @@ export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX
                   value={series.totalRefundedOrders}
                 />
               </MetricGrid>
+
+              {/* 图例与柱子同色；颜色由语义 token 类持有，不写裸 hex。 */}
+              <div className="ht-settings__admin-actions">
+                <span className="ht-settings__admin-inline">
+                  <svg viewBox="0 0 10 10" width={10} height={10} aria-hidden="true">
+                    <rect
+                      className="ht-settings__admin-revenueBarPaid"
+                      width={10}
+                      height={10}
+                      rx={2}
+                    />
+                  </svg>
+                  {t('web.admin.revenue.paid')}
+                </span>
+                <span className="ht-settings__admin-inline">
+                  <svg viewBox="0 0 10 10" width={10} height={10} aria-hidden="true">
+                    <rect
+                      className="ht-settings__admin-revenueBarRefunded"
+                      width={10}
+                      height={10}
+                      rx={2}
+                    />
+                  </svg>
+                  {t('web.admin.revenue.refunded')}
+                </span>
+              </div>
 
               <svg
                 className="ht-settings__admin-revenueChart"
@@ -133,8 +166,8 @@ export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX
                       <title>
                         {t('web.admin.revenue.day', {
                           day: formatDay(point.dayMs),
-                          paid: formatMoney(point.paidMinor, series.currency),
-                          refunded: formatMoney(point.refundedMinor, series.currency),
+                          paid: formatMinorAmount(point.paidMinor, series.currency),
+                          refunded: formatMinorAmount(point.refundedMinor, series.currency),
                         })}
                       </title>
                     </rect>
@@ -150,8 +183,8 @@ export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX
                       <title>
                         {t('web.admin.revenue.day', {
                           day: formatDay(point.dayMs),
-                          paid: formatMoney(point.paidMinor, series.currency),
-                          refunded: formatMoney(point.refundedMinor, series.currency),
+                          paid: formatMinorAmount(point.paidMinor, series.currency),
+                          refunded: formatMinorAmount(point.refundedMinor, series.currency),
                         })}
                       </title>
                     </rect>
@@ -177,7 +210,7 @@ export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX
                     key: 'paid',
                     header: t('web.admin.revenue.paid'),
                     align: 'end',
-                    render: (point) => formatMoney(point.paidMinor, series.currency),
+                    render: (point) => formatMinorAmount(point.paidMinor, series.currency),
                   },
                   {
                     key: 'paidOrders',
@@ -189,7 +222,7 @@ export function RevenueSection({ store }: { store: AdminStoreState }): React.JSX
                     key: 'refunded',
                     header: t('web.admin.revenue.refunded'),
                     align: 'end',
-                    render: (point) => formatMoney(point.refundedMinor, series.currency),
+                    render: (point) => formatMinorAmount(point.refundedMinor, series.currency),
                   },
                   {
                     key: 'refundedOrders',
