@@ -187,23 +187,22 @@ describe('是管理员：渲染面板与概览', () => {
 
     const overview = el.querySelector('[data-testid="admin-overview"]');
     expect(overview).not.toBeNull();
-    // 42 = 用户总数；123.00 CNY = 已付金额（12300 分）。
+    // 42 = 用户总数；¥123.00 = 已付金额（12300 分）。金额已统一为人民币千分位
+    // （`formatters.ts::formatMinorAmount`），不再是旧的 `123.00 CNY`。
     expect(overview!.textContent).toContain('42');
-    expect(overview!.textContent).toContain('123.00 CNY');
+    expect(overview!.textContent).toContain('¥123.00');
   });
 
-  it('面板上有十二个标签页，默认停在概览', async () => {
+  it('面板上的标签页数量等于导航事实源（TABS）的长度，默认停在概览', async () => {
     stubFetch(200);
     const el = await renderPanel();
 
     const tabs = [...el.querySelectorAll('[role="tab"]')];
-    // 第六个是 W4b 的「调休/补班」，第七个之前是「邀请」，第八个是那批的「退款」，
-    // 第九、第十是营收看板与运营公告，第十一是 2026-10-25 的「发放」（订阅赠予），
-    // 第十二是 AI 网关（托管路由的运营面）
-    // —— 四处都是 `TABS` 与 `AdminTab` 同批加的。
-    // ⚠️ 这条判据的价值在"标签页数 = TABS 的长度"：
-    // 只改数字不改 TABS（或反过来）都会让它红。
-    expect(tabs).toHaveLength(12);
+    // 重构后侧栏收敛为 8 个二级菜单、17 个三级 Tab（`nav.ts::ADMIN_SECTIONS` 的
+    // 扁平化结果 ADMIN_TABS）：概览/数据分析/审计日志 · 用户/黑名单 ·
+    // 订阅/到期预警/套餐/发放 · 营收/订单/退款 · 优惠码/邀请 · 公告 · AI 网关 · 调休/补班。
+    // 判据仍是"标签页数 = ADMIN_TABS 的长度"：只改数字不改导航表（或反过来）都会红。
+    expect(tabs).toHaveLength(17);
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
   });
 
@@ -403,7 +402,10 @@ describe('🔴 邀请页必须把响应的两面都渲染出来', () => {
     expect(codes).not.toBeNull();
     expect(codes!.textContent).toContain('ABCD2345');
     expect(codes!.textContent).toContain('boss@example.test');
-    // 新列表不该把原有那一面挤掉。
+    // 重构后「邀请码」与「推荐关系」是同页两个子页（InvitesSection.tsx 的
+    // view='codes'|'referrals'），一次只渲染一面。切到「推荐关系」后那一面必须把
+    // 拉回来的 referrals 渲染出来（缺陷判据：拉回来却一块都不渲染）。
+    await clickTab(el, '推荐关系');
     expect(el.querySelector('[data-testid="admin-referrals"]')!.textContent).toContain(
       'newcomer@example.test',
     );
@@ -456,7 +458,13 @@ describe('🔴 同意留痕那一行', () => {
     const el = await renderPanel();
     await clickTab(el, '用户');
     await clickByTestId(el, 'admin-users', 'locked@example.test');
-    const row = el.querySelector('[data-testid="admin-user-consent"]');
+    // 重构后同意留痕是 `UsersSection.tsx` 里一个 `<dl class="hta-kv">` 的
+    // `<div class="hta-kv__row"><dt>同意留痕</dt><dd>…</dd></div>`，不再挂
+    // `data-testid="admin-user-consent"`。按那一行的标签文字定位，断言值（时间+版本指纹 /
+    // 没有同意记录 / 版本无法证明）都落在同一个 `<dd>` 与其所在行里。
+    const row = [...el.querySelectorAll<HTMLElement>('.hta-kv__row')].find((node) =>
+      (node.textContent ?? '').includes('同意留痕'),
+    );
     return row?.textContent ?? null;
   }
 
@@ -617,7 +625,11 @@ async function typeInto(el: HTMLElement, testId: string, value: string): Promise
 }
 
 async function pressTestId(el: HTMLElement, testId: string): Promise<void> {
-  const node = el.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+  // 危险确认框走 `@radix-ui/react-dialog` 的 Portal，挂在 `document.body` 上，
+  // 不在渲染容器 `el` 内；所以先查 el，查不到再在整个 document 里找。
+  const node =
+    el.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`) ??
+    document.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
   if (node === null) throw new Error(`找不到控件 ${testId}`);
   await act(async () => {
     node.click();
@@ -946,10 +958,13 @@ describe('🔴 退款：列表把投影里的每个字段都画出来', () => {
       '7719',
       'HYRFDEMO0001',
       '40.12',
-      'CNY',
+      // 金额已统一为人民币千分位（`formatters.ts::formatMinorAmount` → `¥40.12`），
+      // 币种 CNY 以 ¥ 符号体现，不再印 "CNY" 字面量；provider 'wechat' → '微信支付'，
+      // status 'requested' → '待审核'（`formatters.ts::refundStatusInfo`）。逐字段仍可见。
+      '¥40.12',
       '30',
-      'wechat',
-      'requested',
+      '微信支付',
+      '待审核',
     ]) {
       expect(row).toContain(value);
     }
@@ -976,15 +991,17 @@ describe('🔴 退款：批准要两步，驳回一步', () => {
     await pressTestId(el, 'admin-refund-approve-1207');
     // 🔴 这一条是钱的那道闸：一次点击就动钱的界面，靠"再确认"挡住手滑。
     expect(state.approveBodies).toHaveLength(0);
-    expect(el.querySelector('[data-testid="admin-refund-approve-confirm"]')).not.toBeNull();
+    // 确认框在 Radix Dialog 的 Portal 里（document.body），不在渲染容器内。
+    expect(document.querySelector('[data-testid="admin-refund-approve-confirm"]')).not.toBeNull();
 
     await pressTestId(el, 'admin-refund-approve-confirm-submit');
     expect(state.approveBodies).toEqual([{ note: '用户坚持，客服同意' }]);
     // 动作之后**再读一次**（进页面 1 次 + 动作后 1 次）。
     expect(state.listFetches).toBe(2);
-    // 界面说的是重新读回来的那一行：processing，而且**没有**"已退款"。
+    // 界面说的是重新读回来的那一行：processing（中文化后由 refundStatusInfo 输出「处理中」），
+    // 而且**没有**"已退款"。
     const row = el.querySelector('[data-testid="admin-refunds"] tbody tr')!.textContent ?? '';
-    expect(row).toContain('processing');
+    expect(row).toContain('处理中');
     expect(refundNoticeText(el)).toContain('已交给支付通道');
     expect(el.textContent).not.toContain('已退款');
     // 已经不在 `requested` 的那一行不再给按钮（⑥）。

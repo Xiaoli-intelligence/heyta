@@ -285,6 +285,9 @@ describe('公告那一格', () => {
     const calls = stubFetch(okAll);
     await renderPanel();
     await clickTab('公告');
+    // 重构后「发布表单」收进了「公告」页内的子页「发一条新公告」，列表是另一子页
+    // （见 AnnouncementsSection.tsx 的 view='compose'）。先切到写面再填。
+    await clickTab('发一条新公告');
 
     setValue('#admin-announcement-title', '系统维护');
     setValue('#admin-announcement-body', '今晚 22:00 起同步暂停约 20 分钟。');
@@ -304,6 +307,7 @@ describe('公告那一格', () => {
     const calls = stubFetch(okAll);
     await renderPanel();
     await clickTab('公告');
+    await clickTab('发一条新公告');
 
     const readsBefore = calls.filter((c) => c.method === 'GET' && c.url.includes('/announcements')).length;
     setValue('#admin-announcement-title', 'a');
@@ -325,13 +329,16 @@ describe('公告那一格', () => {
     );
     const el = await renderPanel();
     await clickTab('公告');
+    await clickTab('发一条新公告');
 
     setValue('#admin-announcement-title', '   ');
     setValue('#admin-announcement-body', 'b');
     await clickByText('发布');
 
     expect(el.querySelector('[data-testid="admin-announcements-notice"]')?.textContent).toContain('操作失败');
-    // 列表还在：一次失败不许把已经读到的数据抹掉。
+    // 列表还在：一次失败不许把已经读到的数据抹掉。重构后写面与列表是同一页的两个子页，
+    // 切回「现有公告」仍应看到那 3 行（数据在 store 里，未被失败清空）。
+    await clickTab('现有公告');
     expect(el.querySelectorAll('[data-testid="admin-announcements-table"] tbody tr')).toHaveLength(3);
     expect(useAdminStore.getState().announcementNotice).toBe('failed');
   });

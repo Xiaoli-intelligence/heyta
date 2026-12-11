@@ -160,11 +160,13 @@ describe('营收那一格', () => {
     const group = el.querySelector('[data-testid="admin-revenue-CNY"]');
     expect(group).not.toBeNull();
     // 4.00 = 服务端给的 `totalNetMinor`；7.00 = 界面自己 12.00 − 5.00 的结果。
-    expect(group!.textContent).toContain('4.00 CNY');
+    // 金额格式化已统一为人民币千分位（`formatters.ts::formatMinorAmount` →
+    // `¥4.00`），不再是旧的 `4.00 CNY`；断言值随之改成真实输出，语义不变。
+    expect(group!.textContent).toContain('¥4.00');
     expect(group!.textContent).not.toContain('7.00');
     // 另外两格照原样念，证明这一条不是"随便显示了一个数"。
-    expect(group!.textContent).toContain('12.00 CNY');
-    expect(group!.textContent).toContain('5.00 CNY');
+    expect(group!.textContent).toContain('¥12.00');
+    expect(group!.textContent).toContain('¥5.00');
   });
 
   it('换窗口那一档 ⇒ 用新的 days 重拉，而不是本地截断', async () => {
@@ -172,13 +174,13 @@ describe('营收那一格', () => {
     const el = await renderPanel();
     await clickTab('营收');
 
-    // 窗口切换已从旧的 `[role="group"]` 按钮组迁移到 hta `Tabs`（`role="tab"`）。
-    const thirty = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
-      (node) => node.textContent?.includes('30'),
-    );
-    expect(thirty).toBeDefined();
+    // 窗口切换已从旧的 `[role="group"]` 按钮组迁移到 hta `Tabs`（Radix Tabs，`role="tab"`）。
+    // Radix 的 Trigger 在 `onMouseDown`（button=0）里激活，`.click()` 不会触发切换；
+    // 所以这里派发真实的 mousedown 事件，并按组件挂的 data-testid 定位那一档。
+    const thirty = el.querySelector<HTMLButtonElement>('[data-testid="admin-revenue-window-30"]');
+    expect(thirty).not.toBeNull();
     await act(async () => {
-      thirty!.click();
+      thirty!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
 

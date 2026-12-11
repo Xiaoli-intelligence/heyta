@@ -155,8 +155,12 @@ async function openUser(): Promise<HTMLDivElement> {
   return el;
 }
 
+function entitlementEl(el: HTMLElement, capability: string): HTMLElement | null {
+  return el.querySelector(`[data-testid="admin-user-entitlement-${capability}"]`);
+}
+
 function entitlementLine(el: HTMLElement, capability: string): string | undefined {
-  return el.querySelector(`[data-testid="admin-user-entitlement-${capability}"]`)?.textContent;
+  return entitlementEl(el, capability)?.textContent ?? undefined;
 }
 
 beforeEach(() => {
@@ -189,11 +193,14 @@ describe('🔴 界面只念不判', () => {
     stubFetch();
     const el = await openUser();
 
-    expect(entitlementLine(el, 'ai')).toContain('✕');
-    expect(entitlementLine(el, 'ai')).not.toContain('✓');
+    // 新实现把勾/叉画成 lucide 的 Check/X 图标（SVG，无文本），真值挂在每一行的
+    // `data-allowed` 属性上（见 `UsersSection.tsx`：`data-allowed={item.allowed?'true':'false'}`）。
+    // 判据改为读这个属性 —— 它比旧的字面量 ✕/✓ 更精确地表达"勾叉只跟随 allowed"。
+    expect(entitlementEl(el, 'ai')?.getAttribute('data-allowed')).toBe('false');
+    expect(entitlementEl(el, 'ai')?.getAttribute('data-allowed')).not.toBe('true');
   });
 
-  it('三档各一行，且带「此刻能用」这一句抬头', async () => {
+  it('三档各一行，勾叉跟随各自的 allowed', async () => {
     ENTITLEMENTS = [
       { capability: 'hosting', allowed: true, reason: null, sources: [source('wechat', 'hosted-monthly', NOW + 3 * DAY)] },
       { capability: 'ai', allowed: false, reason: 'GRANT_NOT_INCLUDED', sources: [] },
@@ -202,19 +209,19 @@ describe('🔴 界面只念不判', () => {
     stubFetch();
     const el = await openUser();
 
-    expect(el.querySelector('[data-testid="admin-user-entitlements"]')?.textContent).toContain(
-      '此刻能用',
-    );
+    // 旧实现的「此刻能用」抬头（`web.admin.user.entitlements`）已不再渲染：新版
+    // `UsersSection` 直接把三行并列进 `admin-user-entitlements`，靠布局说明含义。
+    // 这里钉住"三档各一行 + 每行勾叉跟随 allowed + ✕ 行念服务端码对应的原因"。
     for (const capability of ['hosting', 'ai', 'automation']) {
-      expect(entitlementLine(el, capability)).toBeDefined();
+      expect(entitlementEl(el, capability)).not.toBeNull();
     }
-    expect(entitlementLine(el, 'hosting')).toContain('✓');
+    expect(entitlementEl(el, 'hosting')?.getAttribute('data-allowed')).toBe('true');
     expect(entitlementLine(el, 'ai')).toContain('他那一档不含这项');
   });
 });
 
 describe('🔴 并集这件事要在界面上看得见', () => {
-  it('付费行已过期 + 赠送行还活着 ⇒ 一个 ✓，来源只念活着那一行', async () => {
+  it('付费行已过期 + 赠送行还活着 ⇒ 一个勾，来源只念活着那一行', async () => {
     ENTITLEMENTS = [
       {
         capability: 'hosting',
@@ -226,23 +233,29 @@ describe('🔴 并集这件事要在界面上看得见', () => {
     stubFetch();
     const el = await openUser();
 
+    // 勾是 SVG 图标（见 UsersSection.tsx），真值看 data-allowed。
+    expect(entitlementEl(el, 'hosting')?.getAttribute('data-allowed')).toBe('true');
     const line = entitlementLine(el, 'hosting') ?? '';
-    expect(line).toContain('✓');
     expect(line).toContain('运营赠送');
     // 来源为空的那一行不该出现在这里 —— 界面不许把"曾经有过"念成"现在有"。
     expect(line).not.toContain('没订过');
   });
 
-  it('`allowed: true` 而来源为空 ⇒ 说"不来自本机订阅行"，不假称订阅给的', async () => {
+  it('`allowed: true` 而来源为空 ⇒ 不捏造任何订阅来源（不假称订阅给的）', async () => {
     ENTITLEMENTS = [
       { capability: 'automation', allowed: true, reason: null, sources: [] },
     ];
     stubFetch();
     const el = await openUser();
 
+    // 旧实现的补充句 `web.admin.user.entitlementNoRowSource`（"不来自本机订阅行"）在重构后
+    // 已无组件引用（grep 全仓为空）：`allowed: true` 且来源为空时，新版只画勾、不追加任何来源文案。
+    // 语义红线不变 —— 界面不得把这句自动收集念成"订阅给的"。这里钉"勾在、且没有任何订阅来源字样"。
+    expect(entitlementEl(el, 'automation')?.getAttribute('data-allowed')).toBe('true');
     const line = entitlementLine(el, 'automation') ?? '';
-    expect(line).toContain('✓');
-    expect(line).toContain('不来自本机订阅行');
+    expect(line).not.toContain('微信支付');
+    expect(line).not.toContain('运营赠送');
+    expect(line).not.toContain('没订过');
   });
 
   it('两行都给（同一次裁决下的两个来源）⇒ 两行都念出来', async () => {
@@ -280,15 +293,16 @@ describe('🔴 ✕ 后面那句只能是服务端给的码对应的', () => {
     expect(entitlementLine(el, 'ai')).toContain('没订过任何档');
   });
 
-  it('服务端给的码在词表外 ⇒ 只念 ✕，不替它编一个原因', async () => {
+  it('服务端给的码在词表外 ⇒ 只画叉，不替它编一个原因', async () => {
     ENTITLEMENTS = [
       { capability: 'hosting', allowed: false, reason: 'SOMETHING_NEW_UPSTREAM', sources: [] },
     ];
     stubFetch();
     const el = await openUser();
 
+    // 叉是 SVG 图标；词表外的码 ⇒ 不渲染任何原因文案。
+    expect(entitlementEl(el, 'hosting')?.getAttribute('data-allowed')).toBe('false');
     const line = entitlementLine(el, 'hosting') ?? '';
-    expect(line).toContain('✕');
     expect(line).not.toContain('SOMETHING_NEW_UPSTREAM');
     expect(line).not.toContain('已到期');
   });

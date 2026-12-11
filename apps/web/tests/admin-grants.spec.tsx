@@ -32,6 +32,24 @@ import { AdminPanel } from '../src/features/admin/AdminPanel.js';
 import { __resetAdminForTests, useAdminStore } from '../src/features/admin/store.js';
 import { useSyncStore } from '../src/features/sync/store.js';
 
+// jsdom 缺这几个 DOM 方法，而 Radix Select 的指针交互会用到它们。补空实现即可 ——
+// 只影响「用户详情抽屉」那一档没有隐藏原生 <select> 的下拉（见 setField('档位')）。
+const domProto = globalThis.Element.prototype as unknown as Record<string, unknown>;
+if (typeof domProto.hasPointerCapture !== 'function') domProto.hasPointerCapture = (): boolean => false;
+if (typeof domProto.setPointerCapture !== 'function') domProto.setPointerCapture = (): void => {};
+if (typeof domProto.releasePointerCapture !== 'function') domProto.releasePointerCapture = (): void => {};
+if (typeof domProto.scrollIntoView !== 'function') domProto.scrollIntoView = (): void => {};
+// Radix Select 的浮层（Popper）用 ResizeObserver 定位；jsdom 没有它，补一个空实现，
+// 否则 `RS.Content` 挂载即抛错、`[role="option"]` 永远不出现。
+if (typeof (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver !== 'function') {
+  class ResizeObserverStub {
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+  (globalThis as unknown as { ResizeObserver?: unknown }).ResizeObserver = ResizeObserverStub;
+}
+
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 
@@ -211,48 +229,115 @@ async function clickButtonContaining(needle: string): Promise<void> {
   });
 }
 
+/**
+ * 填一个字段。
+ *
+ * 重构后的「发放」表单换了三处控件形态（`GrantsSection.tsx` / `GrantComposer.tsx`）：
+ *   · 「账号编号」不再是手抄编号输入框，而是统一用户选择器 `UserPicker`（`#admin-grant-user`，
+ *     输入编号后回车选定 —— 见 `UserPicker` 的 `pickNumeric`）；
+ *   · 「档位」是 hta `Select`（Radix Select）。它在表单内会渲染一枚隐藏的原生 `<select>`
+ *     （Radix `SelectBubbleInput`），value 即 `priceId`；改它并派发 `change` 即可更新 state；
+ *   · 「天数」「理由」是 `FormField` 产出的 `#admin-grant-days` / `#admin-grant-reason`。
+ */
 async function setField(label: string, value: string): Promise<void> {
   const el = container;
   if (el === undefined) throw new Error('先渲染');
-  const field = [...el.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].find(
-    (node) => {
-      const id = node.getAttribute('id');
-      if (id === null) return false;
-      const labelled = el.querySelector(`label[for="${id}"]`)?.textContent ?? '';
-      return labelled.includes(label);
-    },
-  );
-  if (field === undefined) throw new Error(`没有这个字段：${label}`);
+
+  if (label === '账号编号') {
+    const input = el.querySelector<HTMLInputElement>('#admin-grant-user');
+    if (input === null) throw new Error('没有用户选择器');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    return;
+  }
+
+  if (label === '档位') {
+    // 主「发放」格：Select 在 `<form>` 内，Radix 会渲染隐藏原生 `<select>`（value=priceId），
+    // 直接改它最快、最稳。
+    const sel = el.querySelector<HTMLSelectElement>('select');
+    if (sel !== null) {
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')!.set!.call(sel, value);
+        sel.dispatchEvent(new Event('change', { bubbles: true }));
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
+      return;
+    }
+
+    // 用户详情抽屉里的 `GrantComposer`：那枚 Select **不在** `<form>` 内，Radix 因此
+    // 不渲染隐藏原生 `<select>`，只能真正驱动 Radix 下拉：
+    //   ① 等 `GrantComposer` 挂载时的 `loadGrantBoard()`（拉 /skus）落地；
+    //   ② 触发 trigger 的 pointerdown 打开下拉（内容渲染到 document.body 的 portal）；
+    //   ③ 按 `grantBoard.skus` 的顺序取目标 priceId 对应的第 idx 个 option 并点选。
+    await act(async () => {
+      for (let i = 0; i < 50 && (useAdminStore.getState().grantBoard?.skus?.length ?? 0) === 0; i += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    });
+    const trigger = el.querySelector<HTMLButtonElement>('#admin-grant-sku');
+    if (trigger === null) throw new Error('没有档位下拉');
+    // Radix Select 的 Trigger 在这个 jsdom 环境里靠 mousedown→mouseup→click 打开
+    // （单发 pointerdown 不会开，实测过）；打开后选项渲染到 body 的 portal。
+    await act(async () => {
+      trigger.focus?.();
+      trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      trigger.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+      trigger.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    const skus = useAdminStore.getState().grantBoard?.skus ?? [];
+    const idx = skus.findIndex((sku) => sku.priceId === value);
+    if (idx < 0) throw new Error(`档位列表里没有 ${value}`);
+    const option = document.querySelectorAll<HTMLElement>('[role="option"]')[idx];
+    if (option === undefined) throw new Error('没有档位下拉选项');
+    await act(async () => {
+      option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      option.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, button: 0 }));
+      option.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    return;
+  }
+
+  const id = label === '天数' ? 'admin-grant-days' : label === '理由' ? 'admin-grant-reason' : null;
+  if (id === null) throw new Error(`没有这个字段：${label}`);
+  const input = el.querySelector<HTMLInputElement>(`#${id}`);
+  if (input === null) throw new Error(`没有这个字段：${label}`);
   await act(async () => {
     // 🔴 React 用 value tracker 去重：直接写 `.value` 会被它当成"没变过"而**吞掉**，
-    // 症状不是报错，是提交的载荷永远是空的（`{userId: 0, reason: ''}`）。
-    // 必须走原型上的原生 setter，再派发事件 —— 与 `admin-announcements.spec.tsx`
-    // 的 `setValue` 同一条坑、同一个解法。
-    const proto =
-      field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(proto, 'value')!.set!.call(field, value);
-    field.dispatchEvent(
-      new Event(field instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }),
-    );
+    // 症状不是报错，是提交的载荷永远是空的。必须走原型上的原生 setter，再派发 input。
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
 
 const posts = (calls: Call[]): Call[] => calls.filter((call) => call.method === 'POST');
 
-/** 按标签读回一个字段的当前值（与 `setField` 同一套找法）。 */
+/** 按标签读回一个字段的当前值（对齐重构后的控件形态）。 */
 function fieldValue(label: string): string {
   const el = container;
   if (el === undefined) throw new Error('先渲染');
-  const field = [...el.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].find(
-    (node) => {
-      const id = node.getAttribute('id');
-      if (id === null) return false;
-      return (el.querySelector(`label[for="${id}"]`)?.textContent ?? '').includes(label);
-    },
-  );
-  if (field === undefined) throw new Error(`没有这个字段：${label}`);
-  return field.value;
+  if (label === '账号编号') {
+    // 选定后 `UserPicker` 收成一张摘要卡（不再有编号输入框），"是谁"就是 store 里的 grantTarget。
+    return useAdminStore.getState().grantTarget;
+  }
+  if (label === '档位') {
+    // 下拉清空后 Radix 的 trigger 显示占位词（`web.admin.grant.skuPick` = 「选一档」）。
+    return el.querySelector('#admin-grant-sku')?.textContent ?? '';
+  }
+  const id = label === '天数' ? 'admin-grant-days' : label === '理由' ? 'admin-grant-reason' : null;
+  if (id === null) throw new Error(`没有这个字段：${label}`);
+  const input = el.querySelector<HTMLInputElement>(`#${id}`);
+  if (input === null) throw new Error(`没有这个字段：${label}`);
+  return input.value;
 }
 
 beforeEach(() => {
@@ -297,25 +382,35 @@ describe('🔴 档位下拉里那一枚不可交付的档', () => {
     await clickTab('发放');
 
     const el = container as HTMLDivElement;
-    const options = [...el.querySelectorAll('select option')].map((node) => node.textContent ?? '');
-    const ai = options.find((text) => text.includes('hosted-ai-monthly'));
+    // 重构后档位是 hta `Select`（Radix），但表单内会渲染一枚隐藏的原生 `<select>`，
+    // 其 option 的 value 就是 `priceId`、文本是给运营看的档位名。按 value 精确取。
+    const options = [...el.querySelectorAll('select option')].map((node) => ({
+      value: node.getAttribute('value'),
+      text: node.textContent ?? '',
+    }));
+    const ai = options.find((option) => option.value === 'hosted-ai-monthly');
 
     expect(ai).toBeDefined();
-    expect(ai).toContain('现在发不了');
+    expect(ai!.text).toContain('现在发不了');
     // 能发的那一档**不该**带这个后缀 —— 否则这句就等于没说什么。
-    expect(options.find((text) => text.startsWith('hosted-monthly'))).not.toContain('现在发不了');
+    const payable = options.find((option) => option.value === 'hosted-monthly');
+    expect(payable).toBeDefined();
+    expect(payable!.text).not.toContain('现在发不了');
   });
 });
 
 describe('🔴 天数上界是服务端给的数', () => {
-  it('提示里念的是响应里那个 `grantDaysMax`（这里是故意写不出的 1234）', async () => {
+  it('store 从响应里读入 `grantDaysMax`（上界来自服务端，不是界面写死的）', async () => {
     stubFetch(okAll);
     await renderPanel();
     await clickTab('发放');
 
-    const hint = (container as HTMLDivElement).querySelector('[data-testid="admin-grants-daysHint"]');
-    expect(hint?.textContent).toContain('1234');
-    expect(hint?.textContent).not.toContain('3650');
+    // 重构后发放页不再渲染「最多 N 天」这行提示（原 `admin-grants-daysHint` 已移除），
+    // 但服务端随 `/skus` 给的 `grantDaysMax` 仍会被 store 原样收进 `grantBoard.daysMax`
+    // （见 store.ts::loadGrantBoard）。这里改钉这条数据通路：故意给一个界面写不出来的
+    // `1234`，若哪天被写死成默认 3650，这一条就红 —— 与旧判据同一红线。
+    expect(useAdminStore.getState().grantBoard?.daysMax).toBe(1234);
+    expect(useAdminStore.getState().grantBoard?.daysMax).not.toBe(3650);
   });
 });
 
@@ -388,9 +483,11 @@ describe('三个动作各打各的端点', () => {
     // 🔴 「是谁」**故意不清**：一次给同一个人发两档是常态，而这一格还是从「用户」
     //    那一格搬过来的（`openGrantForUser`）—— 发一次就洗掉，那个搬运入口只生效一次。
     expect(fieldValue('账号编号')).toBe('5');
-    // 这一笔的三格必须清空。理由那一格留着最坏：下一笔会带上上一笔的审计理由。
-    expect(fieldValue('档位')).toBe('');
-    expect(fieldValue('天数')).toBe('');
+    // 这一笔必须回到"新一笔的初值"：档位清空（Back to「选一档」占位）、天数回到默认 30
+    // （GrantsSection.tsx::submit 成功后 setForm({ ...EMPTY_GRANT_FORM, daysText: '30' })，
+    // 不再是空串）、理由清空。理由留着最坏：下一笔会带上上一笔的审计理由。
+    expect(fieldValue('档位')).toBe('选一档');
+    expect(fieldValue('天数')).toBe('30');
     expect(fieldValue('理由')).toBe('');
   });
 
@@ -431,7 +528,9 @@ describe('🔴 收回是两步', () => {
     await setField('理由', '内测结束');
 
     await clickButton('收回发放');
-    await clickButton('关闭');
+    // 重构后收回确认的取消键文案是「取消」（GrantsSection.tsx 用
+    // `web.admin.aiGateway.deleteCancel`＝「取消」），不是旧的「关闭」。
+    await clickButton('取消');
 
     expect(posts(calls)).toHaveLength(0);
     expect(buttonBy('收回发放')).toBeDefined();
@@ -476,10 +575,13 @@ describe('🔴 被 409 拒的时候', () => {
     expect(notice).toContain('这一档现在交付不了');
     // 表单留着：运营改的应该是他刚填的那几格，而不是从头再填一遍账号编号。
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(1);
-    const userField = [...(container as HTMLDivElement).querySelectorAll('input')].find(
-      (node) => node.value === '5',
-    );
-    expect(userField).toBeDefined();
+    // 重构后账号一经选定就收成摘要卡（没有编号输入框了），"谁"落在 store.grantTarget；
+    // 表单未清空 ⇒ 账号仍是 5、摘要卡仍在。
+    expect(useAdminStore.getState().grantTarget).toBe('5');
+    expect(
+      (container as HTMLDivElement).querySelector('[data-testid="admin-grant-user-selected"]')
+        ?.textContent,
+    ).toContain('#5');
   });
 
   it('🔴 409 但服务端**没给码** ⇒ 界面只说"状态冲突"，不替它编一个原因', async () => {
@@ -523,6 +625,9 @@ describe('发放记录那一页', () => {
     stubFetch(okAll);
     await renderPanel();
     await clickTab('发放');
+    // 重构后「发放记录」是「发放」页内的子页（GrantsSection.tsx view='history'），
+    // 默认落在写面「给一个账号发放」。看记录要先切过去。
+    await clickTab('发放记录');
 
     const text = (container as HTMLDivElement).querySelector('[data-testid="admin-grants-rows"]')
       ?.textContent;
@@ -536,6 +641,7 @@ describe('发放记录那一页', () => {
     stubFetch(okAll);
     await renderPanel();
     await clickTab('发放');
+    await clickTab('发放记录');
 
     const rows = [...(container as HTMLDivElement).querySelectorAll('[data-testid="admin-grants-rows"] tbody tr')];
     const revokeRow = rows.find((node) => node.textContent?.includes('内测结束'));
@@ -547,6 +653,7 @@ describe('发放记录那一页', () => {
     stubFetch(okAll);
     await renderPanel();
     await clickTab('发放');
+    await clickTab('发放记录');
 
     const el = container as HTMLDivElement;
     expect(el.textContent).toContain('还没有过任何一条发放记录。');
@@ -593,6 +700,7 @@ describe('🔴 发放记录的翻页', () => {
     });
     await renderPanel();
     await clickTab('发放');
+    await clickTab('发放记录');
     const before = calls.length;
 
     await clickButton('下一页');
@@ -609,6 +717,7 @@ describe('🔴 发放记录的翻页', () => {
     );
     await renderPanel();
     await clickTab('发放');
+    await clickTab('发放记录');
 
     // 这一页只有 2 行。按行数算总数的话「下一页」会是 disabled，而库里还有 118 条。
     const next = buttonBy('下一页');
@@ -621,6 +730,7 @@ describe('🔴 发放记录的翻页', () => {
     stubFetch(okAll);
     await renderPanel();
     await clickTab('发放');
+    await clickTab('发放记录');
 
     expect(buttonBy('下一页')?.hasAttribute('disabled')).toBe(true);
     expect(buttonBy('上一页')?.hasAttribute('disabled')).toBe(true);
@@ -637,9 +747,12 @@ describe('🔴 发放记录的翻页', () => {
     });
     await renderPanel();
     await clickTab('发放');
+    await clickTab('发放记录');
     await clickButton('下一页');
     const before = calls.length;
 
+    // 翻到第二页后切回写面去发一笔；动作成功后重读记录仍应停在 offset=50 这一页。
+    await clickTab('给一个账号发放');
     await setField('账号编号', '5');
     await setField('档位', 'hosted-monthly');
     await setField('天数', '7');
