@@ -44,6 +44,7 @@ import {
   adminPutHolidayYear,
   fetchAdminAnnouncements,
   fetchAdminCoupons,
+  fetchAdminMeta,
   fetchAdminGrantSkus,
   fetchAdminHolidayYears,
   fetchAdminBlocklist,
@@ -70,6 +71,8 @@ import {
   fetchAdminSubscriptions,
   fetchAdminUser,
   fetchAdminUsers,
+  suggestAdminUsers,
+  extendAdminSubscription,
   type AdminClientOptions,
   type AdminAnnouncementRow,
   type AdminCouponRow,
@@ -101,8 +104,10 @@ import {
   type AdminResult,
   type AdminRevenue,
   type AdminSubscriptionRow,
+  type AdminMeta,
   type AdminUserDetail,
   type AdminUserRow,
+  type AdminUserSuggestion,
 } from '@heyta/app-host';
 
 import type { MessageKey } from '@heyta/i18n';
@@ -182,6 +187,9 @@ export const ADMIN_GRANT_CODE_KEY: Record<string, MessageKey> = {
   SKU_NOT_DELIVERABLE: 'web.admin.grant.code.notDeliverable',
   NO_ACTIVE_GRANT: 'web.admin.grant.code.noActiveGrant',
   UNKNOWN_SKU: 'web.admin.grant.code.unknownSku',
+  reason_required: 'web.admin.grant.reasonRequired',
+  invalid_days: 'web.admin.grant.invalidDays',
+  PAID_ROW_NOT_EXTENDABLE: 'web.admin.grant.paidRowNotExtendable',
 };
 
 /**
@@ -500,6 +508,7 @@ export interface AdminFeedback {
  * - `announcementWithdraw` → `withdrawAnnouncement`（收回公告）
  * - `holidaySave`      → `saveHolidayYear`（保存调休年度）
  * - `holidayDelete`    → `deleteHolidayYear`（撤销调休年度）
+ * - `extend`           → `extendSubscription`（延长发放订阅）
  */
 export type AdminPendingKey =
   | 'grant'
@@ -514,7 +523,8 @@ export type AdminPendingKey =
   | 'announcementPublish'
   | 'announcementWithdraw'
   | 'holidaySave'
-  | 'holidayDelete';
+  | 'holidayDelete'
+  | 'extend';
 
 /** 每个键**恒存在**（初值 `false`），section 里可直接读 `store.pending.xxx`。 */
 export type AdminPendingState = Record<AdminPendingKey, boolean>;
@@ -543,6 +553,7 @@ function emptyPending(): AdminPendingState {
     announcementWithdraw: false,
     holidaySave: false,
     holidayDelete: false,
+    extend: false,
   };
 }
 
@@ -565,9 +576,15 @@ export interface AdminStoreState {
   pending: AdminPendingState;
 
   overview: AdminOverview | null;
+  /** `/api/admin/meta` 的脱敏运维快照；`null` = 还没拉过（或这一次拉失败）。 */
+  meta: AdminMeta | null;
   users: AdminPage<AdminUserRow> | null;
   subscriptions: AdminPage<AdminSubscriptionRow> | null;
+  /** 订阅列表的筛选条件。翻页与动作后重读都照原样带着，不许静默清空。 */
+  subscriptionsFilter: { q: string; status: string; provider: string };
   orders: AdminPage<AdminOrderRow> | null;
+  /** 订单列表的筛选条件（同上）。 */
+  ordersFilter: { q: string; status: string };
   coupons: AdminPage<AdminCouponRow> | null;
   invites: AdminInvites | null;
   /**
@@ -613,6 +630,8 @@ export interface AdminStoreState {
    */
   grantHistoryTotal: number;
   grantHistoryOffset: number;
+  /** 发放记录的按用户筛选；`null` = 全量。 */
+  grantHistoryUserId: number | null;
   /**
    * 「给谁发」。**故意住在 store 而不是表单的 `useState`**：它是跨格子的搬运，
    * 不是这一屏的输入 —— 路径是「用户」那一格搜到人 → 点「给他发一份」→ 切到「发放」。
@@ -668,6 +687,8 @@ export interface AdminStoreState {
   refunds: AdminRefundRow[] | null;
   /** 按用户编号筛选（服务端 `?userId=`）。空串 = 不筛选。 */
   refundFilter: string;
+  /** 从订单行搬进退款表单的订单号（跨分区搬运，空串 = 没有预填）。 */
+  refundPrefillOrderId: string;
   refundNotice: AdminRefundNotice | null;
   /** 服务端给的那个**机器码**（`denied` / `channel-failed` / `unknown` 时非空）。 */
   refundCode: string | null;
@@ -688,12 +709,17 @@ export interface AdminStoreState {
 
   probe: () => Promise<AdminAccess>;
   loadOverview: () => Promise<void>;
+  /** 拉运维元信息。**静默**：失败不改 `access`、不写 `errorKey`、不动全局 loading。 */
+  loadMeta: () => Promise<void>;
   loadAiGateway: () => Promise<void>;
   saveAiGateway: (upstreams: readonly AdminAiUpstreamInput[]) => Promise<AdminAiUpstreamTestResult & { ok: true } | { ok: false }>;
   testAiUpstream: (id: string) => Promise<AdminAiUpstreamTestResult>;
   loadUsers: (params?: { q?: string; offset?: number }) => Promise<void>;
-  loadSubscriptions: (offset?: number) => Promise<void>;
-  loadOrders: (offset?: number) => Promise<void>;
+  loadSubscriptions: (
+    offset?: number,
+    filter?: Partial<{ q: string; status: string; provider: string }>,
+  ) => Promise<void>;
+  loadOrders: (offset?: number, filter?: Partial<{ q: string; status: string }>) => Promise<void>;
   loadCoupons: (offset?: number) => Promise<void>;
   loadInvites: (offset?: number) => Promise<void>;
   /**
@@ -730,7 +756,7 @@ export interface AdminStoreState {
    * 🔴 翻页不重读档位：档位是"能选什么"，它不因你看第几页而变。
    * 一次翻页打两把 GET 的症状不是报错，是每次翻页都闪一次下拉重新加载。
    */
-  loadGrantHistory: (offset?: number) => Promise<void>;
+  loadGrantHistory: (offset?: number, userId?: number | null) => Promise<void>;
   /** 运营在发放输入框里自己改目标账号。 */
   setGrantTarget: (value: string) => void;
   /**
@@ -740,6 +766,11 @@ export interface AdminStoreState {
    * 发放的目标从此不再靠"抄账号编号"，而是从这套统一用户里挑人。空串不发请求。
    */
   searchUsers: (q: string) => Promise<AdminUserRow[]>;
+  /**
+   * 用户联想（`/api/admin/users/suggest`）。只回摘要，轻到可以在输入时逐字调用。
+   * 空串不发请求。
+   */
+  suggestUsers: (q: string, limit?: number) => Promise<AdminUserSuggestion[]>;
   /**
    * 🔴 从「用户」那一格的行直接搬进发放格子：填好账号编号 + 切格子。
    *
@@ -756,6 +787,11 @@ export interface AdminStoreState {
    * 那条 400 就是这一格该有的答案，界面不许替它先拦一次（拦了就是第二套标准）。
    */
   grantSubscription: (input: GrantFormInput, userId?: number) => Promise<boolean>;
+  /** 延长一条发放订阅（只动 `admin-grant` 行；付费行由服务端 409 拒）。 */
+  extendSubscription: (
+    subscriptionId: number,
+    input: { days: number; reason: string },
+  ) => Promise<boolean>;
   /** 免费升级：只换档位，**一天都不加**（服务端那一条判据钉的就是它不写 `currentPeriodEnd`）。 */
   upgradeGrant: (input: GrantFormInput, userId?: number) => Promise<boolean>;
   /** 收回发放：只作用在发放行上。付费行一格不动 —— 停掉付费订阅是退款的职责（ADR-0053）。 */
@@ -789,6 +825,8 @@ export interface AdminStoreState {
   /** 驳回 = 唯一"钱与权益都不动"的出口。 */
   rejectRefund: (id: number, noteText: string) => Promise<void>;
   clearRefundNotice: () => void;
+  /** 从订单行把订单号搬进退款表单（空串 = 清掉预填）。 */
+  setRefundPrefillOrderId: (orderId: string) => void;
   openUser: (id: number) => Promise<void>;
   /**
    * 重读一个人此刻的详情，**不把 `detail` 先清成 null**。
@@ -994,10 +1032,13 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   pending: emptyPending(),
 
   overview: null,
+  meta: null,
   aiGateway: null,
   users: null,
   subscriptions: null,
+  subscriptionsFilter: { q: '', status: '', provider: '' },
   orders: null,
+  ordersFilter: { q: '', status: '' },
   coupons: null,
   invites: null,
   revenue: null,
@@ -1008,6 +1049,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   grantHistory: null,
   grantHistoryTotal: 0,
   grantHistoryOffset: 0,
+  grantHistoryUserId: null,
   grantTarget: '',
   grantNotice: null,
   grantCode: null,
@@ -1031,6 +1073,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
 
   refunds: null,
   refundFilter: '',
+  refundPrefillOrderId: '',
   refundNotice: null,
   refundCode: null,
   refundEcho: null,
@@ -1050,6 +1093,9 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     if (result.ok) {
       // 探测顺手就把概览带回来了：省一次请求，而且两个标签页共用同一份数据。
       set({ access: 'admin', overview: result.data, errorKey: null });
+      // 运维快照是**副产物**：它失败不该把一次成功的探测读成权限问题，所以不 await、
+      // 也不让它碰 `access`（`loadMeta` 自己就不写这个字段）。
+      void get().loadMeta();
       return 'admin';
     }
 
@@ -1070,6 +1116,12 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     const result = await fetchAdminOverview(clientOptions());
     if (!result.ok) return applyFailure(result, set);
     set({ overview: result.data, errorKey: null, loading: false });
+  },
+
+  loadMeta: async () => {
+    // 静默：元信息只影响环境标识条；拉不到就保持 `null`，不写 `errorKey`、不动 `access`。
+    const result = await fetchAdminMeta(clientOptions());
+    if (result.ok) set({ meta: result.data });
   },
 
   loadAiGateway: async () => {
@@ -1108,19 +1160,31 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     set({ users: result.data, errorKey: null, loading: false });
   },
 
-  loadSubscriptions: async (offset = 0) => {
-    set({ loading: true });
+  loadSubscriptions: async (offset = 0, filter) => {
+    // 筛选条件是**这一屏的身份**：翻页与动作后重读都从 store 取，传进来的那一份只覆盖
+    // 它明确给的键。漏掉这一步的表现是"翻到第二页，筛选悄悄没了"。
+    const next = { ...get().subscriptionsFilter, ...(filter ?? {}) };
+    set({ loading: true, subscriptionsFilter: next });
     const result = await fetchAdminSubscriptions(clientOptions(), {
       limit: ADMIN_PAGE_SIZE,
       offset,
+      q: next.q.trim() === '' ? undefined : next.q.trim(),
+      status: next.status.trim() === '' ? undefined : next.status.trim(),
+      provider: next.provider.trim() === '' ? undefined : next.provider.trim(),
     });
     if (!result.ok) return applyFailure(result, set);
     set({ subscriptions: result.data, errorKey: null, loading: false });
   },
 
-  loadOrders: async (offset = 0) => {
-    set({ loading: true });
-    const result = await fetchAdminOrders(clientOptions(), { limit: ADMIN_PAGE_SIZE, offset });
+  loadOrders: async (offset = 0, filter) => {
+    const next = { ...get().ordersFilter, ...(filter ?? {}) };
+    set({ loading: true, ordersFilter: next });
+    const result = await fetchAdminOrders(clientOptions(), {
+      limit: ADMIN_PAGE_SIZE,
+      offset,
+      q: next.q.trim() === '' ? undefined : next.q.trim(),
+      status: next.status.trim() === '' ? undefined : next.status.trim(),
+    });
     if (!result.ok) return applyFailure(result, set);
     set({ orders: result.data, errorKey: null, loading: false });
   },
@@ -1225,12 +1289,16 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     set({ announcementNotice: null });
   },
 
-  loadGrantHistory: async (offset) => {
-    set({ loading: true });
+  loadGrantHistory: async (offset, userId) => {
+    // `undefined` = 沿用当前筛选；`null` = **明确清掉**筛选（回到全量）。
+    // 用 `??` 会把 null 也读成"沿用"，于是运营点了「全部用户」而列表不动。
+    const wantedUser = userId === undefined ? get().grantHistoryUserId : userId;
+    set({ loading: true, grantHistoryUserId: wantedUser });
     const skip = offset ?? get().grantHistoryOffset;
     const history = await fetchAdminSubscriptionGrants(clientOptions(), {
       limit: ADMIN_PAGE_SIZE,
       offset: skip,
+      ...(wantedUser === null ? {} : { userId: wantedUser }),
     });
     if (!history.ok) return applyFailure(history, set);
     set({
@@ -1268,6 +1336,14 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     return result.ok ? result.data.items : [];
   },
 
+  suggestUsers: async (q, limit = 8) => {
+    const trimmed = q.trim();
+    if (trimmed === '') return [];
+    const result = await suggestAdminUsers(clientOptions(), { q: trimmed, limit });
+    // 传输层给的是只读数组；契约要可变数组，复制一份即可（不改变内容，也不共享引用）。
+    return result.ok ? [...result.data.items] : [];
+  },
+
   openGrantForUser: (userId) => {
     // 「是谁」先落到 store，再走 `setActiveTab`，不是直接 `set({ activeTab })`：
     // 那一趟负责把每一格的服务端回显清掉，而面板那个 `switch (tab)` 会在这时把档位
@@ -1303,6 +1379,31 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
       return true;
     } finally {
       endPending(get, set, 'grant');
+    }
+  },
+
+  extendSubscription: async (subscriptionId, input) => {
+    if (!beginPending(get, set, 'extend')) return false;
+    try {
+      set({ loading: true, grantNotice: null, grantCode: null });
+      const result = await extendAdminSubscription(clientOptions(), subscriptionId, input);
+      if (!result.ok) {
+        // 与另外三个发放动作同一张码表：`PAID_ROW_NOT_EXTENDABLE` 这类 409 必须
+        // 把码带到界面，否则运营只会看到"状态冲突"并去改天数重试。
+        applyGrantFailure(result, set);
+        set({ feedback: grantFailureFeedback(get()) });
+        return false;
+      }
+      // 延期同时改变订阅那一行与发放记录（审计动作史），两处都要读回服务端。
+      const offset = get().subscriptions?.offset ?? 0;
+      await Promise.all([get().loadSubscriptions(offset), get().loadGrantHistory()]);
+      set({
+        loading: false,
+        feedback: makeFeedback('success', 'web.admin.action.done'),
+      });
+      return true;
+    } finally {
+      endPending(get, set, 'extend');
     }
   },
 
@@ -1643,6 +1744,10 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     set({ refundNotice: null, refundCode: null, refundEcho: null });
   },
 
+  setRefundPrefillOrderId: (orderId) => {
+    set({ refundPrefillOrderId: orderId });
+  },
+
   openUser: async (id) => {
     set({ loading: true, detail: null });
     const result = await fetchAdminUser(clientOptions(), id);
@@ -1757,9 +1862,12 @@ export function __resetAdminForTests(): void {
     feedback: null,
     pending: emptyPending(),
     overview: null,
+    meta: null,
     users: null,
     subscriptions: null,
+    subscriptionsFilter: { q: '', status: '', provider: '' },
     orders: null,
+    ordersFilter: { q: '', status: '' },
     coupons: null,
     invites: null,
     revenue: null,
@@ -1770,6 +1878,7 @@ export function __resetAdminForTests(): void {
     grantHistory: null,
     grantHistoryTotal: 0,
     grantHistoryOffset: 0,
+    grantHistoryUserId: null,
     grantTarget: '',
     grantNotice: null,
     grantCode: null,
@@ -1792,6 +1901,7 @@ export function __resetAdminForTests(): void {
     holidayEcho: null,
     refunds: null,
     refundFilter: '',
+    refundPrefillOrderId: '',
     refundNotice: null,
     refundCode: null,
     refundEcho: null,
