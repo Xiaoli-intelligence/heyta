@@ -25,6 +25,13 @@ import { FormField } from '../../../lib/form/FormField.js';
 
 import { formatTime } from './shared.js';
 
+/** 正文在列表里的预览长度：超出即截断，完整原文由 `title` 承担。 */
+const BODY_PREVIEW_LENGTH = 80;
+
+function previewBody(body: string): string {
+  return body.length > BODY_PREVIEW_LENGTH ? `${body.slice(0, BODY_PREVIEW_LENGTH)}…` : body;
+}
+
 /** 公告那一格的状态词 → 词条 key。**穷举**，漏一个编译期就红。 */
 const ANNOUNCEMENT_STATE_KEY: Record<AdminAnnouncementRow['state'], MessageKey> = {
   pending: 'web.admin.announcements.state.pending',
@@ -104,7 +111,7 @@ export function AnnouncementsSection({
     {
       key: 'body',
       header: t('web.admin.announcements.body'),
-      render: (row) => row.body,
+      render: (row) => <span title={row.body}>{previewBody(row.body)}</span>,
     },
     {
       key: 'state',
@@ -133,7 +140,7 @@ export function AnnouncementsSection({
       // 动作列表头留空：按钮文字本身说明动作，不需要列标题。
       header: '',
       render: (row) =>
-        pendingWithdrawId === row.id ? (
+        row.state === 'expired' ? null : pendingWithdrawId === row.id ? (
           <span className="ht-settings__admin-actions">
             <Button
               size="sm"

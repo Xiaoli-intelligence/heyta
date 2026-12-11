@@ -1,4 +1,3 @@
-import { Skeleton } from '@heyta/ui';
 import { useState } from 'react';
 
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
@@ -142,9 +141,7 @@ export function HolidaysSection(props: { store: AdminStoreState }): React.JSX.El
       )}
 
       {/* ── 已录入的年度（判据②：papers 必须**回显成可点的链接**）───── */}
-      {years === null ? (
-        <Skeleton rows={6} testID="holidays-loading" />
-      ) : (
+      {years !== null && (
         <>
           <p className="ht-settings__hint">
             {t('web.admin.holiday.version').replace('{version}', years.version ?? '')}
@@ -298,7 +295,7 @@ export function HolidaysSection(props: { store: AdminStoreState }): React.JSX.El
       )}
 
       {/* ── 录入一整年 ───────────────────────────────────────────── */}
-      <h5 className="ht-settings__admin-h5">{t('web.admin.holiday.form.title')}</h5>
+      <h3 className="ht-settings__admin-h5">{t('web.admin.holiday.form.title')}</h3>
       <form
         className="ht-settings__admin-detail"
         onSubmit={(event) => {
