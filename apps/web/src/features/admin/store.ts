@@ -1093,9 +1093,6 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     if (result.ok) {
       // 探测顺手就把概览带回来了：省一次请求，而且两个标签页共用同一份数据。
       set({ access: 'admin', overview: result.data, errorKey: null });
-      // 运维快照是**副产物**：它失败不该把一次成功的探测读成权限问题，所以不 await、
-      // 也不让它碰 `access`（`loadMeta` 自己就不写这个字段）。
-      void get().loadMeta();
       return 'admin';
     }
 

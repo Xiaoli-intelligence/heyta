@@ -1,20 +1,20 @@
 # 仓库地图（脚本生成）
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
-> 生成时间：`2026-12-10 14:19:16` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`395e674a0ef20df9`（代码一变它就变，供漂移检查用）
+> 生成时间：`2026-12-11 12:47:37` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`76a11aa14bb1b33f`（代码一变它就变，供漂移检查用）
 
-- 源码文件：**12191** 个 · 约 **89.6 MB**
-- 语言分布：C 6375、TS 2234、C++ 1907、TSX 611、JS 516、Shell 231、Python 196、Swift 68、C# 49、Kotlin 3、Ruby 1
+- 源码文件：**12197** 个 · 约 **89.7 MB**
+- 语言分布：C 6375、TS 2238、C++ 1907、TSX 611、JS 517、Shell 232、Python 196、Swift 68、C# 49、Kotlin 3、Ruby 1
 
 ## 1. 目录 → 职责 → 能不能改
 
 | 目录 | 源码文件 | 体积 | 能不能改 |
 |---|---|---|---|
-| `apps/` | 9619 | 54513 KB | ✅ 可改 |
-| `packages/` | 1041 | 14917 KB | ✅ 可改 |
-| `server/` | 446 | 6559 KB | ✅ 可改 |
-| `scripts/` | 386 | 7239 KB | ✅ 可改 |
+| `apps/` | 9620 | 54557 KB | ✅ 可改 |
+| `packages/` | 1041 | 14938 KB | ✅ 可改 |
+| `server/` | 450 | 6612 KB | ✅ 可改 |
+| `scripts/` | 387 | 7257 KB | ✅ 可改 |
 | `research/` | 378 | 4859 KB | ✅ 可改 |
 | `e2e/` | 238 | 2683 KB | ✅ 可改 |
 | `品牌资料/` | 42 | 472 KB | ✅ 可改 |
@@ -60,10 +60,10 @@
 | 文件 | 被导入次数 | 谁在依赖它 |
 |---|---|---|
 | `packages/domain/src/index.ts` | 515 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/i18n/src/index.ts` | 508 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/i18n/src/index.ts` | 509 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/app-host/src/index.ts` | 320 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
-| `packages/ui/src/index.ts` | 272 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 237 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/ui/src/index.ts` | 271 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
+| `packages/design-system/src/index.ts` | 241 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/sync-core/src/index.ts` | 219 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/storage/src/index.ts` | 193 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `packages/shared-schema/src/index.ts` | 172 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |

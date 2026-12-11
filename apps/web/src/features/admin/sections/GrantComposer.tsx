@@ -701,10 +701,6 @@ export function GiftSubscriptionSheet({
           )}
         </FormField>
 
-        <div className="hta-sheet-form__status" data-testid="admin-subscription-gift-status">
-          <StatusBadge status={null} />
-        </div>
-
         {feedback !== null && (
           <InlineFeedback tone={feedback.tone} testID="admin-subscription-gift-notice">
             {t(feedback.message as MessageKey) + (codeKey !== null ? ` ${t(codeKey)}` : '')}

@@ -161,6 +161,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                 )}
               </div>
 
+              <div className="hta-gw-fields">
               <FormField id={`admin-ai-id-${String(i)}`} label={t('web.admin.aiGateway.id')}>
                 {(fieldProps) => (
                   <input
@@ -261,6 +262,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                   />
                 )}
               </FormField>
+              </div>
 
               <Switch
                 label={t('web.admin.aiGateway.enabled')}

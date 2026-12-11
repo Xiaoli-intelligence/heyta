@@ -1198,8 +1198,11 @@ export const adminRoutes = async (
         return reply.status(404).send({ code: 'subscription_not_found', message: 'Subscription not found.' });
       }
       if (err instanceof PaidRowNotExtendableError) {
-        // 🔴 精确形状 `{ error: ... }`：界面按这个码说"这是付费行，不能在这里延长"。
-        return reply.status(409).send({ error: 'PAID_ROW_NOT_EXTENDABLE' });
+        return reply.status(409).send({
+          code: 'PAID_ROW_NOT_EXTENDABLE',
+          message: 'Paid subscription row cannot be extended.',
+          reason: 'PAID_ROW_NOT_EXTENDABLE',
+        });
       }
       const message = err instanceof Error ? err.message : 'Unknown error';
       Logger.error(`Admin subscription extend error: ${message}`);

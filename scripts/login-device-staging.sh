@@ -43,7 +43,7 @@ target_host="$(printf '%s' "$target_host" | tr '[:upper:]' '[:lower:]')"
 case "$target_host" in
   heyta.waytofuture.cn|www.heyta.waytofuture.cn)
     if [ "$ALLOW_PRODUCTION" != "true" ]; then
-      echo "ERROR: 目标 URL「$TARGET_URL」指向生产域名 heyta.waytofuture.cn。" >&2
+      echo "ERROR: 目标 URL「${TARGET_URL}」指向生产域名 heyta.waytofuture.cn。" >&2
       echo "       本脚本默认只用于 Staging；确实要登录生产请显式加 --allow-production。" >&2
       exit 1
     fi

@@ -46,6 +46,12 @@ export function AdminConsolePage(): React.JSX.Element {
     requireNetworkConsent();
   }, []);
 
+  useEffect(() => {
+    if (access === 'admin' && store.meta === null) {
+      void store.loadMeta();
+    }
+  }, [access, store]);
+
   const showSignIn = canSignInFrom(store.errorKey);
   const forcedSignIn = networkAllowed && access !== 'admin' && showSignIn && !loginDismissed;
   const meta = store.meta;

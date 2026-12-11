@@ -287,7 +287,12 @@ export function UsersSection({
                 });
               });
               return (
-                <div key={item.capability} className="hta-ent" data-testid={`admin-user-entitlement-${item.capability}`}>
+                <div
+                  key={item.capability}
+                  className="hta-ent"
+                  data-allowed={item.allowed ? 'true' : 'false'}
+                  data-testid={`admin-user-entitlement-${item.capability}`}
+                >
                   <span
                     className={`hta-badge ${item.allowed ? 'hta-badge--success' : 'hta-badge--danger'}`}
                     aria-hidden="true"
