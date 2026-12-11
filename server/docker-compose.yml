@@ -38,6 +38,10 @@ services:
     restart: unless-stopped
     environment:
       - NODE_ENV=${NODE_ENV:-production}
+      # 🔴 运行环境身份。默认 production 保持既有部署行为不变；Staging 必须用
+      # server/docker-compose.staging.yml（它显式设为 staging），两者绝不共用
+      # 容器、卷、网络、端口或数据库名。
+      - HEYTA_ENV=${HEYTA_ENV:-production}
       - PORT=1900
       - HOST=${HOST:-0.0.0.0}
       # Prisma sizes its default pool from host CPUs, not the container limit.

@@ -4,6 +4,30 @@ import * as readline from 'readline';
 import * as path from 'path';
 import * as fs from 'fs';
 import { Logger } from '../src/logger';
+import { assertDestructiveDbAllowed } from './lib/env-safety';
+
+/**
+ * 拆分护栏参数与位置参数：护栏参数不参与 target 解析，原有 `--all` /
+ * `<email>` 用法逐字不变。
+ */
+const splitArgs = (raw: string[]): { positional: string[]; guardArgs: string[] } => {
+  const positional: string[] = [];
+  const guardArgs: string[] = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const arg = raw[i];
+    if (arg === '--yes-production') {
+      guardArgs.push(arg);
+    } else if (arg === '--confirm-db') {
+      guardArgs.push(arg, raw[i + 1] ?? '');
+      i += 1;
+    } else if (arg.startsWith('--confirm-db=')) {
+      guardArgs.push(arg);
+    } else {
+      positional.push(arg);
+    }
+  }
+  return { positional, guardArgs };
+};
 
 /**
  * Recursively delete a directory and all its contents.
@@ -32,14 +56,23 @@ async function main() {
   // Load config for dataDir
   const config = loadConfigFromEnv();
 
-  const target = process.argv[2];
+  const { positional, guardArgs } = splitArgs(process.argv.slice(2));
+  const target = positional[0];
 
   if (!target) {
-    console.log('Usage: npm run clear-data -- <email|--all>');
+    console.log('Usage: npm run clear-data -- <email|--all> [--confirm-db <db>] [--yes-production]');
     console.log('  <email> : Clear data for a specific user (keeps account)');
     console.log('  --all   : Clear data for ALL users (keeps accounts)');
+    console.log('  production 需要同时给 --yes-production 与 --confirm-db <dbName>');
+    console.log('  staging    需要给 --confirm-db <dbName>');
     process.exit(1);
   }
+
+  // 任何数据库写入之前先过环境护栏（只解析 DATABASE_URL，不连库）。
+  assertDestructiveDbAllowed({
+    args: guardArgs,
+    action: `clear-data ${target}`,
+  });
 
   if (target === '--all') {
     const answer = await question(

@@ -7,9 +7,53 @@
 # 用法：
 #   bash scripts/login-device-staging.sh
 #   HEYTA_TEST_EMAIL=... HEYTA_TEST_PASSWORD=... HEYTA_TEST_E2EE=... bash scripts/login-device-staging.sh
+#   HEYTA_TARGET_URL=https://staging.heyta.waytofuture.cn bash scripts/login-device-staging.sh
+#
+# 🔴 默认目标是 Staging。目标 URL 若指向生产域名 heyta.waytofuture.cn，
+#    必须显式加 --allow-production 才会继续 —— 防止调试脚本把真机登进生产。
 set -u
 cd "$(dirname "$0")/.." || exit 1
 [ -f .local/test-account.env ] && . .local/test-account.env
+
+ALLOW_PRODUCTION=false
+for arg in "$@"; do
+  case "$arg" in
+    --allow-production) ALLOW_PRODUCTION=true ;;
+    -h|--help)
+      echo "用法：bash scripts/login-device-staging.sh [--allow-production]"
+      echo "  HEYTA_TARGET_URL   目标服务器（默认 https://staging.heyta.waytofuture.cn）"
+      echo "  --allow-production 目标指向生产域名 heyta.waytofuture.cn 时显式放行"
+      exit 0
+      ;;
+    *)
+      echo "未知参数：$arg" >&2
+      echo "用法：bash scripts/login-device-staging.sh [--allow-production]" >&2
+      exit 2
+      ;;
+  esac
+done
+
+TARGET_URL="${HEYTA_TARGET_URL:-${HEYTA_SERVER_URL:-https://staging.heyta.waytofuture.cn}}"
+# 从 URL 里取主机名：去掉 scheme、路径、端口与 userinfo。
+target_host="${TARGET_URL#*://}"
+target_host="${target_host%%/*}"
+target_host="${target_host%%:*}"
+target_host="${target_host##*@}"
+target_host="$(printf '%s' "$target_host" | tr '[:upper:]' '[:lower:]')"
+case "$target_host" in
+  heyta.waytofuture.cn|www.heyta.waytofuture.cn)
+    if [ "$ALLOW_PRODUCTION" != "true" ]; then
+      echo "ERROR: 目标 URL「$TARGET_URL」指向生产域名 heyta.waytofuture.cn。" >&2
+      echo "       本脚本默认只用于 Staging；确实要登录生产请显式加 --allow-production。" >&2
+      exit 1
+    fi
+    ;;
+  '')
+    echo "ERROR: 目标 URL 为空。请设置 HEYTA_TARGET_URL（默认 https://staging.heyta.waytofuture.cn）。" >&2
+    exit 1
+    ;;
+esac
+
 EMAIL="${HEYTA_TEST_EMAIL:-}"; PW="${HEYTA_TEST_PASSWORD:-}"; E2EE="${HEYTA_TEST_E2EE:-${PW}}"
 if [ -z "$EMAIL" ] || [ -z "$PW" ]; then echo "缺少 HEYTA_TEST_EMAIL / HEYTA_TEST_PASSWORD（放在 .local/test-account.env）" >&2; exit 2; fi
 ADB="${ADB:-adb}"

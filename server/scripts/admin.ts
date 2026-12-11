@@ -25,6 +25,7 @@ import {
   revokeAdmin,
   type AdminSummary,
 } from '../src/admin/admins';
+import { assertDestructiveDbAllowed } from './lib/env-safety';
 
 const USAGE = `用法：
   admin:grant  <email>   授予管理员
@@ -39,7 +40,23 @@ function printAdmin(admin: AdminSummary): void {
 }
 
 async function main(): Promise<number> {
-  const [command, email] = process.argv.slice(2);
+  const rawArgs = process.argv.slice(2);
+  const guardArgs: string[] = [];
+  const positional: string[] = [];
+  for (let i = 0; i < rawArgs.length; i += 1) {
+    const arg = rawArgs[i];
+    if (arg === '--yes-production') {
+      guardArgs.push(arg);
+    } else if (arg === '--confirm-db') {
+      guardArgs.push(arg, rawArgs[i + 1] ?? '');
+      i += 1;
+    } else if (arg.startsWith('--confirm-db=')) {
+      guardArgs.push(arg);
+    } else {
+      positional.push(arg);
+    }
+  }
+  const [command, email] = positional;
 
   if (command === 'list') {
     const admins = await listAdmins();
@@ -61,6 +78,17 @@ async function main(): Promise<number> {
   if (email === undefined || email.trim() === '') {
     console.error(`缺少 <email>。\n\n${USAGE}`);
     // 参数写错**必须**非零：否则 `admin:grant` 空跑会被当成成功。
+    return 1;
+  }
+
+  // 授权/撤销会改变后台的访问边界，按破坏性动作过环境护栏。
+  try {
+    assertDestructiveDbAllowed({
+      args: guardArgs,
+      action: `admin:${command} ${email}`,
+    });
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
     return 1;
   }
 
