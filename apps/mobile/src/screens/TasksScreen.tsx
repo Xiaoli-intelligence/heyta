@@ -550,6 +550,7 @@ export function TasksScreen({
    * Without it, two rapid confirmations (or undo taps) can each enqueue an op
    * before the disabled state reaches the button.
    */
+  const [quadrantDragging, setQuadrantDragging] = useState(false);
   const quadrantMoveBusyRef = useRef(false);
   const quadrantLabels = useMemo(() => quadrantBoardLabels(t), [t]);
   const chooseTaskSort = useCallback((next: TaskSortKey) => {
@@ -1768,6 +1769,7 @@ export function TasksScreen({
         // 也在它的 ListHeaderComponent 内，避免 ScrollView + FlatList 竞争手势。
         // 四象限/时间线仍使用屏幕级滚动。
         scroll={view !== 'list' && view !== 'kanban'}
+        scrollEnabled={view !== 'quadrant' || !quadrantDragging}
         // 四象限 / 时间线是看板：内容铺满宽度、顶栏只留高频动作（见 `Screen` 的 chrome 注释）。
         chrome={view === 'list' ? 'page' : 'board'}
         // 列表档：由 FlatList 回吐的滚动驱动（见 `onListScroll`）。
@@ -1830,6 +1832,7 @@ export function TasksScreen({
            * 所以两档里的同一行读屏拿到的是同一句话。
            */
           <QuadrantScreen
+            onDraggingChange={setQuadrantDragging}
             tasks={tasks}
             now={now}
             busyTaskId={busyId}

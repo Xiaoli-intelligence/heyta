@@ -46,7 +46,7 @@
  */
 
 import { measureDragTarget } from '../ui/measure-drag-target';
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, View, type LayoutChangeEvent } from 'react-native';
 import { type Quadrant, type Task } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
@@ -87,6 +87,7 @@ export interface QuadrantScreenProps {
    * 拖拽落点（拖行尾握把到某一格）。与「长按 → 弹层选一格」走同一个 action。
    * 不给时行尾不挂拖拽握把。
    */
+  readonly onDraggingChange?: (active: boolean) => void;
   readonly onDropTask?: (taskId: string, target: Quadrant) => void;
   /** 点握把本身 = 打开「移动到其他象限」弹层（不给时握把不可点）。 */
   readonly onOpenMoveMenu?: (taskId: string) => void;
@@ -106,6 +107,7 @@ export function QuadrantScreen({
   onToggleTask,
   onOpenTask,
   onLongPressTask,
+  onDraggingChange,
   onDropTask,
   onOpenMoveMenu,
   selectedTaskIds,
@@ -148,6 +150,14 @@ export function QuadrantScreen({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [hover, setHover] = useState<Quadrant | null>(null);
 
+  // 握住手柄时父级不能滚动，否则跨行拖动会先被原生滚动视图截走。
+  useEffect(() => () => onDraggingChange?.(false), [onDraggingChange]);
+  const finishDrag = useCallback(() => {
+    onDraggingChange?.(false);
+    setDraggingTaskId(null);
+    setHover(null);
+  }, [onDraggingChange]);
+
   const measureBoard = useCallback(() => {
     // 每次手势独立保存测量结果，迟到的回调不会覆盖下一次拖动。
     const rects: typeof bounds.current = new Map();
@@ -172,9 +182,11 @@ export function QuadrantScreen({
         onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderGrant: () => {
+          onDraggingChange?.(true);
           measureBoard();
           setDraggingTaskId(taskId);
         },
+        onPanResponderTerminationRequest: () => false,
         onPanResponderMove: (_e, g) => {
           if (Math.abs(g.dx) + Math.abs(g.dy) <= tokens['space.3']) return;
           setHover(quadrantAt(g.moveX, g.moveY));
@@ -182,17 +194,13 @@ export function QuadrantScreen({
         onPanResponderRelease: (event, g) => {
           const moved = Math.abs(g.dx) + Math.abs(g.dy) > tokens['space.3'];
           const target = quadrantAt(event.nativeEvent.pageX, event.nativeEvent.pageY);
+          finishDrag();
           if (!moved) onOpenMoveMenu?.(taskId);
           else if (target !== null) onDropTask?.(taskId, target);
-          setDraggingTaskId(null);
-          setHover(null);
         },
-        onPanResponderTerminate: () => {
-          setDraggingTaskId(null);
-          setHover(null);
-        },
+        onPanResponderTerminate: finishDrag,
       }).panHandlers,
-    [measureBoard, onDropTask, onOpenMoveMenu, quadrantAt, tokens],
+    [finishDrag, measureBoard, onDraggingChange, onDropTask, onOpenMoveMenu, quadrantAt, tokens],
   );
 
   const { t } = useI18n();
