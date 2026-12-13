@@ -141,56 +141,6 @@
   gap: var(--ht-space-3);
 }
 
-.ht-ai__composer {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: var(--ht-space-2);
-  padding: var(--ht-space-3);
-  border: 0;
-  border-radius: var(--ht-radius-md);
-  background: var(--ht-color-surface-sunken);
-  box-shadow: var(--ht-shadow-sm);
-  inline-size: min(100%, var(--ht-layout-prose-max));
-  margin-inline: auto;
-}
-
-/* 输入框内部左下角的那枚附件图标（2026-11-02）。
- *
- * 🔴 它不再是一个"独立的附件区"：框是输入框本身，图标只是框里的一枚。
- * 绝对定位 + 给 textarea 让出 padding，是这个形状唯一稳的写法 ——
- * 换成在框上方另起一行，就回到了被否掉的那个版本。 */
-.ht-ai__composer-action {
-  position: absolute;
-  inset-inline-start: var(--ht-space-1);
-  inset-block-end: var(--ht-space-1);
-  display: inline-flex;
-  align-items: center;
-}
-
-.ht-ai__composer:has(.ht-ai__composer-action) .ht-ai__input {
-  padding-inline-start: calc(
-    var(--ht-size-field-padding-x) + var(--ht-icon-sm) + var(--ht-space-2)
-  );
-}
-
-.ht-ai__input {
-  min-block-size: calc(var(--ht-touch-target-min) + var(--ht-space-2));
-  min-inline-size: 0;
-  resize: vertical;
-}
-
-.ht-ai__footer {
-  display: grid;
-  gap: var(--ht-space-1);
-  grid-row: 4;
-  max-inline-size: var(--ht-layout-prose-max);
-  inline-size: 100%;
-  margin-inline: auto;
-  padding-block-start: var(--ht-space-2);
-}
-
 @media (max-width: 48rem) {
   .ht-ai__header {
     align-items: flex-start;

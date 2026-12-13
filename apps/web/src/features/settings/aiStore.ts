@@ -34,6 +34,7 @@
 import { EMPTY_SECRET_STORE, type SecretStore } from '@heyta/ai';
 import {
   createAiSettingsStore,
+  withAssistantDefaults,
   defaultAiSettingsState,
   type AiSettingsState,
   type AiSettingsStorePort,
@@ -91,7 +92,7 @@ const webAiSettingsStore = createAiSettingsStore(webStoragePort());
 
 /** 读取设置（清洗过的那份）。 */
 export function loadAiSettings(): PersistedAiSettings {
-  return webAiSettingsStore.load();
+  return withAssistantDefaults(webAiSettingsStore.load());
 }
 
 /**

@@ -703,6 +703,29 @@ describe('工具透传（launch-blockers §3.2 (a)）', () => {
     expect(toolMsg?.tool_call_id).toBe('call_abc');
   });
 
+  it('用户截图和工具调用与返回值成对透传', async () => {
+    const messages = [
+      { role: 'user', content: [
+        { type: 'text', text: '导入图片中的任务' },
+        { type: 'image_url', image_url: { url: 'data:image/png;base64,iVBORw==' } },
+      ] },
+      { role: 'assistant', content: '', tool_calls: [
+        { id: 'a', type: 'function', function: { name: 'list_tasks', arguments: '{}' } },
+      ] },
+      { role: 'tool', content: '[]', tool_call_id: 'a' },
+    ];
+    expect((await post(chatBody({ messages }))).statusCode).toBe(200);
+    expect(JSON.parse(String(upstream.hits()[0]?.body)).messages).toEqual(messages);
+  });
+
+  it.each(['https://example.org/file.png', 'data:image/jpeg;base64,' + 'A'.repeat(60_004)])(
+    '非内联或超限图片在转发前被拒绝', async (url) => {
+      const content = [{ type: 'image_url', image_url: { url } }];
+      expect((await post(chatBody({ messages: [{ role: 'user', content }] }))).statusCode).toBe(400);
+      expect(upstream.hits()).toHaveLength(0);
+    },
+  );
+
   it('请求体没有 `tools` ⇒ 上游请求体也**不出现** `tools` 键（老字节形状不许漂）', async () => {
     await post(chatBody());
     const hitBody = JSON.parse(String(upstream.hits()[0]?.body)) as Record<string, unknown>;

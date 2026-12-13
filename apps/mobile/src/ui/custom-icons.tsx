@@ -9,8 +9,9 @@
  * 于是可以进同一张 `ICONS` 映射表、走同一个 `<Icon/>`。
  */
 import React from 'react';
-import { Circle, Ellipse, Line, Path, Rect, Svg } from 'react-native-svg';
+import { Circle, Line, Path, Rect, Svg } from 'react-native-svg';
 
+import { AssistantMark } from '@heyta/ui';
 import { tokensForTheme } from '@heyta/design-system';
 
 /**
@@ -145,15 +146,9 @@ export function MoreGlyph(props: GlyphProps): React.JSX.Element {
 
 /* ── 第二批：高频动作图标（自绘，24 网格 / 2px / 圆角端点） ── */
 
-/** AI 助手标记：原子/轨道（非星芒、非机器人、非气泡）。 */
-export function AiMarkGlyph(props: GlyphProps): React.JSX.Element {
-  const c = props.color ?? DEFAULT_ICON_COLOR;
-  return (
-    <Base {...props}>
-      <Ellipse cx="12" cy="12" rx="9" ry="3.7" transform="rotate(-32 12 12)" />
-      <Circle cx="12" cy="12" r="2" fill={c} stroke="none" />
-    </Base>
-  );
+/** 小黑在导航与会话标题使用同一图形。 */
+export function AiMarkGlyph({ size = 24, color = DEFAULT_ICON_COLOR }: GlyphProps): React.JSX.Element {
+  return <AssistantMark size={size} color={color} />;
 }
 
 /** 返回（左尖括号）。 */

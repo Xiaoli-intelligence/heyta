@@ -73,15 +73,16 @@ function ChatMessage({
       <Card
         gap="tight"
         style={{
-          maxWidth: '92%',
+          ...(item.role === 'proposal' ? { width: '100%' as const } : { maxWidth: '92%' as const }),
+          borderWidth: 0,
           backgroundColor: isUser
             ? tokens['color.primary']
             : isError
               ? tokens['color.danger-subtle']
-              : tokens['color.surface'],
+              : item.role === 'proposal' ? tokens['color.hover'] : tokens['color.surface'],
         }}
       >
-        {isGenerated ? (
+        {item.role === 'proposal' ? null : isGenerated ? (
           <View>
             <MarkdownMessage text={item.text} />
             {item.streaming === true ? (

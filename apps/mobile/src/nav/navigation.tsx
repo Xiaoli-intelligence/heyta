@@ -19,6 +19,7 @@ export type { NavigationEntry, NavigationStacks } from './navigation-state';
 
 interface NavigationValue {
   readonly tab: TabKey;
+  readonly openSignIn: () => void;
   readonly setTab: (tab: TabKey) => void;
   readonly openFromProfile: (tab: TabKey) => void;
   readonly backToWorkspace: () => boolean;
@@ -82,6 +83,10 @@ export function NavigationProvider({ children }: { children: React.ReactNode }):
     () => ({
       tab,
       setTab,
+      openSignIn: () => {
+        setTab('profile');
+        setStacks((previous) => pushNavigationEntry(previous, 'profile', 'profile:auth'));
+      },
       openFromProfile,
       backToWorkspace,
       stacks,

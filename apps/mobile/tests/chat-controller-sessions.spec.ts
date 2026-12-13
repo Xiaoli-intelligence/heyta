@@ -1,3 +1,4 @@
+import { withManagedEndpoint } from '@heyta/ai';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const appHostMocks = vi.hoisted(() => ({
@@ -38,7 +39,10 @@ function memoryStorage(): HistoryStorage {
 }
 
 function runtime(): ChatRuntime {
-  const settings: AiSettingsState = { ...defaultAiSettingsState() };
+  const settings: AiSettingsState = {
+    ...defaultAiSettingsState(),
+    routing: withManagedEndpoint({ enabled: true, mode: 'managed', allowRemote: true, endpoints: [], routes: {} }, 'https://assistant.example.com'),
+  };
   return {
     settings,
     host: {} as LocalApiHost,

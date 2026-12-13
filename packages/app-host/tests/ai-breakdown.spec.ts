@@ -616,7 +616,7 @@ describe('🔴🔴 requestBreakdown —— 出境闸门', () => {
     expect(body).toContain('机密备注');
   });
 
-  it('🔴 总开关关着 → 不发请求，且提示去开总开关', async () => {
+  it('🔴 AI 已关闭时不请求，不展示配置步骤', async () => {
     const { impl, calls } = fetchReturning('- 甲');
     const outcome = await requestBreakdown(
       { locale: 'zh-CN', title: 'x' },
@@ -627,11 +627,11 @@ describe('🔴🔴 requestBreakdown —— 出境闸门', () => {
       },
     );
     expect(outcome.ok).toBe(false);
-    if (!outcome.ok) expect(outcome.message).toContain('总开关');
+    expect(outcome).toMatchObject({ cause: 'not-configured', message: 'AI 暂时不可用。' });
     expect(calls).toHaveLength(0);
   });
 
-  it('🔴 这个功能没有配路由 → `no-route`，提示要检查端点而不是总开关', async () => {
+  it('🔴 功能不可用时保留 no-route，不要求手动配置', async () => {
     const { impl, calls } = fetchReturning('- 甲');
     const outcome = await requestBreakdown(
       { locale: 'zh-CN', title: 'x' },
@@ -642,7 +642,7 @@ describe('🔴🔴 requestBreakdown —— 出境闸门', () => {
       },
     );
     expect(outcome.ok).toBe(false);
-    if (!outcome.ok) expect(outcome.message).toContain('端点');
+    expect(outcome).toMatchObject({ cause: 'no-route', message: '此功能暂时不可用。' });
     expect(calls).toHaveLength(0);
   });
 

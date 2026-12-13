@@ -296,6 +296,7 @@ export function AiSettingsSection(): React.JSX.Element {
             commit({ ...routing, enabled: !routing.enabled });
           }}
         />
+        {routing.enabled && routing.mode !== 'managed' && <>
         <Divider />
         <GateRow
           label={t('web.ai.settings.allowRemote.label')}
@@ -305,15 +306,7 @@ export function AiSettingsSection(): React.JSX.Element {
             commit({ ...routing, allowRemote: !routing.allowRemote });
           }}
         />
-        {routing.allowRemote ? (
-          <Text variant="caption" tone="warning">
-            {t('web.ai.settings.remote.lead')}
-            <Text variant="caption" tone="warning">
-              {t('web.ai.settings.remote.strong')}
-            </Text>
-            {t('web.ai.settings.remote.tail')}
-          </Text>
-        ) : null}
+        </>}
         <Divider />
         <GateRow
           label={t('web.ai.settings.memory.label')}
@@ -332,7 +325,7 @@ export function AiSettingsSection(): React.JSX.Element {
           on={routing.mode === 'managed'}
           testID="ai-gate-managed"
           onToggle={() => {
-            commit({ ...routing, mode: routing.mode === 'managed' ? 'own' : 'managed' });
+            commit({ ...routing, mode: routing.mode === 'managed' ? 'own' : 'managed', allowRemote: routing.mode !== 'managed' });
           }}
         />
         {routing.mode === 'managed' && !managedReady ? (
@@ -347,6 +340,7 @@ export function AiSettingsSection(): React.JSX.Element {
         ) : null}
       </Card>
 
+      {routing.enabled && routing.mode !== 'managed' && <>
       {/* ── 端点 ─────────────────────────────────────────────────────── */}
       <SectionHeader title={t('web.ai.settings.endpoints.title')} />
       <Card gap="loose">
@@ -536,6 +530,7 @@ export function AiSettingsSection(): React.JSX.Element {
         })}
       </Card>
 
+      </>}
       {/* ── 逐工具授权 ─────────────────────────────────────────────── */}
       <SectionHeader title={t('web.ai.settings.localApi.title')} />
       <Card gap="default">
@@ -562,7 +557,7 @@ export function AiSettingsSection(): React.JSX.Element {
         <Text variant="caption" tone="subtle">
           {t('web.ai.settings.localApi.kind.write')}
         </Text>
-        {LOCAL_API_TOOLS.map((tool, index) => {
+        {settings.localApi.enabled && LOCAL_API_TOOLS.map((tool, index) => {
           const on = settings.localApi.grants?.[tool.name] === true;
           return (
             <React.Fragment key={tool.name}>

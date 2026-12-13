@@ -9,10 +9,7 @@
  *   2. 图片解码优先用 `createImageBitmap` 且**不退回 `<img>`** ⇒ 合法图也会被
  *      报「这张图打不开（可能是坏文件）」（根因与修法见 `image-encode.ts` 的 `decode`）。
  *
- * 这一版把「图片」与「文本文件」收进同一条带子，每一条渲染成一枚 **chip**：
- * 图标（图片是缩略图，文本是文件图标）+ 文件名 + 元信息（图片是尺寸/体积，
- * 文本是体积/字数或"已截断"）+ 移除。形状参照 WeKnora 的 `AttachmentUpload`
- * 预览条，但取值全部走本仓 token（不抄它的 hex / px）。
+ * 图片显示缩略图，文本文件显示文件名，内容截断时才附加提示。
  *
  * ## 🔴 为什么粘贴要监听 `document`
  *
@@ -32,7 +29,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { IMAGE_BUDGET } from '@heyta/ai';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n';
-import { Paperclip } from 'lucide-react';
+import { Plus, X } from 'lucide-react';
 
 import {
   encodeImageForEgress,
@@ -237,14 +234,6 @@ export function useAttachment({
   }, [accept, disabled, pasteScope]);
 
   /** 体积文案：复用附件体积那几条键（KB / MB —— 单位符号不需要翻译）。 */
-  const sizeText = (bytes: number): string => {
-    if (bytes < 1024) return t('mobile.detail.attachments.size.bytes', { n: bytes });
-    if (bytes < 1024 * 1024) {
-      return t('mobile.detail.attachments.size.kb', { n: (bytes / 1024).toFixed(1) });
-    }
-    return t('mobile.detail.attachments.size.mb', { n: (bytes / (1024 * 1024)).toFixed(1) });
-  };
-
   const picker = (
     <span className="ht-attach__picker" data-testid={testIdPrefix}>
       {/*
@@ -260,7 +249,7 @@ export function useAttachment({
         disabled={disabled || busy}
         onClick={() => inputRef.current?.click()}
       >
-        <Paperclip size={ICON_SIZE.sm} aria-hidden="true" />
+        <Plus size={ICON_SIZE.md} aria-hidden="true" />
       </button>
       <input
         ref={inputRef}
@@ -291,30 +280,25 @@ export function useAttachment({
                 {attachment.kind === 'image' ? (
                   <img
                     className="ht-attach__thumb"
-                    alt=""
+                    alt={attachment.name}
+                    title={attachment.name}
                     src={`data:${attachment.mediaType};base64,${attachment.base64}`}
                   />
                 ) : (
                   <FileKindIcon name={attachment.name} />
                 )}
-                <span className="ht-attach__body">
-                  <span className="ht-attach__name" data-testid={`${testIdPrefix}-name`}>
-                    {attachment.name}
+                {attachment.kind === 'text' && (
+                  <span className="ht-attach__body">
+                    <span className="ht-attach__name" data-testid={`${testIdPrefix}-name`}>
+                      {attachment.name}
+                    </span>
+                    {attachment.truncated && (
+                      <span className="ht-attach__meta" data-testid={`${testIdPrefix}-meta`}>
+                        {t('web.ai.attach.truncated')}
+                      </span>
+                    )}
                   </span>
-                  <span className="ht-attach__meta" data-testid={`${testIdPrefix}-meta`}>
-                    {attachment.kind === 'image'
-                      ? t('web.ai.attach.meta', {
-                          width: attachment.width,
-                          height: attachment.height,
-                          kb: Math.max(1, Math.round(attachment.bytes / 1024)),
-                        })
-                      : `${sizeText(attachment.bytes)} · ${
-                          attachment.truncated
-                            ? t('web.ai.attach.truncated')
-                            : t('web.ai.attach.parsed', { chars: attachment.chars })
-                        }`}
-                  </span>
-                </span>
+                )}
                 <Button
                   tone="ghost"
                   className="ht-attach__remove"
@@ -322,7 +306,7 @@ export function useAttachment({
                   aria-label={t('web.ai.attach.remove', { index: index + 1 })}
                   onClick={() => onChange(attachments.filter((_, i) => i !== index))}
                 >
-                  ✕
+                  <X size={ICON_SIZE.xs} aria-hidden="true" />
                 </Button>
               </li>
             ))}

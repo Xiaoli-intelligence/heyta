@@ -3183,6 +3183,14 @@ export function App(): React.JSX.Element {
             }}
             onClose={assistantOverlay ? () => setCompactAssistantOpen(false) : undefined}
             routing={aiRouting}
+            onSignIn={() => useSyncStore.getState().openSignIn()}
+            onConsent={(consents) => {
+              setAiSettings((previous) => {
+                const next = { ...previous, consents };
+                saveAiSettings(next);
+                return next;
+              });
+            }}
             consents={aiSettings.consents}
             secrets={aiSecrets}
             memoryEnabled={aiSettings.memoryEnabled}
@@ -4871,7 +4879,7 @@ export function App(): React.JSX.Element {
                 secrets={aiSecrets}
                 focusTarget={settingsFocus}
                 // 托管档的端点来自同步服务器 ⇒ 没配就选不了（见该 prop 的注释）。
-                managedServerReady={syncBaseUrl.trim() !== ''}
+                managedServerReady={!syncNeedsSignIn}
                 // 「本周期已用 X / 300」—— 与托管通道同一对（地址 + **活**令牌）。
                 managedUsage={{
                   baseUrl: syncBaseUrl,

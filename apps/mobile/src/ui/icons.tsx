@@ -36,6 +36,7 @@ import {
   Archive,
   ArchiveRestore,
   ArrowLeft,
+  ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
   BadgeCheck,
@@ -240,6 +241,7 @@ const ICONS = {
   'action.search': SearchGlyph as unknown as typeof Search,
   'action.send': SendGlyph as unknown as typeof Send,
   'assistant.new-session': Plus,
+  'assistant.send': ArrowUp,
   /**
    * 排序档位。`ArrowUpDown` 是"这一列可以换个顺序看"的通用字形，
    * 而 `ListTodo` / `Inbox` 都已经各自占住了"任务"与"收集箱"的语义 ——

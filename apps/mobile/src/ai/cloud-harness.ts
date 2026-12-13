@@ -1,20 +1,6 @@
-/**
- * 移动端云端 Agent 入口 —— 与 Web 同构，接入点独立于 `AssistantScreen`（不与其并发改动冲突）。
- *
- * 给定本机 `AppHost`（`host.engine`/`host.dispatch`/`host.getState`）与路由/授权配置，
- * 即可跑一轮「设备本地循环 + 云端模型 + 本地数据工具 + 撤销」，写操作只出确认提案。
- *
- * 用法（在已拿到 host 的屏幕里）：
- * ```ts
- * const { turn, seqBefore } = await runMobileCloudTurn(host, text, { routing, consents, grants });
- * // “撤销这次 AI 操作”：
- * await undoMobileCloudTurn(host, seqBefore);
- * ```
- */
+/* 工具在当前账号的宿主上运行，只有危险操作返回确认卡。 */
 import {
-  createLocalApiHost,
   createAutoWriteLocalToolTransport,
-  createTaskActions,
   runAiTurnWithUndo,
   undoLastAiTurn,
   type AppHost,
@@ -23,12 +9,6 @@ import {
 } from '@heyta/app-host';
 import type { AiRoutingConfig, EgressConsent } from '@heyta/ai';
 import type { LocalApiHost, LocalApiConfig } from '@heyta/local-api';
-
-function toolHostOf(host: AppHost): LocalApiHost {
-  return createLocalApiHost({ dispatch: host.dispatch, getState: host.getState }, createTaskActions(host), {
-    isReadable: () => true,
-  });
-}
 
 /**
  * 移动端撤销绑定。绑定到传入 `host` 的引擎实例；若撤销时 `host` 已被替换（换库/重登），
@@ -46,7 +26,12 @@ export function mobileUndoBindings(host: AppHost): TurnUndoBindings {
 }
 
 export interface MobileCloudTurnDeps {
+  readonly toolHost: LocalApiHost;
+  readonly isCurrent: () => boolean;
+  readonly history?: readonly import('@heyta/app-host').AssistantMessage[];
+  readonly images?: readonly import('@heyta/ai').AiImagePart[];
   readonly routing: AiRoutingConfig;
+  readonly routed: import('@heyta/ai').RoutedDeps;
   readonly consents: readonly EgressConsent[];
   readonly grants: LocalApiConfig['grants'];
   readonly runId?: string;
@@ -67,9 +52,17 @@ export async function runMobileCloudTurn(
   userText: string,
   deps: MobileCloudTurnDeps,
 ): Promise<MobileCloudTurnResult> {
-  const transport = createAutoWriteLocalToolTransport({ host: toolHostOf(host), grants: deps.grants, getGrants: () => deps.grants });
+  const transport = createAutoWriteLocalToolTransport({
+    host: deps.toolHost,
+    grants: deps.grants,
+    getGrants: () => deps.isCurrent() ? deps.grants : {},
+  });
   const result = await runAiTurnWithUndo(userText, {
     routing: deps.routing,
+    isCurrent: deps.isCurrent,
+    ...(deps.images?.length ? { images: deps.images } : {}),
+    ...(deps.history?.length ? { history: deps.history } : {}),
+    routed: deps.routed,
     consents: deps.consents,
     transport,
     grants: deps.grants,

@@ -18,6 +18,7 @@ import {
   invokeRouted,
   type AiFeature,
   type AiInvocation,
+  type AiImagePart,
   type AiRoutingConfig,
   type AiRoutingPolicy,
   type AiToolCall,
@@ -41,6 +42,7 @@ export type RoutedInvoke = (
 
 export interface RoutedModelCallOptions {
   readonly routing: AiRoutingConfig;
+  readonly images?: readonly AiImagePart[];
   readonly consents: readonly EgressConsent[];
   readonly policy?: AiRoutingPolicy;
   readonly deps?: RoutedDeps;
@@ -127,7 +129,7 @@ function collectFieldNames(value: unknown, out: Set<string>): void {
 
 /** 本轮可达工具允许出境的**字段名并集**（`text` / `tools` + 各工具 egressFields + 信封）。 */
 function disclosedFields(tools: readonly CloudToolDescriptor[]): string[] {
-  const set = new Set<string>(['text', 'tools']);
+  const set = new Set<string>(['text', 'tools', 'applied']);
   for (const t of tools) for (const f of t.egressFields ?? []) set.add(f.split('.')[1] ?? f);
   for (const e of TOOL_ENVELOPE_EGRESS_FIELDS) set.add(e.split('.')[1] ?? e);
   return [...set];
@@ -172,12 +174,15 @@ export function createRoutedModelCall(
 
     const fields = disclosedFields(tools);
     assertToolObservationsDisclosed(messages, new Set(fields));
+    // 图片只随本轮首个模型请求发送，工具回传和之后的聊天不重复上传。
+    const images = messages.at(-1)?.role === 'user' ? options.images : undefined;
     const invocation: AiInvocation = {
       feature,
       system,
       user,
       // 出境披露：文本 + 工具名/说明 + **本轮可达工具观测字段的并集**（工具结果会回灌给模型 = 出境）。
-      fields,
+      fields: images?.length ? [...fields, 'images'] : fields,
+      ...(images?.length ? { images, requires: ['vision'] } : {}),
       tools: tools.map((t) => ({ name: t.name, description: t.description, parameters: t.parameters })),
       ...(options.toolChoice === undefined ? {} : { toolChoice: options.toolChoice }),
       messages: harnessMessagesToChat(messages),

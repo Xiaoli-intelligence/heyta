@@ -69,7 +69,15 @@ export interface ManagedAiCompletionRequest {
 
 export interface ManagedAiMessage {
   readonly role: 'system' | 'user' | 'assistant' | 'tool';
-  readonly content: string;
+  readonly content: string | readonly (
+    | { type: 'text'; text: string }
+    | { type: 'image_url'; image_url: { url: string } }
+  )[];
+  readonly tool_calls?: readonly {
+    id: string;
+    type: 'function';
+    function: { name: string; arguments: string };
+  }[];
   /** OpenAI 兼容线要求工具观察结果回填对应的调用 id（键名是下划线，不是驼峰）。 */
   readonly tool_call_id?: string;
 }

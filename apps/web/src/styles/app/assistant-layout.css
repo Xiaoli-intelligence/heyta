@@ -47,17 +47,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.ht-ai__input {
-  max-block-size: 25dvh;
-  resize: none;
-  padding: var(--ht-space-2) var(--ht-space-3);
-  inline-size: 100%;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ht-color-foreground);
-  caret-color: var(--ht-color-primary);
-}
 .ht-app:has([data-assistant-overlay]) > .ht-rail { z-index: var(--ht-z-base); }
 
 /* 按助手容器宽度适配；桌面窗口很宽时，用户仍能把侧栏拖窄。 */
@@ -81,11 +70,6 @@
   justify-content: flex-end;
 }
 
-.ht-ai__composer {
-  min-inline-size: 0;
-  background: var(--ht-color-surface);
-}
-
 .ht-ai__chat-body,
 .ht-ai__welcome,
 .ht-ai__greeting,
@@ -97,30 +81,6 @@
 .ht-ai__greeting,
 .ht-ai__message {
   overflow-wrap: anywhere;
-}
-
-.ht-ai__send-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  inline-size: var(--ht-touch-target-min);
-  block-size: var(--ht-touch-target-min);
-  padding: 0;
-  border: 0;
-  border-radius: var(--ht-radius-full);
-  background: var(--ht-color-primary);
-  color: var(--ht-color-on-primary);
-}
-
-.ht-ai__send-button:hover {
-  background: var(--ht-color-primary-hover);
-}
-
-.ht-ai__send-button:disabled {
-  background: var(--ht-color-disabled-bg);
-  color: var(--ht-color-disabled-fg);
-  cursor: not-allowed;
 }
 
 @container ai-panel (max-width: 26rem) {

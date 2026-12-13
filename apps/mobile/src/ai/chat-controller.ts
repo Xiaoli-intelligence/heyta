@@ -1,11 +1,12 @@
 import {
   assistantNeedsEgressDisclosure,
-  assistantEgressFields,
+  assistantAccess,
+  type AssistantAccess,
+  type AiToolProposal,
   assistantGrants,
   confirmAiToolProposal,
   reduceAssistantLive,
   requestAssistantTurn,
-  resolveAiRoute,
   type AiSettingsState,
   type AssistantMessage,
   type AssistantOutcome,
@@ -34,11 +35,12 @@ import {
   type AiImagePart,
   type AiRoutingConfig,
   type HealthMap,
+  type EgressConsent,
   type SecretStore,
 } from '@heyta/ai';
 import type { LocalApiHost } from '@heyta/local-api';
 import { deleteDevicePref, readDevicePref, writeDevicePref } from '../prefs/device-prefs';
-import { getAiSettings } from './settings-store';
+
 
 export type ChatPhase = 'idle' | 'disclose' | 'running';
 
@@ -74,7 +76,9 @@ export interface ChatRuntime {
    * 给了它，`runTurn` 改走 Harness（见 AssistantScreen 的 MOBILE_CLOUD_HARNESS 开关（默认关））；
    * 省略则保持既有 `requestAssistantTurn`。由壳注入，控制器不建造引擎（保持 UI 层哑）。
    */
-  readonly cloudTurn?: (text: string) => Promise<{ readonly text: string }>;
+  readonly onConsent?: (consents: readonly EgressConsent[]) => void;
+  readonly cloudTurn?: (text: string, consents: readonly EgressConsent[], history: readonly AssistantMessage[], images: readonly AiImagePart[], isCurrent: () => boolean) =>
+    Promise<{ readonly text: string; readonly proposal?: AiToolProposal }>;
   /**
    * **求助时现算**的那一份路由配置。
    *
@@ -114,6 +118,8 @@ export interface ChatSnapshot {
   readonly account: string | null;
   /** Clock used to resolve the route shown in the current disclosure. */
   readonly routeTime: number;
+  readonly service?: string | undefined;
+  readonly issue?: AssistantAccess['kind'] | undefined;
   readonly draft: string;
   readonly phase: ChatPhase;
   readonly disclosed: boolean;
@@ -156,6 +162,7 @@ export interface ChatController {
   cancelDisclosure(): void;
   confirmDisclosure(): void;
   confirmProposal(id: number): void;
+  dismissProposal(id: number): void;
   retry(id: number): void;
   newSession(): void;
   /** 切换到另一段已保存的会话（先保证当前这轮已结束）。 */
@@ -211,7 +218,8 @@ class MobileChatController implements ChatController {
   private sendInFlight = false;
   private confirmInFlight = false;
   private accountEpoch = 0;
-  private disclosureFingerprint: string | undefined;
+  private pendingScope: string | undefined;
+  private approved: readonly EgressConsent[] | undefined;
   private state: ChatSnapshot;
   /**
    * 当前会话之外、**有正文**的其它会话。`state.items` 始终只放当前会话的正文。
@@ -224,30 +232,36 @@ class MobileChatController implements ChatController {
 
   constructor(options: ChatControllerOptions) {
     this.storage = options.storage;
-    this.state = this.loadAccount(options.account);
+    this.state = { ...this.loadAccount(options.account), disclosed: false };
   }
 
   configure(runtime: ChatRuntime): void {
-    const routeTime = Date.now();
-    const nextFingerprint = createDisclosureFingerprint(runtime, routeTime);
-    const disclosureChanged = this.disclosureFingerprint !== nextFingerprint;
     this.runtime = runtime;
-    this.disclosureFingerprint = nextFingerprint;
-    // Persisted history only predates the runtime configuration. It cannot
-    // prove that the current route, destination, and field set were
-    // shown to the user, so the first configured runtime must disclose again.
-    if (disclosureChanged) {
-      this.update({ routeTime, disclosed: false });
+    if (this.state.phase === 'disclose' && this.pendingScope !== undefined) {
+      const access = this.access(runtime, this.pendingImages);
+      if (access.kind !== 'consent' || access.scope !== this.pendingScope) this.cancelDisclosure();
     }
+  }
+
+  private access(runtime: ChatRuntime, images: readonly AiImagePart[]): AssistantAccess {
+    return assistantAccess({
+      account: this.state.account,
+      routing: runtime.resolveRouting(),
+      consents: runtime.onConsent ? runtime.settings.consents : this.approved ?? runtime.settings.consents,
+      hasImages: images.length > 0,
+      health: fromHealthSnapshot(runtime.settings.health, Date.now()),
+    });
   }
 
   syncAccount(account: string | null): void {
     if (account === this.state.account) return;
     this.accountEpoch += 1;
+    this.sendInFlight = false;
     this.pendingText = undefined;
     this.pendingHistory = [];
     this.pendingImages = [];
-    this.disclosureFingerprint = undefined;
+    this.pendingScope = undefined;
+    this.approved = undefined;
     // 换账号 = 换整套会话（loadAccount 会重置下面这几个私有字段）。
     this.inactiveSessions = [];
     this.activeSessionId = null;
@@ -272,35 +286,39 @@ class MobileChatController implements ChatController {
 
   setDraft(value: string): void {
     if (this.state.draft === value) return;
-    this.update({ draft: value });
+    this.updateTransient({ draft: value, issue: undefined });
   }
 
   send(): void {
     const runtime = this.runtime;
     if (this.state.phase !== 'idle' || this.sendInFlight || runtime === undefined || runtime.host === null) return;
     const routeTime = Date.now();
-    this.refreshDisclosureAnchor(runtime, routeTime);
+
     const text = this.state.draft.trim();
     const images = this.state.images;
     // 🔴 只有图、没有字也是**合法的一次提问**（"这张截图是什么"）。
     if (text === '' && images.length === 0) return;
     const history = this.assistantHistory();
-    this.append({ role: 'user', text });
-    this.update({ draft: '', images: [] });
-    // 带图出境必须披露（哪怕文字本身能本机答）：不写 images，用户会以为只发了字。
-    const needsDisclosure = images.length > 0 || assistantNeedsEgressDisclosure(text, { now: routeTime });
-    if (!needsDisclosure) {
-      void this.runTurn(text, history, routeTime, images);
+    const needsModel = images.length > 0 || assistantNeedsEgressDisclosure(text, { now: routeTime });
+    const access = needsModel ? this.access(runtime, images) : { kind: 'ready' as const, consents: [] };
+    if (access.kind !== 'ready' && access.kind !== 'consent') {
+      this.updateTransient({ issue: access.kind });
       return;
     }
-    if (!this.state.disclosed) {
+    this.append({ role: 'user', text });
+    this.update({ draft: '', images: [], routeTime, issue: undefined });
+    if (access.kind === 'ready') {
+      void this.runTurn(text, history, routeTime, images, access.consents, needsModel);
+      return;
+    }
+    if (access.kind === 'consent') {
       this.pendingText = text;
       this.pendingHistory = history;
       this.pendingImages = images;
-      this.update({ phase: 'disclose' });
+      this.pendingScope = access.scope;
+      this.update({ phase: 'disclose', service: access.label });
       return;
     }
-    void this.runTurn(text, history, this.state.routeTime, images);
   }
 
   cancelDisclosure(): void {
@@ -325,13 +343,22 @@ class MobileChatController implements ChatController {
   confirmDisclosure(): void {
     if (this.state.phase !== 'disclose') return;
     const text = this.pendingText;
+    const runtime = this.runtime;
+    if (!runtime) return;
+    const access = this.access(runtime, this.pendingImages);
+    if (access.kind !== 'consent' || access.scope !== this.pendingScope) {
+      this.cancelDisclosure();
+      return;
+    }
+    this.approved = access.consents;
+    runtime.onConsent?.(access.consents);
     const history = this.pendingHistory;
     const images = this.pendingImages;
     this.pendingText = undefined;
     this.pendingHistory = [];
     this.pendingImages = [];
     this.update({ disclosed: true });
-    if (text !== undefined) void this.runTurn(text, history, this.state.routeTime, images);
+    if (text !== undefined) void this.runTurn(text, history, this.state.routeTime, images, access.consents, true);
   }
 
   addImages(parts: readonly AiImagePart[]): void {
@@ -343,6 +370,12 @@ class MobileChatController implements ChatController {
   removeImage(index: number): void {
     if (this.state.phase === 'running') return;
     this.update({ images: this.state.images.filter((_image, i) => i !== index) });
+  }
+
+  dismissProposal(id: number): void {
+    if (this.state.phase !== 'idle' || this.confirmInFlight) return;
+    this.update({ items: this.state.items.filter((item) =>
+      item.id !== id || item.role !== 'proposal' || item.confirmed !== undefined || item.expired) });
   }
 
   confirmProposal(id: number): void {
@@ -471,7 +504,7 @@ class MobileChatController implements ChatController {
     this.update({ expandedEntry: this.state.expandedEntry === id ? undefined : id });
   }
 
-  private async runTurn(text: string, history: readonly AssistantMessage[], routeTime: number, images: readonly AiImagePart[] = []): Promise<void> {
+  private async runTurn(text: string, history: readonly AssistantMessage[], routeTime: number, images: readonly AiImagePart[], consents: readonly EgressConsent[], needsModel: boolean): Promise<void> {
     const runtime = this.runtime;
     if (runtime === undefined || runtime.host === null || this.sendInFlight) return;
     const host = runtime.host;
@@ -485,16 +518,20 @@ class MobileChatController implements ChatController {
      */
     this.update({ phase: 'running', live: EMPTY_LIVE });
     this.executionNumber += 1;
-    if (runtime.cloudTurn !== undefined) {
+    if (needsModel && runtime.cloudTurn !== undefined) {
       try {
-        const res = await runtime.cloudTurn(text);
+        const res = await runtime.cloudTurn(text, consents, history, images, () => epoch === this.accountEpoch);
         if (epoch !== this.accountEpoch) return;
+        if (res.proposal) {
+          this.append({ role: 'proposal', text: '', proposal: res.proposal, confirmed: undefined });
+          return;
+        }
         this.append({ role: 'assistant', text: res.text, steps: [], stoppedAt: undefined });
       } catch (error: unknown) {
         if (epoch !== this.accountEpoch) return;
         this.append({ role: 'error', message: error instanceof Error ? error.message : 'request failed', reason: 'routing-failed', cause: undefined, endpointUrl: undefined, serverCode: undefined, outsideFields: undefined });
       } finally {
-        this.sendInFlight = false;
+        if (epoch === this.accountEpoch) this.sendInFlight = false;
         if (epoch === this.accountEpoch) this.update({ phase: 'idle', live: undefined });
       }
       return;
@@ -511,7 +548,7 @@ class MobileChatController implements ChatController {
         { text, ...(images.length === 0 ? {} : { images }) },
         {
           routing: runtime.resolveRouting(),
-          consents: getAiSettings().consents,
+          consents,
           getGrants: () => (epoch === this.accountEpoch ? assistantGrants() : {}),
           host,
           localize: runtime.localize,
@@ -601,7 +638,7 @@ class MobileChatController implements ChatController {
         outsideFields: undefined,
       });
     } finally {
-      this.sendInFlight = false;
+      if (epoch === this.accountEpoch) this.sendInFlight = false;
       /**
        * 🔴 收尾必须清空 `live`，而且要清在 `finally` 里 ——
        * 失败分支（catch）同样会走到这里。留在屏上的后果是：
@@ -831,25 +868,6 @@ class MobileChatController implements ChatController {
     for (const listener of this.listeners) listener();
   }
 
-  private refreshDisclosureAnchor(runtime: ChatRuntime, routeTime: number): void {
-    const nextFingerprint = createDisclosureFingerprint(runtime, routeTime);
-    const disclosureChanged = this.disclosureFingerprint !== nextFingerprint;
-    this.disclosureFingerprint = nextFingerprint;
-    this.update({ routeTime, ...(disclosureChanged ? { disclosed: false } : {}) });
-  }
-}
-
-function createDisclosureFingerprint(runtime: ChatRuntime, routeTime: number): string {
-  const route = resolveAiRoute(
-    runtime.resolveRouting(),
-    'tool-calling',
-    { health: fromHealthSnapshot(runtime.settings.health, routeTime) },
-  );
-  return JSON.stringify({
-    fields: assistantEgressFields({ memory: runtime.settings.memoryEnabled === true }),
-    target: route.target,
-    routing: runtime.resolveRouting(),
-  });
 }
 
 export const mobileAssistantController = createChatController({

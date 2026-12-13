@@ -62,6 +62,8 @@ export type AiFeature =
 
 /** 一次授权：用户为**某个功能**、**某个目的地**同意过。 */
 export interface EgressConsent {
+  /** Assistant approvals are bound to an account and its selected service. */
+  assistantScope?: string;
   feature: AiFeature;
   destination: EgressDestination;
   /** 授权时间（epoch ms）。用于展示"你何时同意的"，不用于过期。 */

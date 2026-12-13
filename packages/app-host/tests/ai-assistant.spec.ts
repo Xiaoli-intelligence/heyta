@@ -280,13 +280,13 @@ describe('多步读循环', () => {
     // 🔴 单步架构做不到的事，这一条就是它的正面证据：
     // 第二次请求里带着**第一次的观察结果**（role='tool' + 对应 id）。
     const second = calls[1];
-    expect(second?.messages.map((m) => m['role'])).toEqual(['system', 'user', 'tool']);
-    expect(second?.messages[2]?.['tool_call_id']).toBe('c1');
-    expect(String(second?.messages[2]?.['content'])).toContain('工作');
+    expect(second?.messages.map((m) => m['role'])).toEqual(['system', 'user', 'assistant', 'tool']);
+    expect(second?.messages[3]?.['tool_call_id']).toBe('c1');
+    expect(String(second?.messages[3]?.['content'])).toContain('工作');
 
     const third = calls[2];
-    expect(third?.messages.map((m) => m['role'])).toEqual(['system', 'user', 'tool', 'tool']);
-    expect(String(third?.messages[3]?.['content'])).toContain('买牛奶');
+    expect(third?.messages.map((m) => m['role'])).toEqual(['system', 'user', 'assistant', 'tool', 'assistant', 'tool']);
+    expect(String(third?.messages[5]?.['content'])).toContain('买牛奶');
 
     // 第一次请求必须是**干净的**两条（没有工具结果）—— 形状不许被多轮支持带跑。
     expect(calls[0]?.messages.map((m) => m['role'])).toEqual(['system', 'user']);

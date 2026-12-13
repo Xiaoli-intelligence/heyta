@@ -83,8 +83,7 @@ a[href], a[href]:hover, a[href]:focus-visible {
  *   · 独立输入控件（input / textarea / select / contenteditable）：
  *     聚焦时将自身边框切换为 `--ht-color-ring` 并叠加 1px 同色外环（严格贴合圆角，
  *     无直角 outline 破角，无灰蓝双边）。
- *   · 复合输入容器（`[data-input-shell='true']` / `.ht-ai__composer` / `.ht-note-editor`）：
- *     内层输入控件自身不画焦点框，焦点环统一由外层圆角容器承接。
+ *   · 复合输入框不重复画环，笔记编辑器由外层承接，卡片使用底色变化。
  */
 :where(
   input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='button']):not([type='submit']):not([type='reset']),
@@ -138,7 +137,7 @@ a[href], a[href]:hover, a[href]:focus-visible {
 /* 复合输入与浮层由内容、底色及投影组织，不加第二层装饰框。
    🔴 2026-11-17：`.ht-input` 已从本块**移出** —— 输入面恢复「白底 + 一圈细线」
    （与 AuthForm、移动 kit.tsx 的 TextField 同一条规则，多端统一）。
-   🔴 2026-11-25：`.ht-ai__composer` 作为外层统一输入容器一并移出，保留一圈细线并在聚焦时由外层统一画圆角环。 */
+ */
 .ht-ai-agent-surface,
 .ht-search-overlay > *,
 .ht-settings__profile-identity,
@@ -158,13 +157,21 @@ a[href], a[href]:hover, a[href]:focus-visible {
   border-color: transparent !important;
   box-shadow: none !important;
 }
-:is([data-input-shell='true'], .ht-ai__composer, .ht-note-editor):has(
+.ht-note-editor:has(
   :is(input:not([type='checkbox']):not([type='radio']), textarea, select, [contenteditable='true']):focus-visible
 ) {
   border-color: var(--ht-color-ring) !important;
   box-shadow: 0 0 0 var(--ht-border-width-thin) var(--ht-color-ring) !important;
 }
+/* 输入卡片由底色、光标和内容标示焦点，按钮仍有键盘焦点环。 */
+[data-testid='capture-description']:focus-visible:not([disabled]):not([readonly]) {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
 @media (forced-colors: active) {
+  :is(.ht-ai__composer, [data-input-shell='true']):focus-within {
+    outline: var(--ht-focus-ring-width) solid Highlight;
+  }
   :is(button, [role='button'], [role='tab'], [role='menuitem'], summary, a[href], [role='separator']):focus-visible {
     outline-color: Highlight !important;
   }

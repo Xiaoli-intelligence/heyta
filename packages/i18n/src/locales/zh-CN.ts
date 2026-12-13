@@ -2394,10 +2394,9 @@ export const zhCN = {
   'web.ai.action.retry': '重试',
   'web.ai.chat.undoAiTurn': '撤销这次 AI 操作',
   'web.ai.chat.undoAiTurnDone': '已撤销这次 AI 操作',
-  'web.ai.chat.preparingTool': '正在准备调用工具…',
-  'web.ai.chat.harnessApplied': '已执行（可撤销）',
+  'web.ai.chat.preparingTool': '正在处理…',
   'web.ai.action.discard': '不要了',
-  'web.ai.loading.waiting': '正在等待端点返回…',
+  'web.ai.loading.waiting': '正在思考…',
 
   // ── Web · AI · 发送前的披露（四个面板共用）───────────────
   'web.ai.disclosure.heading': '发送前确认',
@@ -2455,11 +2454,11 @@ export const zhCN = {
   'web.ai.source.remote': '来自云端',
 
   // 没配端点时的整句（每个功能名字不同，所以按功能各一条，不做拼接）。
-  'web.ai.noTarget.breakdown': '还没有给「拆解任务」配置端点。去「设置」里添加端点并指定路由。',
-  'web.ai.noTarget.duration': '还没有给「耗时估计」配置端点。去「设置」里添加端点并指定路由。',
-  'web.ai.noTarget.prioritize': '还没有给「优先级排序」配置端点。去「设置」里添加端点并指定路由。',
-  'web.ai.noTarget.toolCalling': '还没有给「AI 工具调用」配置端点。去「设置」里添加端点、勾上「工具调用」能力并指定路由。',
-  'web.ai.noTarget.inboundAutomation': '还没有给「自动收集」配置端点。去「设置」里添加端点并指定路由。',
+  'web.ai.noTarget.breakdown': '任务拆解暂时不可用。',
+  'web.ai.noTarget.duration': '耗时估计暂时不可用。',
+  'web.ai.noTarget.prioritize': '优先级排序暂时不可用。',
+  'web.ai.noTarget.toolCalling': '助手暂时不可用。',
+  'web.ai.noTarget.inboundAutomation': '自动收集暂时不可用。',
 
   // ── Web · AI · 功能名 / 能力名 ────────────────────────────
   'web.ai.feature.breakdown': '拆解任务',
@@ -2730,10 +2729,10 @@ export const zhCN = {
   'web.ai.settings.remote.strong': '不受端到端加密保护',
   'web.ai.settings.remote.tail': '，与任务同步是不同的通道。每个功能需要单独授权。',
   'web.ai.settings.supply.title': '这些请求发给谁',
-  'web.ai.settings.supply.own': '我自己配置的端点',
-  'web.ai.settings.supply.managed': 'heyta 托管（用我们的云端 AI，按订阅计费）',
+  'web.ai.settings.supply.own': '自定义服务',
+  'web.ai.settings.supply.managed': 'heyta 托管（需订阅）',
   'web.ai.settings.supply.note': '托管档的地址来自你在「同步」里填的服务器 —— 换服务器，这一档跟着换，不用在这里改。⚠️ 走托管时你的任务内容会在我们的服务器上解开明文再送模型（端到端加密不覆盖这条路）；我自己的端点则完全不经过我们。',
-  'web.ai.settings.supply.managedPending': '托管档还需要一个可用的同步服务器：先去「同步」填好地址并登录，这里才能生效。',
+  'web.ai.settings.supply.managedPending': '登录后可使用云端助手。',
   'web.ai.settings.usage.used': '本周期已用 {used} / {limit} 次。',
   'web.ai.settings.usage.notEntitled': '这个账号现在没有托管 AI 权益（还没订阅，或已经到期）。',
   'web.ai.settings.usage.unavailable': '现在读不到用量 —— 稍后再看。',
@@ -2796,7 +2795,7 @@ export const zhCN = {
   // （MCP / 本机 HTTP，逐工具默认关，ADR-0011）。内置助手如果共用那张表，
   // 用户为了"让 AI 帮我看看今天有什么"就得去开一个他并不想给别的进程的口子。
   // 两档都汇到同一个判据 `isToolGranted()` —— 授权只有一份，变的是谁来勾。
-  'web.ai.assistant.title': '对话助手',
+  'web.ai.assistant.title': '小黑',
   'web.ai.assistant.tier.readOnly.label': '只读',
   'web.ai.assistant.tier.readOnly.note': '只查询和回答，不会写入数据。',
   'web.ai.assistant.tier.readAndPropose.label': '执行',
@@ -2808,8 +2807,8 @@ export const zhCN = {
   'web.ai.assistant.maxBytes': '单次请求最多 {n} 字节',
   'web.ai.assistant.mcpSplit': '这里只管内置助手。「本机 API」下面那些开关管的是外部程序能不能调用工具，两边互不影响。',
   // ── 对话助手界面（W12 / ADR-0045）──────────────────────────────────
-  'web.ai.chat.title': '对话助手',
-  'web.ai.chat.welcome.title': '马上行动起来吧',
+  'web.ai.chat.title': '小黑',
+  'web.ai.chat.welcome.title': '你好，我是小黑',
   'web.ai.chat.tierLabel': '助手权限',
   'web.ai.chat.suggestion.today': '看看今天有什么任务',
   'web.ai.chat.suggestion.today.label': '今天有什么',
@@ -2819,7 +2818,7 @@ export const zhCN = {
   'web.ai.chat.suggestion.summary.label': '总结待办',
   'web.ai.chat.suggestion.plan': '帮我安排一下今天',
   'web.ai.chat.suggestion.plan.label': '安排今天',
-  'web.ai.chat.inputAria': '要对助手说的话',
+  'web.ai.chat.inputAria': '要对小黑说的话',
   'web.ai.chat.mentionAria': '提及任务',
   'web.ai.chat.placeholder': '描述一件任务，或问点什么…',
   'web.ai.chat.send': '发送',
@@ -2837,8 +2836,33 @@ export const zhCN = {
   'web.ai.chat.collapse': '收起对话',
   'web.ai.chat.tier.readOnly': '只读',
   'web.ai.chat.tier.readAndPropose': '执行',
-  'web.ai.chat.disclosureHeading': '这段会话会把这些内容送到端点',
-  'web.ai.chat.disclosureLead': '多步循环中途不再逐步征求同意，所以这里说的是这一次最多会送出的全部：',
+  'web.ai.change.trash-task': '删除任务',
+  'web.ai.change.delete-project': '删除清单',
+  'web.ai.change.archive-project': '归档清单',
+  'web.ai.change.abandon-task': '放弃任务',
+  'web.ai.change.delete-note': '删除便签',
+  'web.ai.change.delete-tag': '删除标签',
+  'web.ai.change.delete-habit': '删除习惯',
+  'web.ai.change.delete-reminder': '删除提醒',
+  'web.ai.change.delete-event': '删除倒数纪念日',
+  'web.ai.change.archive-event': '归档倒数纪念日',
+  'web.ai.change.delete-section': '删除分组',
+  'web.ai.change.delete-filter': '删除筛选',
+  'web.ai.change.delete-task-comment': '删除评论',
+  'web.ai.change.remove-attachment': '移除附件',
+  'web.ai.change.add-task-comment': '发布评论',
+  'web.ai.change.update-note': '改写便签',
+  'web.ai.change.update-event': '修改倒数纪念日',
+  'web.ai.change.remember-memory': '保存记忆',
+  'web.ai.change.confirm': '确认',
+  'web.ai.change.deleted': '“{title}”将被删除。',
+  'web.ai.change.missing': '找不到对应的内容。',
+  'web.ai.chat.agree': '同意并继续',
+  'web.ai.chat.imageUnavailable': '小黑暂时无法识别图片。',
+  'web.ai.chat.disabled': 'AI 已关闭。',
+  'web.ai.chat.unavailable': '小黑暂时不可用，请稍后重试。',
+  'web.ai.chat.disclosureHeading': '使用小黑',
+  'web.ai.chat.disclosureLead': '为完成你的请求，{service} 会处理你发送的内容、附件和相关任务数据。',
   'web.ai.chat.fieldsTitle': '字段：',
   'web.ai.chat.limits': '一轮最多 {requests} 次模型调用，单次请求最多 {messages} 条消息、{bytes} 字节。',
   'web.ai.chat.trace': '用了 {n} 步工具',
@@ -2879,18 +2903,15 @@ export const zhCN = {
   'web.ai.chat.local.more': '还有 {count} 项未列出。',
   'web.ai.chat.stoppedLead': '在上界处停下了：',
   'web.ai.chat.memory': '记忆 · {n}',
-  'web.ai.chat.disclaimer': 'AI 可能出错，请核对重要信息。',
-  'web.ai.chat.historyLocalOnly': '只保存在这台设备，不同步。',
   'web.ai.chat.expiredProposal': '已失效，请重新发起。',
   'web.ai.chat.proposal.setPriorities': '调整 {count} 项任务优先级',
   'web.ai.chat.proposal.completeTasks': '完成 {count} 项任务',
   'web.ai.chat.proposal.createTask': '新建任务',
-  'web.ai.chat.proposal.confirmNote': '确认前不会写入任何变更。',
   'web.ai.chat.proposal.updateTask': '更新任务',
   'web.ai.chat.proposal.badge.complete': '完成',
   'web.ai.chat.proposal.badge.create': '新建',
   'web.ai.chat.proposal.badge.update': '变更',
-  'web.ai.chat.resultAria': '助手的回答',
+  'web.ai.chat.resultAria': '小黑的回答',
   'web.ai.assistant.failure.emptyText': '还没有输入内容。',
   'web.ai.assistant.failure.textTooLong': '这句话太长了，助手只处理短命令。',
   'web.ai.assistant.failure.noToolsAvailable': '没有可用的工具，助手什么也做不了。',
@@ -3202,17 +3223,17 @@ export const zhCN = {
   // 给的句子逐字一致 —— 那边才是"为什么没有候选端点"的权威来源。
   // ⚠️ 别在这里重新概括：同一句用户可见文案有两个来源就一定会漂移（见 §7.10 通道 #5）。
   // ⚠️ 引号照抄 `packages/ai`（ASCII 双引号）—— 有测试逐字比对，别改成「」。
-  'web.ai.failure.cause.notConfigured': 'AI 未启用。在设置里选择"使用自己的 AI 端点"即可开启。',
-  'web.ai.failure.cause.consentNotGranted': '这台设备设为「只用本机」，还没有批准任何网络请求，所以这一发一个字都没出去。要使用它，请在设置里重新选择「同意并联网」。',
+  'web.ai.failure.cause.notConfigured': 'AI 暂时不可用。',
+  'web.ai.failure.cause.consentNotGranted': '当前仅允许本机处理。',
   'web.ai.failure.cause.egressNotAuthorized': '该功能需要你先批准内容离开本机。',
-  'web.ai.failure.cause.noRoute': '没有可用端点能处理这个功能。检查端点是否启用、地址是否合法。',
-  'web.ai.failure.cause.fallbackNeedsConsent': '首选端点失败了，而备用端点会把数据发到别处，所以没有自动切换。需要你重新授权。',
-  'web.ai.failure.cause.network': '连不上端点。检查网络，以及端点地址是否可达。',
+  'web.ai.failure.cause.noRoute': '此功能暂时不可用。',
+  'web.ai.failure.cause.fallbackNeedsConsent': '备用服务尚未获准使用。',
+  'web.ai.failure.cause.network': '连接失败，请稍后重试。',
   // 🔴 下面两条按**服务端稳定码**取，不按 `cause`：这两个码都落在 `http-error` 一档里，
   // 而它们的修复动作相反（去买 / 等下一周期）—— 合成一句就指不出该做什么。
-  'web.ai.failure.serverCode.subscriptionRequired': '这一档要订阅才能用。你的任务与同步不受影响 —— 只有 heyta 托管 AI 需要订阅。',
-  'web.ai.failure.serverCode.quotaExceeded': '这个计费周期的 300 次已经用完，下个周期自动恢复。想现在继续用，可以在设置里改用自己的 AI 端点。',
-  'web.ai.failure.serverCode.notConfigured': '这台实例还没有开启 heyta 托管 AI。你的任务与同步不受影响 —— 想现在就用 AI，可以在设置里改用自己的 AI 端点。',
+  'web.ai.failure.serverCode.subscriptionRequired': '使用云端助手需要订阅。',
+  'web.ai.failure.serverCode.quotaExceeded': '本期 AI 额度已用完，下期自动恢复。',
+  'web.ai.failure.serverCode.notConfigured': '云端助手暂时不可用。',
   // 🔴 这一条与上面那句**共用同一个传输层原因码**（`network`），分开靠的是诊断：
   // 端点在你自己机器上、而它拒绝了当前页面所在的来源。浏览器在这一步只会给
   // `Failed to fetch`，**状态码根本看不见**，所以这句话是推出来的、不是读到的。
@@ -3221,8 +3242,8 @@ export const zhCN = {
   'web.ai.failure.cause.networkOriginRejected': '端点在你自己的机器上，但它拒绝了当前页面的来源。这通常不是网络故障：需要你把下面这个来源加进该端点的允许列表（Ollama 对应 OLLAMA_ORIGINS）。',
   'web.ai.failure.originToAllow': '要放行的来源',
   'web.ai.failure.originToAllowNote': '这个值是浏览器实际发出去的 Origin，请原样复制。heyta 不会替你改本机端点的设置。',
-  'web.ai.failure.cause.httpError': '端点返回了错误状态。检查 API key、余额与模型名。',
-  'web.ai.failure.cause.emptyResponse': '端点返回了空内容。可以换一个模型再试。',
+  'web.ai.failure.cause.httpError': '请求失败，请稍后重试。',
+  'web.ai.failure.cause.emptyResponse': '没有收到回复，请重试。',
   'web.ai.failure.details': '技术详情',
 
   // ── 模块 2：路由解释 + 端点停用开关 ───────────────────────
@@ -3230,13 +3251,13 @@ export const zhCN = {
   // 在此之前四个面板只渲染 `web.ai.noTarget.*`（"还没配置端点"），
   // 而真实原因可能是下面六种里的任意一种 —— 用户照着那句话去添加端点
   // 是解决不了问题的。每一条都必须同时说清「为什么」和「下一步」。
-  'web.ai.routeExplain.remoteNotAllowed': '端点都在设备之外，而「允许远程端点」没有打开。打开它，这个功能才有可用的端点。',
-  'web.ai.routeExplain.capabilityMissing': '端点没有声明这个功能需要的能力。到设置里补勾能力，否则它永远不会被选中。',
-  'web.ai.routeExplain.endpointDisabled': '路由指向的端点已被停用。在设置里重新启用它，或者改指另一个端点。',
-  'web.ai.routeExplain.endpointUrlRejected': '端点地址没有通过校验（必须是可达的 http/https 地址）。到设置里把它改对。',
-  'web.ai.routeExplain.circuitOpen': '端点连续失败，已被暂时熔断。等冷却结束，或者去设置检查它的地址与密钥。',
-  'web.ai.routeExplain.endpointMissing': '路由指向了一个已经不存在的端点，配置已经对不上。到设置里重新指定端点。',
-  'web.ai.routeExplain.unknown': '没有可用端点，但原因没法从当前配置判定。到设置里检查端点和路由。',
+  'web.ai.routeExplain.remoteNotAllowed': '已关闭远程访问。',
+  'web.ai.routeExplain.capabilityMissing': '当前服务不支持此功能。',
+  'web.ai.routeExplain.endpointDisabled': '当前服务已停用。',
+  'web.ai.routeExplain.endpointUrlRejected': '服务地址无效。',
+  'web.ai.routeExplain.circuitOpen': '服务暂时不可用，请稍后重试。',
+  'web.ai.routeExplain.endpointMissing': '所选服务已移除。',
+  'web.ai.routeExplain.unknown': '服务暂时不可用。',
   'web.ai.action.openSettings': '去设置',
 
   // 端点停用开关（`AiEndpointConfig.disabled` 的**生产者**）。
@@ -3766,7 +3787,7 @@ export const zhCN = {
   'mobile.tab.focus': '专注',
   'mobile.tab.profile': '我的',
   'mobile.tab.categories': '统计',
-  'mobile.tab.ai': 'AI 助手',
+  'mobile.tab.ai': '小黑',
 
   // ── 移动端 · 分类时长 ──────────────────────────────────────
   // 🔴 这一组里**只许有事实句**：某类做了多久、这些时间怎么算出来的。
@@ -4465,7 +4486,7 @@ export const zhCN = {
   'mobile.settings.section.featureModules': '功能模块',
   'mobile.settings.section.smartLists': '智能清单',
   'mobile.settings.section.features': '功能与 AI',
-  'mobile.settings.section.aiOnly': 'AI 助手',
+  'mobile.settings.section.aiOnly': '小黑',
   'mobile.settings.section.integrations': '集成与自动化',
   /*
    * 🔴 2026-11-15 新增：「我的 → 全部功能」与「设置 → AI 设置」是两个不同的页，
@@ -7081,7 +7102,7 @@ export const zhCN = {
   // ── AI Agent（移动端只有一个入口，能力隐藏在同一助手体验里）──────────────
   //    🔴 口径：全文只说"离开本机"，不写监管定性词（见 check:ui-language 规则 7）。
   //    数字（字数上限、条数）一律由代码插值进来，不写进词条 —— 那是第二套取值。
-  'mobile.ai.entry': 'AI 助手',
+  'mobile.ai.entry': '小黑',
   'mobile.ai.entry.hint': '让一个助手帮你记录、安排、拆解或回顾任务',
   'mobile.ai.toolbox.entry': 'AI 工具',
   'mobile.ai.toolbox.entry.hint': '捕获 · 拆解 · 排序 · 耗时四枚 AI 快捷面板',
@@ -7110,7 +7131,7 @@ export const zhCN = {
   'mobile.ai.toolbox.openSettings': '打开 AI 设置',
   'mobile.ai.toolbox.due': '截止',
   'mobile.ai.toolbox.priority': '优先级',
-  'mobile.ai.title': 'AI 助手',
+  'mobile.ai.title': '小黑',
   'mobile.ai.back': '返回',
   'mobile.ai.section.mode': '快捷开始',
   'mobile.ai.hostFailed.title': '读不到这台设备上的数据',
@@ -7128,7 +7149,6 @@ export const zhCN = {
   'mobile.ai.sessions.renameTitle': '会话名称',
   'mobile.ai.sessions.save': '保存',
   'mobile.ai.attach.empty': '没有可引用的任务',
-  'mobile.ai.needsSetup': '这条请求需要 AI。先完成配置，再继续发送。',
   'mobile.ai.privacyBlocked.title': '当前只使用本机',
   'mobile.ai.privacyBlocked.hint': '开启联网后，才能连接你配置的 AI 服务。可前往同步与隐私重新选择；本机任务查询仍可使用。',
   'mobile.ai.privacyBlocked.action': '前往同步与隐私',

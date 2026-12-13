@@ -61,7 +61,7 @@ describe('路由层失败原因 → 词条', () => {
     const zh = translate('zh-CN', key);
     expect(key).toBe('web.ai.failure.cause.consentNotGranted');
     expect(zh).not.toBe(translate('zh-CN', causeKey('network')));
-    expect(zh).toContain('同意并联网');
+    expect(zh).toContain('仅允许本机');
     expect(zh).not.toMatch(/检查网络|端点地址是否可达/);
   });
 

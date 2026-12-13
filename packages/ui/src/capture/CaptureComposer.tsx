@@ -342,15 +342,14 @@ function makeStyles(tokens: HeytaNativeTokens) {
     descriptionInput: {
       minHeight: tokens['touch-target.min'],
       paddingHorizontal: tokens['size.field-padding-x'],
-      borderWidth: tokens['border-width.thin'],
-      borderColor: tokens['color.border'],
+      borderWidth: 0,
       borderRadius: tokens['radius.lg'],
-      backgroundColor: tokens['color.surface'],
+      backgroundColor: tokens['color.hover'],
       color: tokens['color.foreground-muted'],
       textAlignVertical: 'center',
     },
     descriptionFocused: {
-      borderColor: tokens['color.ring'],
+      backgroundColor: tokens['color.border-subtle'],
     },
     wrap: {
       gap: tokens['space.3'],
@@ -363,13 +362,12 @@ function makeStyles(tokens: HeytaNativeTokens) {
       minHeight: tokens['touch-target.min'],
       paddingLeft: tokens['space.3'],
       paddingRight: tokens['space.2'],
-      borderWidth: tokens['border-width.thin'],
-      borderColor: tokens['color.border'],
+      borderWidth: 0,
       borderRadius: tokens['radius.lg'],
-      backgroundColor: tokens['color.surface'],
+      backgroundColor: tokens['color.hover'],
     },
     composeFocused: {
-      borderColor: tokens['color.ring'],
+      backgroundColor: tokens['color.border-subtle'],
     },
     leadingIcon: {
       alignItems: 'center',

@@ -6,20 +6,7 @@
  * 面板的单测挂的是假 `fetch` 与假宿主，而这里从**空白浏览器状态**开始，
  * 全部点真界面 —— 真 DOM、真 IndexedDB、真 op-log、真 `fetch` 打到假端点。
  *
- * 判据（按重要性）：
- *   1. 🔴 **第一次点「发送」时假端点计数还是 0** —— 一次性披露真的在出境之前，
- *      不是写在注释里的一句话。
- *   2. 🔴 第二轮请求里带着 `role:'tool'` 的结果（`toolStep === 1`）——
- *      "多步"是真的把观察回送给了模型，不是界面上画了个数字。
- *   3. 同一段会话不重复拦；「新会话」重新拦。
- *   4. 设置里的助手那一块**没有权限档**（ADR-0082），只留出境披露；
- *      它不碰 `localApi` 那张逐工具表。
- *   5. 四张截图落在 `apps/web/evidence/assistant/`（固定文件名，人必须打开看）。
- *      ⚠️ 其中 `2b-chat-dark.png` 是**暗色主题**那张 —— AGENTS §5 明确把
- *      "不测暗色主题就交付"列为常犯错，而气泡的角色区分正是靠底色，只有图能证明
- *      暗色下还分得出来。第一轮的 `3-settings-assistant.png` 还拍成了**入场动画中途**
- *      （下层视图以接近同等的浓度叠上来，读起来像排版事故），所以浮层截图前
- *      必须等动画落位（`helpers.ts` 的 `waitForOverlaySettled`）。
+ * 本机直发、工具多步结果和设置相互独立。托管首次同意由 assistant-friction.spec.ts 验证。
  */
 
 import path from 'node:path';
@@ -36,7 +23,6 @@ import {
   rowFor,
   expectStubCount,
   selectSettingsSection,
-  STUB_ENDPOINT,
   switchTheme,
   switchView,
   waitForStubCalls,
@@ -67,7 +53,7 @@ function captureConsole(page: Page): string[] {
 }
 
 test.describe('对话助手：真浏览器端到端旅程', () => {
-  test('披露前零出境 → 多步读循环 → 第二句不再拦 → 设置面只有披露', async ({ page, request }) => {
+  test('本机直发 → 多步读循环 → 新会话直发 → 设置面只有披露', async ({ page, request }) => {
     const errors = captureConsole(page);
     await resetStub(request);
     /**
@@ -97,7 +83,7 @@ test.describe('对话助手：真浏览器端到端旅程', () => {
     await expect(page.locator('[data-testid="ai-tool-run"]')).toHaveCount(0);
     await expect(page.locator('[data-testid="ai-assistant-tier"]')).toHaveCount(0);
     await expect(page.getByTestId('ai-assistant-tier-select')).toHaveCount(0);
-    await expect(page.locator('[data-testid="ai-assistant-disclaimer"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ai-assistant-disclaimer"]')).toHaveCount(0);
 
     // ══ 1b. 🔴 规则本机就答得出的那一句：**不弹披露**，而且一个请求都不发 ══
     //    这是"规则先跑"那条短路在真浏览器里的对应物。单测能证明接线通了，但
@@ -111,60 +97,10 @@ test.describe('对话助手：真浏览器端到端旅程', () => {
     );
     await expectNoStubCall(request);
 
-    // ══ 2. 🔴 第一次发送：只披露，不出境 ═══════════════════════════════
-    // ⚠️ 这句刻意是**规则答不出**的（上面 1b 用的那句会被本机短路）：这一节测的是
-    //    "披露 → 出境 → 多步循环"，问句要是被规则接走，下面那一发 click 就永远等不到披露。
-    await page.locator('[data-testid="ai-assistant-input"]').fill('随便说点什么吧');
-    await page.locator('[data-testid="ai-assistant-send-button"]').click();
-
-    const disclosure = page.locator('[data-testid="ai-assistant-disclosure"]');
-    await expect(disclosure).toBeVisible();
-    await expect(page.locator('[data-testid="ai-assistant-destination"]')).toContainText(
-      STUB_ENDPOINT,
-    );
-    await expect(page.getByTestId('ai-assistant-field-summary')).toContainText('任务内容（含备注）');
-    await expect(page.getByTestId('ai-assistant-field-list')).toHaveCount(0);
-    await expect(page.getByTestId('ai-assistant-disclosure-tools')).not.toBeVisible();
-    const disclosureBounds = await disclosure.boundingBox();
-    const conversationBounds = await page.getByTestId('ai-assistant-conversation').boundingBox();
-    expect(disclosureBounds!.y).toBeGreaterThanOrEqual(conversationBounds!.y - 1);
-    await expect(page.getByTestId('ai-assistant-disclosure-close')).toBeInViewport();
-    await expect(page.getByTestId('ai-assistant-send')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByTestId('ai-assistant-input')).toHaveCount(0);
-    await page.screenshot({ path: path.resolve(EVIDENCE, '../ux-round6/disclosure/web-summary.png') });
-    await switchTheme(page, 'dark');
-    await expect(page.getByTestId('ai-assistant-send')).toBeInViewport({ ratio: 1 });
-    await page.screenshot({ path: path.resolve(EVIDENCE, '../ux-round6/disclosure/web-summary-dark.png') });
-    await switchTheme(page, 'light');
-    await page.getByTestId('ai-assistant-fields-toggle').click();
-    await page.getByTestId('ai-assistant-technical-details').locator('summary').click();
-    // 披露必须把**并集**说出来（含正文与信封字段），不是只说"这句话 + 工具名"。
-    const fields = await page.locator('[data-testid="ai-assistant-field-list"]').textContent();
-    expect(fields, `披露里的字段集合：${String(fields)}`).toContain('task.body');
-    expect(fields).toContain('tool.error');
-    await expect(page.locator('[data-testid="ai-assistant-disclosure-tools"]')).toContainText(
-      'list_tasks',
-    );
-    await expect(page.locator('[data-testid="ai-assistant-disclosure-limits"]')).toContainText('7');
-    // 🔴 这一步是可失败检查：披露只算不发。
-    await expectNoStubCall(request);
-
-    await page.getByTestId('ai-assistant-fields-toggle').click();
-    await page.getByTestId('ai-assistant-technical-details').locator('summary').click();
-
-    await page.screenshot({ path: `${EVIDENCE}/1-disclosure.png`, fullPage: true });
-
-    // 🔴 这张 `fullPage` 截图会改视口高度 ⇒ 右栏那一列量到 0 ⇒ AI 面**换挂载点**。
-    //    2026-10-04 之前换挂载点=重挂载：披露对话框连同草稿一起消失，下面那一发
-    //    click 永远等不到 `[data-testid="ai-assistant-send"]`（60s 超时），
-    //    而症状读起来像"机器太忙"—— 实际是用户把窗口拖过 1023px 就会被
-    //    悄悄取消一次同意请求。修法不是把截图挪走，而是让**换挂载点不再等于丢状态**
-    //    （`features/ai/assistant-ephemeral.tsx`：未决那三样住在 Provider 里），
-    //    所以这条断言判的是产品行为"跨断点不掉状态"，不是给截图让路。
-    await expect(disclosure).toBeVisible();
-
-    // ══ 3. 按「发送」才真的出境，循环跑了第二步 ════════════════════════
-    await page.locator('[data-testid="ai-assistant-send"]').click();
+    // 回环地址不需要远程服务授权。
+    await page.getByTestId('ai-assistant-input').fill('随便说点什么吧');
+    await page.getByTestId('ai-assistant-send-button').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     const two = await waitForStubCalls(request, 2);
     expect(two.calls[0]?.feature, '助手走的是 tool-calling 那条路由').toBe('assistant');
     expect(two.calls[0]?.hasToolResult, '第一步之前不该有工具结果').toBe(false);
@@ -203,7 +139,7 @@ test.describe('对话助手：真浏览器端到端旅程', () => {
     const four = await waitForStubCalls(request, 4);
     expect(four.count).toBe(4);
 
-    // ══ 5. 「新会话」重新要求披露（一次会话一次的承诺随之重来）══════════
+    // 新会话仍然直发。
     const newSession = page.getByTestId('ai-assistant-new-session');
     if (!await newSession.isVisible()) {
       const historyToggle = page.getByTestId('ai-assistant-history-toggle');
@@ -222,7 +158,7 @@ test.describe('对话助手：真浏览器端到端旅程', () => {
     await expect(page.locator('[data-testid="ai-assistant-transcript"]')).toHaveCount(0);
     await page.locator('[data-testid="ai-assistant-input"]').fill('第三句');
     await page.locator('[data-testid="ai-assistant-send-button"]').click();
-    await expect(page.locator('[data-testid="ai-assistant-disclosure"]')).toBeVisible();
+    await expect(page.locator('[data-testid="ai-assistant-disclosure"]')).toHaveCount(0);
 
     // ══ 6. 设置里的助手那一块：只有出境披露，没有权限档（ADR-0082）══════════
     await switchView(page, '设置');
@@ -268,7 +204,7 @@ test.describe('对话助手：真浏览器端到端旅程', () => {
 });
 
 
-test('Chatbot 默认执行，出境同意前不创建，授权后创建一次且刷新不重复', async ({ page, request }) => {
+test('小黑使用本机模型直接创建一次，刷新不重复', async ({ page, request }) => {
   await resetStub(request);
   await openApp(page, '/', 'accepted');
   await configureEndpoint(page, { capabilities: ['tool_calling'], features: ['tool-calling'] });
@@ -276,16 +212,13 @@ test('Chatbot 默认执行，出境同意前不创建，授权后创建一次且
   const title = '整理下一周的计划';
   await page.getByTestId('ai-assistant-input').fill(`新建任务：${title}`);
   await page.getByTestId('ai-assistant-send-button').click();
-  await expect(page.getByTestId('ai-assistant-disclosure')).toBeVisible();
-  await expectNoStubCall(request);
-  await expect(rowFor(page, title)).toHaveCount(0);
-  await page.getByTestId('ai-assistant-send').click();
-  await expect(page.getByTestId('ai-chat-assistant')).toContainText('已执行');
+  await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
+  await expect(page.getByTestId('ai-chat-assistant').last()).toBeVisible();
   await expect(page.getByTestId('ai-chat-confirm')).toHaveCount(0);
   await expect(rowFor(page, title)).toHaveCount(1);
-  await expectStubCount(request, 1);
+  const calls = await waitForStubCalls(request, 1);
   await page.screenshot({ path: `${EVIDENCE}/execute-created.png` });
   await page.reload();
   await expect(rowFor(page, title)).toHaveCount(1);
-  await expectStubCount(request, 1);
+  await expectStubCount(request, calls.count);
 });

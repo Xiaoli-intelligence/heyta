@@ -31,6 +31,7 @@ import { useSyncExternalStore } from 'react';
 import type { SecretStore } from '@heyta/ai';
 import {
   createAiSettingsStore,
+  withAssistantDefaults,
   defaultAiSettingsState,
   isAiSupplyUsable,
   type AiSettingsState,
@@ -50,26 +51,7 @@ const mobilePort: AiSettingsStorePort = {
 
 const store = createAiSettingsStore(mobilePort);
 
-/**
- * 🔴 2026-11-21：已登录托管账号**默认启用托管 AI（managed）**。
- * 出厂默认是"四道闸全关"，于是托管用户（serverUrl 已配）打开助手只得到"没有可用路由"。
- * 这里在**移动端本地**做一次归一：只要①路由未启用、②用户没有自定义端点、③已配同步服务器，
- * 就把它升级成 `enabled + allowRemote + managed`——托管端点由 `withManagedEndpoint` 从服务器地址合成。
- * 不动共享默认（web 不受影响）；显式配置过端点或已启用者原样返回。
- */
-function withHostedDefaults(state: AiSettingsState): AiSettingsState {
-  const routing = state.routing;
-  // 有自定义端点 ⇒ 尊重用户配置，不动。
-  if (routing.endpoints.length > 0) return state;
-  // 已是完整的托管档 ⇒ 原样。
-  if (routing.mode === 'managed' && routing.enabled && routing.allowRemote) return state;
-  // 没登录同步服务器 ⇒ 无托管可合成。
-  if ((readSyncConfig()?.serverUrl ?? '').trim() === '') return state;
-  // 否则（含历史脏值：enabled=true 但 mode 缺失/'own'）一律升级成托管档。
-  return { ...state, routing: { ...routing, mode: 'managed', enabled: true, allowRemote: true } };
-}
-
-let current: AiSettingsState = withHostedDefaults(store.load());
+let current: AiSettingsState = withAssistantDefaults(store.load());
 
 const listeners = new Set<() => void>();
 
@@ -113,7 +95,7 @@ export function saveAiSettings(next: AiSettingsState): boolean {
 
 /** 从磁盘重读（冷启动之外一般不需要；测试与"清库后重建"用）。 */
 export function reloadAiSettings(): AiSettingsState {
-  current = store.load();
+  current = withAssistantDefaults(store.load());
   notify();
   return current;
 }

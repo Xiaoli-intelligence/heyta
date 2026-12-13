@@ -43,12 +43,12 @@ import { AiToolRun } from '../src/features/ai/AiToolRun.js';
 
 const ROUTING: AiRoutingConfig = {
   enabled: true,
-  allowRemote: false,
+  allowRemote: true,
   endpoints: [
     {
       id: 'local-asst',
-      label: '本机（支持工具调用）',
-      endpoint: 'http://localhost:11434/v1',
+      label: '测试助手',
+      endpoint: 'https://assistant.example.com/v1',
       model: 'qwen3:8b',
       capabilities: ['structured_output', 'tool_calling'],
     },

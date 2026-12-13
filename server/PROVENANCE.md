@@ -20,6 +20,7 @@
 
 | 改动 | 说明 |
 |---|---|
+| 托管助手 | `src/ai/managed-proxy.routes.ts` 和 `managed-completion.ts` 校验并传递用户内联图片和助手工具调用帧。 |
 | 包名 | `@super-productivity/super-sync-server` → `@heyta/sync-server` |
 | 依赖名 | `@sp/shared-schema` → `@heyta/shared-schema`（18 处）；`@sp/sync-core` → `@heyta/sync-core`（4 处） |
 | 工作区依赖 | `"*"` → `"workspace:*"` |

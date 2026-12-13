@@ -99,7 +99,7 @@ export {
 export { ICON_SIZE, type IconSizeName } from './icon-size.js';
 // JPEG 铺底色：canvas 2D 不解析 `var()`，所以它只能是字面量；取值住 L0，视图层只引用。
 export { JPEG_MATTE_COLOR } from './format-matte.js';
-export { ASSISTANT_MARK_PATHS, ASSISTANT_MARK_VIEWBOX, ASSISTANT_MARK_STROKE } from './assistant-mark.js';
+export { ASSISTANT_MARK_PATH, ASSISTANT_MARK_VIEWBOX } from './assistant-mark.js';
 
 // 品牌 mark 的**几何真源**（一份「h」，各端图标都从它栅格化）。
 // 动机是实测出的两种失效：手抄一份路径数据（落地页 favicon 与 PWA 图标曾是两枚

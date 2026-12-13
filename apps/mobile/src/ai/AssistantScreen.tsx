@@ -6,22 +6,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { applyScrollIntent, shouldFollowOnContentChange } from '@heyta/ui';
 import { inferPreferences, renderPreferenceHints } from '@heyta/domain';
 import {
-  assistantEgressFields,
   createAssistantHistoryAccountResolver,
   createLocalApiHost,
   createTaskActions,
-  planAssistantEgress,
-  resolveAiRoute,
-  type AiRouteTarget,
   type AiToolProposal,
   type ChatItem,
   type AppHost,
   assistantGrants,
+  assistantChange,
   hasAppliedWrite,
   createManagedTransport,
 } from '@heyta/app-host';
 import {
-  fromHealthSnapshot,
   IMAGE_BUDGET,
   toHealthSnapshot,
   withManagedEndpoint,
@@ -38,7 +34,6 @@ import { Icon } from '../ui/icons';
 import { useTaskHost } from '../db/use-task-host';
 import { useMobileNavigation } from '../nav/navigation';
 import { readSyncConfig } from '../sync/config';
-import { AiDisclosureBlock } from './disclosure';
 import { ASSISTANT_FAILURE_KEY, AI_CAUSE_KEY, AI_FEATURE_LABEL_KEY, SERVER_CODE_KEY } from './copy';
 import { privacyConsent } from '../privacy/consent-gate';
 import { createGatedStreamingFetch } from './streaming-fetch';
@@ -116,13 +111,6 @@ const managedTransport = createManagedTransport({
 const streamingFetch = createGatedStreamingFetch(privacyConsent);
 
 /**
- * 移动端 Harness 开关：**默认关**。开启后 runTurn 走 runMobileCloudTurn（可写+撤销，需真机验收后再开）。
- * 与 Web 的 `?cloudHarness=1` 对齐：默认不改变现有助手行为。
- */
-const MOBILE_CLOUD_HARNESS = true;
-
-
-/**
  * **发送那一刻**现算的路由配置（见 `ChatRuntime.resolveRouting` 的注释）。
  *
  * 🔴 它与 `settings.routing` 的区别就是托管档能不能用：落盘的那一份里
@@ -188,6 +176,7 @@ export function AssistantScreen({
 
   useEffect(() => {
     controller.syncAccount(account);
+    setHarnessUndoSeq(null);
   }, [account, controller]);
 
   
@@ -233,22 +222,27 @@ export function AssistantScreen({
       resolveRouting,
       localize: (key, vars) => t(key as MessageKey, vars),
       onHealth: persistHealth,
+      onConsent: (consents) => { saveAiSettings({ ...getAiSettings(), consents }); },
       typewriter: true,
-      ...(MOBILE_CLOUD_HARNESS && host !== null
+      ...(host !== null && toolHost !== null
         ? {
-            cloudTurn: async (text: string) => {
+            cloudTurn: async (text, consents, history, images, isCurrent) => {
               const res = await runMobileCloudTurn(host, text, {
                 routing: resolveRouting(),
-                consents: getAiSettings().consents,
+                toolHost, isCurrent, history, images,
+                consents,
+                routed: { managedTransport, secretStore: aiSecrets, fetchImpl: streamingFetch },
                 grants: assistantGrants(),
               });
+              if (!isCurrent()) return { text: '' };
               if (res.error !== undefined) {
                 setHarnessUndoSeq(res.seqBefore);
-                return { text: `出错：${res.error}` };
+                throw new Error(t('web.ai.chat.unavailable'));
               }
               const wrote = hasAppliedWrite(res.turn.steps);
               setHarnessUndoSeq(wrote ? res.seqBefore : null);
-              return { text: wrote ? `${res.turn.text}\n\n${t('web.ai.chat.harnessApplied' as MessageKey)}` : res.turn.text };
+              if (res.turn.proposal) return { text: '', proposal: res.turn.proposal };
+              return { text: res.turn.text || (wrote ? t('web.ai.tools.confirmedOk') : '') };
             },
           }
         : {}),
@@ -299,25 +293,6 @@ export function AssistantScreen({
     return () => navigation.setBackHandler(null);
   }, [controller, navigation, onBack, snapshot.phase, visible]);
 
-  /**
-   * 披露预览读的也必须是**现算的那一份**。
-   *
-   * 🔴 用落盘的 `settings.routing` 会造出一种最坏的错位：**界面说"没有可用的路"，
-   * 而实际发送能成功**（或反过来）。用户纠正不了 —— 他看不到任何配置能改。
-   *
-   * ⚠️ `sync.status` 进依赖是必需的：服务器地址是用户**应用起来之后**才填的，
-   * 而 AI 设置那一刻不会变。不挂这个依赖，刚登录完回到助手，
-   * 预览仍然按"没配服务器"算 —— 而 `resolveRouting()` 明明已经能拿到地址。
-   */
-  const route = useMemo(
-    () =>
-      resolveAiRoute(resolveRouting(), 'tool-calling', {
-        health: fromHealthSnapshot(settings.health, snapshot.routeTime),
-      }),
-    [settings.health, settings.routing, snapshot.routeTime, sync.status],
-  );
-  const plan = planAssistantEgress({ hasImages: snapshot.images.length > 0 });
-
   /** 选图：走原生 picker → 归一化 → 过预算；失败按原因给一句人话。 */
   const handlePickImage = async (): Promise<void> => {
     const remaining = IMAGE_BUDGET.maxImagesPerRequest - snapshot.images.length;
@@ -352,7 +327,7 @@ export function AssistantScreen({
     const privacyBlocked = entry.role === 'error' && entry.message.includes('privacy-consent-not-granted');
     const detail =
       entry.role === 'error'
-        ? privacyBlocked ? t('mobile.ai.privacyBlocked.hint') : entry.message
+        ? privacyBlocked ? t('mobile.ai.privacyBlocked.hint') : undefined
         : undefined;
     return {
       id: entry.id,
@@ -391,8 +366,8 @@ export function AssistantScreen({
           error={snapshot.proposalErrors[entry.id]}
           expired={entry.expired === true}
           disabled={snapshot.phase !== 'idle'}
-          expanded={snapshot.expandedEntry === entry.id}
-          onToggle={() => controller.toggleExpandedEntry(entry.id)}
+          change={host ? assistantChange(entry.proposal, host.getState()) : undefined}
+          onCancel={() => controller.dismissProposal(entry.id)}
           onConfirm={() => controller.confirmProposal(entry.id)}
         />
       ) : undefined,
@@ -574,7 +549,15 @@ export function AssistantScreen({
                 </Stack>
               }
             />
-            {snapshot.phase === 'disclose' ? <DisclosureCard target={route.target} plan={plan} hasImages={snapshot.images.length > 0} consents={settings.consents} onConfirm={() => { if (route.target !== undefined) { const cur = getAiSettings(); const dest = route.target.destination; if (!cur.consents.some((c) => c.feature === 'tool-calling' && c.destination === dest)) { saveAiSettings({ ...cur, consents: [...cur.consents, { feature: 'tool-calling' as const, destination: dest, grantedAt: Date.now() }] }); } } controller.confirmDisclosure(); }} onCancel={() => controller.cancelDisclosure()} onOpenSettings={onOpenSettings} /> : null}
+            {snapshot.phase === 'disclose' && (
+              <Card gap="default">
+                <Text variant="row-meta">{t('web.ai.chat.disclosureLead', { service: snapshot.service ?? '' })}</Text>
+                <HStack gap="tight" style={{ justifyContent: 'flex-end' }}>
+                  <Button tone="secondary" label={t('web.ai.action.cancel')} onPress={() => controller.cancelDisclosure()} />
+                  <Button tone="primary" label={t('web.ai.chat.agree')} testID="assistant-disclosure-send" onPress={() => controller.confirmDisclosure()} />
+                </HStack>
+              </Card>
+            )}
           </ScrollView>
           {harnessUndoSeq !== null && snapshot.phase === 'idle' ? (
             <Stack gap="tight" style={{ paddingHorizontal: tokens['space.4'] }}>
@@ -591,6 +574,12 @@ export function AssistantScreen({
                 }}
               />
             </Stack>
+          ) : null}
+          {snapshot.issue === 'sign-in' ? (
+            <Button label={t('common.auth.form.signIn')} tone="primary" onPress={() => navigation.openSignIn()} />
+          ) : snapshot.issue ? (
+            <Text variant="row-meta">{t(snapshot.issue === 'image-unavailable' ? 'web.ai.chat.imageUnavailable'
+              : snapshot.issue === 'disabled' ? 'web.ai.chat.disabled' : 'web.ai.chat.unavailable')}</Text>
           ) : null}
           <ChatComposer
             value={snapshot.draft}
@@ -687,79 +676,34 @@ function createToolHost(host: AppHost, memoryEnabled: boolean): LocalApiHost {
   );
 }
 
-function ProposalCard({ proposal, confirmed, error, expired, expanded, disabled, onToggle, onConfirm }: { proposal: AiToolProposal; confirmed: LocalApiWriteResult | undefined; error?: string; expired: boolean; expanded: boolean; disabled: boolean; onToggle: () => void; onConfirm: () => void }): React.JSX.Element {
+function ProposalCard({ proposal, change, confirmed, error, expired, disabled, onCancel, onConfirm }: {
+  proposal: AiToolProposal;
+  change: ReturnType<typeof assistantChange>;
+  confirmed: LocalApiWriteResult | undefined;
+  error?: string;
+  expired: boolean;
+  disabled: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}): React.JSX.Element {
   const { t, locale } = useI18n();
   return (
     <Stack gap="tight">
-      <Text variant="caption" tone="warning">{t('web.ai.tools.proposalLead')}</Text>
-      <Text variant="row-meta">{intentText(proposal.intent, (key, vars) => t(key, vars), locale)}</Text>
-      <Button label={t('web.ai.chat.fieldsTitle')} tone="ghost" onPress={onToggle} />
-      {expanded ? <Text variant="caption" tone="subtle" selectable>{proposal.tool}</Text> : null}
-      {error !== undefined ? <Text variant="caption" tone="danger">{t('web.ai.tools.confirmedFail', { message: error })}</Text> : null}
-      {confirmed !== undefined ? <Text variant="caption" tone={confirmed.ok ? 'success' : 'danger'}>{confirmed.ok ? t('web.ai.tools.confirmedOk') : t('web.ai.tools.confirmedFail', { message: confirmed.message })}</Text> : null}
-      {confirmed === undefined && !expired ? <Button label={t('web.ai.tools.confirm')} tone="primary" onPress={onConfirm} disabled={disabled} testID="assistant-confirm-proposal" /> : null}
-      {expired ? <Text variant="caption" tone="warning">{t('web.ai.chat.expiredProposal')}</Text> : null}
+      <Text variant="row-title">{change ? t(`web.ai.change.${change.action}`) : intentText(proposal.intent, (key, vars) => t(key, vars), locale)}</Text>
+      {change?.subjects.map((subject, index) => (
+        <Text key={index} variant="row-meta">
+          {!subject ? t('web.ai.change.missing') : change.action === 'trash-task' && !confirmed && !expired
+            ? t('web.ai.change.deleted', { title: subject }) : subject}
+        </Text>
+      ))}
+      {change && 'at' in change && change.at !== undefined && <Text variant="row-meta">{new Date(change.at).toLocaleString(locale)}</Text>}
+      {error !== undefined && <Text variant="caption" tone="danger">{t('web.ai.tools.confirmedFail', { message: error })}</Text>}
+      {confirmed ? <Text variant="caption">{confirmed.ok ? t('web.ai.tools.confirmedOk') : t('web.ai.tools.confirmedFail', { message: confirmed.message })}</Text>
+        : expired ? <Text variant="caption">{t('web.ai.chat.expiredProposal')}</Text>
+        : <HStack gap="tight" style={{ justifyContent: 'flex-end' }}>
+            <Button label={t('web.ai.action.cancel')} tone="secondary" onPress={onCancel} disabled={disabled} testID="assistant-cancel-proposal" />
+            <Button label={t('web.ai.change.confirm')} tone="primary" onPress={onConfirm} disabled={disabled} testID="assistant-confirm-proposal" />
+          </HStack>}
     </Stack>
-  );
-}
-
-function DisclosureCard({ target, plan, hasImages, consents, onConfirm, onCancel, onOpenSettings }: { target: AiRouteTarget | undefined; plan: ReturnType<typeof planAssistantEgress>; hasImages: boolean; consents: ReturnType<typeof useAiSettings>['consents']; onConfirm: () => void; onCancel: () => void; onOpenSettings?: () => void }): React.JSX.Element {
-  const { t } = useI18n();
-  const tokens = useTokens();
-  if (target === undefined) {
-    return (
-      <Stack gap="tight">
-        <Text variant="row-meta" tone="subtle">{t('mobile.ai.needsSetup')}</Text>
-        <HStack gap="tight" style={{ flexWrap: 'wrap' }}>
-          {onOpenSettings !== undefined ? <Button label={t('mobile.ai.goSettings')} tone="ghost" onPress={onOpenSettings} /> : null}
-          <Button label={t('web.ai.action.cancel')} tone="ghost" onPress={onCancel} />
-        </HStack>
-      </Stack>
-    );
-  }
-  const fields = hasImages ? [...assistantEgressFields(), 'images'] : assistantEgressFields();
-  // 🔴 「出境的是哪个功能」只在这一处取字面量：闸门、披露块与同意提示**同源**。
-  //    三处各写一遍 `'tool-calling'` 的话，改了一处就会让提示念着别的功能。
-  const feature = 'tool-calling' as const;
-  return (
-    <AiDisclosureBlock
-      testIdPrefix="assistant-disclosure"
-      target={target}
-      fields={fields}
-      retentionDisclosure={undefined}
-    >
-      <HStack gap="tight" style={{ alignItems: 'center' }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('web.ai.action.send')}
-          testID="assistant-disclosure-send"
-          onPress={onConfirm}
-          style={({ pressed }) => ({
-            paddingHorizontal: tokens['space.3'],
-            paddingVertical: tokens['space.1'],
-            borderRadius: tokens['radius.full'],
-            backgroundColor: tokens['color.primary'],
-            opacity: pressed ? tokens['state.pressed-opacity'] : 1,
-          })}
-        >
-          <Text style={{ color: tokens['color.on-primary'], fontSize: tokens['font-size.sm'], fontWeight: '600' }}>
-            {t('web.ai.action.send')}
-          </Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('web.ai.action.cancel')}
-          onPress={onCancel}
-          style={({ pressed }) => ({
-            paddingHorizontal: tokens['space.2'],
-            paddingVertical: tokens['space.1'],
-            borderRadius: tokens['radius.full'],
-            opacity: pressed ? tokens['state.pressed-opacity'] : 1,
-          })}
-        >
-          <Text tone="subtle" style={{ fontSize: tokens['font-size.sm'] }}>{t('web.ai.action.cancel')}</Text>
-        </Pressable>
-      </HStack>
-    </AiDisclosureBlock>
   );
 }

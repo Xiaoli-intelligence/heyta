@@ -136,21 +136,21 @@ test('窄窗：AI 面不内联占位，但**必须有一条可达入口**，点�
   await openApp(page);
 
   // 🔴 2026-10-25 改判据：660px 下 AI 面**不再内联**在中间列 —— 它这一档是按需浮层
-  //    （`App.tsx:1172` 的 `assistantOverlay`，入口是主导航那颗「对话助手」）。
+  //    （`App.tsx:1172` 的 `assistantOverlay`，入口是主导航那颗「小黑」）。
   //    所以"必须退回中间列"那条已经和产品形状对不上了；但那条判据要防的事还在：
   //    **右栏 ≤1023px 是 display:none，AI 面会不会跟着一起消失**。
   //    能防住"消失"的最小判据是：未点开时它不占着中间列，点开入口后它真的出现。
   await expect(
     page.getByTestId('ai-agent-surface'),
-    '未点开「对话助手」时，AI 面不该占着中间列',
+    '未点开「小黑」时，AI 面不该占着中间列',
   ).toBeHidden();
 
   // ⚠️ 窄档里主导航渲染的是 `button` 而不是 `tab`（同一颗入口两种语义），
   //    而且页头还有第二颗同名入口 —— 取主导航那一颗，别用 `.first()` 猜。
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name: '对话助手' }).click();
+  await page.getByRole('navigation', { name: '主导航' }).getByRole('button', { name: '小黑' }).click();
   await expect(
     page.getByTestId('ai-agent-surface'),
-    '点开「对话助手」之后 AI 面必须出现 —— 否则它就是跟着右栏一起消失了',
+    '点开「小黑」之后 AI 面必须出现 —— 否则它就是跟着右栏一起消失了',
   ).toBeVisible();
 
   await page.screenshot({ path: 'test-results/ai-row-narrow.png', fullPage: false });

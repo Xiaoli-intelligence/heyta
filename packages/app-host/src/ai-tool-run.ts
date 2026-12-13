@@ -51,7 +51,6 @@
 import {
   findTool,
   isToolGranted,
-  packForTool,
   runReadTool,
   toWriteIntent,
   type LocalApiConfig,
@@ -86,23 +85,16 @@ export interface AiToolProposal {
 
 /** 执行档自动落地前必须保留确认的破坏性动作。 */
 export function aiToolProposalRequiresConfirmation(proposal: AiToolProposal): boolean {
-  // 🔴 先读**目录里**的 risk（唯一声明处，见 `local-api/src/tools/shared.ts` 的 `ToolRisk`）。
-  //    破坏性档优先：
-  //      · destructive-irreversible（彻底删除 purge）：永不由 AI 自动执行（D7）。
-  //      · destructive-reversible（删除→回收站 / 归档 / 移动）：直接执行，靠 op-log 版本回溯兜底（D1）。
-  const risk = findTool(proposal.tool)?.risk;
+  const risk = (findTool(proposal.tool) ?? findTool(proposal.intent.action.replaceAll('-', '_')))?.risk;
   if (risk === 'destructive-irreversible') return true;
-  if (risk === 'destructive-reversible') return false;
-
-  // 🔴 TASK 实体：读与写**一律自动执行**，不弹确认。
-  //    任务删除是软删（进回收站），所有写入都走 op-log、可整段撤销（产品裁决 D1），
-  //    用户随时能找回；每建/改一条任务都问一次"确认吗"是纯闹心（设闹钟不必确认）。
-  //    按 pack 的 entityType 判定 ⇒ 任务新增工具自动继承，不会漏配。
-  if (packForTool(proposal.tool)?.entityType === 'TASK') return false;
+  if (risk === 'destructive-reversible') {
+    return proposal.intent.action !== 'move-task' && proposal.intent.action !== 'move-tasks';
+  }
 
   switch (proposal.intent.action) {
     // 记忆会进入之后每一轮 system prompt —— 写错一条不是一次答错，
     // 而是之后每一轮都带着错前提。必须确认，不由 AI 自动落库。
+    case 'remove-attachment':
     case 'remember-memory':
       return true;
     // 笔记/日程是**覆盖式**更新（可能抹掉用户原文），保留确认。

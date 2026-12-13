@@ -39,33 +39,9 @@ import {
 /** 合成端点在路由表里的 id。**固定值** —— 换它等于换一份配置形状，会让已落盘的 routes 指空。 */
 export const MANAGED_ENDPOINT_ID = 'heyta-managed';
 
-/**
- * 托管端点声明哪些能力。
- *
- * 🔴 **`tool_calling` 故意不在这张表里 —— 这是一条产品决定，不是"能力没验过"。**
- * 2026-10-25 短暂加进来过（依据是逐跳实测：中央侧分配声明了 `tool_calling`、
- * 三跳各自回 `finish_reason=tool_calls`、`arguments` 可解析），2026-10-26 按产品口径撤回：
- * **托管档不提供对话式助手** —— 额度是按次数计的，而助手一轮要跑好几次模型调用；
- * 口径与成本都不适合放进 ¥12 那一档。能力是真的，但它不属于这一档。
- *
- * 这张表是**开关**而不是**说明书**：声明了 `tool_calling`，`resolveRoute(..., 'tool-calling')`
- * 就会把托管端点选成候选，带工具的请求就会真的发出去。所以"不声明"就是"不提供"的实现，
- * 而失败形状是**响亮**的 —— 排除原因 `capability-missing`、一个字节都不发，
- * 用户看到"没有可用的端点"，而不是"发出去拿回一段假装调用过工具的纯文本"。
- *
- * 反过来：**要开这一档，改这一行就够了，但必须同批改法务 `ai-and-transfer` §5**
- * （那里写着这一档不含助手）。只改一处，就是"代码开了、对外还说没开"。
- *
- * ⚠️ 别再把"服务端不转发 `tools`"写成理由：`managed-proxy.routes.ts` 照原样转发
- * `tools` / `tool_choice`，那句早就不是事实 —— 这条注释历史上已经因为"理由过期"改过三次。
- */
+// 对话与截图共用托管代理，模型由服务端选择。
 const MANAGED_CAPABILITIES: readonly AiCapability[] = [
-  'structured_output',
-  'long_context',
-  // 🔴 2026-11-21（产品负责人明确要求「测试账号要能用 AI 聊天、订阅后补」）：托管档现在
-  // 也提供对话式助手。注意：这改变了对外口径——法务《ai-and-transfer》§5「这一档不含助手」
-  // 需要同批更新（待补）。托管上游已实测支持 tools（finish_reason=tool_calls）。
-  'tool_calling',
+  'structured_output', 'long_context', 'tool_calling', 'vision',
 ];
 
 /** 全部功能 —— 从能力表派生，**不手抄一份**（手抄的那份一定会漂）。 */

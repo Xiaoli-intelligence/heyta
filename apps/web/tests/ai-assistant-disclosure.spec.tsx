@@ -131,19 +131,19 @@ describe('披露：界面说的是目录，不是自己抄的一份', () => {
     const el = render(enabledSettings());
     const fields = el.querySelector('[data-testid="assistant-egress-fields"]')?.textContent ?? '';
     const tools = el.querySelector('[data-testid="assistant-tools"]')?.textContent ?? '';
-    const plan = planAssistantEgress();
+    const plan = planAssistantEgress({ hasImages: true });
     expect(new Set(names(fields))).toEqual(new Set(plan.fields));
     expect(new Set(names(tools))).toEqual(new Set(plan.tools));
   });
 
   it('披露里有正文（`task.body`）与 `tool.error` 信封 —— 这是事实，不是遗漏', () => {
-    const plan = planAssistantEgress();
+    const plan = planAssistantEgress({ hasImages: true });
     expect(plan.fields).toContain('task.body');
     expect(plan.fields).toContain('tool.error');
   });
 
   it('🔴 写工具也在披露里（没有只读档，就没有"只报一部分"的理由）', () => {
-    const plan = planAssistantEgress();
+    const plan = planAssistantEgress({ hasImages: true });
     for (const name of ['list_tasks', 'create_task', 'complete_task']) {
       expect(plan.tools).toContain(name);
     }
@@ -152,16 +152,16 @@ describe('披露：界面说的是目录，不是自己抄的一份', () => {
   it('上界在界面上说得出数字（触顶时用户知道上限是多少，而不是"不知道卡在哪儿"）', () => {
     const el = render(enabledSettings());
     const limits = el.querySelector('[data-testid="assistant-limits"]')?.textContent ?? '';
-    const plan = planAssistantEgress();
+    const plan = planAssistantEgress({ hasImages: true });
     expect(limits).toContain(String(plan.maxRequests));
     expect(limits).toContain(String(plan.maxMessages));
     expect(limits).toContain(String(plan.maxBytesPerRequest));
   });
 
-  it('🔴 明说"这里只管内置助手"（不写这句，用户会以为这就是总开关）', () => {
+  it('工具细节按需查看，不显示额外配置说明', () => {
     const el = render(enabledSettings());
     const split = el.querySelector('[data-testid="assistant-mcp-split"]')?.textContent ?? '';
-    expect(split).toContain('本机 API');
+    expect(split).toBe('');
   });
 });
 

@@ -13,6 +13,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { createAutoWriteLocalToolTransport } from '../src/ai-local-tools.js';
+import { runCloudAgentTurn } from '../src/agent-harness.js';
 
 import type {
   LocalApiEventItem,
@@ -213,8 +215,45 @@ describe('执行档的写风险与重放保护', () => {
     intent,
   });
 
-  it('任务读写一律自动执行；只有非任务（记忆等）与不可逆动作要确认', () => {
-    // 任务：读与写都不确认（软删进回收站 + op-log 可整段撤销兜底，D1）。
+  it('等待回复时停止，迟到的模型指令不能再写入', async () => {
+    const host = fakeHost();
+    const transport = createAutoWriteLocalToolTransport({ host, grants: { create_task: true } });
+    let current = true;
+    await expect(runCloudAgentTurn('创建', {
+      transport, tools: [], systemPrompt: '', isCurrent: () => current,
+      callModel: async () => {
+        current = false;
+        return { toolCalls: [{ id: '1', name: 'create_task', arguments: { title: '已停止' } }] };
+      },
+    })).rejects.toThrow('turn-cancelled');
+    expect(host.submits).toBe(0);
+  });
+
+  it('遇到删除就暂停整轮，重复确认也只写入一次', async () => {
+    const host = fakeHost([{ id: 't1', title: '牛奶', readable: true }]);
+    const transport = createAutoWriteLocalToolTransport({ host, grants: { trash_task: true, create_task: true } });
+    let calls = 0;
+    const turn = await runCloudAgentTurn('删除', {
+      transport, tools: [], systemPrompt: '',
+      callModel: async () => {
+        calls++;
+        return { toolCalls: [
+          { id: '1', name: 'trash_task', arguments: { taskId: 't1' } },
+          { id: '2', name: 'create_task', arguments: { title: '不应写入' } },
+        ] };
+      },
+    });
+    expect(host.submits).toBe(0);
+    expect(calls).toBe(1);
+    expect(turn.proposal?.intent).toEqual({ action: 'trash-task', taskId: 't1' });
+    await Promise.all([1, 2].map(() => confirmAiToolProposal(host, turn.proposal!, authorization('trash_task'))));
+    expect(host.submits).toBe(1);
+  });
+
+  it('日常操作直接执行，单条与批量删除必须确认', () => {
+    expect(aiToolProposalRequiresConfirmation(proposal({ action: 'trash-task', taskId: 't1' }))).toBe(true);
+    expect(aiToolProposalRequiresConfirmation(proposal({ action: 'trash-tasks', taskIds: ['t1', 't2'] }))).toBe(true);
+    expect(aiToolProposalRequiresConfirmation(proposal({ action: 'move-task', taskId: 't1' }))).toBe(false);
     expect(aiToolProposalRequiresConfirmation(proposal({ action: 'create-task', title: '买牛奶' }))).toBe(false);
     expect(aiToolProposalRequiresConfirmation(proposal({ action: 'complete-task', taskId: 't1' }))).toBe(false);
     expect(

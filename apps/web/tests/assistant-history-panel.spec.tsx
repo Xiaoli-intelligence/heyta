@@ -34,12 +34,12 @@ import {
 
 const ROUTING: AiRoutingConfig = {
   enabled: true,
-  allowRemote: false,
+  allowRemote: true,
   endpoints: [
     {
       id: 'local-asst',
-      label: '本机（支持工具调用）',
-      endpoint: 'http://localhost:11434/v1',
+      label: '测试助手',
+      endpoint: 'https://assistant.example.com/v1',
       model: 'qwen3:8b',
       capabilities: ['structured_output', 'tool_calling'],
     },
@@ -227,13 +227,11 @@ describe('助手面板 —— 恢复出来的对话', () => {
     expect(el.querySelector('[data-testid="ai-assistant-local-only"]')).toBeNull();
   });
 
-  it('🔴 有对话时，界面说得出这段历史存在哪儿', async () => {
+  it('恢复会话不显示常驻存储提示', async () => {
     const f = memoryStorage(seedTranscript([USER_TURN]));
     const el = await render(f.storage);
     const note = el.querySelector('[data-testid="ai-assistant-local-only"]');
-    expect(note).not.toBeNull();
-    expect(text(note!)).toContain('只保存在这台设备');
-    expect(text(note!)).toContain('不同步');
+    expect(note).toBeNull();
   });
 
   it('未确认的提案恢复后没有确认按钮，只留一条"已经失效"', async () => {
@@ -270,6 +268,7 @@ describe('助手面板 —— 「新会话」与写入', () => {
     await type(el, '交周报');
     await click(el, 'ai-assistant-send-button');
 
+    await click(el, 'ai-assistant-send');
     const saved = f.writes().at(-1);
     expect(saved).toBeDefined();
     const envelope = JSON.parse(saved!) as { items: readonly { role: string; text?: string }[] };

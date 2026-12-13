@@ -35,7 +35,7 @@ Probe, T, any_of = PS.Probe, PS.T, PS.any_of
 present, labels, JourneyError = PS.present, PS.labels, PS.JourneyError
 
 PROFILE_ROWS = ("设置, 个人资料、偏好、同步与安全", "设置", "Settings")
-ASSISTANT_ENTRY = T("AI 助手", "AI assistant")          # mobile.ai.entry / mobile.ai.title
+ASSISTANT_ENTRY = T("小黑", "Xiaohei")          # mobile.ai.entry / mobile.ai.title
 AI_GROUP = T("AI 与集成", "AI and integrations")        # mobile.settings.section.ai
 BACK = T("返回", "Back")                                # mobile.ai.back
 CLOSE = T("关闭", "Close")                              # 设置面板（模态）自己的退出键
@@ -44,7 +44,7 @@ ENABLE_AI = T("启用 AI 功能", "Enable AI features")     # web.ai.settings.en
 AI_SETTINGS_TITLE = T("AI 设置", "AI settings")
 ENDPOINTS_TITLE = T("端点", "Endpoints")
 NEW_SESSION = T("新会话", "New chat")   # web.ai.chat.newSession
-INPUT_ARIA = T("要对助手说的话", "What to ask the assistant")   # web.ai.chat.inputAria
+INPUT_ARIA = T("要对小黑说的话", "Ask Xiaohei")   # web.ai.chat.inputAria
 PRIVACY_BLOCKED = T("当前只使用本机", "This device is offline")
 HOST_FAILED = T("读不到这台设备上的数据", "Could not read the data on this device")
 

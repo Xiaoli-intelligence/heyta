@@ -837,6 +837,9 @@ export {
   type AiRouteTarget,
 } from './ai-route-target.js';
 export {
+  assistantAccess,
+  type AssistantAccess,
+  withAssistantDefaults,
   destinationForFeature,
   isAiSupplyUsable,
   recomputeConsents,
@@ -1533,3 +1536,5 @@ export {
   type FeedbackSubmitOptions,
   type FeedbackSubmitResult,
 } from './telemetry-client.js';
+
+export { assistantChange } from './ai-confirmation.js';

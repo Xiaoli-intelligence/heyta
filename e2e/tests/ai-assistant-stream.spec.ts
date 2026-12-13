@@ -78,8 +78,7 @@ test.describe('对话助手：流式过程（SSE）', () => {
     // 这一句刻意是**规则答不出**的（规则命中的话一个请求都不发，就测不到流）。
     await page.locator('[data-testid="ai-assistant-input"]').fill('随便说点什么吧');
     await page.locator('[data-testid="ai-assistant-send-button"]').click();
-    await expect(page.locator('[data-testid="ai-assistant-disclosure"]')).toBeVisible();
-    await page.locator('[data-testid="ai-assistant-send"]').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
 
     // ══ 1. 🔴 过程行在第一轮工具跑完、第二轮还没回话时就该在 ══════════
     const live = page.locator('[data-testid="ai-chat-live"]');

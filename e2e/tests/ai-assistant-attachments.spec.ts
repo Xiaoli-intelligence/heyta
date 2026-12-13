@@ -19,6 +19,7 @@
  */
 
 import path from 'node:path';
+import { STUB_ORIGIN } from '../ports.js';
 import { fileURLToPath } from 'node:url';
 
 import { expect, test, type Page } from '@playwright/test';
@@ -82,7 +83,7 @@ test.describe('对话助手：粘贴附件 → chip → 解析 → 出境', () =
     // 抓取发往假端点的真实请求体：用来证明"文件原文真的出境了"，而不是只看界面。
     const modelBodies: string[] = [];
     page.on('request', (req) => {
-      if (req.url().includes(':4319/') && req.method() === 'POST') {
+      if (req.url().startsWith(STUB_ORIGIN + '/') && req.method() === 'POST') {
         const body = req.postData();
         if (body !== null) modelBodies.push(body);
       }
@@ -116,22 +117,16 @@ test.describe('对话助手：粘贴附件 → chip → 解析 → 出境', () =
     const textChip = page.locator('[data-testid="chat-attach-chip"][data-kind="text"]');
     await expect(textChip).toHaveCount(1);
     await expect(textChip.locator('[data-testid="chat-attach-name"]')).toHaveText('notes.txt');
-    await expect(textChip.locator('[data-testid="chat-attach-meta"]')).toContainText('已解析');
+    await expect(textChip.locator('[data-testid="chat-attach-meta"]')).toHaveCount(0);
 
     await page.screenshot({ path: path.join(EVIDENCE, '1-chips-before-send.png') });
 
-    // ── 3. 发送：附件一定要过一次性披露；披露确认前**零出境** ────────────────────
+    // 回环地址直接发送。
     await input.fill('帮我总结这个文件');
     await page.locator('[data-testid="ai-assistant-send-button"]').click();
-    const disclosure = page.locator('[data-testid="ai-assistant-disclosure"]');
-    await expect(disclosure, '带附件的第一次发送必须先过一次性披露').toBeVisible();
-    expect(modelBodies, '披露确认之前不应有任何模型请求').toHaveLength(0);
-
-    await page.locator('[data-testid="ai-assistant-send"]').click();
-
-    // ── 4. 确认后：模型请求体里必须**真的带着文件原文** ──────────────────────────
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect
-      .poll(() => modelBodies.length, { message: '确认披露后应发出一次模型请求' })
+      .poll(() => modelBodies.length, { message: '本机应收到模型请求' })
       .toBeGreaterThan(0);
     // ⚠️ 多步循环里每一步都会重发一次请求，而**图片只在第一步发**（app-host 的既定设计），
     // 所以判据要看**所有**请求体的并集，而不是最后一步那一份。

@@ -70,6 +70,8 @@ export type HarnessEvent =
   | { readonly type: 'tool-finished'; readonly tool: string; readonly ok: boolean; readonly error?: string };
 
 export interface CloudAgentHarnessOptions {
+  /** Check at each model/tool boundary, including retries. */
+  readonly isCurrent?: () => boolean;
   /** 云端工具传输（`createHttpCloudToolTransport(...)` 或测试注入）。 */
   readonly transport: CloudToolTransport;
   /** 本轮暴露给模型的工具（已按授权过滤；见 `toCloudToolDescriptors`）。 */
@@ -107,6 +109,7 @@ export interface CloudAgentHarnessOptions {
 }
 
 export interface CloudAgentTurnResult {
+  readonly proposal?: import('./ai-tool-run.js').AiToolProposal;
   readonly text: string;
   readonly steps: readonly HarnessStep[];
   readonly messages: readonly HarnessMessage[];
@@ -129,6 +132,9 @@ export async function runCloudAgentTurn(
   userText: string,
   options: CloudAgentHarnessOptions,
 ): Promise<CloudAgentTurnResult> {
+  function ensureCurrent(): void {
+    if (options.isCurrent?.() === false) throw new Error('turn-cancelled');
+  }
   const maxSteps = options.maxSteps ?? DEFAULT_MAX_STEPS;
   const maxToolResultChars = options.maxToolResultChars ?? DEFAULT_MAX_TOOL_RESULT_CHARS;
   const toolTimeoutMs = options.toolTimeoutMs ?? DEFAULT_TOOL_TIMEOUT_MS;
@@ -136,8 +142,9 @@ export async function runCloudAgentTurn(
   const retryBackoffMs = options.retryBackoffMs ?? 200;
   const isRetryable = options.isRetryable ?? options.parallelSafe ?? (() => false);
 
-  type CallOutcome = { ok: boolean; content: string; errorText?: string };
+  type CallOutcome = { proposal?: import('./ai-tool-run.js').AiToolProposal; ok: boolean; content: string; errorText?: string };
   const runOnce = async (call: { id: string; name: string; arguments: Record<string, unknown> }, stepNo: number): Promise<CallOutcome> => {
+    ensureCurrent();
     try {
       const idemKey = options.runId === undefined ? undefined : `${options.runId}:s${String(stepNo)}:${call.id}`;
       const invoke = options.transport.invoke(
@@ -155,6 +162,7 @@ export async function runCloudAgentTurn(
         content = truncateToolContent(content, maxToolResultChars);
         return { ok: true, content };
       }
+      if (result.proposal) return { ok: false, content: '', proposal: result.proposal };
       return { ok: false, errorText: result.message, content: `工具执行失败：${result.message}` };
     } catch (error: unknown) {
       const errorText = error instanceof Error ? error.message : '工具执行异常';
@@ -164,7 +172,7 @@ export async function runCloudAgentTurn(
   const runOne = async (call: { id: string; name: string; arguments: Record<string, unknown> }, stepNo: number): Promise<CallOutcome> => {
     const tries = isRetryable(call.name) ? retryAttempts + 1 : 1;
     let outcome = await runOnce(call, stepNo);
-    for (let attempt = 1; attempt < tries && !outcome.ok; attempt += 1) {
+    for (let attempt = 1; attempt < tries && !outcome.ok && !outcome.proposal; attempt += 1) {
       await new Promise((r) => setTimeout(r, retryBackoffMs * attempt));
       outcome = await runOnce(call, stepNo);
     }
@@ -187,7 +195,9 @@ export async function runCloudAgentTurn(
       };
     }
 
+    ensureCurrent();
     const reply = await options.callModel({ messages, tools: options.tools });
+    ensureCurrent();
     const calls = reply.toolCalls ?? [];
 
     if (calls.length === 0) {
@@ -212,6 +222,8 @@ export async function runCloudAgentTurn(
         options.onEvent?.({ type: 'tool-started', tool: call.name });
         outcome = await runOne(call, step);
       }
+      // Pause before the write. Neither the proposal nor a fabricated success goes back to the model.
+      if (outcome.proposal) return { text: '', steps, messages, proposal: outcome.proposal };
       const ok = outcome.ok;
       const errorText = outcome.errorText;
       const content = outcome.content;

@@ -86,12 +86,28 @@ import {
  * ⚠️ 这条不是"风格偏好"：`tool_calls` 与 `tool_call_id` 是**供应商契约的一部分**，
  * 由不得中间层改名。
  */
+// Only inline images from the composer. The proxy never fetches attachment URLs.
+const ImagePart = z.object({
+  type: z.literal('image_url'),
+  image_url: z.object({
+    url: z.string().max(60_032).regex(/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/),
+  }),
+});
 const MessageSchema = z.object({
   role: z.enum(['system', 'user', 'assistant', 'tool']),
-  content: z.string(),
+  content: z.union([
+    z.string(),
+    z.array(z.union([z.object({ type: z.literal('text'), text: z.string() }), ImagePart])).min(1).max(3),
+  ]),
+  tool_calls: z.array(z.object({
+    id: z.string().min(1).max(256),
+    type: z.literal('function'),
+    function: z.object({ name: z.string().min(1).max(128), arguments: z.string() }),
+  })).max(64).optional(),
   /** OpenAI 兼容格式要求工具观察结果回填对应的调用 id（线上键名是下划线形式）。 */
   tool_call_id: z.string().max(256).optional(),
-});
+}).refine((m) => (typeof m.content === 'string' || m.role === 'user')
+  && (m.tool_calls === undefined || m.role === 'assistant'));
 
 /** OpenAI 兼容线上的**工具声明**形状（客户端 `wire.ts` 的 `WireTool` 一一对应）。 */
 const WireToolSchema = z.object({
@@ -113,8 +129,24 @@ const WireToolSchema = z.object({
  */
 const ChatBodySchema = z.object({
   feature: z.enum(SERVER_MANAGED_AI_FEATURES),
-  messages: z.array(MessageSchema).min(1),
-  tools: z.array(WireToolSchema).max(64).optional(),
+  messages: z.array(MessageSchema).min(1).refine((messages) => {
+    // Match the client image budget before metering or forwarding a request.
+    let count = 0;
+    let total = 0;
+    for (const message of messages) {
+      if (typeof message.content === 'string') continue;
+      for (const part of message.content) {
+        if (part.type !== 'image_url') continue;
+        const data = part.image_url.url.split(',')[1] ?? '';
+        const bytes = Buffer.byteLength(data, 'base64');
+        if (data.length % 4 !== 0 || bytes === 0 || bytes > 45_000) return false;
+        count++;
+        total += bytes;
+      }
+    }
+    return count <= 2 && total <= 80_000;
+  }),
+  tools: z.array(WireToolSchema).max(128).optional(),
   tool_choice: z.literal('auto').optional(),
   /** 逐字透传上游的 SSE 流。关闭时整包读完再回。 */
   stream: z.boolean().optional(),

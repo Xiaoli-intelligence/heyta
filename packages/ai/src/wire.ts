@@ -188,6 +188,17 @@ export type WireInvocation = Pick<AiInvocation, 'system' | 'user' | 'tools' | 'm
   readonly images?: readonly AiImagePart[];
 };
 
+function wireMessages(invocation: WireInvocation): readonly Record<string, unknown>[] {
+  const images = invocation.images ?? [];
+  if (images.length > 0) assertImagesSendable(invocation.fields, images);
+
+  const base: readonly ChatMessage[] = invocation.messages ?? [
+    { role: 'system', content: invocation.system },
+    { role: 'user', content: invocation.user },
+  ];
+  return (images.length === 0 ? base : attachImages(base, images)).map(toWireMessage);
+}
+
 /**
  * 组装 `chat.completions` 的请求体。
  *
@@ -216,19 +227,12 @@ export function buildChatRequestBody(
   response_format?: WireResponseFormat;
   stream?: true;
 } {
-  const images = invocation.images ?? [];
-  if (images.length > 0) assertImagesSendable(invocation.fields, images);
-
-  const base: readonly ChatMessage[] = invocation.messages ?? [
-    { role: 'system', content: invocation.system },
-    { role: 'user', content: invocation.user },
-  ];
   const withTools = invocation.tools !== undefined && invocation.tools.length > 0;
   return {
     model,
     // 🔴 给了 `messages` 就以它为准（对话式助手的多轮）；否则退回写死两条
     // `[system, user]` —— 那五个既有调用点的字节形状**一个字都不许变**。
-    messages: (images.length === 0 ? base : attachImages(base, images)).map(toWireMessage),
+    messages: wireMessages(invocation),
     ...(withTools ? toWireTools(invocation.tools ?? [], invocation.toolChoice ?? 'auto') : {}),
     ...(invocation.responseFormat === undefined ? {} : { response_format: invocation.responseFormat }),
     // 🔴 放在**最后**，且只在要求流式时才出现：省略时键的顺序与缺键形态
@@ -390,7 +394,7 @@ export function sameHost(a: string, b: string): boolean {
  */
 export function buildManagedChatRequestBody(
   feature: AiFeature,
-  invocation: Pick<AiInvocation, 'system' | 'user' | 'tools' | 'messages' | 'toolChoice' | 'responseFormat'>,
+  invocation: WireInvocation,
   options?: ChatRequestOptions,
 ): {
   feature: AiFeature;
@@ -403,10 +407,7 @@ export function buildManagedChatRequestBody(
   const withTools = invocation.tools !== undefined && invocation.tools.length > 0;
   return {
     feature,
-    messages: (invocation.messages ?? [
-      { role: 'system', content: invocation.system },
-      { role: 'user', content: invocation.user },
-    ]).map(toWireMessage),
+    messages: wireMessages(invocation),
     ...(withTools ? toWireTools(invocation.tools ?? [], invocation.toolChoice ?? 'auto') : {}),
     ...(invocation.responseFormat === undefined ? {} : { response_format: invocation.responseFormat }),
     // 托管代理的 `ChatBodySchema` 里 `stream` 是可选的（见 `managed-proxy.routes.ts`），

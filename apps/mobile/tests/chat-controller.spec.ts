@@ -46,7 +46,7 @@ function memoryStorage(): HistoryStorage & { raw: (key?: string) => string | nul
 }
 
 function runtime(overrides: Partial<ChatRuntime> = {}): ChatRuntime {
-  const settings: AiSettingsState = { ...defaultAiSettingsState() };
+  const settings: AiSettingsState = routedSettings('https://assistant.example.com/v1');
   const base = {
     settings,
     host: {} as LocalApiHost,
@@ -258,7 +258,7 @@ describe('移动端 Chatbot controller 行为', () => {
       }),
     );
     const controller = controllerWith(storage, 'alice@example.com', {
-      settings: { ...defaultAiSettingsState() },
+      settings: routedSettings('https://assistant.example.com/v1'),
     });
     controller.setDraft('记一下买牛奶');
     controller.send();
@@ -287,7 +287,7 @@ describe('移动端 Chatbot controller 行为', () => {
       .mockResolvedValueOnce({ ok: false, reason: 'rejected', message: '授权已撤销' })
       .mockResolvedValueOnce({ ok: true, taskId: 'task-2' });
     const controller = controllerWith(storage, 'alice@example.com', {
-      settings: { ...defaultAiSettingsState() },
+      settings: routedSettings('https://assistant.example.com/v1'),
     });
     controller.setDraft('记一下买牛奶');
     controller.send();
@@ -481,13 +481,7 @@ it('🔴 路由**现算**：送出的是 `resolveRouting()` 返回的那个对�
   seedDisclosed(storage);
   appHostMocks.requestAssistantTurn.mockResolvedValueOnce(answer('好'));
 
-  const live = {
-    enabled: true,
-    allowRemote: true,
-    endpoints: [],
-    routes: {},
-    mode: 'managed' as const,
-  };
+  const live = routedSettings('https://assistant.example.com/v1').routing;
   const stale = { enabled: true, allowRemote: true, endpoints: [], routes: {} };
   const controller = controllerWith(storage, 'alice@example.com', {
     settings: { ...defaultAiSettingsState(), routing: stale },

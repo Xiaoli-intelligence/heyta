@@ -426,7 +426,7 @@ export interface AssistantTurnDeps {
 }
 
 const ASSISTANT_SYSTEM_PROMPT = [
-  '你是 heyta 任务管理器里的助手，用户可以让你读和改他自己的工作数据。',
+  '你叫小黑（Xiaohei），是 heyta 的任务助手。你可以按用户要求读取和修改工作数据。普通操作直接调用工具，危险操作由应用展示确认卡，不要再用文字要求用户确认。',
   '你可以多次调用只读工具来了解情况，然后再回答或提出一个改动。',
   '需要改动时**一次只提一个**：调用一个写工具，应用会按风险自动执行或交给用户确认。',
   '不要编造工具名，不要把没有对应工具的事情说成能做到。',
@@ -788,7 +788,7 @@ export async function requestAssistantTurn(
     now: anchorNow,
   });
 
-  if (local.kind === 'tool') {
+  if (images.length === 0 && local.kind === 'tool') {
     const run = await runSelectedTool(local, runnerDeps);
 
     if (run.kind === 'proposal') {
@@ -1035,6 +1035,7 @@ export async function requestAssistantTurn(
       return { ok: true, kind: 'cancelled', text: '', steps, appended: [], health };
     }
 
+    toolTranscript.push({ role: 'assistant', content: lastText, toolCalls: [call] });
     const run = await runSelectedTool(
       { kind: 'tool', ruleId: `assistant:${call.name}`, tool: call.name, args: parsed.args },
       runnerDeps,

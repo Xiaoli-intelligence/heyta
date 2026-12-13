@@ -1015,7 +1015,7 @@ describe('信息架构：rail / sidebar / header 的分工', () => {
       '日历',
       '习惯',
       '搜索',
-      '对话助手',
+      '小黑',
     ]);
 
     const more = [...rail!.querySelectorAll('button')].find((button) =>

@@ -1,22 +1,22 @@
 # 仓库地图（脚本生成）
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
-> 生成时间：`2026-12-13 18:22:26` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`135bb7cc7466afde`（代码一变它就变，供漂移检查用）
+> 生成时间：`2026-12-14 00:43:17` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`db918b55bc3c7bfb`（代码一变它就变，供漂移检查用）
 
-- 源码文件：**12281** 个 · 约 **91.0 MB**
-- 语言分布：C 6375、TS 2272、C++ 1907、TSX 619、JS 559、Shell 232、Python 196、Swift 68、C# 49、Kotlin 3、Ruby 1
+- 源码文件：**12283** 个 · 约 **91.0 MB**
+- 语言分布：C 6375、TS 2274、C++ 1907、TSX 619、JS 559、Shell 232、Python 196、Swift 68、C# 49、Kotlin 3、Ruby 1
 
 ## 1. 目录 → 职责 → 能不能改
 
 | 目录 | 源码文件 | 体积 | 能不能改 |
 |---|---|---|---|
-| `apps/` | 9687 | 55596 KB | ✅ 可改 |
-| `packages/` | 1045 | 15036 KB | ✅ 可改 |
-| `server/` | 454 | 6701 KB | ✅ 可改 |
+| `apps/` | 9687 | 55574 KB | ✅ 可改 |
+| `packages/` | 1046 | 15042 KB | ✅ 可改 |
+| `server/` | 454 | 6703 KB | ✅ 可改 |
 | `scripts/` | 387 | 7262 KB | ✅ 可改 |
 | `research/` | 378 | 4859 KB | ✅ 可改 |
-| `e2e/` | 243 | 2723 KB | ✅ 可改 |
+| `e2e/` | 244 | 2723 KB | ✅ 可改 |
 | `品牌资料/` | 42 | 472 KB | ✅ 可改 |
 | `tmp/` | 22 | 135 KB | ✅ 可改 |
 | `docs/` | 17 | 321 KB | ✅ 可改 |
@@ -61,16 +61,16 @@
 |---|---|---|
 | `packages/i18n/src/index.ts` | 545 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/domain/src/index.ts` | 528 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/app-host/src/index.ts` | 332 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
-| `packages/ui/src/index.ts` | 292 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
+| `packages/app-host/src/index.ts` | 334 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/ui/src/index.ts` | 293 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
 | `packages/design-system/src/index.ts` | 269 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/sync-core/src/index.ts` | 220 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/storage/src/index.ts` | 194 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `packages/shared-schema/src/index.ts` | 173 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
-| `packages/op-log/src/index.ts` | 150 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
-| `e2e/tests/helpers.ts` | 139 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
+| `packages/op-log/src/index.ts` | 151 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
+| `e2e/tests/helpers.ts` | 140 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
 | `server/src/db.ts` | 111 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
-| `packages/ai/src/index.ts` | 79 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-composer.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/ai/src/index.ts` | 85 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-composer.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `server/src/logger.ts` | 74 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/src/account/access-sessions.ts … |
 | `apps/mobile/src/ui/kit.tsx` | 66 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chain-of-thought.tsx, apps/mobile/src/ai/chat-composer.tsx … |
 | `server/src/sync/sync.types.ts` | 62 | server/scripts/dry-run-old-ops-sweep.ts, server/src/automation/worker-identity.ts, server/src/sync/cleanup.ts, server/src/sync/conflict.ts … |

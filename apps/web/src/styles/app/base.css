@@ -44,6 +44,8 @@ body [class*='css-text-']:not([class*='r-fontFamily-']) {
 }
 
 .ht-app {
+  /* 结构分隔线随底色变化，不与控件边框或选中态争夺注意力。 */
+  --ht-shell-divider: color-mix(in srgb, var(--ht-color-foreground) 7%, transparent);
   display: grid;
   /*
     详情列的轨道宽度**只在这里算一次**，两条 `grid-template-columns`
@@ -180,7 +182,7 @@ html.heyta-shell:not(.heyta-shell--active) .ht-rail__top {
      详情页里"到期复习/记录列表"这类区块会往下长，不该把整页推走。 */
   block-size: 100dvh;
   overflow-y: auto;
-  border-left: var(--ht-border-width-thin) solid var(--ht-color-border);
+  border-left: var(--ht-border-width-thin) solid var(--ht-shell-divider);
   background: var(--ht-color-surface);
   /* 这一栏从 2026-10-04 起**有内容**（任务视图里是 AI 面），所以左右必须有留白：
      `.ht-ai-panel` 自己不带 inline padding，挂在零留白的栏里会贴住左边那条
@@ -275,7 +277,7 @@ html.heyta-shell:not(.heyta-shell--active) .ht-rail__top {
   inset-inline-start: 50%;
   inline-size: var(--ht-border-width-thin);
   transform: translateX(-50%);
-  background: var(--ht-color-border);
+  background: transparent;
   opacity: 0;
 }
 

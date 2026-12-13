@@ -19,6 +19,8 @@
 
 import {
   classifyDestination,
+  resolveRoute,
+  type HealthMap,
   requiresEgressConsent,
   retainValidConsents,
   type AiFeature,
@@ -108,3 +110,59 @@ export function isAiSupplyUsable(
   return routing.endpoints.length > 0;
 }
 
+
+/** Only an unselected, empty configuration gets the built-in service.
+ * Explicit off and custom-service choices remain authoritative. */
+export function withAssistantDefaults<T extends { routing: AiRoutingConfig }>(state: T): T {
+  const { routing } = state;
+  if (routing.mode !== undefined || routing.endpoints.length || Object.keys(routing.routes).length) return state;
+  return { ...state, routing: { ...routing, mode: 'managed', enabled: true, allowRemote: true } };
+}
+
+export type AssistantAccess =
+  | { kind: 'disabled' | 'sign-in' | 'unavailable' | 'image-unavailable' }
+  | { kind: 'ready'; consents: readonly EgressConsent[] }
+  | { kind: 'consent'; label: string; scope: string; consents: readonly EgressConsent[] };
+
+/** Resolve before clearing the composer. Only explicit approval commits the proposed grant. */
+export function assistantAccess(input: {
+  routing: AiRoutingConfig;
+  consents: readonly EgressConsent[];
+  account: string | null;
+  hasImages: boolean;
+  health?: HealthMap;
+  now?: number;
+}): AssistantAccess {
+  const { routing, consents, account, hasImages } = input;
+  if (!routing.enabled) return { kind: 'disabled' };
+  if (routing.mode === 'managed' && account === null) return { kind: 'sign-in' };
+  const now = input.now ?? Date.now();
+  const route = resolveRoute(routing, 'tool-calling', {
+    now,
+    ...(input.health === undefined ? {} : { health: input.health }),
+    ...(hasImages ? { requires: ['vision'] } : {}),
+  });
+  const first = route.candidates[0];
+  if (!first) {
+    return { kind: hasImages && route.excluded.some((item) => item.reason === 'capability-missing')
+      ? 'image-unavailable' : 'unavailable' };
+  }
+  const destination = first.destination;
+  const other = consents.filter((item) => item.feature !== 'tool-calling');
+  if (!requiresEgressConsent(destination)) return { kind: 'ready', consents: other };
+  // Bind the approval to the selected chain, independent of transient health or image support.
+  const endpoints = (routing.routes['tool-calling'] ?? []).map(({ endpointId }) => {
+    const endpoint = routing.endpoints.find((item) => item.id === endpointId);
+    return [endpointId, endpoint?.endpoint.split(/[?#]/)[0]];
+  });
+  const scope = JSON.stringify([account, destination, endpoints]);
+  const approval = consents.find((item) => item.feature === 'tool-calling' &&
+    item.destination === destination && item.assistantScope === scope);
+  if (approval) return { kind: 'ready', consents: [...other, approval] };
+  return {
+    kind: 'consent',
+    label: destination === 'heyta-cloud' ? 'heyta' : first.endpointConfig.label,
+    scope,
+    consents: [...other, { feature: 'tool-calling', destination, grantedAt: now, assistantScope: scope }],
+  };
+}

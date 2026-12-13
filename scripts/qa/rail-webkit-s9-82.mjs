@@ -165,7 +165,7 @@ async function main() {
       if (control.svgCenter !== null && Math.abs(control.svgCenter - control.buttonCenter) > 1.5) fail(`svg off button axis: ${JSON.stringify(control)}`);
     }
 
-    const assistant = page.locator('[data-testid="rail-assistant"] [data-assistant-mark="double-page"]');
+    const assistant = page.locator('[data-testid="rail-assistant"] [data-assistant-mark="xiaohei"]');
     const assistantBox = await assistant.boundingBox();
     const assistantButton = assistant.locator('xpath=ancestor::button[1]');
     const assistantButtonBox = await assistantButton.boundingBox();

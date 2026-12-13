@@ -859,7 +859,7 @@ export async function invokeRouted(
       result: {
         ok: false,
         reason: 'not-configured',
-        message: 'AI 未启用。在设置里打开总开关，并选择至少一个端点。',
+        message: 'AI 暂时不可用。',
       },
       attempts: [],
       health,
@@ -872,7 +872,7 @@ export async function invokeRouted(
       result: {
         ok: false,
         reason: 'no-route',
-        message: `功能「${invocation.feature}」没有配置任何端点。`,
+        message: `此功能暂时不可用。`,
       },
       attempts: [],
       health,

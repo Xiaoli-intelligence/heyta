@@ -863,6 +863,7 @@ export async function configureEndpoint(page: Page, setup: EndpointSetup): Promi
 
   // ── 闸 1、闸 2 ──────────────────────────────────────────────────────
   await page.locator('#ai-enabled').check();
+  await page.locator('input[name="ai-supply-mode"]').nth(1).check();
   await expect(page.locator('#ai-allow-remote')).toBeVisible();
   if (setup.allowRemote ?? true) {
     await page.locator('#ai-allow-remote').check();

@@ -484,7 +484,7 @@ export function AiSettings({
    * 而迟到的 `setUsage` 会作用在一个已经卸载的组件上。
    */
   useEffect(() => {
-    if (routing.mode !== 'managed' || managedUsage === undefined) {
+    if (!routing.enabled || routing.mode !== 'managed' || managedUsage === undefined) {
       setUsage(undefined);
       return;
     }
@@ -495,7 +495,7 @@ export function AiSettings({
     return () => {
       alive = false;
     };
-  }, [routing.mode, managedUsage]);
+  }, [routing.enabled, routing.mode, managedUsage]);
 
   /**
    * 🔴 「去设置」的落点。
@@ -677,12 +677,12 @@ export function AiSettings({
    * 征求同意（逐步同意 = 用户无脑点下去的疲劳闸门），所以开聊之前必须把**并集**说完。
    * 字段名来自目录的 `egressFields`，这里不另列一份名单。
    */
-  const assistantPlan = planAssistantEgress();
+  const assistantPlan = planAssistantEgress({ hasImages: true, memory: settings.memoryEnabled });
 
   return (
     <div
       className="ht-settings ht-ai-settings ht-settings--cards"
-      data-testid="ai-settings"
+      data-testid={showAi ? 'ai-settings' : 'integrations-settings'}
     >
       {/*
         🔴 这里**没有** h2：这一节的标题只在左侧导航里（「AI 与集成」，2026-10-31 起
@@ -735,30 +735,6 @@ export function AiSettings({
 
       {routing.enabled && (
         <>
-          {/* ── 闸 2：允许远程 ───────────────────────────────────── */}
-          <div
-            ref={remoteGateRef}
-            data-testid="ai-remote-gate"
-            data-focused={focused === 'remote' ? 'true' : undefined}
-          >
-            <Toggle
-              id="ai-allow-remote"
-              label={t('web.ai.settings.allowRemote.label')}
-              tip={t('web.ai.settings.allowRemote.note')}
-              checked={routing.allowRemote}
-              onChange={(v) => updateRouting({ ...routing, allowRemote: v })}
-            />
-          </div>
-
-          {routing.allowRemote && (
-            <p className="ht-settings__danger" role="note" data-testid="remote-warning">
-              <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" />
-              <span>
-                {t('web.ai.settings.remote.lead')}<strong>{t('web.ai.settings.remote.strong')}</strong>{t('web.ai.settings.remote.tail')}
-              </span>
-            </p>
-          )}
-
           {/* ── 供给模式：我自己的端点 / heyta 托管 ──────────────────
               🔴 它**必须在端点列表之前**：这是"请求发给谁"的第一层选择，
               而下面的端点列表只在"我自己的端点"那一档才有意义。
@@ -800,7 +776,7 @@ export function AiSettings({
                   type="radio"
                   name="ai-supply-mode"
                   checked={(routing.mode ?? 'managed') === option.key}
-                  onChange={() => updateRouting({ ...routing, mode: option.key })}
+                  onChange={() => updateRouting({ ...routing, mode: option.key, allowRemote: option.key === 'managed' })}
                 />
                 <span>{t(option.labelKey)}</span>
               </label>
@@ -845,6 +821,16 @@ export function AiSettings({
             )}
           </fieldset>
 
+          {routing.mode !== 'managed' && <>
+          <div ref={remoteGateRef} data-testid="ai-remote-gate" data-focused={focused === 'remote' ? 'true' : undefined}>
+            <Toggle
+              id="ai-allow-remote"
+              label={t('web.ai.settings.allowRemote.label')}
+              tip={t('web.ai.settings.allowRemote.note')}
+              checked={routing.allowRemote}
+              onChange={(v) => updateRouting({ ...routing, allowRemote: v })}
+            />
+          </div>
           {/* ── 端点列表 ─────────────────────────────────────────── */}
           <section
             className="ht-settings__section"
@@ -1237,14 +1223,7 @@ export function AiSettings({
             })}
           </section>
 
-          {/* ── 助手：出境披露（ADR-0045 §2.3 / ADR-0082）──────────────
-              🔴 这里**没有**"只读 / 执行"的单选：助手不设权限档。能做什么由工具
-              目录与风险闸门决定（低风险自动完成、高风险逐条确认），而不是由用户
-              先去另一个界面把开关拨对。下面这些仍然必须在**任何一次对话之前**说清：
-              多步循环中途不再逐步征求同意，所以这里报的是**这一次最多会送出的全部**。
-
-              ⚠️ 与下面「本机 API」那张逐工具表是两件事：那张表管的是**外部程序**
-              （MCP / 本机 HTTP）能不能调某个工具（ADR-0011：默认全关）。 */}
+          </>}
           <section className="ht-settings__section" data-testid="ai-assistant-section">
             <h3 className="ht-settings__h3 ht-type-row-title">
               {t('web.ai.assistant.title')}
@@ -1294,11 +1273,6 @@ export function AiSettings({
                 {t('web.ai.assistant.maxBytes', { n: assistantPlan.maxBytesPerRequest })}
               </p>
             </details>
-            {/* 这一句**留在明面上**：没有逐工具开关之后，"哪张表管什么"是用户最先会问的
-                问题，而它只有一句，收起来反而要人多点一次。 */}
-            <p className="ht-settings__hint" data-settings-disclosure="true" data-testid="assistant-mcp-split">
-              {t('web.ai.assistant.mcpSplit')}
-            </p>
           </section>
         </>
       )}

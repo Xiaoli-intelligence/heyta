@@ -309,7 +309,7 @@ function createDisabledProvider(): AiProvider {
       Promise.resolve({
         ok: false,
         reason: 'not-configured',
-        message: 'AI 未启用。在设置里选择"使用自己的 AI 端点"即可开启。',
+        message: 'AI 暂时不可用。',
       }),
   };
 }

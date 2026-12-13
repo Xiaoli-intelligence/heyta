@@ -29,7 +29,8 @@ import { LOCAL_API_TOOLS, listAuthorizedTools, type LocalApiConfig } from '@heyt
 /** 一次云端工具调用的结果。失败信息来自服务端，不在客户端重新概括。 */
 export type CloudToolInvokeResult =
   | { readonly ok: true; readonly data: unknown }
-  | { readonly ok: false; readonly reason: string; readonly message: string };
+  | { readonly ok: false; readonly reason: string; readonly message: string;
+      readonly proposal?: import('./ai-tool-run.js').AiToolProposal };
 
 /** 传输层：把 (工具名, 参数) 发到云端并拿回结果。可注入实现。 */
 export interface CloudToolInvokeOptions {

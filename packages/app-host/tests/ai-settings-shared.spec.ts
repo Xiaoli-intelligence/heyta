@@ -24,6 +24,8 @@ import { describe, expect, it } from 'vitest';
 import type { AiEndpointConfig, AiFeature, AiRoutingConfig, EgressConsent } from '@heyta/ai';
 
 import {
+  assistantAccess,
+  withAssistantDefaults,
   destinationForFeature,
   isAiSupplyUsable,
   recomputeConsents,
@@ -159,5 +161,29 @@ describe('isAiSupplyUsable —— 分档判断，不只是数端点', () => {
   it('🔴 托管档 + 有端点但**没有服务器** ⇒ 仍然 false（不许退回"数端点"那条判据）', () => {
     const managed = { ...routing([LOOPBACK]), mode: 'managed' as const };
     expect(isAiSupplyUsable(managed, undefined)).toBe(false);
+  });
+});
+
+describe('小黑首次使用', () => {
+  const cloud = { ...REMOTE, capabilities: ['tool_calling', 'vision'] } as const;
+  const input = { routing: routing([cloud], { 'tool-calling': ['cloud'] }), consents: [], account: 'one', hasImages: false };
+
+  it('同账号同服务的文字和图片共用授权，换账号或地址重新征求同意', () => {
+    const first = assistantAccess(input);
+    if (first.kind !== 'consent') throw new Error(first.kind);
+    const next = { ...input, consents: first.consents, hasImages: true };
+    expect(assistantAccess(next).kind).toBe('ready');
+    expect(assistantAccess({ ...next, account: 'two' }).kind).toBe('consent');
+    const changed = routing([{ ...cloud, endpoint: 'https://new.example.com/v1' }], { 'tool-calling': ['cloud'] });
+    expect(assistantAccess({ ...next, routing: changed }).kind).toBe('consent');
+  });
+
+  it('本机直接使用，未登录托管服务需登录，保留明确的停用选择', () => {
+    const local = routing([{ ...LOOPBACK, capabilities: ['tool_calling'] }], { 'tool-calling': ['ollama'] });
+    expect(assistantAccess({ ...input, routing: local }).kind).toBe('ready');
+    const defaults = withAssistantDefaults({ routing: routing([]) });
+    expect(assistantAccess({ ...input, ...defaults, account: null }).kind).toBe('sign-in');
+    const off = { routing: { ...defaults.routing, enabled: false } };
+    expect(assistantAccess({ ...input, ...withAssistantDefaults(off) }).kind).toBe('disabled');
   });
 });

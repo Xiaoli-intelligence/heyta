@@ -9,12 +9,15 @@
  */
 import type {
   AiRoutingConfig,
+  AiImagePart,
   AiRoutingPolicy,
   EgressConsent,
   RoutedDeps,
 } from '@heyta/ai';
 import { scopeToolsByIntent, type LocalApiConfig } from '@heyta/local-api';
 
+import type { AssistantMessage } from './ai-assistant.js';
+import { compactAssistantHistory } from './assistant-compaction.js';
 import { toCloudToolDescriptors, type CloudToolTransport } from './ai-cloud-tools.js';
 import { createRoutedModelCall, type RoutedInvoke } from './ai-routed-model.js';
 import { runCloudAgentTurn, type CloudAgentTurnResult, type HarnessEvent } from './agent-harness.js';
@@ -22,13 +25,16 @@ import { createReportAwareTransport, REPORT_TOOL_DESCRIPTORS, type ReportState }
 
 /** 默认系统提示（云端工具场景；壳可覆盖）。 */
 export const CLOUD_ASSISTANT_SYSTEM_PROMPT = [
-  '你是 heyta 任务管理器里的助手，用户可以让你读和改他自己的工作数据。',
+  '你叫小黑（Xiaohei），是 heyta 的任务助手。你可以按用户要求读取和修改工作数据。普通操作直接调用工具，危险操作由应用展示确认卡，不要再用文字要求用户确认。',
   '需要了解情况就多次调用只读工具；能一次说清就一次说清。',
   '不要编造工具名，不要把没有对应工具的事说成能做到。',
   '如果产品里有、但你没有对应工具，就明确说明并告诉用户在应用里怎么做。',
 ].join('\n');
 
 export interface CloudAssistantTurnDeps {
+  readonly isCurrent?: () => boolean;
+  readonly history?: readonly AssistantMessage[];
+  readonly images?: readonly AiImagePart[];
   readonly routing: AiRoutingConfig;
   readonly consents: readonly EgressConsent[];
   readonly policy?: AiRoutingPolicy;
@@ -62,6 +68,7 @@ export async function requestCloudAssistantTurn(
 ): Promise<CloudAgentTurnResult> {
   const callModel = createRoutedModelCall({
     routing: deps.routing,
+    ...(deps.images?.length ? { images: deps.images } : {}),
     consents: deps.consents,
     ...(deps.policy === undefined ? {} : { policy: deps.policy }),
     ...(deps.routed === undefined ? {} : { deps: deps.routed }),
@@ -73,7 +80,10 @@ export async function requestCloudAssistantTurn(
   // 与原生循环同一条确定性意图收敛：按实体域缩小候选工具集，低置信回退全量。
   const baseTools = scopeToolsByIntent(toCloudToolDescriptors(deps.grants), userText).tools;
   const useReports = deps.getReportState !== undefined;
+  const { history } = compactAssistantHistory(deps.history ?? []);
   return runCloudAgentTurn(userText, {
+    ...(deps.isCurrent ? { isCurrent: deps.isCurrent } : {}),
+    history: history.map(({ role, text }) => ({ role, content: text })),
     transport: useReports ? createReportAwareTransport(deps.transport, deps.getReportState!) : deps.transport,
     tools: useReports ? [...baseTools, ...REPORT_TOOL_DESCRIPTORS] : baseTools,
     ...(deps.parallelSafe === undefined ? {} : { parallelSafe: deps.parallelSafe }),

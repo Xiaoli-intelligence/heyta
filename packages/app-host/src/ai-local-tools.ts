@@ -21,7 +21,7 @@
  * - 不碰本地文件系统（`runSelectedTool` 只动 app 数据）。
  */
 import type { CloudToolInvokeResult, CloudToolTransport } from './ai-cloud-tools.js';
-import { executeAiToolProposal, runSelectedTool, type AiToolRunnerDeps, type AiToolRunOutcome } from './ai-tool-run.js';
+import { aiToolProposalRequiresConfirmation, executeAiToolProposal, runSelectedTool, type AiToolRunnerDeps, type AiToolRunOutcome } from './ai-tool-run.js';
 
 /** `runSelectedTool` 的结果 → 传输结果（纯映射，单测直接覆盖）。 */
 export function toolRunToCloudResult(run: AiToolRunOutcome): CloudToolInvokeResult {
@@ -67,28 +67,26 @@ export function createLocalToolTransport(deps: AiToolRunnerDeps): CloudToolTrans
 /**
  * 可写版本地工具传输 —— Harness 模式支持"AI 直接写 + 靠版本回溯撤销"（产品裁决 D1）。
  *
- * 与 `createLocalToolTransport` 的差别：只读照旧；**写工具不再停在 write-needs-confirm**，
- * 而是经唯一落库点 `executeAiToolProposal` 执行（该方法内部按 risk 判定：
- * `destructive-irreversible` 仍需确认/被拦，其它低危写自动落地）。撤销由壳在运行前
- * 记 `currentLocalSeq`、运行后 `undoSince` 完成。
- *
- * ⚠️ 仅用于**明确开启 Harness 模式**的壳；默认路径仍用 `createLocalToolTransport`（写走提案确认）。
+ * 日常写入经 executeAiToolProposal 执行；危险操作交还调用方确认。
  */
 export function createAutoWriteLocalToolTransport(
   deps: AiToolRunnerDeps & { readonly executionIdPrefix?: string },
 ): CloudToolTransport {
   let counter = 0;
   return {
-    async invoke(name, args) {
+    async invoke(name, args, _signal, options) {
       const run = await runSelectedTool(
         { kind: 'tool', ruleId: `cloudagent:${name}`, tool: name, args: args as Record<string, unknown> },
         deps,
       );
       if (run.kind === 'observation') return { ok: true, data: run.data };
       if (run.kind === 'proposal') {
+        if (aiToolProposalRequiresConfirmation(run.proposal)) {
+          return { ok: false, reason: 'write-needs-confirm', message: '', proposal: run.proposal };
+        }
         // 写：经唯一落库点执行。授权来自 deps.getGrants ?? deps.grants。
         const grants = deps.getGrants?.() ?? deps.grants;
-        const executionId = `${deps.executionIdPrefix ?? 'cloudagent'}:${name}:${String(++counter)}`;
+        const executionId = options?.idempotencyKey ?? `${deps.executionIdPrefix ?? 'cloudagent'}:${name}:${String(++counter)}`;
         const write = await executeAiToolProposal(deps.host, run.proposal, executionId, { getGrants: () => grants });
         if (!write.ok) {
           return { ok: false, reason: write.reason ?? 'write-failed', message: 'message' in write ? String(write.message) : '写入失败。' };

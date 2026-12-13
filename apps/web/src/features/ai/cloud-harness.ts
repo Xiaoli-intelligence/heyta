@@ -7,7 +7,7 @@
  *   2. 撤销绑定：`requireEngine()` 的 `currentLocalSeq` / `undoSince`；
  *   3. 传 `routing` / `consents`（面板已有）。
  *
- * ⚠️ 写操作经本地传输只出 `write-needs-confirm`（走既有的"提案→确认"），不在本入口落库。
+ * ⚠️ 危险操作停在提案处，普通写入通过本机工具执行。
  */
 import type { AiRoutingConfig, EgressConsent } from '@heyta/ai';
 import { selectMemoryForPrompt, type UserMemory } from '@heyta/domain';
@@ -44,8 +44,12 @@ export function webUndoBindings(): TurnUndoBindings {
 }
 
 export interface WebCloudTurnDeps {
+  readonly history?: readonly import('@heyta/app-host').AssistantMessage[];
+  readonly images?: readonly import('@heyta/ai').AiImagePart[];
   readonly routing: AiRoutingConfig;
+  readonly routed: import('@heyta/ai').RoutedDeps;
   readonly consents: readonly EgressConsent[];
+  readonly isCurrent?: () => boolean;
   readonly grants: LocalApiConfig['grants'];
   readonly runId?: string;
   /** 文本流式回调：harness 也要逐字，否则默认路径整段出现。 */
@@ -74,7 +78,11 @@ export async function runWebCloudTurn(
   deps: WebCloudTurnDeps,
 ): Promise<WebCloudTurnResult> {
   const host = createAiToolHost();
-  const transport = createAutoWriteLocalToolTransport({ host, grants: deps.grants, getGrants: () => deps.grants });
+  const transport = createAutoWriteLocalToolTransport({
+    host,
+    grants: deps.grants,
+    getGrants: () => deps.isCurrent?.() === false ? {} : deps.grants,
+  });
   const bindings = webUndoBindings();
   const selectedMemory =
     deps.memory?.enabled === true
@@ -85,6 +93,10 @@ export async function runWebCloudTurn(
   }
   const result = await runAiTurnWithUndo(userText, {
     routing: deps.routing,
+    ...(deps.isCurrent ? { isCurrent: deps.isCurrent } : {}),
+    ...(deps.images?.length ? { images: deps.images } : {}),
+    ...(deps.history?.length ? { history: deps.history } : {}),
+    routed: deps.routed,
     consents: deps.consents,
     transport,
     grants: deps.grants,

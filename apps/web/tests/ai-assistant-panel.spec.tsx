@@ -2,14 +2,7 @@
  * 对话助手面板测试
  * ====================
  *
- * 🔴 本文件最要紧的**不是**"聊天能不能跑"，而是四条只能靠**数请求**证明的承诺：
- *
- *   1. 第一次点「发送」**一个字节都不发** —— 必须先见一次性披露。
- *      这条如果坏了，症状是"一切正常"，只有请求计数知道。
- *   2. 披露里说的字段与工具，必须**逐字等于** `planAssistantEgress(tier)` 给的集合 ——
- *      界面自己抄一份，就是替隐私承诺撒一个会过期的谎。
- *   3. 执行档低风险写入自动提交；高风险提案出现时 `host.submit` **必须是 0**，只有按下确认才变成 1。
- *   4. 「新会话」要重新要求披露（上界与出境集合是按"一段会话"承诺的）。
+ * 首次使用远程服务只同意一次。普通写入直接提交，危险操作确认后才提交。
  *
  * ⚠️ 全程真实链路：真 `requestAssistantTurn` + 真 `confirmAiToolProposal`，
  * 只注入两个边界 —— 工具宿主（进程内端口）与 `fetch`（HTTP 边界）。
@@ -25,7 +18,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { I18nProvider, en, zhCN } from '@heyta/i18n';
 import { HeytaUiProvider } from '@heyta/ui';
-import { planAssistantEgress, reduceAssistantLive } from '@heyta/app-host';
+import { reduceAssistantLive } from '@heyta/app-host';
 import type { AiRoutingConfig } from '@heyta/ai';
 import type { LocalApiHost, LocalApiItem } from '@heyta/local-api';
 
@@ -34,12 +27,12 @@ import { AssistantPanel } from '../src/features/ai/AssistantPanel.js';
 
 const ROUTING: AiRoutingConfig = {
   enabled: true,
-  allowRemote: false,
+  allowRemote: true,
   endpoints: [
     {
       id: 'local-asst',
-      label: '本机（支持工具调用）',
-      endpoint: 'http://localhost:11434/v1',
+      label: '测试助手',
+      endpoint: 'https://assistant.example.com/v1',
       model: 'qwen3:8b',
       capabilities: ['structured_output', 'tool_calling'],
     },
@@ -361,40 +354,17 @@ describe('🔴 一次性披露在循环之前', () => {
     expect(host.submits).toBe(0);
   });
 
-  it('🔴 披露的字段与工具**逐字等于** `planAssistantEgress()`，不是界面另抄的一份', async () => {
-    const host = fakeHost();
-    const { impl } = scriptedFetch([{ kind: 'text', text: '好。' }]);
-    const el = await render({ host, fetchImpl: impl });
+  it('首次说明只显示服务与数据范围，不要求用户检查工具、字段或请求上限', async () => {
+    const { impl, bodies } = scriptedFetch([]);
+    const el = await render({ host: fakeHost(), fetchImpl: impl });
     await type(el, '帮我建一条');
     await click(el, 'ai-assistant-send-button');
-
-    const plan = planAssistantEgress();
-    await click(el, 'ai-assistant-fields-toggle');
-    const disclosureText =
-      el.querySelector('[data-testid="ai-assistant-disclosure"]')?.textContent ?? '';
-    for (const field of plan.fields) {
-      expect(disclosureText, `披露里缺字段 ${field}`).toContain(field);
-    }
-    const toolsText = el.querySelector('[data-testid="ai-assistant-disclosure-tools"]')?.textContent ?? '';
-    for (const tool of plan.tools) {
-      expect(toolsText, `披露里缺工具 ${tool}`).toContain(tool);
-    }
-    // 🔴 没有只读档之后，写工具**也**在披露里 —— 少说一个工具等于少说一项出境。
-    expect(plan.tools).toContain('create_task');
-    expect(plan.tools).toContain('complete_task');
-  });
-
-  it('上界的三个数字在披露里说得出（都来自 `planAssistantEgress`）', async () => {
-    const host = fakeHost();
-    const { impl } = scriptedFetch([{ kind: 'text', text: '好。' }]);
-    const el = await render({ host, fetchImpl: impl });
-    await type(el, '看看');
-    await click(el, 'ai-assistant-send-button');
-    const limits = el.querySelector('[data-testid="ai-assistant-disclosure-limits"]')?.textContent ?? '';
-    const plan = planAssistantEgress();
-    expect(limits).toContain(String(plan.maxRequests));
-    expect(limits).toContain(String(plan.maxMessages));
-    expect(limits).toContain(String(plan.maxBytesPerRequest));
+    const card = el.querySelector('[data-testid="ai-assistant-disclosure"]');
+    expect(card?.textContent).toContain('测试助手');
+    expect(card?.textContent).toContain('附件');
+    expect(card?.textContent).not.toMatch(/端点|工具调用|上限|create_task|多步循环/);
+    expect(card?.querySelectorAll('button')).toHaveLength(2);
+    expect(bodies).toHaveLength(0);
   });
 
   it('同一段会话**不重复拦**：第二句直接发（披露问一次就够）', async () => {
@@ -415,7 +385,7 @@ describe('🔴 一次性披露在循环之前', () => {
     expect(el.querySelector('[data-testid="ai-assistant-disclosure"]')).toBeNull();
   });
 
-  it('「新会话」清空历史，并**重新要求**披露（一次会话一次的承诺随之重来）', async () => {
+  it('新会话只清空历史，同一服务沿用授权', async () => {
     const host = fakeHost();
     const { impl, bodies } = scriptedFetch([
       { kind: 'text', text: '第一条回答' },
@@ -431,8 +401,8 @@ describe('🔴 一次性披露在循环之前', () => {
 
     await type(el, '第二句');
     await click(el, 'ai-assistant-send-button');
-    expect(el.querySelector('[data-testid="ai-assistant-disclosure"]')).not.toBeNull();
-    expect(bodies).toHaveLength(1);
+    expect(el.querySelector('[data-testid="ai-assistant-disclosure"]')).toBeNull();
+    expect(bodies).toHaveLength(2);
   });
 
   it('🔴 没有可用端点时**没有**「发送」按钮，一个请求都发不出去', async () => {
@@ -546,7 +516,7 @@ describe('🔴 助手请求竞态：一次发送、一次运行、一次会话',
     expect(el.querySelector('[data-testid="ai-chat-assistant"]')).toBeNull();
     await type(el, '新会话问题');
     await click(el, 'ai-assistant-send-button');
-    await click(el, 'ai-assistant-send');
+    expect(el.querySelector('[data-testid="ai-assistant-disclosure"]')).toBeNull();
     expect(fetch.bodies).toHaveLength(2);
 
     fetch.resolve(1, { kind: 'text', text: '新会话回答' });
@@ -582,10 +552,10 @@ describe('🔴 助手请求竞态：一次发送、一次运行、一次会话',
 });
 
 describe('Chatbot IA：历史列与中央空态', () => {
-  it('空会话显示行动号召与紧凑建议，点建议把整句填进输入框', async () => {
+  it('空会话显示小黑与紧凑建议，点建议把整句填进输入框', async () => {
     const el = await render({ host: fakeHost(), fetchImpl: scriptedFetch([{ kind: 'text', text: '好。' }]).impl });
     expect(el.querySelector('[data-testid="ai-assistant-history"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="ai-assistant-greeting"]')?.textContent).toContain('马上行动起来吧');
+    expect(el.querySelector('[data-testid="ai-assistant-greeting"]')?.textContent).toContain('你好，我是小黑');
     expect(el.querySelector('[data-testid="ai-assistant-new-session"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid^="ai-assistant-suggestion-"]')).toHaveLength(4);
     expect(el.querySelector('[data-testid="ai-assistant-input"]')).not.toBeNull();
@@ -769,11 +739,11 @@ describe('过程可见与失败', () => {
     );
   });
 
-  it('免责声明常驻，但**没有**"助手权限"控件（ADR-0082）', async () => {
+  it('无常驻免责声明或"助手权限"控件（ADR-0082）', async () => {
     const host = fakeHost();
     const { impl } = scriptedFetch([{ kind: 'text', text: '好' }]);
     const el = await render({ host, fetchImpl: impl });
-    expect(el.querySelector('[data-testid="ai-assistant-disclaimer"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="ai-assistant-disclaimer"]')).toBeNull();
     // 🔴 反方向钉住 ADR-0082：那个下拉再回来，这条就红。
     expect(el.querySelector('[data-testid="ai-assistant-tier-select"]')).toBeNull();
     expect(el.querySelector('[data-testid="ai-assistant-tier"]')).toBeNull();

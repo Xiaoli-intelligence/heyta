@@ -7,58 +7,8 @@ import { composeModelText, type Attachment, type TextAttachment } from './attach
 import { MentionChips, MentionPicker } from './MentionPicker.js';
 import './mention.css';
 import { ICON_SIZE } from '@heyta/design-system';
-/**
- * 对话式助手 —— 面向用户的入口（W12 / ADR-0045）
- * =================================================
- *
- * 把 `requestAssistantTurn()` 接到用户手指上的那一层。
- *
- * ─────────────────────────────────────────────────────────────────────────
- * ## 🔴 1. 披露是**一次性的、在循环之前**，不是逐步的
- *
- * 多步循环中途每来一步就问"可以发吗"，得到的不是一个知情同意，而是
- * 一个被点烦了的用户 —— 那比不问更糟，因为它留下了"问过"的记录。
- * 所以这里在**第一次发送之前**把这一次**最多**会送出的东西说完：
- * 字段并集（来自目录 `egressFields`）+ 工具名 + 三个硬上界。
- * 之后同一段会话不再拦；「新会话」重新问一次。
- *
- * 字段与上界**都从 `planAssistantEgress()` 取**，本文件不列任何名单 ——
- * 手抄一份会漂，漂了界面就在替隐私承诺撒一个过期的谎。
- *
- * ## 🔴 2. 写：低风险自动执行，高风险提案卡确认
- *
- * `requestAssistantTurn` 对写工具只产出一个意图并**当场停**（`stopsHere`），
- * 模型看不到"它被批准了"。低风险意图已经由 app-host 提交；高风险动作
- * 才显示「确认」按钮，并走 `confirmAiToolProposal()` → `host.submit()` → `dispatch()`。
- *
- * ⚠️ 这里**没有**"只读 / 执行"档（ADR-0082）：安全性由风险闸门与上面的
- * 一次性披露提供，不由一个用户要先拨对的开关提供。
- *
- * ## 🔴 3. 会话历史落在这台设备上（D-4 的 (i)，不是 (ii)）
- *
- * 这一段原来写的是"只在内存里，因为写进 `localStorage` 等于把用户内容明文
- * 放在任何同源脚本都读得到的地方"。**这句理由被实测否证了**：
- * 加密发生在**上传那一步**（`sync-client/src/client.ts:873`），
- * 本地 `state` store 里本来就躺着解开的实体，而同源脚本读得到 `localStorage`
- * 就读得到那份 IndexedDB —— 所以"明文落在本机"不是这一层新开的敞口，
- * 是现状。这个仓库真正守住的线是**口令与密钥不落盘**
- * （`credential-storage.ts` 那张表：JWT ✅、口令 ❌），它没有松，也不该被
- * 这段注释冒充成"更严"。细节写在 `assistant-history.ts` 文件头。
- *
- * 仍然**没有**做的是 D-4 的 (ii)：把对话做成 op-log 实体跨设备同步。
- * 那要新实体、墓碑，以及"另一台设备上能不能确认这条改动提案"的答案 ——
- * 产品没拍，这一层不预支。
- *
- * 界面因此必须说清历史存在哪儿（`web.ai.chat.historyLocalOnly` 那条），
- * 而未确认的改动提案**不跟着恢复**（见 `ProposalCard` 的 `expired` 分支）。
- *
- * ## 🔴 4. 本组件不发任何请求
- *
- * 网络动作全在 `requestAssistantTurn()` 里，那样出境闸门只有一条路径
- * （`check:layering` 的 `no-model-endpoint-in-apps` 会拦下试图在这里 fetch 的代码）。
- */
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+// Account-scoped assistant. Approval lives with the selected service, never in chat history.
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   AtSign,
@@ -69,8 +19,8 @@ import {
   Image as ImageIcon,
   Maximize2,
   Minimize2,
-  Send,
-  User as UserIcon,
+  ArrowUp,
+  Square,
   X,
 } from 'lucide-react';
 
@@ -89,7 +39,6 @@ import {
   type MentionTaskLike,
 } from '@heyta/domain';
 import {
-  buildDisclosure,
   fromHealthSnapshot,
   type AiFailureReason,
   type AiHealthSnapshot,
@@ -100,11 +49,12 @@ import {
 } from '@heyta/ai';
 import {
   EMPTY_LIVE,
-  assistantEgressFields,
+  assistantAccess,
+  assistantChange,
+  type AssistantAccess,
   assistantNeedsEgressDisclosure,
   assistantGrants,
   confirmAiToolProposal,
-  planAssistantEgress,
   reduceAssistantLive,
   hasAppliedWrite,
   requestAssistantTurn,
@@ -120,9 +70,6 @@ import { webManagedTransport } from './managed-transport.js';
 import { createWebJournalTransport } from './server-journal.js';
 import type { LocalApiHost } from '@heyta/local-api';
 
-import { AiDisclosureHost } from './AiDisclosureHost.js';
-import { AiPanelHeadHost } from './AiPanelHeadHost.js';
-import { AiPanelHost } from './AiPanelHost.js';
 import {
   AiGeneratedLabel,
   applyScrollIntent,
@@ -138,7 +85,7 @@ import { runWebCloudTurn } from './cloud-harness.js';
 import { useAiSettingsNavigation } from './ai-settings-navigation.js';
 import { FailureSettingsAction } from './RouteUnavailable.js';
 import { LIST_SEPARATOR } from './locale-punctuation.js';
-import { resolveFeatureRoute, type SettingsTarget } from './route-explanation.js';
+import { type SettingsTarget } from './route-explanation.js';
 import { intentText } from './AiToolRun.js';
 import { createAiToolHost, useTaskStore } from '../tasks/store.js';
 import {
@@ -154,6 +101,8 @@ import { currentAccount, usePanelEphemeral, usePanelSession } from './panel-ephe
 export interface AssistantPanelProps {
   routing: AiRoutingConfig;
   consents: readonly EgressConsent[];
+  onConsent?: (consents: readonly EgressConsent[]) => void;
+  onSignIn?: () => void;
   /** 覆盖面打开时由父级提供；桌面常驻右栏不传，因此不显示关闭动作。 */
   onClose?: () => void;
   /** 将当前 Chatbot 切换到宿主提供的专注工作区；状态仍由父级持有。 */
@@ -171,12 +120,7 @@ export interface AssistantPanelProps {
   autoExtractMemories?: boolean;
   /** 估时工具需要的最小偏好提示，由外壳按当前语言与授权派生。 */
   getDurationPreferenceHints?: () => readonly { id: string; text: string }[];
-  /**
-   * 云端 Agent Harness 模式（接线开关）。默认关：保留既有 `requestAssistantTurn`
-   * （含写提案/流式/历史）。开启后本轮问答走 `runWebCloudTurn`（设备本地循环 + 云端模型 +
-   * 本地数据工具 + 可撤销）。⚠️ 该模式**只做读/答**：写操作会以 write-needs-confirm 返回，
-   * 不在此模式落库（写入仍走既有确认流程的默认模式）。默认关以保护写入 UX。
-   */
+  /** 本机执行工具，日常操作可撤销，危险操作返回确认卡。 */
   useCloudHarness?: boolean;
   /** 网络实现。可注入**只为测试**（与五个既有面板同一约定）。 */
   fetchImpl?: typeof fetch;
@@ -222,6 +166,8 @@ type AssistantPhase = 'idle' | 'disclose' | 'running';
 interface AssistantEphemeralShape {
   draft: string;
   pending: string | undefined;
+  attachments: readonly Attachment[];
+  approved?: readonly EgressConsent[];
   phase: AssistantPhase;
   confirmationErrors: Readonly<Record<number, string>>;
   items: readonly ChatItem[];
@@ -240,9 +186,6 @@ interface AssistantEphemeralShape {
 
 /** 空态建议芯片的键（与移动端 `SUGGESTIONS` 同序）：点一下把整句**填进输入框**，不直接发送。 */
 const SUGGESTION_KEYS = ['today', 'capture', 'summary', 'plan'] as const;
-/** 一问一答后给的「追问」chips —— 复用同一套起点建议模板，不放编造内容。 */
-const FOLLOWUP_KEYS = ['today', 'capture', 'plan'] as const;
-
 export function AssistantPanel(props: AssistantPanelProps): React.JSX.Element {
   const session = usePanelSession();
   return <AssistantSessionPanel key={session.generation} {...props} account={session.account} />;
@@ -266,6 +209,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
   const [initialSession] = useState<AssistantEphemeralShape>(() => ({
     draft: '',
     pending: undefined,
+    attachments: [],
     phase: 'idle',
     confirmationErrors: {},
     items: session.history?.items ?? [],
@@ -474,7 +418,9 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
    * 不落会话历史（只落"这一轮带了哪些附件的名字/大小"，见 `ChatAttachment`）。
    * 与捕获那条同一条纪律（ADR-0005「AI 是输入法」—— 输入法不存你打的字）。
    */
-  const [attachments, setAttachments] = useState<readonly Attachment[]>([]);
+  const { attachments } = ephemeral.value;
+  const setAttachments = (value: readonly Attachment[]): void => ephemeral.write(session.account, { attachments: value });
+  const [issue, setIssue] = useState<AssistantAccess['kind']>();
   /** 图片走多模态；文本文件随消息并进 prompt。两者在这里分一次流，供发送与披露共用。 */
   const images = useMemo(
     () => attachments.filter((item): item is Extract<Attachment, { kind: 'image' }> => item.kind === 'image'),
@@ -495,11 +441,10 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
   const attach = useAttachment({
     attachments,
     onChange: setAttachments,
-    disabled: phase === 'running',
+    disabled: phase !== 'idle',
     pasteScope: '[data-heyta-chat-root]',
     testIdPrefix: 'chat-attach',
   });
-  const plan = planAssistantEgress({ hasImages: images.length > 0 });
 
   // ── `@` 提及 ────────────────────────────────────────────────────────────
   //
@@ -517,7 +462,6 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
    * 反过来的话会有一个真实的窃听空子：用户看过一次不含记忆的披露并点了同意，
    * 之后又说了一句「记住…」——下一轮就带着记忆出境，而用户从没同意过这一项。
    */
-  const memoryActive = props.memoryEnabled === true;
   const [caret, setCaret] = useState(0);
   const [mentionIndex, setMentionIndex] = useState(0);
   /** 按过 Esc 之后，直到下一次输入才重新弹候选。 */
@@ -564,20 +508,13 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     });
   }
   const health = fromHealthSnapshot(props.healthSnapshot ?? {}, Date.now());
-  // 🔴 助手**不是**第 6 个 `AiFeature`：它就是 `tool-calling` 的多步形态
-  //（见 ADR-0045 §2.1）。所以目的地、能力缺口、熔断都按 `tool-calling` 算。
-  const { target, explanation } = resolveFeatureRoute(props.routing, 'tool-calling', { health });
-  const disclosure =
-    target === undefined
-      ? undefined
-      : buildDisclosure({
-          feature: 'tool-calling',
-          destination: target.destination,
-          // 🔴 用**并集**，不是 `TOOL_CALL_EGRESS_FIELDS` 那两项 ——
-          // 单步只送"这句话 + 工具名"，一轮循环还会把**每个工具结果**回送。
-          // 少说一项就是用户在不知情下多送一份数据。
-          fields: assistantEgressFields({ memory: memoryActive }),
-        });
+  const access = assistantAccess({
+    routing: props.routing,
+    consents: props.onConsent === undefined ? ephemeral.value.approved ?? props.consents : props.consents,
+    account: session.account,
+    hasImages: images.length > 0,
+    health,
+  });
 
   const history: readonly AssistantMessage[] = items
     .filter((x) => x.role === 'user' || x.role === 'assistant')
@@ -610,10 +547,12 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     setItems((previous) => [...previous, { ...item, id } as ChatItem]);
   }
 
-  async function turn(text: string, epoch = controls.epoch): Promise<void> {
+  async function turn(text: string, consents: readonly EgressConsent[], local = false): Promise<void> {
+    const epoch = controls.epoch;
     if (!ephemeral.isCurrent() || epoch !== controls.epoch) return;
     // 把"随附文件的文本"并进这一轮真正发给模型的那一段（界面气泡只显示用户敲的字）。
     const outgoing = composeModelText(text, textFiles);
+    void useTaskStore.getState().captureMemories(text, props.autoExtractMemories === true).catch(() => undefined);
     // 附件只属于这一条消息：在这里（真正开跑的那一刻）清空，避免下一句悄悄再带一次。
     // ⚠️ 清空放在 turn 而不是 send：走披露流程时 turn 要等用户确认后才跑，
     //    放早了会让"确认后发出"丢失图/文件；在披露阶段取消时附件也应当保留。
@@ -621,17 +560,25 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     /** 本轮真进了 prompt 的记忆；宿主在拼 system 时回调。 */
     const usedMemory: { id: string; kind: string; text: string }[] = [];
     setPhase('running');
-    // 🔴 带图片的一轮**不走**云端 Harness：它的模型适配器目前只组装文本
-    // （`runAiTurnWithUndo` 的 user 轮是纯字符串），图片会被静默丢掉。
-    // 图片要走多模态的 `requestAssistantTurn`（带 `images` + `requires:['vision']`），
-    // 否则用户贴的截图既没有用上、界面上还看不出来。文本附件两条路都能带（已并进 outgoing）。
-    if (props.useCloudHarness === true && images.length === 0) {
+    const prior = phase === 'disclose' ? history.slice(0, -1) : history;
+    if (!local && props.useCloudHarness === true) {
+      const controller = new AbortController();
+      abortRef.current = controller;
+      const isCurrent = () => ephemeral.isCurrent() && epoch === controls.epoch && currentAccount() === session.account;
+      controller.signal.addEventListener('abort', () => {
+        if (!isCurrent()) return;
+        controls.epoch += 1;
+        setPhase('idle');
+        setHarnessPreparing(false);
+        ephemeral.write(session.account, { live: undefined });
+        append({ role: 'assistant', text: t('web.ai.chat.stoppedByUser'), steps: [], stoppedAt: undefined });
+      }, { once: true });
       setHarnessPreparing(false);
       ephemeral.write(session.account, { live: EMPTY_LIVE });
       // 托管档：把本轮挂成服务端 run（best-effort —— journal 失败不影响 AI 本身）。
       let journal: AssistantJournal | undefined;
       try {
-        const transport = createWebJournalTransport();
+        const transport = props.routing.mode === 'managed' ? createWebJournalTransport() : undefined;
         if (transport !== undefined) {
           journal = await startAssistantJournal(
             transport,
@@ -647,8 +594,13 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       };
       try {
         const res = await runWebCloudTurn(outgoing, {
+          isCurrent,
           routing: props.routing,
-          consents: props.consents,
+          history: prior,
+          images,
+          consents,
+          routed: { secretStore: props.secrets, managedTransport: webManagedTransport, healthSeed: health,
+            ...(props.fetchImpl === undefined ? {} : { fetchImpl: props.fetchImpl }) },
           grants: assistantGrants(),
           onToolCall: () => {
             journalRecord('tool', {});
@@ -670,21 +622,28 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
             );
           },
         });
-        if (!ephemeral.isCurrent() || epoch !== controls.epoch || currentAccount() !== session.account) return;
+        if (!isCurrent()) {
+          void journal?.finish('failed', 'turn-cancelled').catch(() => undefined);
+          return;
+        }
         setPhase('idle');
         setHarnessPreparing(false);
         ephemeral.write(session.account, { live: undefined });
         if (res.error !== undefined) {
           void journal?.finish('failed', res.error).catch(() => undefined);
-          setHarnessUndo(res.undo ?? null);
-          append({ role: 'assistant', text: `出错：${res.error}`, steps: [], stoppedAt: undefined });
+          setHarnessUndo(() => res.undo ?? null);
+          append({ role: 'assistant', text: t('web.ai.chat.unavailable'), steps: [], stoppedAt: undefined });
           return;
         }
         const wrote = hasAppliedWrite(res.turn.steps);
-        setHarnessUndo(wrote ? (res.undo ?? null) : null);
+        setHarnessUndo(() => wrote ? (res.undo ?? null) : null);
         void journal?.finish('completed').catch(() => undefined);
+        if (res.turn.proposal !== undefined) {
+          append({ role: 'proposal', text: '', proposal: res.turn.proposal, confirmed: undefined });
+          return;
+        }
         if (usedMemory.length > 0) append({ role: 'memory', items: [...usedMemory] });
-        append({ role: 'assistant', text: wrote ? `${res.turn.text}\n\n${t('web.ai.chat.harnessApplied')}` : res.turn.text, steps: [], stoppedAt: undefined });
+        append({ role: 'assistant', text: res.turn.text || (wrote ? t('web.ai.tools.confirmedOk') : ''), steps: [], stoppedAt: undefined });
       } catch (error: unknown) {
         void journal
           ?.finish('failed', error instanceof Error ? error.message : 'cloud-turn-failed')
@@ -693,7 +652,9 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
         setPhase('idle');
         setHarnessPreparing(false);
         ephemeral.write(session.account, { live: undefined });
-        append({ role: 'assistant', text: `出错：${error instanceof Error ? error.message : '云端 Agent 失败。'}`, steps: [], stoppedAt: undefined });
+        append({ role: 'assistant', text: t('web.ai.chat.unavailable'), steps: [], stoppedAt: undefined });
+      } finally {
+        if (abortRef.current === controller) abortRef.current = null;
       }
       return;
     }
@@ -713,7 +674,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       },
       {
         routing: props.routing,
-        consents: props.consents,
+        consents,
         host,
         getGrants: () =>
           ephemeral.isCurrent() && epoch === controls.epoch && currentAccount() === session.account
@@ -721,7 +682,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
             : {},
         localize: (key, vars) => t(key as MessageKey, vars),
         executionId: `web:${session.account}:${String(controls.nextId)}`,
-        history,
+        history: prior,
         // 记忆：开关与条目都由壳给，宿主只负责渲染成 prompt 与算披露。
         memory: { enabled: props.memoryEnabled === true, items: memoryItems },
         onMemoryUsed: (items) => {
@@ -742,6 +703,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
         signal: controller.signal,
         routed: {
           secretStore: props.secrets,
+          healthSeed: health,
           managedTransport: webManagedTransport,
           ...(props.fetchImpl === undefined ? {} : { fetchImpl: props.fetchImpl }),
         },
@@ -799,6 +761,12 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     // 🔴 只有附件、没有字是**合法的一次提问**（"这张截图/这个文件是什么"）。
     // 原来这里 `if (text === '') return;` 会把那条路整条掐掉。
     if (text === '' && attachments.length === 0) return;
+    const local = attachments.length === 0 && !assistantNeedsEgressDisclosure(text);
+    if (!local && access.kind !== 'ready' && access.kind !== 'consent') {
+      setIssue(access.kind);
+      return;
+    }
+    setIssue(undefined);
     // 用户气泡显示"用户敲的字 + 附件 chip"，不显示文件原文（否则像用户打了几万字）。
     append({
       role: 'user',
@@ -813,66 +781,38 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
             })),
           }),
     });
-    // 明说捕获：解析与落库都在领域/宿主层，这里只触发一次。
-    // 不阻塞本轮 —— 记忆写失败不该让一句正常的提问发不出去。
-    void useTaskStore
-      .getState()
-      .captureMemories(text, props.autoExtractMemories === true)
-      .catch(() => undefined);
     setDraft('');
-    // ⚠️ 这里**不**清空附件：清空放在 `turn()` 真正开跑那一刻 ——
-    // 走披露流程时 turn 要等用户确认后才跑，放早了"确认后发出"会丢附件，
-    // 披露阶段取消时也应把附件还回来。
-    // 🔴 先按规则试一次（本机、纯函数、零出境）：命中就说明这一句根本不会出境，
-    // 那就**不该弹出境披露** —— 单步面板 `AiToolRun` 一直是这个顺序。
-    // 判定住在 `@heyta/app-host`（和循环里那一次是同一个函数），壳不另写规则。
-    // ⚠️ 有附件时不短路：附件内容一定要过披露（它会被送到模型那边）。
-    if (attachments.length === 0 && !assistantNeedsEgressDisclosure(text)) {
-      void turn(text);
-      return;
-    }
-    // 🔴 第一次发送必须先见过一次性披露 —— 这一条不能由"用户大概知道"代替。
-    if (!disclosed) {
+    if (local) {
+      void turn(text, [], true);
+    } else if (access.kind === 'ready') {
+      void turn(text, access.consents);
+    } else if (access.kind === 'consent') {
       setPending(text);
       setPhase('disclose');
-      return;
     }
-    void turn(text);
   }
 
-  /** Closing disclosure means the message was not sent. Restore the frozen
-   * text and remove its optimistic row so it cannot be persisted as sent. */
   function cancelDisclosure(): void {
-    const text = pending ?? '';
-    if (text !== '') {
-      setDraft(text);
-      setItems((previous) => {
-        const last = previous[previous.length - 1];
-        return last?.role === 'user' && last.text === text
-          ? previous.slice(0, -1)
-          : previous;
-      });
-    }
+    if (controls.phase !== 'disclose') return;
+    setDraft(pending ?? '');
+    setItems((previous) => previous.slice(0, -1));
     setPending(undefined);
     setPhase('idle');
     requestAnimationFrame(() => composerRef.current?.focus());
   }
 
-  /** 用户在披露块上按「发送」。写"已披露"这件事只在这里发生。 */
   function confirmDisclosure(): void {
-    if (controls.phase !== 'disclose') return;
-    const text = pending ?? '';
+    if (controls.phase !== 'disclose' || pending === undefined || access.kind !== 'consent') return;
+    if (currentAccount() !== session.account) return;
+    if (props.onConsent) props.onConsent(access.consents);
+    else ephemeral.write(session.account, { approved: access.consents });
     setDisclosed(true);
     setPending(undefined);
-    if (text !== '') {
-      void turn(text, controls.epoch);
-    } else {
-      setPhase('idle');
-    }
+    void turn(pending, access.consents);
   }
 
   async function confirm(item: ChatItem & { role: 'proposal' }): Promise<void> {
-    if (controls.confirming) return;
+    if (controls.confirming || controls.phase !== 'idle' || item.expired || item.confirmed) return;
     controls.confirming = true;
     const epoch = controls.epoch;
     try {
@@ -904,7 +844,10 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     requestAnimationFrame(() => composerRef.current?.focus());
     setItems([]);
     setConfirmationErrors({});
+    setHarnessUndo(null);
     setDisclosed(false);
+    setAttachments([]);
+    setIssue(undefined);
     setPending(undefined);
     setPhase('idle');
     // ⚠️ 这里**不**再单独调 `clearAssistantHistory`：`setItems([])` 之后
@@ -932,6 +875,28 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     });
   }
 
+  // 侧栏拖宽、切到整页、取消授权恢复草稿时都重新按实际换行测高。
+  useLayoutEffect(() => {
+    const input = composerRef.current;
+    if (!input) return;
+    let width = input.clientWidth;
+    const fit = () => {
+      const scroll = input.scrollTop;
+      input.style.height = 'auto';
+      input.style.height = input.scrollHeight + 'px';
+      input.scrollTop = scroll;
+    };
+    fit();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      if (width === input.clientWidth) return;
+      width = input.clientWidth;
+      fit();
+    });
+    observer.observe(input);
+    return () => observer.disconnect();
+  }, [draft, hasConversation, phase]);
+
   const composer = (
     /*
       🔴 `data-heyta-chat-root` 是**粘贴归属判据**（见 `ImageAttach` 的 `pasteScope`）：
@@ -939,8 +904,16 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       没有它，贴图会在别处把用户的图片吃掉。
     */
     <div className="ht-ai__attach-stack" data-heyta-chat-root="">
-      {attach.strip}
-      <MentionChips segments={mentionSegmentsOfDraft} resolve={lookupMention} />
+      {issue !== undefined && issue === access.kind && (
+        <div className="ht-ai__actions" role="status" data-testid="ai-assistant-no-target">
+          {issue === 'sign-in' ? (
+            <Button tone="primary" onClick={props.onSignIn}>{t('common.auth.form.signIn')}</Button>
+          ) : (
+            <span>{t(issue === 'image-unavailable' ? 'web.ai.chat.imageUnavailable'
+              : issue === 'disabled' ? 'web.ai.chat.disabled' : 'web.ai.chat.unavailable')}</span>
+          )}
+        </div>
+      )}
       <MentionPicker
         candidates={mentionList}
         activeIndex={mentionIndex}
@@ -948,102 +921,97 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
         onHover={setMentionIndex}
       />
       <div className="ht-ai__composer">
-      {/* 附件图标住在输入框**内部左下角**（框是唯一的框，图标只是它里面的一枚）。 */}
-      <span className="ht-ai__composer-action">{attach.picker}</span>
-      <button
-        type="button"
-        className="ht-ai__composer-mention"
-        data-testid="ai-assistant-mention"
-        aria-label={t('web.ai.chat.mentionAria')}
-        title={t('web.ai.chat.mentionAria')}
-        onClick={insertMention}
-      >
-        <AtSign size={ICON_SIZE.xs} aria-hidden="true" />
-      </button>
-      <textarea
-        ref={composerRef}
-        className="ht-input ht-ai__input"
-        aria-label={t('web.ai.chat.inputAria')}
-        placeholder={t('web.ai.chat.placeholder')}
-        value={draft}
-        rows={1}
-        data-testid="ai-assistant-input"
-        onChange={(e) => {
-          setDraft(e.target.value);
-          setCaret(e.target.selectionStart ?? e.target.value.length);
-          setMentionClosed(false);
-          setMentionIndex(0);
-        }}
-        onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
-        onKeyDown={(e) => {
-          /**
-           * 🔴 候选打开时，方向键 / Enter / Esc 属于**候选**，不属于输入框。
-           * 这一层不与 `MentionPicker` 分工：键盘判断只能有一处，
-           * 拆到两个组件的直接后果是"按 Enter 既选中候选又发送了消息"。
-           */
-          if (mentionList.length > 0) {
-            if (e.key === 'ArrowDown') {
-              e.preventDefault();
-              setMentionIndex((index) => (index + 1) % mentionList.length);
-              return;
+        {attach.strip}
+        <MentionChips segments={mentionSegmentsOfDraft} resolve={lookupMention} />
+        <textarea
+          ref={composerRef}
+          className="ht-ai__input"
+          aria-label={t('web.ai.chat.inputAria')}
+          placeholder={t('web.ai.chat.placeholder')}
+          value={draft}
+          rows={1}
+          data-testid="ai-assistant-input"
+          onChange={(e) => {
+            setIssue(undefined);
+            setDraft(e.target.value);
+            setCaret(e.target.selectionStart ?? e.target.value.length);
+            setMentionClosed(false);
+            setMentionIndex(0);
+          }}
+          onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
+          onKeyDown={(e) => {
+            /**
+             * 🔴 候选打开时，方向键 / Enter / Esc 属于**候选**，不属于输入框。
+             * 这一层不与 `MentionPicker` 分工：键盘判断只能有一处，
+             * 拆到两个组件的直接后果是"按 Enter 既选中候选又发送了消息"。
+             */
+            if (e.nativeEvent.isComposing) return;
+            if (mentionList.length > 0) {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                setMentionIndex((index) => (index + 1) % mentionList.length);
+                return;
+              }
+              if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                setMentionIndex((index) => (index - 1 + mentionList.length) % mentionList.length);
+                return;
+              }
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                const candidate = mentionList[mentionIndex];
+                if (candidate !== undefined) pickMention(candidate);
+                return;
+              }
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                setMentionClosed(true);
+                return;
+              }
             }
-            if (e.key === 'ArrowUp') {
+            if (e.key === 'Enter' && !e.shiftKey) {
               e.preventDefault();
-              setMentionIndex((index) => (index - 1 + mentionList.length) % mentionList.length);
-              return;
+              send();
             }
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              const candidate = mentionList[mentionIndex];
-              if (candidate !== undefined) pickMention(candidate);
-              return;
-            }
-            if (e.key === 'Escape') {
-              e.preventDefault();
-              setMentionClosed(true);
-              return;
-            }
-          }
-          if (e.key === 'Enter' && !e.shiftKey) {
-            e.preventDefault();
-            send();
-          }
-        }}
-      />
-      {props.routing.endpoints.length > 0 && (
-        <span
-          className="ht-ai__model-chip"
-          data-testid="ai-assistant-model"
-          title={props.routing.endpoints[0]?.label}
-        >
-          <span className="ht-ai__model-dot" aria-hidden="true" />
-          {props.routing.endpoints[0]?.model}
-        </span>
-      )}
-      {phase !== 'running' && (
-        <Button
-          tone="primary"
-          className="ht-ai__send-button"
-          aria-label={t('web.ai.chat.send')}
-          data-testid="ai-assistant-send-button"
-          onClick={send}
-          disabled={draft.trim() === '' && attachments.length === 0}
-        >
-          <Send size={ICON_SIZE.xs} aria-hidden="true" />
-          <span className="sr-only">{t('web.ai.chat.send')}</span>
-        </Button>
-      )}
-      {phase === 'running' && (
-        <Button
-          tone="secondary"
-          className="ht-ai__send-button"
-          aria-label={t('web.ai.chat.stop')}
-          data-testid="ai-assistant-stop"
-          onClick={() => abortRef.current?.abort()}
-        >
-          {t('web.ai.chat.stop')}
-        </Button>
-      )}
+          }}
+        />
+        <div className="ht-ai__toolbar">
+          <span className="ht-ai__composer-action">{attach.picker}</span>
+          <button
+            type="button"
+            className="ht-ai__composer-mention"
+            data-testid="ai-assistant-mention"
+            aria-label={t('web.ai.chat.mentionAria')}
+            title={t('web.ai.chat.mentionAria')}
+            onClick={insertMention}
+          >
+            <AtSign size={ICON_SIZE.sm} aria-hidden="true" />
+          </button>
+          {phase !== 'running' && (
+            <Button
+              tone="primary"
+              className="ht-ai__send-button"
+              aria-label={t('web.ai.chat.send')}
+              data-testid="ai-assistant-send-button"
+              onClick={send}
+              disabled={draft.trim() === '' && attachments.length === 0}
+            >
+              <ArrowUp size={ICON_SIZE.md} aria-hidden="true" />
+              <span className="sr-only">{t('web.ai.chat.send')}</span>
+            </Button>
+          )}
+          {phase === 'running' && (
+            <Button
+              tone="secondary"
+              className="ht-ai__send-button"
+              aria-label={t('web.ai.chat.stop')}
+              data-testid="ai-assistant-stop"
+              onClick={() => abortRef.current?.abort()}
+            >
+              <Square size={ICON_SIZE.xs} fill="currentColor" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -1106,7 +1074,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
         <div className="ht-ai__main">
           <header className="ht-ai__header">
             <div className="ht-ai__heading">
-              <AssistantIcon size={ICON_SIZE.xs} aria-hidden="true" />
+              <AssistantIcon size={ICON_SIZE.sm} aria-hidden="true" />
               <HeadingTag className="ht-ai__title ht-type-section-title">{t('web.ai.chat.title')}</HeadingTag>
             </div>
             <div className="ht-ai__header-actions">
@@ -1195,9 +1163,6 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
             >
               {item.role === 'user' && (
                 <>
-                  <span className="ht-ai__avatar ht-ai__avatar--user" aria-hidden="true">
-                    <UserIcon size={ICON_SIZE.xs} />
-                  </span>
                   <div className="ht-ai__user-msg">
                     {item.attachments !== undefined && item.attachments.length > 0 && (
                       <ul className="ht-ai__user-attachments" data-testid="ai-chat-user-attachments">
@@ -1224,11 +1189,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
 
               {item.role === 'assistant' && (
                 <>
-                  <span className="ht-ai__avatar ht-ai__avatar--ai" aria-hidden="true">
-                    <AssistantIcon size={ICON_SIZE.xs} />
-                  </span>
                   <div className="ht-ai__msg-body">
-                    <span className="ht-ai__ai-name">{t('web.ai.chat.title')}</span>
                     {/*
                       🔴 过程在答案**上面**：先说"我做了什么"，再说"结论是什么"。
                       反过来（答案在上、过程在下）会让那几行读起来像脚注，
@@ -1278,10 +1239,11 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                 <>
                   <ProposalCard
                     item={item}
-                    onConfirm={() => void confirm(item)}
+                    onConfirm={() => confirm(item)}
                     onDismiss={() => setItems((prev) => prev.filter((x) => x.id !== item.id))}
                     confirmationError={confirmationErrors[item.id]}
-                    tasksById={entities.tasks}
+                    change={assistantChange(item.proposal, entities)}
+                    disabled={phase !== 'idle'}
                   />
                   {/* 🔴 标识在提案卡**下方**：备案材料写的是"七类 AI 产出文本的下方"，
                       2026-10-21 自核时发现这一处原来在上面（材料没错，代码错了）。 */}
@@ -1317,11 +1279,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
               data-testid="ai-chat-live"
               aria-live="polite"
             >
-              <span className="ht-ai__avatar ht-ai__avatar--ai" aria-hidden="true">
-                <AssistantIcon size={ICON_SIZE.xs} />
-              </span>
               <div className="ht-ai__msg-body">
-              <span className="ht-ai__ai-name">{t('web.ai.chat.title')}</span>
               {(live.reasoning !== '' || live.rows.length > 0) && (
                 <LiveTraceGroup reasoning={live.reasoning} rows={live.rows} t={t} />
               )}
@@ -1378,29 +1336,6 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
           )}
         </ul>
 
-        {phase === 'idle' && live === undefined && (
-          <div className="ht-ai__followups" data-testid="ai-assistant-followups">
-            {FOLLOWUP_KEYS.map((key) => (
-              <button
-                key={key}
-                type="button"
-                className="ht-ai__suggestion ht-ai__followup-chip"
-                data-testid={`ai-assistant-followup-${key}`}
-                onClick={() => {
-                  setDraft(t(`web.ai.chat.suggestion.${key}` as MessageKey));
-                  requestAnimationFrame(() => composerRef.current?.focus());
-                }}
-              >
-                <span className="ht-ai__followup-plus" aria-hidden="true">
-                  +
-                </span>
-                {t(`web.ai.chat.suggestion.${key}.label` as MessageKey)}
-              </button>
-            ))}
-          </div>
-        )}
-
-
       {harnessUndo !== null && phase === 'idle' ? (
         <button
           type="button"
@@ -1413,7 +1348,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                 const outcome = (await undo()) as { status?: string };
                 // 只有真正 applied 才报“已撤销”；stale/partial/empty 如实说明，绝不谎报。
                 const ok = outcome?.status === 'applied';
-                setHarnessUndo(ok ? null : harnessUndo);
+                setHarnessUndo(() => ok ? null : harnessUndo);
                 append({ role: 'assistant', text: ok ? t('web.ai.chat.undoAiTurnDone') : t('web.ai.chat.undoAiTurn') + '：' + (outcome?.status ?? 'failed'), steps: [], stoppedAt: undefined });
               } catch (error: unknown) {
                 append({ role: 'assistant', text: `出错：${error instanceof Error ? error.message : '撤销失败'}`, steps: [], stoppedAt: undefined });
@@ -1426,53 +1361,21 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       ) : null}
 
       {phase === 'disclose' && (
-        <AiPanelHost label={t('web.ai.chat.disclosureHeading')} testID="ai-assistant-disclosure" role="dialog">
-          <AiPanelHeadHost
-            title={t('web.ai.chat.disclosureHeading')}
-            closeLabel={t('web.ai.action.cancel')}
-            closeTestID="ai-assistant-disclosure-close"
-            onClose={cancelDisclosure}
-          />
-          <p className="ht-ai__note">{t('web.ai.chat.disclosureLead')}</p>
-
-          {target === undefined ? (
-            <p className="ht-ai__warn" data-testid="ai-assistant-no-target">
-              {t(explanation.key, explanation.params)}
-            </p>
-          ) : (
-            <>
-              <AiDisclosureHost
-                testIdPrefix="ai-assistant-"
-                target={target}
-                fields={disclosure?.fields ?? []}
-                retentionDisclosure={disclosure?.retentionDisclosure}
-              >
-                <details className="ht-ai__technical" data-testid="ai-assistant-technical-details">
-                <summary>{t('web.ai.disclosure.technicalDetails')}</summary>
-                <p className="ht-ai__note" data-testid="ai-assistant-disclosure-tools">
-                  {t('web.ai.assistant.toolsTitle')} {plan.tools.join(LIST_SEPARATOR[locale])}
-                </p>
-                <p className="ht-ai__note" data-testid="ai-assistant-disclosure-limits">
-                  {t('web.ai.chat.limits', {
-                    requests: plan.maxRequests,
-                    messages: plan.maxMessages,
-                    bytes: plan.maxBytesPerRequest,
-                  })}
-                </p>
-                </details>
-              </AiDisclosureHost>
-              <div className="ht-ai__actions">
-                <Button
-                  tone="secondary"
-                  data-testid="ai-assistant-send"
-                  onClick={confirmDisclosure}
-                >
-                  {t('web.ai.action.send')}
-                </Button>
-              </div>
-            </>
-          )}
-        </AiPanelHost>
+        <section className="ht-ai__approval" role="dialog" aria-label={t('web.ai.chat.disclosureHeading')} data-testid="ai-assistant-disclosure">
+          <p>{access.kind === 'consent'
+            ? t('web.ai.chat.disclosureLead', { service: access.label })
+            : t('web.ai.chat.unavailable')}</p>
+          <div className="ht-ai__actions">
+            <Button tone="ghost" data-testid="ai-assistant-disclosure-close" onClick={cancelDisclosure}>
+              {t('web.ai.action.cancel')}
+            </Button>
+            {access.kind === 'consent' && (
+              <Button tone="primary" data-testid="ai-assistant-send" onClick={confirmDisclosure}>
+                {t('web.ai.chat.agree')}
+              </Button>
+            )}
+          </div>
+        </section>
       )}
 
       {/* ⚠️ 这个 testid 是给判据用的，不是装饰：`ai-assistant-remount.spec.tsx`
@@ -1508,24 +1411,6 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       {hasConversation && phase !== 'disclose' && composer}
       </div>
 
-      <div className="ht-ai__footer">
-        {/* 🔴 免责声明常驻，不是只在出错时才出现的一条脚注。 */}
-        <p className="ht-ai__note" data-testid="ai-assistant-disclaimer">
-          {t('web.ai.chat.disclaimer')}
-        </p>
-
-      {/*
-        🔴 会话历史现在会落在这台设备上，那句话就必须**由界面说出来**而不是写在
-        代码注释里。"存在哪儿"是用户决定要不要在这台机器上聊天的依据；
-        只有落盘没有声明，等于应用替他做了一个他没同意过的决定。
-        只在真有对话时出现 —— 空面板上说这句是噪音。
-      */}
-      {items.length > 0 && (
-        <p className="ht-ai__note" data-testid="ai-assistant-local-only">
-          {t('web.ai.chat.historyLocalOnly')}
-        </p>
-      )}
-      </div>
         </div>
       </div>
     </section>
@@ -2006,91 +1891,19 @@ function ChatSteps(props: {
   );
 }
 
-type ProposalTaskTone = 'high' | 'medium' | 'low' | 'complete' | 'neutral';
-
-interface ProposalAffectedTask {
-  readonly title: string;
-  readonly badge?: string;
-  readonly tone: ProposalTaskTone;
-}
-
-/** 提案卡：人说"要改什么"，结构化展示受影响任务，然后**只有**确认按钮能落库。 */
 function ProposalCard(props: {
   item: ChatItem & { role: 'proposal' };
-  onConfirm: () => void;
-  /** 「不要了」：放弃这张提案（卡片移除，不写入任何变更）。 */
-  onDismiss?: () => void;
+  onConfirm: () => Promise<void>;
+  onDismiss: () => void;
+  disabled: boolean;
   confirmationError?: string;
-  /** 任务 id → 标题。用于把提案里引用的 taskId 还原成用户看得懂的任务名。 */
-  tasksById: Readonly<Record<string, { readonly title: string }>>;
+  change: ReturnType<typeof assistantChange>;
 }): React.JSX.Element {
   const { t, locale } = useI18n();
-  const { item } = props;
-
-  const affectedTasks = useMemo<readonly ProposalAffectedTask[]>(() => {
-    const intent = item.proposal.intent;
-    const titleOf = (id: string): string => props.tasksById[id]?.title ?? id;
-    const priorityKeys: Readonly<Record<string, MessageKey | undefined>> = {
-      none: 'web.ai.prioritize.priority.none',
-      low: 'web.ai.prioritize.priority.low',
-      medium: 'web.ai.prioritize.priority.medium',
-      high: 'web.ai.prioritize.priority.high',
-    };
-    const priorityTone = (raw: string): ProposalTaskTone => {
-      const k = raw.trim().toLowerCase();
-      if (k === 'high' || k === 'medium' || k === 'low') return k;
-      return 'neutral';
-    };
-
-    switch (intent.action) {
-      case 'create-task':
-        return [{ title: intent.title, badge: t('web.ai.chat.proposal.badge.create'), tone: 'neutral' }];
-      case 'set-task-estimate':
-        return [{ title: titleOf(intent.taskId), badge: t('web.ai.duration.minutes', { minutes: intent.minutes }), tone: 'neutral' }];
-      case 'complete-task':
-        return [{ title: titleOf(intent.taskId), badge: t('web.ai.chat.proposal.badge.complete'), tone: 'complete' }];
-      case 'complete-tasks':
-        return intent.taskIds.map((id) => ({
-          title: titleOf(id),
-          badge: t('web.ai.chat.proposal.badge.complete'),
-          tone: 'complete',
-        }));
-      case 'set-task-priorities':
-        return intent.entries.map((entry) => {
-          const key = priorityKeys[entry.priority.trim().toLowerCase()];
-          return {
-            title: titleOf(entry.taskId),
-            badge: key === undefined ? entry.priority : t(key),
-            tone: priorityTone(entry.priority),
-          };
-        });
-      default:
-        return [];
-    }
-  }, [item.proposal.intent, props.tasksById, t]);
-
-  const proposalTitle = useMemo<string>(() => {
-    const intent = item.proposal.intent;
-    const titleOf = (id: string): string => props.tasksById[id]?.title ?? id;
-    switch (intent.action) {
-      case 'set-task-priorities':
-        return t('web.ai.chat.proposal.setPriorities', { count: intent.entries.length });
-      case 'complete-task':
-        return t('web.ai.chat.proposal.completeTasks', { count: 1 });
-      case 'complete-tasks':
-        return t('web.ai.chat.proposal.completeTasks', { count: intent.taskIds.length });
-      case 'create-task':
-        return t('web.ai.chat.proposal.createTask');
-      case 'update-task':
-      case 'set-task-tags':
-      case 'set-task-estimate':
-      case 'append-task-checklist':
-        return intentText({ ...intent, taskId: titleOf(intent.taskId) }, t, locale);
-      default:
-        return intentText(intent, t, locale);
-    }
-  }, [item.proposal.intent, locale, props.tasksById, t]);
-
+  const { item, change } = props;
+  const title = change ? t(`web.ai.change.${change.action}`) : intentText(item.proposal.intent, t, locale);
+  const [submitting, setSubmitting] = useState(false);
+  const busy = props.disabled || submitting;
   const cardClass =
     item.expired === true
       ? 'ht-ai__proposal ht-ai__proposal--expired'
@@ -2099,28 +1912,15 @@ function ProposalCard(props: {
         : 'ht-ai__proposal';
 
   return (
-    <div className={cardClass} data-testid="ai-chat-proposal">
-      {item.expired !== true && item.confirmed === undefined && item.text !== '' && <p className="ht-ai__note">{item.text}</p>}
-      <p className="ht-ai__row ht-ai__proposal-lead">
-        <strong className="ht-ai__proposal-title">{proposalTitle}</strong>
-      </p>
-      {affectedTasks.length > 0 && (
-        <ul className="ht-ai__proposal-tasks" data-testid="ai-chat-proposal-tasks">
-          {affectedTasks.map((task, index) => (
-            <li
-              key={`${task.title}-${String(index)}`}
-              className={`ht-ai__proposal-task ht-ai__proposal-task--${task.tone}`}
-            >
-              <span className="ht-ai__proposal-task-title">{task.title}</span>
-              {task.badge !== undefined && (
-                <span className={`ht-type-caption ht-ai__proposal-badge ht-ai__proposal-badge--${task.tone}`}>
-                  {task.badge}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className={cardClass}>
+      <strong className="ht-ai__proposal-title">{title}</strong>
+      {change?.subjects.map((subject, index) => (
+        <p key={index} className="ht-ai__proposal-subject">
+          {!subject ? t('web.ai.change.missing') : change.action === 'trash-task' && !item.confirmed && !item.expired
+            ? t('web.ai.change.deleted', { title: subject }) : subject}
+        </p>
+      ))}
+      {change && 'at' in change && change.at !== undefined && <p>{new Date(change.at).toLocaleString(locale)}</p>}
       {item.expired === true ? (
         // 🔴 恢复出来的未确认提案：卡片留着（对话断在这儿要看得懂为什么），
         // 但**没有确认按钮** —— 一次隔着页面重载的确认，用户已经看不见它的依据了。
@@ -2134,21 +1934,16 @@ function ProposalCard(props: {
             {props.confirmationError}
           </p>
         )}
-        <p className="ht-ai__proposal-note">{t('web.ai.chat.proposal.confirmNote')}</p>
         <div className="ht-ai__actions ht-ai__proposal-actions">
-          <Button
-            tone="primary"
-            aria-label={t('web.ai.tools.confirmAria')}
-            data-testid="ai-chat-confirm"
-            onClick={props.onConfirm}
-          >
-            {t('web.ai.tools.confirm')}
+          <Button tone="secondary" disabled={busy} data-testid="ai-chat-dismiss" onClick={props.onDismiss}>
+            {t('web.ai.action.cancel')}
           </Button>
-          {props.onDismiss !== undefined && (
-            <Button tone="secondary" data-testid="ai-chat-dismiss" onClick={props.onDismiss}>
-              {t('web.ai.action.discard')}
-            </Button>
-          )}
+          <Button tone="primary" disabled={busy} data-testid="ai-chat-confirm" onClick={() => {
+            setSubmitting(true);
+            void props.onConfirm().finally(() => setSubmitting(false));
+          }}>
+            {t('web.ai.change.confirm')}
+          </Button>
         </div>
         </>
       ) : (

@@ -82,14 +82,12 @@ test('Chatbot keeps an unclipped empty prompt, a bottom conversation composer an
       const bottomPadding = await body.evaluate(el => parseFloat(getComputedStyle(el).paddingBottom));
       expect(bodyBox).not.toBeNull();
       expect(Math.abs(bodyBox!.y + bodyBox!.height - composer!.y - composer!.height - bottomPadding)).toBeLessThanOrEqual(1);
-      const footer = await page.locator('.ht-ai__footer').boundingBox();
-      expect(footer!.y + footer!.height).toBeLessThanOrEqual(viewport.height);
+      await expect(page.locator('.ht-ai__footer')).toHaveCount(0);
       const transcript = page.getByTestId('ai-assistant-conversation');
       expect(await transcript.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
       await transcript.evaluate(el => { el.scrollTop = el.scrollHeight; });
       await expect(page.getByTestId('ai-chat-assistant').last()).toBeInViewport();
       expect(await page.locator('.ht-ai__composer').boundingBox()).toEqual(composer);
-      expect(await page.locator('.ht-ai__footer').boundingBox()).toEqual(footer);
       expect(composer!.y + composer!.height).toBeLessThan(viewport.height);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
       await page.screenshot({ path: `${evidence}/conversation-${viewport.width}-${viewport.height}-${theme}.png` });

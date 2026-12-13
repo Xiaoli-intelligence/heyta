@@ -82,8 +82,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     await setStubBarrier(request, 'hold');
     await page.getByTestId('ai-assistant-input').fill('跨日历保持运行中的请求');
     await page.getByTestId('ai-assistant-send-button').click();
-    await expect(page.getByTestId('ai-assistant-disclosure')).toBeVisible();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await waitForStubCalls(request, 1);
     await expect(page.getByTestId('ai-assistant-waiting')).toBeVisible();
     await expect(page.getByTestId('ai-chat-user')).toContainText('跨日历保持运行中的请求');
@@ -147,19 +146,17 @@ test.describe('Web 助手跨页面状态验收', () => {
     await addTask(page, title);
     const taskId = await taskIdFor(page, title);
     const before = await readStore(page, taskId);
-    const checklistItem = '跨设置返回后只确认一次';
 
     await page
       .getByTestId('ai-assistant-input')
-      .fill(qaTool('append_task_checklist', { taskId, items: [checklistItem] }));
+      .fill(qaTool('trash_task', { taskId }));
     await page.getByTestId('ai-assistant-send-button').click();
-    await expect(page.getByTestId('ai-assistant-disclosure')).toBeVisible();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await waitForStubCalls(request, 1);
 
     const proposal = page.getByTestId('ai-chat-proposal').last();
     await expect(proposal).toBeVisible();
-    await expect(proposal).toContainText(checklistItem);
+    await expect(proposal).toContainText(title);
     await expect(page.getByTestId('ai-chat-confirm')).toBeVisible();
     await expect(page.getByTestId('ai-chat-expired')).toHaveCount(0);
     await expect.poll(async () => (await readStore(page, taskId)).opCount).toBe(before.opCount);
@@ -184,7 +181,7 @@ test.describe('Web 助手跨页面状态验收', () => {
 
     await expect.poll(async () => (await readStore(page, taskId)).opCount).toBe(before.opCount + 1);
     const after = await readStore(page, taskId);
-    expect(after.task?.note).toContain(checklistItem);
+    await expect(rowFor(page, title)).toHaveCount(0);
     const opDelta = after.opCount - before.opCount;
 
     await fs.writeFile(
@@ -195,7 +192,7 @@ test.describe('Web 助手跨页面状态验收', () => {
         dark: 'proposal-confirmable',
         opCountBefore: before.opCount,
         opCountAfter: after.opCount,
-        taskNoteAfter: after.task?.note,
+        taskAfter: after.task,
         opDelta,
         result: 'one-confirmation-one-op',
       }, null, 2)}\n`,
@@ -213,7 +210,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     const continuousText = 'LongUnbrokenReference'.repeat(8);
     await page.getByTestId('ai-assistant-input').fill(`请整理这个链接：${longUrl}\n参考编号：${continuousText}`);
     await page.getByTestId('ai-assistant-send-button').click();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect(page.getByTestId('ai-chat-assistant')).toBeVisible();
     const measurements: unknown[] = [];
     for (const theme of ['light', 'dark'] as const) {
@@ -254,7 +251,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     const prompt = '刷新后保留的本机对话';
     await page.getByTestId('ai-assistant-input').fill(prompt);
     await page.getByTestId('ai-assistant-send-button').click();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect(page.getByTestId('ai-chat-assistant')).toHaveCount(1);
     const before = await waitForStubCalls(request, 2);
     const savedKeys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('heyta.ai.assistant.history')));
@@ -280,9 +277,9 @@ test.describe('Web 助手跨页面状态验收', () => {
     await addTask(page, title);
     const taskId = await taskIdFor(page, title);
     const before = await readStore(page, taskId);
-    await page.getByTestId('ai-assistant-input').fill(qaTool('append_task_checklist', { taskId, items: ['不能刷新复执行'] }));
+    await page.getByTestId('ai-assistant-input').fill(qaTool('trash_task', { taskId }));
     await page.getByTestId('ai-assistant-send-button').click();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect(page.getByTestId('ai-chat-confirm')).toBeVisible();
     await page.reload();
     await expect(page.getByTestId('ai-chat-expired')).toBeVisible();
@@ -291,7 +288,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     await expect(page.getByTestId('ai-chat-confirm')).toHaveCount(0);
     const after = await readStore(page, taskId);
     expect(after.opCount).toBe(before.opCount);
-    expect(after.task?.note ?? '').not.toContain('不能刷新复执行');
+    expect(after.task).toEqual(before.task);
     const log = await waitForStubCalls(request, 1);
     expect(log.count).toBe(1);
     await page.screenshot({ path: path.join(EVIDENCE, 'history-expired-proposal.png'), fullPage: true });
@@ -322,7 +319,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     await selectIdentity(servers.a);
     await page.getByTestId('ai-assistant-input').fill('仅属于服务器 A 的本机历史');
     await page.getByTestId('ai-assistant-send-button').click();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect(page.getByTestId('ai-chat-assistant')).toHaveCount(1);
     await page.getByTestId('ai-assistant-input').fill('A 还没发出的草稿');
     await selectIdentity(servers.b);
@@ -360,7 +357,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     });
     await page.getByTestId('ai-assistant-input').fill('存储写满后仍能接收助手回答');
     await page.getByTestId('ai-assistant-send-button').click();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect(page.getByTestId('ai-chat-assistant')).toHaveCount(1);
     await expect(page.getByTestId('ai-assistant-waiting')).toHaveCount(0);
     const state = await page.evaluate(async () => {
@@ -415,7 +412,7 @@ test.describe('Web 助手跨页面状态验收', () => {
     expect(state.identity).not.toContain('manual-qa-b');
     await page.getByTestId('ai-assistant-input').fill('只属于手填令牌 B 的问题');
     await page.getByTestId('ai-assistant-send-button').click();
-    await page.getByTestId('ai-assistant-send').click();
+    await expect(page.getByTestId('ai-assistant-disclosure')).toHaveCount(0);
     await expect(page.getByTestId('ai-chat-assistant')).toHaveCount(1);
     const nextIdentity = await page.evaluate(async () => {
       const { useSyncStore } = await import('/src/features/sync/store.ts');
