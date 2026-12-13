@@ -2036,7 +2036,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   openUser: async (id) => {
-    set({ loading: true, detail: null });
+    set({ loading: true, detail: null, feedback: null });
     const result = await fetchAdminUser(clientOptions(), id);
     if (!result.ok) return applyFailure(result, set);
     set({ detail: result.data, errorKey: null, loading: false });
@@ -2048,7 +2048,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
 
   refreshUserDetail: async (id) => {
     const result = await fetchAdminUser(clientOptions(), id);
-    if (result.ok) set({ detail: result.data, errorKey: null });
+    if (result.ok && get().detail?.user.id === id) set({ detail: result.data, errorKey: null });
   },
 
   unlockUser: async (id, options) => {

@@ -54,7 +54,8 @@
 
 /* 这一列里真正滚的那一层。`min-block-size: 0` 是必须的：
    不写它，flex 项的自动最小尺寸等于内容高度，于是它永远不滚、把外层撑高。 */
-.ht-sidebar__body {
+.ht-sidebar__body,
+.ht-sidebar__calendar-body {
   display: flex;
   flex-direction: column;
   gap: var(--ht-space-2);
@@ -63,7 +64,8 @@
 }
 
 /* 子项不许被 flex 压扁（压扁的样子不是滚动条，是清单那一块叠到标签那一块上）。 */
-.ht-sidebar__body > * {
+.ht-sidebar__body > *,
+.ht-sidebar__calendar-body > * {
   flex: 0 0 auto;
 }
 
@@ -463,21 +465,6 @@
   display: flex;
   flex-direction: column;
   padding: var(--ht-space-3);
-}
-
-/* 内部这一层才是滚动区；**把手不在里面**，所以裁不到它。 */
-.ht-sidebar__calendar-body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ht-space-2);
-  min-block-size: 0;
-  overflow-y: auto;
-}
-
-/* 子项不许被 flex 压扁：压扁的样子是迷你月历的行高被挤到格子互相叠，
-   而不是出现滚动条。 */
-.ht-sidebar__calendar-body > * {
-  flex: 0 0 auto;
 }
 
 .ht-sidebar__month {

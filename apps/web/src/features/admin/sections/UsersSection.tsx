@@ -25,7 +25,7 @@ import { FormField } from '../../../lib/form/FormField.js';
 import { skuLabel, subscriptionStatusInfo } from '../formatters.js';
 
 import { Pager, formatBytes, formatMoney, formatTime } from './shared.js';
-import { GrantComposer } from './GrantComposer.js';
+import { GiftSubscriptionSheet } from './GrantComposer.js';
 
 /**
  * 三个会改到「别人账号」的写动作。它们共用一套两步确认：第一下把按钮换成
@@ -62,6 +62,13 @@ export function UsersSection({
 }): React.JSX.Element {
   const { t } = useI18n();
   const [confirmAction, setConfirmAction] = useState<UserWriteAction | null>(null);
+
+  const [recipient, setRecipient] = useState<Pick<AdminUserRow, 'id' | 'email'> | null>(null);
+  const startGift = (user: Pick<AdminUserRow, 'id' | 'email'>): void => {
+    store.clearFeedback();
+    setConfirmAction(null);
+    setRecipient({ id: user.id, email: user.email });
+  };
 
   const submitSearch = useCallback(
     (event: React.FormEvent) => {
@@ -143,13 +150,19 @@ export function UsersSection({
     {
       key: 'email',
       header: t('common.profile.email.label'),
-      render: (user) => user.email,
+      render: (user) => (
+        <button type="button" className="hta-user-link" onClick={(event) => {
+          event.stopPropagation();
+          void store.openUser(user.id);
+        }}>{user.email}</button>
+      ),
     },
     {
       key: 'status',
       header: t('web.admin.table.status'),
       render: (user) => (
         <span className="ht-settings__admin-badges">
+          {user.isVerified && !user.isAdmin && !user.locked && t('web.admin.overview.users.verified')}
           {user.isAdmin && <Badge tone="info">{t('web.admin.badge.admin')}</Badge>}
           {user.locked && <Badge tone="danger">{t('web.admin.badge.locked')}</Badge>}
           {!user.isVerified && <Badge tone="warning">{t('web.admin.badge.unverified')}</Badge>}
@@ -160,6 +173,19 @@ export function UsersSection({
       key: 'createdAt',
       header: t('web.admin.table.created'),
       render: (user) => formatTime(user.createdAt),
+    },
+    {
+      key: 'gift',
+      align: 'end',
+      header: t('web.admin.table.action'),
+      render: (user) => (
+        <Button size="sm" tone="secondary" onClick={(event) => {
+          event.stopPropagation();
+          startGift(user);
+        }}>
+          {t('web.admin.grant.giftTitle')}
+        </Button>
+      ),
     },
   ];
 
@@ -195,6 +221,11 @@ export function UsersSection({
       {/* 列表用 `DataTable`（内建 `ListState` 三态）。testID 挂在外层单一节点：
           `DataTable` 内部给 `ListState` 包裹层和 `<table>` 都会打同一 testID，
           直接传会把 `admin-users` 变成两个节点（Playwright 严格模式会判重复）。 */}
+      {detail === null && recipient === null && store.feedback?.tone === 'success' && (
+        <InlineFeedback tone="success" testID="admin-users-notice">
+          {t(store.feedback.message as MessageKey)}
+        </InlineFeedback>
+      )}
       <div data-testid="admin-users">
         <DataTable<AdminUserRow>
           columns={columns}
@@ -230,7 +261,19 @@ export function UsersSection({
         />
       </div>
 
-      {detail !== null && (
+      {recipient !== null && (
+        <GiftSubscriptionSheet
+          store={store}
+          open
+          recipient={recipient}
+          onClose={() => setRecipient(null)}
+          onDone={() => {
+            if (detail?.user.id === recipient.id) void store.refreshUserDetail(recipient.id);
+          }}
+        />
+      )}
+
+      {detail !== null && recipient === null && (
         <SideSheet
           testId="admin-user-detail"
           labelledBy="admin-user-sheet-title"
@@ -273,6 +316,14 @@ export function UsersSection({
             </div>
           }
         >
+          <Button tone="primary" disabled={writePending} onClick={() => startGift(detail.user)}>
+            {t('web.admin.grant.giftTitle')}
+          </Button>
+          {store.feedback !== null && (
+            <InlineFeedback tone={store.feedback.tone} testID="admin-action-notice">
+              {t(store.feedback.message as MessageKey)}
+            </InlineFeedback>
+          )}
           <dl className="hta-kv">
             <div className="hta-kv__row"><dt>{t('web.admin.grant.user')}</dt><dd className="hta-mono ht-type-row-meta">{detail.user.id}</dd></div>
             <div className="hta-kv__row"><dt>{t('web.admin.user.created')}</dt><dd>{formatTime(detail.user.createdAt)}</dd></div>
@@ -318,8 +369,51 @@ export function UsersSection({
             })}
           </div>
 
-          <dl className="hta-kv">
-            <div className="hta-kv__row"><dt>{t('web.admin.user.consent')}</dt><dd>{detail.user.termsAcceptedAt === null ? t('web.admin.user.consentNone') : `${formatTime(detail.user.termsAcceptedAt)} · ${detail.user.termsDocumentVersion ?? t('web.admin.user.consentNoVersion')}`}</dd></div>
+          <h5 className="ht-settings__admin-h5">{t('web.admin.user.subscriptions')}</h5>
+          {detail.subscriptions.length === 0 ? (
+            <p className="ht-settings__hint">{t('web.admin.user.none')}</p>
+          ) : (
+            <ul className="ht-settings__admin-list">
+              {detail.subscriptions.map((sub) => {
+                const info = subscriptionStatusInfo(sub.status);
+                return (
+                  <li key={sub.id} className="ht-settings__admin-staticRow">
+                    <span className="ht-settings__admin-rowMain">
+                      <span>{skuLabel(sub.priceId, t)}</span>
+                      <Badge tone={info.tone}>
+                        {info.labelKey === null ? info.fallback : t(info.labelKey)}
+                      </Badge>
+                    </span>
+                    <span className="ht-settings__admin-rowMeta">
+                      {t('web.admin.table.expires')}: {formatTime(sub.currentPeriodEnd)}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <h5 className="ht-settings__admin-h5">{t('web.admin.user.orders')}</h5>
+          {detail.orders.length === 0 ? (
+            <p className="ht-settings__hint">{t('web.admin.user.none')}</p>
+          ) : (
+            <ul className="ht-settings__admin-list">
+              {detail.orders.map((order) => (
+                <li key={order.id} className="ht-settings__admin-staticRow">
+                  <span className="ht-settings__admin-rowMain">
+                    {formatMoney(order.finalAmountMinor, order.currency)} · {order.status}
+                  </span>
+                  <span className="ht-settings__admin-rowMeta">{formatTime(order.createdAt)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <dl className="hta-kv hta-consent">
+            <div className="hta-kv__row">
+            <dt>{t('web.admin.user.consent')}</dt>
+              <dd>{detail.user.termsAcceptedAt === null ? t('web.admin.user.consentNone') : `${formatTime(detail.user.termsAcceptedAt)} · ${detail.user.termsDocumentVersion ?? t('web.admin.user.consentNoVersion')}`}
+              </dd>
+            </div>
           </dl>
 
           {/* 配额那一行是**一整行**：`FormField` 的控件格只放输入框，保存按钮跟着它排在
@@ -378,63 +472,6 @@ export function UsersSection({
             </ul>
           )}
 
-          <h5 className="ht-settings__admin-h5">{t('web.admin.grant.giftTitle')}</h5>
-          <GrantComposer
-            key={detail.user.id}
-            store={store}
-            userId={detail.user.id}
-            showFeedback={false}
-            withUpgradeRevoke={false}
-            onDone={() => {
-              void store.refreshUserDetail(detail.user.id);
-            }}
-          />
-
-          {store.feedback !== null && (
-            <InlineFeedback tone={store.feedback.tone} testID="admin-action-notice">
-              {t(store.feedback.message as MessageKey)}
-            </InlineFeedback>
-          )}
-
-          <h5 className="ht-settings__admin-h5">{t('web.admin.user.subscriptions')}</h5>
-          {detail.subscriptions.length === 0 ? (
-            <p className="ht-settings__hint">{t('web.admin.user.none')}</p>
-          ) : (
-            <ul className="ht-settings__admin-list">
-              {detail.subscriptions.map((sub) => {
-                const info = subscriptionStatusInfo(sub.status);
-                return (
-                  <li key={sub.id} className="ht-settings__admin-staticRow">
-                    <span className="ht-settings__admin-rowMain">
-                      <span>{skuLabel(sub.priceId, t)}</span>
-                      <Badge tone={info.tone}>
-                        {info.labelKey === null ? info.fallback : t(info.labelKey)}
-                      </Badge>
-                    </span>
-                    <span className="ht-settings__admin-rowMeta">
-                      {t('web.admin.table.expires')}: {formatTime(sub.currentPeriodEnd)}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          <h5 className="ht-settings__admin-h5">{t('web.admin.user.orders')}</h5>
-          {detail.orders.length === 0 ? (
-            <p className="ht-settings__hint">{t('web.admin.user.none')}</p>
-          ) : (
-            <ul className="ht-settings__admin-list">
-              {detail.orders.map((order) => (
-                <li key={order.id} className="ht-settings__admin-staticRow">
-                  <span className="ht-settings__admin-rowMain">
-                    {formatMoney(order.finalAmountMinor, order.currency)} · {order.status}
-                  </span>
-                  <span className="ht-settings__admin-rowMeta">{formatTime(order.createdAt)}</span>
-                </li>
-              ))}
-            </ul>
-          )}
         </SideSheet>
       )}
     </>

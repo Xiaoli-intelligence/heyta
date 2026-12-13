@@ -367,6 +367,35 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     await page.screenshot({ path: `${EVIDENCE}/admin-route-users.png`, fullPage: true });
   });
 
+  for (const mobile of [false, true]) {
+    test(`从用户行赠送订阅 · ${mobile ? '窄屏暗色' : '桌面'}`, async ({ page }, testInfo) => {
+      await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
+      if (mobile) await page.addInitScript(() => localStorage.setItem('heyta.theme', 'dark'));
+      await openConsole(page, 200);
+      await page.getByRole('button', { name: '用户与风控', exact: true }).click();
+      const gift = page.getByTestId('admin-users').getByRole('button', { name: '赠送订阅' });
+      await gift.waitFor();
+      await page.screenshot({ path: testInfo.outputPath('users.png') });
+      await gift.click();
+      const sheet = page.getByTestId('admin-subscription-gift');
+      await sheet.waitFor();
+      await page.screenshot({ path: testInfo.outputPath('gift.png') });
+      await expect(sheet).toContainText('ada@example.test');
+      await expect(page.getByTestId('admin-user-detail')).toHaveCount(0);
+      const submit = sheet.getByRole('button', { name: '赠送订阅' });
+      await expect(submit).toBeDisabled();
+      await sheet.locator('#admin-grant-sku').click();
+      await page.getByRole('option').first().click();
+      await sheet.locator('#admin-grant-reason').fill('试用');
+      await page.screenshot({ path: testInfo.outputPath('ready.png') });
+      await expect(submit).toBeInViewport();
+      const request = page.waitForRequest(`${ADMIN}/subscriptions/grant`);
+      await submit.click();
+      expect((await request).postDataJSON()).toEqual({ userId: 1, sku: 'hosted-monthly', days: 30, reason: '试用' });
+      await expect(page.getByTestId('admin-users-notice')).toBeVisible();
+    });
+  }
+
   test('🔴 403 ⇒ 这一页给的是原因，不是一片空白', async ({ page }) => {
     await openConsole(page, 403);
 
@@ -582,12 +611,26 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     expect(ink!).toBeGreaterThan(0.35);
   });
 
-  test('应用入口仍然完好：同一个 bundle 挂在 / 时照常是任务视图', async ({ page }) => {
+  test('应用入口仍然完好：同一个 bundle 挂在 / 时照常是任务视图', async ({ page }, testInfo) => {
     await openConsole(page, 200);
+    await page.getByRole('button', { name: '收起菜单' }).click();
+    await page.getByRole('button', { name: '展开菜单' }).waitFor();
     await page.getByRole('link', { name: '返回应用' }).click();
 
     // 「返回应用」走的是构建期 base（dev 是 `/`），落回去之后任务视图在。
     await expect(page.locator('input[placeholder^="添加任务"]')).toBeVisible();
+    const welcome = page.getByTestId('welcome-tour-scrim');
+    await page.addLocatorHandler(welcome, async () => {
+      await page.getByRole('button', { name: '跳过', exact: true }).click();
+    });
+    await page.screenshot({ path: testInfo.outputPath('tasks.png') });
+    await expect(page.locator('.ht-sidebar > .ht-sidebar__resizer')).toBeAttached();
+    await page.getByRole('tab', { name: '日历' }).click();
+    const toggle = page.getByTestId('calendar-sidebar-toggle');
+    if (await toggle.getAttribute('aria-pressed') === 'false') await toggle.click();
+    await page.locator('#calendar-sidebar').waitFor();
+    await page.screenshot({ path: testInfo.outputPath('calendar.png') });
+    await expect(page.locator('#calendar-sidebar > .ht-sidebar__resizer')).toBeAttached();
   });
 
   /**

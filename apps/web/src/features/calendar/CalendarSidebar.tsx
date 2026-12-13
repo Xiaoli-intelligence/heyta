@@ -63,7 +63,7 @@ import { Check, ChevronLeft, ChevronRight, Circle } from 'lucide-react';
 
 import { categorySlotColor } from '../../lib/category-colors.js';
 
-import { SidebarResizer } from '../shell/ColumnResizer.js';
+import { SidebarFrame } from '../shell/SidebarFrame.js';
 import { useCountdownStore } from '../countdown/store.js';
 import { useProjectStore } from '../projects/store.js';
 import { useTaskStore } from '../tasks/store.js';
@@ -406,15 +406,7 @@ export function CalendarSidebar(): React.JSX.Element {
       (view.view === 'day' || view.view === 'week'));
 
   return (
-    <nav
-      id="calendar-sidebar"
-      className="ht-sidebar ht-sidebar--calendar"
-      aria-label={t('web.calendar.side.aria')}
-    >
-      {/* 🔴 滚动的是**这一层**，不是 `<nav>` 自己：把手（`SidebarResizer`）必须留在
-          滚动区之外。把手有 4px 骑在这一列的右边缘**外面**，而 `overflow-y: auto`
-          会连带把横轴裁掉 —— 症状是"把手在那儿、几何中心按下去拖不动"（真浏览器实测）。 */}
-      <div className="ht-sidebar__calendar-body">
+    <SidebarFrame variant="calendar" label={t('web.calendar.side.aria')}>
         {/* ── 迷你月历（月/多周/年视图主画布已包含整月，不再重复渲染小日历）── */}
         {showMiniCalendar ? (
         <div className="ht-sidebar__month" ref={wheelHost}>
@@ -558,9 +550,6 @@ export function CalendarSidebar(): React.JSX.Element {
              配置不该常驻在侧栏这一层（入口过浅）。
         */}
         <CalendarHubPanel />
-      </div>
-
-      <SidebarResizer />
-    </nav>
+      </SidebarFrame>
   );
 }

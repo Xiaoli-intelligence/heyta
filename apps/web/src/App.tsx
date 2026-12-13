@@ -204,7 +204,8 @@ import {
   toggleModule,
   type ShellModuleKey,
 } from './features/shell/modules.js';
-import { DetailColumnResizer, SidebarResizer } from './features/shell/ColumnResizer.js';
+import { DetailColumnResizer } from './features/shell/ColumnResizer.js';
+import { SidebarFrame } from './features/shell/SidebarFrame.js';
 import { useSyncStore } from './features/sync/store.js';
 import { SubscriptionNotice } from './features/subscription/SubscriptionNotice.js';
 import { TaskActionError } from './features/tasks/TaskActionError.js';
@@ -3346,17 +3347,7 @@ export function App(): React.JSX.Element {
       */}
       {view === 'tasks' ? (
         <ScopeDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)}>
-        <nav className="ht-sidebar" aria-label={t('web.shell.nav.scopeAria')}>
-          {/*
-            🔴 这一层 `.ht-sidebar__body` 是**这一列唯一的滚动区**，而右边缘那枚
-            `SidebarResizer` **刻意留在它外面**（是 `<nav>` 的直接孩子）。
-            理由两条都在 `sidebar.css` 的 `.ht-sidebar` 那条注释里写死了：
-            ① 这一列必须有界，否则"新建清单"那个内联表单在面板外一次 pointerdown 上收起 52px 会缩短**整篇文档**，
-               别的列就在指针底下跳走（实测把行尾整理触发器的第一下点击作废，BLOCKED.md B94）；
-            ② 有界的方式不能是"在 `<nav>` 上写 `overflow-y: auto`" —— 那会连带把
-               `overflow-x` 变成 `clip`，而把手的命中带有 4px 骑在右边缘之外，会被裁掉一半。
-          */}
-          <div className="ht-sidebar__body">
+        <SidebarFrame variant="tasks" label={t('web.shell.nav.scopeAria')}>
             <div className="ht-nav ht-sidebar__primary">
               {visiblePrimaryNav.map((entry) => (
                 <NavButton
@@ -3430,10 +3421,7 @@ export function App(): React.JSX.Element {
                 ))}
               </div>
             ) : null}
-          </div>
-          {/* 右边缘的拖拽手柄（绝对定位在这一列上，不占布局）。 */}
-          <SidebarResizer />
-        </nav>
+          </SidebarFrame>
         </ScopeDrawer>
       ) : null}
 

@@ -14,6 +14,7 @@
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 import { AlertTriangle, ArrowLeft, ChevronsLeft, LogIn, ShieldCheck } from 'lucide-react';
+import { SidebarFrame } from '../shell/SidebarFrame.js';
 import { useEffect, useState } from 'react';
 
 import { Badge } from '../../components/hta/index.js';
@@ -64,27 +65,61 @@ export function AdminConsolePage(): React.JSX.Element {
       <div className="ht-settings__console-main">
         {/* 🔴 分区导航只对管理员画（ADR-0078 D4）。非管理员看到的是下面的原因块。 */}
         {access === 'admin' && (
-          <aside
-            className={`ht-settings__console-nav${navCollapsed ? ' ht-settings__console-nav--collapsed' : ''}`}
-            aria-label={t('web.admin.console.navLabel')}
-          >
-            <div className="ht-settings__console-brand">
-              <span className="ht-settings__console-brandMark" aria-hidden="true">
-                <ShieldCheck size={ICON_SIZE.sm} />
-              </span>
-              <span className="ht-settings__console-navItem-label">{t('web.admin.console.title')}</span>
-              {envInfo !== null && (
-                <span
-                  className="ht-settings__console-navItem-label hta-brand-env"
-                  title={meta?.dbNameMasked}
-                  data-testid="admin-env-badge"
-                >
-                  <Badge tone={envInfo.tone}>{t(envInfo.labelKey)}</Badge>
+          <SidebarFrame
+            variant="admin"
+            label={t('web.admin.console.navLabel')}
+            collapsed={navCollapsed}
+            header={
+              <div className="ht-settings__console-brand">
+                <span className="ht-settings__console-brandMark" aria-hidden="true">
+                  <ShieldCheck size={ICON_SIZE.sm} />
                 </span>
-              )}
-            </div>
-
-            <nav className="ht-settings__console-navScroll" aria-label={t('web.admin.console.navLabel')}>
+                <span className="ht-settings__console-navItem-label">{t('web.admin.console.title')}</span>
+                {envInfo !== null && (
+                  <span
+                    className="ht-settings__console-navItem-label hta-brand-env"
+                    title={meta?.dbNameMasked}
+                    data-testid="admin-env-badge"
+                  >
+                    <Badge tone={envInfo.tone}>{t(envInfo.labelKey)}</Badge>
+                  </span>
+                )}
+              </div>
+            }
+            footer={
+              <div className="ht-settings__console-navFooter">
+                {adminEmail !== '' && (
+                  <div className="hta-rail-user" data-testid="admin-rail-user">
+                    <span className="hta-rail-user__avatar" aria-hidden="true">
+                      {adminInitial}
+                    </span>
+                    <div className="hta-rail-user__meta ht-settings__console-navItem-label">
+                      <span className="hta-rail-user__email" title={adminEmail}>
+                        {adminEmail}
+                      </span>
+                      <span className="hta-rail-user__role">{t('web.admin.console.adminRole')}</span>
+                    </div>
+                  </div>
+                )}
+                <a aria-label={t('web.admin.console.back')} title={t('web.admin.console.back')} className="ht-settings__console-navfootLink" href={appEntryHref()}>
+                  <ArrowLeft size={ICON_SIZE.xs} aria-hidden="true" />
+                  <span className="ht-settings__console-navItem-label">{t('web.admin.console.back')}</span>
+                </a>
+                <button
+                  type="button"
+                  className="ht-settings__console-collapse"
+                  onClick={() => {
+                    setNavCollapsed((v) => !v);
+                  }}
+                  aria-label={t(navCollapsed ? 'web.admin.console.expand' : 'web.admin.console.collapse')}
+                  aria-expanded={!navCollapsed}
+                >
+                  <ChevronsLeft size={ICON_SIZE.xs} aria-hidden="true" />
+                  <span className="ht-settings__console-navItem-label">{t(navCollapsed ? 'web.admin.console.expand' : 'web.admin.console.collapse')}</span>
+                </button>
+              </div>
+            }
+          >
               {ADMIN_NAV_GROUPS.map((group) => (
                 <div key={group.id} className="ht-settings__console-navGroup">
                   {group.hideLabel ? null : (
@@ -101,6 +136,7 @@ export function AdminConsolePage(): React.JSX.Element {
                         type="button"
                         className={`ht-settings__console-navItem${current ? ' ht-settings__console-navItem--current' : ''}`}
                         aria-current={current ? 'page' : undefined}
+                        aria-label={t(section.labelKey)}
                         title={navCollapsed ? t(section.labelKey) : undefined}
                         onClick={() => store.setActiveTab(section.id)}
                       >
@@ -111,40 +147,7 @@ export function AdminConsolePage(): React.JSX.Element {
                   })}
                 </div>
               ))}
-            </nav>
-
-            <div className="ht-settings__console-navFooter">
-              {adminEmail !== '' && (
-                <div className="hta-rail-user" data-testid="admin-rail-user">
-                  <span className="hta-rail-user__avatar" aria-hidden="true">
-                    {adminInitial}
-                  </span>
-                  <div className="hta-rail-user__meta ht-settings__console-navItem-label">
-                    <span className="hta-rail-user__email" title={adminEmail}>
-                      {adminEmail}
-                    </span>
-                    <span className="hta-rail-user__role">{t('web.admin.console.adminRole')}</span>
-                  </div>
-                </div>
-              )}
-              <a className="ht-settings__console-navfootLink" href={appEntryHref()}>
-                <ArrowLeft size={ICON_SIZE.xs} aria-hidden="true" />
-                <span className="ht-settings__console-navItem-label">{t('web.admin.console.back')}</span>
-              </a>
-              <button
-                type="button"
-                className="ht-settings__console-collapse"
-                onClick={() => {
-                  setNavCollapsed((v) => !v);
-                }}
-                aria-label={t('web.admin.console.collapse')}
-                aria-expanded={!navCollapsed}
-              >
-                <ChevronsLeft size={ICON_SIZE.xs} aria-hidden="true" />
-                <span className="ht-settings__console-navItem-label">{t('web.admin.console.collapse')}</span>
-              </button>
-            </div>
-          </aside>
+          </SidebarFrame>
         )}
 
         <main className="ht-settings__console-content">

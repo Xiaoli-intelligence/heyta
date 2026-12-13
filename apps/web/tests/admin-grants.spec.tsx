@@ -28,6 +28,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { I18nProvider } from '@heyta/i18n';
 
+import { validGrantDays } from '../src/features/admin/sections/GrantComposer.js';
 import { AdminPanel } from '../src/features/admin/AdminPanel.js';
 import { __resetAdminForTests, useAdminStore } from '../src/features/admin/store.js';
 import { useSyncStore } from '../src/features/sync/store.js';
@@ -814,13 +815,26 @@ describe('🔴 用户详情里直接赠送（不跳页、不填编号）', () =>
     expect((container as HTMLDivElement).querySelector('[data-testid="admin-user-detail"]')).not.toBeNull();
     expect((container as HTMLDivElement).querySelector('[data-testid="admin-grants"]')).toBeNull();
 
+    const openGift = (container as HTMLDivElement).querySelector<HTMLButtonElement>('[data-testid="admin-user-detail"] button');
+    await act(async () => { openGift?.click(); });
+    expect(fieldValue('天数')).toBe('30');
     await setField('档位', 'hosted-monthly');
     await setField('天数', '7');
     await setField('理由', '内测授权');
-    await clickButton('赠送订阅');
+    const submit = (container as HTMLDivElement).querySelector<HTMLButtonElement>('[data-testid="admin-subscription-gift"] .hta-sheet__footer .hta-toolbar__group:last-child button');
+    await act(async () => { submit?.click(); });
 
     const sent = posts(calls).at(-1) as Call;
     expect(sent.url).toBe('https://example.test/api/admin/subscriptions/grant');
     expect(sent.body).toEqual({ userId: 5, sku: 'hosted-monthly', days: 7, reason: '内测授权' });
+  });
+});
+
+describe('赠送天数', () => {
+  it.each(['', ' ', '3 0', '0', '-1', '1.5', '1e2', '0x10', '1235'])('拒绝 %j', (value) => {
+    expect(validGrantDays(value, 1234)).toBe(false);
+  });
+  it.each(['1', '7', '30', '90', '180', '365', '1234'])('接受 %j', (value) => {
+    expect(validGrantDays(value, 1234)).toBe(true);
   });
 });

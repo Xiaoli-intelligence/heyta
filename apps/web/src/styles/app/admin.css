@@ -948,6 +948,11 @@
 
 /* ── Radix Select & DangerConfirmDialog 弹层 ────────────────── */
 .hta-select__trigger {
+  min-block-size: var(--ht-touch-target-min);
+  padding-inline: var(--ht-space-3);
+  font: inherit;
+  font-size: var(--ht-font-size-sm);
+  text-align: start;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -1492,7 +1497,17 @@
     display: none;
   }
 
+  .ht-settings__console-nav--collapsed .ht-settings__console-navItem-label {
+    display: inline;
+  }
+
+  .ht-settings__console-navFooter .hta-rail-user,
+  .ht-settings__console-navFooter .ht-settings__console-navItem-label {
+    display: none;
+  }
+
   .ht-settings__console-navScroll {
+    min-inline-size: 0;
     flex-direction: row;
     padding: var(--ht-space-2);
     overflow-x: auto;
@@ -1522,4 +1537,76 @@
   .ht-settings__console-content {
     padding: var(--ht-space-4);
   }
+}
+
+.hta-user-link {
+  font: inherit;
+  background: transparent;
+  color: var(--ht-color-primary);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.hta-user-link:hover {
+  text-decoration: underline;
+}
+
+.hta-gift-recipient {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--ht-space-2);
+  padding-block-end: var(--ht-space-3);
+  border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
+  overflow-wrap: anywhere;
+}
+
+.hta-gift-recipient span {
+  color: var(--ht-color-foreground-muted);
+}
+
+.hta-day-presets button {
+  flex: 1 0 auto;
+  border: var(--ht-border-width-thin) solid var(--ht-color-border);
+}
+
+.hta-day-presets button[aria-pressed="true"] {
+  color: var(--ht-color-primary);
+  border-color: currentColor;
+}
+
+.hta-sheet__body {
+  flex: 1 1 auto;
+}
+
+.hta-sheet__footer > .hta-toolbar {
+  flex: 1;
+}
+
+[data-testid="admin-user-detail"] .hta-sheet__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-4);
+}
+
+[data-testid="admin-user-detail"] .hta-sheet__content > * {
+  flex-shrink: 0;
+  margin-block: 0;
+}
+
+@media (max-width: 48rem) {
+  [data-testid="admin-users"] .hta-table__cell {
+    padding-inline: var(--ht-space-2);
+  }
+
+  [data-testid="admin-users"] .hta-table__cell:is(:first-child, :nth-child(4)) {
+    display: none;
+  }
+}
+
+.hta-kv.hta-consent {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
 }

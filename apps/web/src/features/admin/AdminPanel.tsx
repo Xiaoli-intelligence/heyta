@@ -226,6 +226,23 @@ export function AdminPanel({
           </>
         )}
 
+        {bareChrome && (
+          <header className="hta-pagehead">
+            <span className="hta-pagehead__icon" aria-hidden="true">
+              <ActiveIcon size={ICON_SIZE.sm} />
+            </span>
+            <h1 className="hta-pagehead__title">{t(activeSection.labelKey)}</h1>
+            <button
+              type="button"
+              className="ht-settings__console-action hta-pagehead__refresh"
+              onClick={() => ensureTabLoaded(store, tab, true)}
+            >
+              <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
+              <span>{t('web.admin.refresh')}</span>
+            </button>
+          </header>
+        )}
+
         {hasSubTabs && (
           <div className="hta-topbar-tabs" role="tablist" aria-label={t(activeSection.labelKey)}>
             {activeSection.tabs.map((sub) => {
@@ -244,23 +261,6 @@ export function AdminPanel({
               );
             })}
           </div>
-        )}
-
-        {bareChrome && (
-          <header className="hta-pagehead">
-            <span className="hta-pagehead__icon" aria-hidden="true">
-              <ActiveIcon size={ICON_SIZE.sm} />
-            </span>
-            <h1 className="hta-pagehead__title">{t(activeSection.labelKey)}</h1>
-            <button
-              type="button"
-              className="ht-settings__console-action hta-pagehead__refresh"
-              onClick={() => ensureTabLoaded(store, tab, true)}
-            >
-              <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
-              <span>{t('web.admin.refresh')}</span>
-            </button>
-          </header>
         )}
 
         {store.errorKey !== null && (

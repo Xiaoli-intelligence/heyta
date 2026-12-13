@@ -1,19 +1,19 @@
 {
- "generated_at": "2026-12-13 11:32:37",
+ "generated_at": "2026-12-13 12:45:07",
  "root": "/Users/rocalight/Desktop/All in one Data/01_PROJECTS/heyta",
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "9f4db955b3ffe3fe",
- "file_count": 12274,
- "total_bytes": 95270296,
+ "tree_hash": "813c9431d4db12d3",
+ "file_count": 12214,
+ "total_bytes": 94451657,
  "lang_counts": {
   "Shell": 232,
-  "JS": 561,
+  "JS": 521,
   "Python": 196,
-  "TS": 2267,
+  "TS": 2246,
   "C": 6375,
   "C#": 49,
   "Swift": 68,
-  "TSX": 615,
+  "TSX": 616,
   "Ruby": 1,
   "C++": 1907,
   "Kotlin": 3
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 9687,
-   "bytes": 56838353,
+   "files": 9627,
+   "bytes": 56015898,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "packages",
    "files": 1043,
-   "bytes": 15390393,
+   "bytes": 15391551,
    "can_edit": "✅ 可改"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 238,
-   "bytes": 2748247,
+   "bytes": 2750905,
    "can_edit": "✅ 可改"
   },
   {
@@ -105,7 +105,6 @@
   "apps/mobile/index.js",
   "apps/mobile/src/App.tsx",
   "apps/node-host/src/index.ts",
-  "apps/web/dist-types/main.js",
   "apps/web/src/App.tsx",
   "apps/web/src/components/hta/index.ts",
   "packages/ai/src/index.ts",
@@ -123,28 +122,29 @@
   "packages/shared-schema/src/migrations/index.ts",
   "packages/storage/src/index.ts",
   "packages/storage/src/indexeddb/index.ts",
-  "packages/storage/src/sqlite/index.ts"
+  "packages/storage/src/sqlite/index.ts",
+  "packages/sync-client/src/index.ts"
  ],
  "hubs": [
   {
-   "file": "packages/i18n/src/index.ts",
-   "imported_by": 548
+   "file": "packages/domain/src/index.ts",
+   "imported_by": 515
   },
   {
-   "file": "packages/domain/src/index.ts",
-   "imported_by": 530
+   "file": "packages/i18n/src/index.ts",
+   "imported_by": 512
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 336
+   "imported_by": 326
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 288
+   "imported_by": 273
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 265
+   "imported_by": 244
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -152,15 +152,15 @@
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 194
+   "imported_by": 193
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 175
+   "imported_by": 173
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 152
+   "imported_by": 150
   },
   {
    "file": "e2e/tests/helpers.ts",
@@ -172,7 +172,7 @@
   },
   {
    "file": "packages/ai/src/index.ts",
-   "imported_by": 80
+   "imported_by": 78
   },
   {
    "file": "server/src/logger.ts",
@@ -188,8 +188,8 @@
   }
  ],
  "key_file_symbols": {
-  "packages/i18n/src/index.ts": [],
   "packages/domain/src/index.ts": [],
+  "packages/i18n/src/index.ts": [],
   "packages/app-host/src/index.ts": [],
   "packages/ui/src/index.ts": [],
   "packages/design-system/src/index.ts": [],
@@ -319,10 +319,6 @@
    "Root"
   ],
   "apps/node-host/src/index.ts": [],
-  "apps/web/dist-types/main.js": [
-   "reportWebErrorBoundary",
-   "renderFatal"
-  ],
   "apps/web/src/App.tsx": [
    "isSettingsSectionId",
    "resolveSettingsSection",
@@ -340,6 +336,7 @@
    "onKey"
   ],
   "apps/web/src/components/hta/index.ts": [],
-  "packages/app-host/src/connectors/index.ts": []
+  "packages/app-host/src/connectors/index.ts": [],
+  "packages/inbound-core/src/index.ts": []
  }
 }

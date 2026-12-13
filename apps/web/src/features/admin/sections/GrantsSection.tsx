@@ -1,4 +1,3 @@
-import { Skeleton } from '@heyta/ui';
 import { useEffect, useState } from 'react';
 
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
@@ -10,15 +9,13 @@ import {
   DataTable,
   FilterBar,
   InlineFeedback,
-  Select,
   type BadgeTone,
   type DataTableColumn,
-  type SelectOption,
 } from '../../../components/hta/index.js';
 import { FormField } from '../../../lib/form/FormField.js';
 import { MenuItem, MenuSection } from '../../../lib/menu/AnchoredMenu.js';
 
-import { formatExpectedExpiry, skuLabel } from '../formatters.js';
+import { skuLabel } from '../formatters.js';
 import {
   ADMIN_PAGE_SIZE,
   EMPTY_GRANT_FORM,
@@ -28,7 +25,7 @@ import {
 } from '../store.js';
 
 import { Pager, formatTime } from './shared.js';
-import { DayPresets, UserPicker, buildSkuOptions } from './GrantComposer.js';
+import { GrantFields, UserPicker, validGrantDays } from './GrantComposer.js';
 
 function grantActionInfo(action: string): { labelKey: MessageKey; tone: BadgeTone } {
   switch (action) {
@@ -72,18 +69,15 @@ export function GrantsSection({ store }: { store: AdminStoreState }): React.JSX.
       ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
       : null;
 
-  const skuOptions: readonly SelectOption[] = buildSkuOptions(
-    board?.skus,
-    t,
-    t('web.admin.grant.skuUnsellable'),
-  );
-
   const targetUserId = Number(store.grantTarget.trim());
   const hasTarget = Number.isInteger(targetUserId) && targetUserId > 0;
-  const daysNum = Number(form.daysText.trim());
-  const daysValid = Number.isInteger(daysNum) && daysNum > 0;
+  const daysValid = validGrantDays(form.daysText, board?.daysMax);
+
+  const canGrant = hasTarget && daysValid && form.sku !== '' && form.reasonText.trim() !== ''
+    && !store.pending.grant && !store.pending.upgrade && !store.pending.revoke;
 
   const submit = (action: 'grant' | 'upgrade' | 'revoke'): void => {
+    if (action === 'grant' && !canGrant) return;
     void (async () => {
       const run =
         action === 'grant'
@@ -200,63 +194,13 @@ export function GrantsSection({ store }: { store: AdminStoreState }): React.JSX.
             layout="stacked"
           />
 
-          {board === null ? (
-            <Skeleton rows={4} testID="grants-loading" />
-          ) : (
-            <Select
-              id="admin-grant-sku"
-              label={t('web.admin.grant.sku')}
-              value={form.sku}
-              onChange={(value) => setForm({ ...form, sku: value })}
-              options={skuOptions}
-              placeholder={t('web.admin.grant.skuPick')}
-            />
-          )}
-
-          <FormField id="admin-grant-days" label={t('web.admin.grant.days')}>
-            {(field) => (
-              <div className="hta-sheet-form">
-                <DayPresets
-                  value={form.daysText}
-                  onPick={(daysText: string) => setForm({ ...form, daysText })}
-                />
-                <input
-                  {...field}
-                  className="ht-input"
-                  type="text"
-                  inputMode="numeric"
-                  value={form.daysText}
-                  onChange={(event) => setForm({ ...form, daysText: event.target.value })}
-                />
-              </div>
-            )}
-          </FormField>
-
-          {daysValid && (
-            <div className="hta-sheet-form__preview">
-              <span>{t('web.admin.grant.expectedExpiry')}</span>
-              <strong>{formatExpectedExpiry(daysNum)}</strong>
-            </div>
-          )}
-
-          <FormField id="admin-grant-reason" label={t('web.admin.grant.reason')}>
-            {(field) => (
-              <input
-                {...field}
-                className="ht-input"
-                type="text"
-                placeholder={t('web.admin.grant.reasonPlaceholder')}
-                value={form.reasonText}
-                onChange={(event) => setForm({ ...form, reasonText: event.target.value })}
-              />
-            )}
-          </FormField>
+          <GrantFields store={store} form={form} setForm={setForm} />
 
           <div className="ht-settings__admin-actions">
             <Button
               type="submit"
               tone="primary"
-              disabled={!hasTarget || store.pending.grant}
+              disabled={!canGrant}
               loading={store.pending.grant}
             >
               {t('web.admin.grant.publish')}

@@ -23,7 +23,7 @@ import { Search } from 'lucide-react';
 
 import type { AdminGrantSku, AdminUserSuggestion } from '@heyta/app-host';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
-import { EmptyState, HeytaUiProvider } from '@heyta/ui';
+import { EmptyState, HeytaUiProvider, Skeleton } from '@heyta/ui';
 
 import {
   Badge,
@@ -31,7 +31,6 @@ import {
   InlineFeedback,
   Select,
   SideSheet,
-  type BadgeTone,
   type SelectOption,
 } from '../../../components/hta/index.js';
 import { FormField } from '../../../lib/form/FormField.js';
@@ -78,6 +77,11 @@ export function buildSkuOptions(
   });
 }
 
+export function validGrantDays(value: string, max?: number): boolean {
+  const days = Number(value);
+  return /^\d+$/.test(value) && Number.isSafeInteger(days) && days > 0 && (max === undefined || days <= max);
+}
+
 /** 常用天数的一排快捷按钮；选中的那枚用 `aria-pressed` 说出状态。 */
 export function DayPresets({
   value,
@@ -88,8 +92,9 @@ export function DayPresets({
   onPick: (days: string) => void;
   disabled?: boolean;
 }): React.JSX.Element {
+  const { t } = useI18n();
   return (
-    <div className="hta-day-presets">
+    <div className="hta-day-presets" role="group" aria-label={t('web.admin.grant.days')}>
       {DAY_PRESETS.map((days) => {
         const selected = value === String(days);
         return (
@@ -104,7 +109,7 @@ export function DayPresets({
               onPick(String(days));
             }}
           >
-            {days}
+            {t('web.admin.grant.rowDays', { days: String(days) })}
           </Button>
         );
       })}
@@ -331,84 +336,45 @@ export function UserPicker({
   );
 }
 
-/**
- * 「赠送订阅」构成器：档位 + 天数 + 理由 + 三个动作。**用户已确定**（`userId`）。
- *
- * 它是用户详情抽屉与订阅详情里「直接赠送」的那一版；「发放」页那张表仍自己排，
- * 只在目标账号那一格换成 `UserPicker`（见 `GrantsSection`）。
- */
-export function GrantComposer({
-  store,
-  userId,
-  onDone,
-  showFeedback = true,
-  withUpgradeRevoke = true,
+export function GrantFields({
+  store, form, setForm, fieldId = 'admin-grant',
 }: {
   store: AdminStoreState;
-  /** 0 / NaN = 还没选人，赠送按钮禁用。 */
-  userId: number;
-  onDone?: () => void;
-  /** 抽屉里若已有别处渲染 `store.feedback`，置 false 避免同一句念两遍。 */
-  showFeedback?: boolean;
-  withUpgradeRevoke?: boolean;
+  form: GrantFormInput;
+  setForm: (form: GrantFormInput) => void;
+  fieldId?: string;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const [form, setForm] = useState<GrantFormInput>(EMPTY_GRANT_FORM);
-  const [pendingRevoke, setPendingRevoke] = useState(false);
   const board = store.grantBoard;
-  const requestedBoard = useRef(false);
-
-  // 抽屉里没有别的入口去读档位；只在还没读过时读一次（失败也不重试，避免自转环）。
-  useEffect(() => {
-    if (requestedBoard.current || board !== null) return;
-    requestedBoard.current = true;
-    void store.loadGrantBoard();
-  }, [board, store]);
-
+  const busy = store.pending.grant || store.pending.upgrade || store.pending.revoke;
+  const days = Number(form.daysText);
+  const daysValid = validGrantDays(form.daysText, board?.daysMax);
   const skuOptions = useMemo(
     () => buildSkuOptions(board?.skus, t, t('web.admin.grant.skuUnsellable')),
     [board, t],
   );
-  const feedback = store.feedback;
-  const codeKey = store.grantCode === null ? null : grantCodeKey(store.grantCode);
-  const days = Number(form.daysText);
-  const daysValid = Number.isInteger(days) && days > 0;
-  const reasonFilled = form.reasonText.trim() !== '';
-  const hasUser = Number.isFinite(userId) && userId > 0;
-  const canGrant = hasUser && form.sku !== '' && daysValid && reasonFilled;
-  const canUpgrade = hasUser && form.sku !== '' && reasonFilled;
-  const canRevoke = hasUser && reasonFilled;
-  const busy = store.pending.grant || store.pending.upgrade || store.pending.revoke;
-
-  const submit = (action: 'grant' | 'upgrade' | 'revoke'): void => {
-    void (async () => {
-      const run =
-        action === 'grant'
-          ? store.grantSubscription(form, userId)
-          : action === 'upgrade'
-            ? store.upgradeGrant(form, userId)
-            : store.revokeGrant(form, userId);
-      const ok = await run;
-      if (ok) {
-        setForm(EMPTY_GRANT_FORM);
-        setPendingRevoke(false);
-        onDone?.();
-      }
-    })();
-  };
-
   return (
-    <div className="hta-sheet-form">
-      <Select
-        id="admin-grant-sku"
-        label={t('web.admin.grant.sku')}
-        value={form.sku}
-        onChange={(value) => {
-          setForm({ ...form, sku: value });
-        }}
-        options={skuOptions}
-        placeholder={t('web.admin.grant.skuPick')}
-      />
+    <>
+      {board === null && store.errorKey !== null ? (
+        <InlineFeedback tone="error">
+          {t(store.errorKey as MessageKey)}
+          <Button tone="secondary" disabled={store.loading} onClick={() => void store.loadGrantBoard()}>
+            {t('web.admin.retry')}
+          </Button>
+        </InlineFeedback>
+      ) : board === null ? <Skeleton rows={1} testID="grants-loading" /> : (
+        <Select
+          id={`${fieldId}-sku`}
+          label={t('web.admin.grant.sku')}
+          value={form.sku}
+          onChange={(value) => {
+            setForm({ ...form, sku: value });
+          }}
+          options={skuOptions}
+          placeholder={t('web.admin.grant.skuPick')}
+          disabled={busy}
+        />
+      )}
 
       <DayPresets
         value={form.daysText}
@@ -418,12 +384,13 @@ export function GrantComposer({
         }}
       />
 
-      <FormField id="admin-grant-days" label={t('web.admin.grant.days')}>
+      <FormField id={`${fieldId}-days`} label={t('web.admin.grant.days')}>
         {(field) => (
           <input
             {...field}
             className="ht-input"
             type="text"
+            disabled={busy}
             inputMode="numeric"
             value={form.daysText}
             onChange={(event) => {
@@ -433,17 +400,23 @@ export function GrantComposer({
         )}
       </FormField>
 
+      {form.daysText !== '' && !daysValid && board && (
+        <span role="alert" className="ht-settings__danger">
+          {t('web.admin.grant.invalidDays', { max: String(board.daysMax) })}
+        </span>
+      )}
       <div className="hta-sheet-form__preview">
-        <span>{t('web.admin.grant.expectedExpiry')}</span>
+        <span>{t('web.admin.grant.earliestExpiry')}</span>
         <strong>{daysValid ? formatExpectedExpiry(days) : '—'}</strong>
       </div>
 
-      <FormField id="admin-grant-reason" label={t('web.admin.grant.reason')}>
+      <FormField id={`${fieldId}-reason`} label={t('web.admin.grant.reason')}>
         {(field) => (
           <input
             {...field}
             className="ht-input"
             type="text"
+            disabled={busy}
             placeholder={t('web.admin.grant.reasonPlaceholder')}
             value={form.reasonText}
             onChange={(event) => {
@@ -452,86 +425,8 @@ export function GrantComposer({
           />
         )}
       </FormField>
-
-      <div className="ht-settings__admin-actions">
-        <Button
-          type="button"
-          tone="primary"
-          disabled={!canGrant || store.pending.grant}
-          loading={store.pending.grant}
-          onClick={() => {
-            submit('grant');
-          }}
-        >
-          {t('web.admin.grant.publish')}
-        </Button>
-        {withUpgradeRevoke && (
-          <>
-            <Button
-              type="button"
-              tone="secondary"
-              disabled={!canUpgrade || store.pending.upgrade}
-              loading={store.pending.upgrade}
-              onClick={() => {
-                submit('upgrade');
-              }}
-            >
-              {t('web.admin.grant.upgrade')}
-            </Button>
-            {pendingRevoke ? (
-              <>
-                <Button
-                  type="button"
-                  tone="danger"
-                  commit
-                  disabled={!canRevoke || store.pending.revoke}
-                  loading={store.pending.revoke}
-                  onClick={() => {
-                    submit('revoke');
-                  }}
-                >
-                  {t('web.admin.grant.revokeConfirm')}
-                </Button>
-                <Button
-                  type="button"
-                  tone="secondary"
-                  onClick={() => {
-                    setPendingRevoke(false);
-                  }}
-                >
-                  {t('web.admin.close')}
-                </Button>
-              </>
-            ) : (
-              <Button
-                type="button"
-                tone="ghost"
-                disabled={!canRevoke || store.pending.revoke}
-                onClick={() => {
-                  setPendingRevoke(true);
-                }}
-              >
-                {t('web.admin.grant.revoke')}
-              </Button>
-            )}
-          </>
-        )}
-      </div>
-
-      {showFeedback && feedback !== null && (
-        <InlineFeedback tone={feedback.tone} testID="admin-grant-composer-notice">
-          {t(feedback.message as MessageKey) + (codeKey !== null ? ` ${t(codeKey)}` : '')}
-        </InlineFeedback>
-      )}
-    </div>
+    </>
   );
-}
-
-function StatusBadge({ status }: { status: string | null }): React.JSX.Element {
-  const { t } = useI18n();
-  const info = subscriptionStatusInfo(status);
-  const tone: BadgeTone = info.tone;
-  return <Badge tone={tone}>{info.labelKey === null ? info.fallback : t(info.labelKey)}</Badge>;
 }
 
 /**
@@ -546,6 +441,7 @@ export function GiftSubscriptionSheet({
   open,
   onClose,
   onDone,
+  recipient,
   initialUserId = null,
   initialQuery = '',
 }: {
@@ -553,6 +449,7 @@ export function GiftSubscriptionSheet({
   open: boolean;
   onClose: () => void;
   onDone?: () => void;
+  recipient?: { id: number; email: string };
   initialUserId?: number | null;
   initialQuery?: string;
 }): React.JSX.Element | null {
@@ -574,28 +471,30 @@ export function GiftSubscriptionSheet({
 
   const board = store.grantBoard;
   useEffect(() => {
-    if (!open || requestedBoard.current || board !== null) return;
+    if (!open) {
+      requestedBoard.current = false;
+      return;
+    }
+    if (requestedBoard.current || board !== null) return;
     requestedBoard.current = true;
     void store.loadGrantBoard();
   }, [open, board, store]);
 
-  const skuOptions = useMemo(
-    () => buildSkuOptions(board?.skus, t, t('web.admin.grant.skuUnsellable')),
-    [board, t],
-  );
   const feedback = store.feedback;
   const codeKey = store.grantCode === null ? null : grantCodeKey(store.grantCode);
-  const days = Number(form.daysText);
-  const daysValid = Number.isInteger(days) && days > 0;
+  const daysValid = validGrantDays(form.daysText, board?.daysMax);
+  const target = recipient?.id ?? Number(userId);
+  const fieldId = recipient ? 'admin-grant' : 'admin-subscription-gift';
   const reasonFilled = form.reasonText.trim() !== '';
-  const canSubmit = Number(userId) > 0 && form.sku !== '' && daysValid && reasonFilled;
-  const busy = store.pending.grant;
+  const canSubmit = target > 0 && form.sku !== '' && daysValid && reasonFilled;
+  const busy = store.pending.grant || store.pending.upgrade || store.pending.revoke;
 
   if (!open) return null;
 
   const submit = (): void => {
+    if (busy || !canSubmit) return;
     void (async () => {
-      const ok = await store.grantSubscription(form, Number(userId));
+      const ok = await store.grantSubscription(form, target);
       if (ok) {
         setForm({ ...EMPTY_GRANT_FORM, daysText: '30' });
         setUserId('');
@@ -645,70 +544,24 @@ export function GiftSubscriptionSheet({
       }
     >
       <div className="hta-sheet-form">
-        <UserPicker
-          key={pickerEpoch}
-          store={store}
-          id="admin-subscription-gift-user"
-          value={userId}
-          onChange={setUserId}
-          layout="stacked"
-          initialQuery={initialQuery}
-        />
+        {recipient ? (
+          <div className="hta-gift-recipient">
+            <strong>{recipient.email}</strong>
+            <span className="hta-mono">#{recipient.id}</span>
+          </div>
+        ) : (
+          <UserPicker
+            key={pickerEpoch}
+            store={store}
+            id="admin-subscription-gift-user"
+            value={userId}
+            onChange={setUserId}
+            layout="stacked"
+            initialQuery={initialQuery}
+          />
+        )}
 
-        <Select
-          id="admin-subscription-gift-sku"
-          label={t('web.admin.grant.sku')}
-          value={form.sku}
-          onChange={(value) => {
-            setForm({ ...form, sku: value });
-          }}
-          options={skuOptions}
-          placeholder={t('web.admin.grant.skuPick')}
-          disabled={busy}
-        />
-
-        <DayPresets
-          value={form.daysText}
-          disabled={busy}
-          onPick={(value) => {
-            setForm({ ...form, daysText: value });
-          }}
-        />
-
-        <FormField id="admin-subscription-gift-days" label={t('web.admin.grant.days')}>
-          {(field) => (
-            <input
-              {...field}
-              className="ht-input"
-              type="text"
-              inputMode="numeric"
-              value={form.daysText}
-              onChange={(event) => {
-                setForm({ ...form, daysText: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
-
-        <div className="hta-sheet-form__preview">
-          <span>{t('web.admin.grant.expectedExpiry')}</span>
-          <strong>{daysValid ? formatExpectedExpiry(days) : '—'}</strong>
-        </div>
-
-        <FormField id="admin-subscription-gift-reason" label={t('web.admin.grant.reason')}>
-          {(field) => (
-            <input
-              {...field}
-              className="ht-input"
-              type="text"
-              placeholder={t('web.admin.grant.reasonPlaceholder')}
-              value={form.reasonText}
-              onChange={(event) => {
-                setForm({ ...form, reasonText: event.target.value });
-              }}
-            />
-          )}
-        </FormField>
+        <GrantFields store={store} form={form} setForm={setForm} fieldId={fieldId} />
 
         {feedback !== null && (
           <InlineFeedback tone={feedback.tone} testID="admin-subscription-gift-notice">
