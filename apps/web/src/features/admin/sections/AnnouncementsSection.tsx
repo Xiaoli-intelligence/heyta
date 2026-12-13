@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 
+import { AdminTabs } from '../AdminTabs.js';
 import type { AdminAnnouncementRow } from '@heyta/app-host';
 
 import {
@@ -168,111 +169,117 @@ export function AnnouncementsSection({
 
   return (
     <div data-testid="admin-announcements">
-      <div className="hta-subtabs" role="tablist">
-        <button type="button" role="tab" aria-selected={view === 'list'} className={`hta-subtab${view === 'list' ? ' hta-subtab--active' : ''}`} onClick={() => setView('list')}>{t('web.admin.announcements.list')}</button>
-        <button type="button" role="tab" aria-selected={view === 'compose'} className={`hta-subtab${view === 'compose' ? ' hta-subtab--active' : ''}`} onClick={() => setView('compose')}>{t('web.admin.announcements.compose')}</button>
-      </div>
-      <p className="ht-settings__admin-notice" data-testid="admin-announcements-plaintext">
-        {t('web.admin.announcements.plaintextWarning')}
-      </p>
-
-      {view === 'compose' && (
-      <form
-        className="ht-settings__admin-detail"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void (async () => {
-            const ok = await store.publishAnnouncement(form);
-            if (ok) setForm(EMPTY_ANNOUNCEMENT_FORM);
-          })();
-        }}
+      <AdminTabs
+        label={t('web.admin.tab.announcements')}
+        value={view}
+        onChange={setView}
+        items={[
+          { key: 'list', labelKey: 'web.admin.announcements.list' },
+          { key: 'compose', labelKey: 'web.admin.announcements.compose' },
+        ]}
       >
-        <h4 className="ht-settings__admin-h5">{t('web.admin.announcements.compose')}</h4>
+        <p className="ht-settings__admin-notice" data-testid="admin-announcements-plaintext">
+          {t('web.admin.announcements.plaintextWarning')}
+        </p>
 
-        <FormField id="admin-announcement-title" label={t('web.admin.announcements.title')}>
-          {(fieldProps) => (
-            <input
-              {...fieldProps}
-              type="text"
-              value={form.titleText}
-              onChange={(event) => setForm({ ...form, titleText: event.target.value })}
-            />
+        {view === 'compose' && (
+        <form
+          className="ht-settings__admin-detail"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void (async () => {
+              const ok = await store.publishAnnouncement(form);
+              if (ok) setForm(EMPTY_ANNOUNCEMENT_FORM);
+            })();
+          }}
+        >
+          <h4 className="ht-settings__admin-h5">{t('web.admin.announcements.compose')}</h4>
+
+          <FormField id="admin-announcement-title" label={t('web.admin.announcements.title')}>
+            {(fieldProps) => (
+              <input
+                {...fieldProps}
+                type="text"
+                value={form.titleText}
+                onChange={(event) => setForm({ ...form, titleText: event.target.value })}
+              />
+            )}
+          </FormField>
+
+          <FormField id="admin-announcement-body" label={t('web.admin.announcements.body')}>
+            {(fieldProps) => (
+              <textarea
+                {...fieldProps}
+                rows={3}
+                value={form.bodyText}
+                onChange={(event) => setForm({ ...form, bodyText: event.target.value })}
+              />
+            )}
+          </FormField>
+
+          <Select
+            id="admin-announcement-level"
+            label={t('web.admin.announcements.level')}
+            value={form.level}
+            options={levelOptions}
+            onChange={(value) => setForm({ ...form, level: value === 'warning' ? 'warning' : 'info' })}
+          />
+
+          <FormField id="admin-publishes-at" label={t('web.admin.announcements.publishesAt')}>
+            {(fieldProps) => (
+              /* `datetime-local` 给的是**本地墙上时钟**，换算发生在 store。 */
+              <input
+                {...fieldProps}
+                type="datetime-local"
+                value={form.publishesAtText}
+                onChange={(event) => setForm({ ...form, publishesAtText: event.target.value })}
+              />
+            )}
+          </FormField>
+          <FormField id="admin-expires-at" label={t('web.admin.announcements.expiresAt')}>
+            {(fieldProps) => (
+              <input
+                {...fieldProps}
+                type="datetime-local"
+                value={form.expiresAtText}
+                onChange={(event) => setForm({ ...form, expiresAtText: event.target.value })}
+              />
+            )}
+          </FormField>
+
+          <div className="ht-settings__admin-actions">
+            <Button type="submit" tone="primary" disabled={store.pending.announcementPublish}>
+              {t('web.admin.announcements.publish')}
+            </Button>
+          </div>
+
+          {/* 回执只有一个来源：store 的统一 `feedback`（写动作成功/失败时与旧 `announcementNotice`
+              同时写入）。用 `announcementNotice` 作门，避免把别的分区的 feedback 串到这里来。 */}
+          {store.announcementNotice !== null && store.feedback !== null && (
+            <InlineFeedback tone={store.feedback.tone} testID="admin-announcements-notice">
+              {t(store.feedback.message as MessageKey)}
+            </InlineFeedback>
           )}
-        </FormField>
-
-        <FormField id="admin-announcement-body" label={t('web.admin.announcements.body')}>
-          {(fieldProps) => (
-            <textarea
-              {...fieldProps}
-              rows={3}
-              value={form.bodyText}
-              onChange={(event) => setForm({ ...form, bodyText: event.target.value })}
-            />
-          )}
-        </FormField>
-
-        <Select
-          id="admin-announcement-level"
-          label={t('web.admin.announcements.level')}
-          value={form.level}
-          options={levelOptions}
-          onChange={(value) => setForm({ ...form, level: value === 'warning' ? 'warning' : 'info' })}
-        />
-
-        <FormField id="admin-publishes-at" label={t('web.admin.announcements.publishesAt')}>
-          {(fieldProps) => (
-            /* `datetime-local` 给的是**本地墙上时钟**，换算发生在 store。 */
-            <input
-              {...fieldProps}
-              type="datetime-local"
-              value={form.publishesAtText}
-              onChange={(event) => setForm({ ...form, publishesAtText: event.target.value })}
-            />
-          )}
-        </FormField>
-        <FormField id="admin-expires-at" label={t('web.admin.announcements.expiresAt')}>
-          {(fieldProps) => (
-            <input
-              {...fieldProps}
-              type="datetime-local"
-              value={form.expiresAtText}
-              onChange={(event) => setForm({ ...form, expiresAtText: event.target.value })}
-            />
-          )}
-        </FormField>
-
-        <div className="ht-settings__admin-actions">
-          <Button type="submit" tone="primary" disabled={store.pending.announcementPublish}>
-            {t('web.admin.announcements.publish')}
-          </Button>
-        </div>
-
-        {/* 回执只有一个来源：store 的统一 `feedback`（写动作成功/失败时与旧 `announcementNotice`
-            同时写入）。用 `announcementNotice` 作门，避免把别的分区的 feedback 串到这里来。 */}
-        {store.announcementNotice !== null && store.feedback !== null && (
-          <InlineFeedback tone={store.feedback.tone} testID="admin-announcements-notice">
-            {t(store.feedback.message as MessageKey)}
-          </InlineFeedback>
+        </form>
         )}
-      </form>
-      )}
 
-      {view === 'list' && (
-      <DataTable
-        title={t('web.admin.announcements.list')}
-        columns={columns}
-        rows={announcements ?? []}
-        rowKey={(row) => String(row.id)}
-        loading={firstLoad}
-        error={listError}
-        onRetry={() => {
-          void store.loadAnnouncements();
-        }}
-        emptyTitle={t('web.admin.announcements.noneFound')}
-        caption={t('web.admin.announcements.list')}
-        testID="admin-announcements-table"
-      />
-      )}
+        {view === 'list' && (
+        <DataTable
+          title={t('web.admin.announcements.list')}
+          columns={columns}
+          rows={announcements ?? []}
+          rowKey={(row) => String(row.id)}
+          loading={firstLoad}
+          error={listError}
+          onRetry={() => {
+            void store.loadAnnouncements();
+          }}
+          emptyTitle={t('web.admin.announcements.noneFound')}
+          caption={t('web.admin.announcements.list')}
+          testID="admin-announcements-table"
+        />
+        )}
+      </AdminTabs>
     </div>
   );
 }

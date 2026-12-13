@@ -215,7 +215,6 @@ async function renderRail(view: ViewKey = 'tasks', assistantActive = false): Pro
       syncNeedsSignIn
       growthEnabled={false}
       onNavigate={onNavigate}
-      onResetTasks={vi.fn()}
       onSignIn={vi.fn()}
       onOpenSettings={vi.fn()}
       onOpenProfile={vi.fn()}

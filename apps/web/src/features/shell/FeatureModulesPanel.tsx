@@ -267,7 +267,9 @@ export function FeatureModulesPanel({
       <div className="ht-settings__module-grid" data-testid={`${testID}-cards`}>
         {SHELL_MODULES.map((m) => {
           const isOn = enabled.has(m.key);
-          const subSettingsKey = MODULE_SUB_SETTINGS[m.key];
+          const subSettingsKey = !isOn && m.key === 'focus' ? 'web.shell.modules.focus.enable'
+            : !isOn && m.key === 'habits' ? 'web.shell.modules.habits.enable'
+            : MODULE_SUB_SETTINGS[m.key];
           return (
             <article
               key={m.key}

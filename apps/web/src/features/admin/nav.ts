@@ -58,7 +58,7 @@ export interface AdminNavGroup {
  * 后台三级导航唯一事实源（一级分组 → 二级侧栏菜单 → 三级页内 Tab）。
  *
  * 🔴 仅登记后端已有真实数据源与业务能力的页面，避免在侧栏堆砌零写入空壳。
- * 同一业务链上的子面收进页内 Tab（如「订阅与权益」下设订阅/到期预警/套餐/发放），
+ * 同一业务链上的子面收进页内 Tab（如「订阅与权益」下设订阅/到期预警/套餐/赠送与升级），
  * 使侧栏稳定收敛在 10 项以内，一屏可见。
  */
 export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
@@ -71,6 +71,7 @@ export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
       { key: 'overview', labelKey: 'web.admin.tab.overview' },
       { key: 'analytics', labelKey: 'web.admin.tab.analytics' },
       { key: 'audit', labelKey: 'web.admin.tab.audit' },
+      { key: 'export', labelKey: 'web.admin.tab.export' },
     ],
   },
   {
@@ -165,7 +166,6 @@ export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
     group: 'system',
     tabs: [
       { key: 'holidays', labelKey: 'web.admin.tab.holidays' },
-      { key: 'export', labelKey: 'web.admin.tab.export' },
     ],
   },
 ];

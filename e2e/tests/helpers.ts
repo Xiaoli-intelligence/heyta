@@ -433,7 +433,7 @@ export async function closeSettingsSheet(page: Page): Promise<void> {
 }
 
 /**
- * 左栏现有七个分组的**后缀**（`aria-controls="settings-group-<slug>"`）。
+ * 左栏现有分组的**后缀**（`aria-controls="settings-group-<slug>"`）。
  *
  * 🔴 这一组字与其顺序必须与 `apps/web/src/App.tsx` 的 `SETTINGS_NAV_ITEMS` 一致。
  * 之前它是就地写进下面那个联合类型里的字面量，而**没有任何判据看着它** ——
@@ -445,10 +445,10 @@ export async function closeSettingsSheet(page: Page): Promise<void> {
 export const SETTINGS_SLUGS = [
   'profile',
   'subscription',
+  'appearance',
+  'notifications',
   'feature-modules',
   'smart-lists',
-  'notifications',
-  'appearance',
   'data',
   'ai',
   'integrations',

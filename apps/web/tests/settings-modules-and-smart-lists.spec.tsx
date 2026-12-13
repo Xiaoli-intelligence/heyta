@@ -122,7 +122,7 @@ describe('设置 → 功能模块（双列可视化示意图卡）', () => {
       const focusAction = backSection.querySelector<HTMLButtonElement>(
         '[data-testid="feature-modules-action-focus"]',
       );
-      expect(focusAction).not.toBeNull();
+      expect(focusAction?.textContent).toBe('启用并打开番茄钟');
       await act(async () => {
         focusAction!.click();
       });

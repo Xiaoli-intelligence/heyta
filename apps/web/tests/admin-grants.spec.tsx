@@ -369,7 +369,7 @@ describe('打开「发放」那一格', () => {
   it('点开时档位与发放记录**各读一次**（同一次进格子，两把 GET 并发）', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
 
     expect(calls.filter((call) => call.url.includes('/skus'))).toHaveLength(1);
     expect(calls.filter((call) => call.url.includes('/subscriptions/grants'))).toHaveLength(1);
@@ -380,7 +380,7 @@ describe('🔴 档位下拉里那一枚不可交付的档', () => {
   it('它**留在列表里**，并带一句"现在发不了"', async () => {
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
 
     const el = container as HTMLDivElement;
     // 重构后档位是 hta `Select`（Radix），但表单内会渲染一枚隐藏的原生 `<select>`，
@@ -404,7 +404,7 @@ describe('🔴 天数上界是服务端给的数', () => {
   it('store 从响应里读入 `grantDaysMax`（上界来自服务端，不是界面写死的）', async () => {
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
 
     // 重构后发放页不再渲染「最多 N 天」这行提示（原 `admin-grants-daysHint` 已移除），
     // 但服务端随 `/skus` 给的 `grantDaysMax` 仍会被 store 原样收进 `grantBoard.daysMax`
@@ -419,7 +419,7 @@ describe('三个动作各打各的端点', () => {
   it('「赠送订阅」发 /grant，载荷四个键（没有 `grants`）', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('档位', 'hosted-ai-monthly');
     await setField('天数', '30');
@@ -435,7 +435,7 @@ describe('三个动作各打各的端点', () => {
   it('🔴「免费升级」发 /upgrade，而且请求体里**没有 days**', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('档位', 'hosted-ai-monthly');
     // 天数那一格**填着** —— "升级不加天数"这件事必须由服务端那一条判据兜住，
@@ -453,7 +453,7 @@ describe('三个动作各打各的端点', () => {
   it('动作成功后**重新读回**档位与记录，而不是把返回的那一行本地拼进去', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     const readsBefore = calls.filter((call) => call.url.includes('/subscriptions/grants')).length;
 
     await setField('账号编号', '5');
@@ -470,7 +470,7 @@ describe('三个动作各打各的端点', () => {
   it('成功之后**这一笔**清空，而「是谁」留着（回执说的是这一个动作）', async () => {
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('档位', 'hosted-monthly');
     await setField('天数', '7');
@@ -495,7 +495,7 @@ describe('三个动作各打各的端点', () => {
   it('收回成功的回执不许念成"已发放"（三句话是三个人工动作）', async () => {
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('理由', '内测结束');
     await clickButton('收回发放');
@@ -511,7 +511,7 @@ describe('🔴 收回是两步', () => {
   it('第一次点「收回发放」一个请求都不发，只出确认', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('理由', '内测结束');
 
@@ -524,7 +524,7 @@ describe('🔴 收回是两步', () => {
   it('点「关闭」回到一步状态，仍然一个请求都没发', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('理由', '内测结束');
 
@@ -540,7 +540,7 @@ describe('🔴 收回是两步', () => {
   it('确认之后才打 /revoke，载荷只有 userId 与 reason', async () => {
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('理由', '内测结束');
 
@@ -561,7 +561,7 @@ describe('🔴 被 409 拒的时候', () => {
     };
     const calls = stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '5');
     await setField('档位', 'hosted-ai-monthly');
     await setField('天数', '30');
@@ -589,7 +589,7 @@ describe('🔴 被 409 拒的时候', () => {
     GRANT_POST = { status: 409, body: { code: 'no_active_grant' } };
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '9');
     await setField('理由', '内测结束');
 
@@ -606,7 +606,7 @@ describe('🔴 被 409 拒的时候', () => {
     GRANT_POST = { status: 409, body: { code: 'x', reason: 'SOMETHING_NEW' } };
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await setField('账号编号', '9');
     await setField('理由', '内测结束');
 
@@ -625,7 +625,7 @@ describe('发放记录那一页', () => {
   it('🔴 每一行念出**理由与操作者**（少了这两样，它就退化成一条状态流水）', async () => {
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     // 重构后「发放记录」是「发放」页内的子页（GrantsSection.tsx view='history'），
     // 默认落在写面「给一个账号发放」。看记录要先切过去。
     await clickTab('发放记录');
@@ -641,7 +641,7 @@ describe('发放记录那一页', () => {
   it('收回那一行**不显示档位**，而是说"不带档位"（那一档由它自己那条记录说）', async () => {
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await clickTab('发放记录');
 
     const rows = [...(container as HTMLDivElement).querySelectorAll('[data-testid="admin-grants-rows"] tbody tr')];
@@ -653,7 +653,7 @@ describe('发放记录那一页', () => {
     GRANT_ROWS = { items: [], total: 0, limit: 50, offset: 0 };
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await clickTab('发放记录');
 
     const el = container as HTMLDivElement;
@@ -667,7 +667,7 @@ describe('发放记录那一页', () => {
         : okAll(call),
     );
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
 
     const el = container as HTMLDivElement;
     expect(el.textContent).toContain('服务端出错了');
@@ -700,7 +700,7 @@ describe('🔴 发放记录的翻页', () => {
       return okAll(call);
     });
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await clickTab('发放记录');
     const before = calls.length;
 
@@ -717,7 +717,7 @@ describe('🔴 发放记录的翻页', () => {
       call.url.includes('/subscriptions/grants') ? { status: 200, body: pageOf(0) } : okAll(call),
     );
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await clickTab('发放记录');
 
     // 这一页只有 2 行。按行数算总数的话「下一页」会是 disabled，而库里还有 118 条。
@@ -730,7 +730,7 @@ describe('🔴 发放记录的翻页', () => {
     GRANT_ROWS = GRANT_ROWS_BODY;
     stubFetch(okAll);
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await clickTab('发放记录');
 
     expect(buttonBy('下一页')?.hasAttribute('disabled')).toBe(true);
@@ -747,7 +747,7 @@ describe('🔴 发放记录的翻页', () => {
       return okAll(call);
     });
     await renderPanel();
-    await clickTab('发放');
+    await clickTab('赠送与升级');
     await clickTab('发放记录');
     await clickButton('下一页');
     const before = calls.length;

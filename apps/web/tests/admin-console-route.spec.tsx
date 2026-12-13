@@ -177,11 +177,11 @@ describe('管理员在 /admin 上', () => {
     for (const label of navLabels) {
       expect(label).toMatch(/^[\u4e00-\u9fff]{4,5}$/);
     }
-    // 控制台默认展示页内三级 Tab（概览 / 数据分析 / 同步记录）
+    // 控制台默认展示页内三级 Tab（概览 / 数据分析 / 同步记录 / 导出中心）
     const subTabLabels = [...el.querySelectorAll('.hta-subtab')].map(
       (node) => node.textContent?.trim() ?? '',
     );
-    expect(subTabLabels).toEqual(['概览', '数据分析', '同步记录']);
+    expect(subTabLabels).toEqual(['概览', '数据分析', '同步记录', '导出中心']);
     // 内容区是 `AdminPanel` 本身（`chrome="console"`），不是第二份实现。
     expect(el.querySelector('[data-testid="admin-panel"]')).not.toBeNull();
     // 概览那一格按 `activeTab` 的初值画出来 —— 那个数字只可能来自服务端的响应体。

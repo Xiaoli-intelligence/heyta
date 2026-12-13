@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { SETTINGS_SLUGS, openApp } from './helpers';
+import { SETTINGS_SLUGS, openReturningApp } from './helpers';
 for (const width of [1440, 375]) {
   test(`设置分类与深浅主题 ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await openApp(page, '/?lang=zh-CN');
+    await openReturningApp(page, '/?lang=zh-CN');
     await page.getByTestId('account-menu-avatar').click();
     await page.getByTestId('account-menu-settings').click();
     const sheet = page.getByTestId('settings-sheet');

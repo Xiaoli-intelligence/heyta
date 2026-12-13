@@ -387,15 +387,15 @@ import { isAdminConsoleLocation } from './features/admin/route.js';
 const SETTINGS_NAV_ITEMS = [
   { id: 'settings-group-profile', labelKey: 'mobile.settings.section.account', icon: UserRound },
   { id: 'settings-group-subscription', labelKey: 'mobile.settings.section.subscription', icon: CreditCard },
+  { id: 'settings-group-appearance', labelKey: 'mobile.settings.section.personalization', icon: Palette, startsGroup: true },
+  { id: 'settings-group-notifications', labelKey: 'mobile.settings.section.notifications', icon: Bell },
   { id: 'settings-group-feature-modules', labelKey: 'mobile.settings.section.featureModules', icon: LayoutGrid },
   { id: 'settings-group-smart-lists', labelKey: 'mobile.settings.section.smartLists', icon: ListFilter },
-  { id: 'settings-group-notifications', labelKey: 'mobile.settings.section.notifications', icon: Bell },
-  { id: 'settings-group-appearance', labelKey: 'mobile.settings.section.personalization', icon: Palette },
-  { id: 'settings-group-data', labelKey: 'mobile.settings.section.data', icon: RefreshCw },
+  { id: 'settings-group-data', labelKey: 'mobile.settings.section.data', icon: RefreshCw, startsGroup: true },
   { id: 'settings-group-ai', labelKey: 'mobile.settings.section.aiOnly', icon: Sparkles },
   { id: 'settings-group-integrations', labelKey: 'mobile.settings.section.integrations', icon: Plug },
-  { id: 'settings-group-help', labelKey: 'mobile.settings.section.about', icon: CircleHelp },
-] as const satisfies readonly { id: string; labelKey: MessageKey; icon: LucideIcon }[];
+  { id: 'settings-group-help', labelKey: 'mobile.settings.section.about', icon: CircleHelp, startsGroup: true },
+] as const satisfies readonly { id: string; labelKey: MessageKey; icon: LucideIcon; startsGroup?: boolean }[];
 
 type SettingsSectionId = (typeof SETTINGS_NAV_ITEMS)[number]['id'];
 
@@ -468,6 +468,7 @@ function SettingsSectionNav({ active, onSelect }: {
     <nav ref={navRef} className="ht-settings__nav" aria-label={t('web.shell.views.settings')}>
       {SETTINGS_NAV_ITEMS.map((item) => (
         <button key={item.id} type="button" className="ht-settings__nav-link"
+          data-group-start={'startsGroup' in item || undefined}
           aria-current={active === item.id ? 'page' : undefined}
           aria-controls={item.id} onClick={() => onSelect(item.id)}>
           {/* svg 对读屏隐藏：可访问名是 label 文字，图标只帮眼睛定位。 */}
@@ -1301,6 +1302,11 @@ export function App(): React.JSX.Element {
    * 触发器通常已经卸载（头像菜单点完就收起）⇒ 退回身份入口本身。
    */
   const sheetRef = useRef<HTMLDivElement | null>(null);
+  const settingsContentRef = useRef<HTMLDivElement>(null);
+  // 切换分组先回到正文起点，随后由锚点定位到指定控件。
+  useLayoutEffect(() => {
+    if (settingsContentRef.current) settingsContentRef.current.scrollTop = 0;
+  }, [activeSettingsSection]);
   const sheetReturnFocus = useRef<HTMLElement | null>(null);
   const [sheetExiting, setSheetExiting] = useState(false);
   const closeSecondarySurface = useCallback(() => {
@@ -1535,22 +1541,24 @@ export function App(): React.JSX.Element {
    * 一次性读数，与上面那条 effect 同源：参数不是状态，跟着 URL 变重算没有意义。
    * 判据（`settings-deep-link.spec.tsx`）钉的是**只有带 settings 时**才认它。
    */
-  const settingsStandalone = useMemo(
-    () => settingsSectionOnLoad() !== null && settingsStandaloneOnLoad(),
-    [],
-  );
-
-  useEffect(() => {
+  const { initialSettingsSection, settingsStandalone } = useMemo(() => {
     const wanted = settingsSectionOnLoad();
     const section = wanted === null ? null : resolveSettingsSection(wanted);
-    if (section === null) return;
+    return {
+      initialSettingsSection: section,
+      settingsStandalone: section !== null && settingsStandaloneOnLoad(),
+    };
+  }, []);
+
+  useEffect(() => {
+    if (initialSettingsSection === null) return;
     setSecondaryAccountSurface('settings');
     setSettingsReturnSurface(undefined);
     setSettingsFocus(undefined);
     setSettingsAnchor(undefined);
-    setSettingsSection(section);
+    setSettingsSection(initialSettingsSection);
     setView('settings');
-  }, []);
+  }, [initialSettingsSection]);
 
   /**
    * 侧栏里点一个筛选（智能清单 / 象限 / 清单）。
@@ -3129,8 +3137,7 @@ export function App(): React.JSX.Element {
 
   const onOpenModuleSettings = useCallback((key: ShellModuleKey) => {
     if (key === 'calendar') {
-      setSettingsAnchor(undefined);
-      setSettingsSection('settings-group-integrations');
+      setSettingsAnchor('calendarSubscriptions');
       return;
     }
     if (key === 'focus' || key === 'habits') {
@@ -3140,6 +3147,7 @@ export function App(): React.JSX.Element {
         saveEnabledModules(next);
         return next;
       });
+      setAssistantExpanded(false);
       setSettingsFocus(undefined);
       setView(key);
     }
@@ -3320,11 +3328,15 @@ export function App(): React.JSX.Element {
         assistantActive={assistantWorkspace}
         onOpenAssistant={() => { setSettingsFocus(undefined); setView('tasks'); setCompactAssistantOpen(false); setAssistantExpanded(true); }}
         onNavigate={(key) => {
+          // 全屏助手沿用任务视图。只有在任务列表里重选任务才清空范围。
+          if (key === 'tasks' && view === 'tasks' && !assistantWorkspace) {
+            useTaskStore.getState().setFilter({ kind: 'all' });
+            return;
+          }
           setAssistantExpanded(false);
           setSettingsFocus(undefined);
           setView(key);
         }}
-        onResetTasks={() => useTaskStore.getState().setFilter({ kind: 'all' })}
         onSignIn={() => useSyncStore.getState().openSignIn()}
         onOpenSettings={() => {
           setSecondaryAccountSurface('settings');
@@ -4380,7 +4392,7 @@ export function App(): React.JSX.Element {
                 setSettingsFocus(undefined);
                 setSettingsSection(id);
               }} />
-              <div className="ht-settings__content">
+              <div className="ht-settings__content" ref={settingsContentRef}>
 
             {/*
               🔴 **个人信息**（R10，2026-10-03）放在设置浮层**第一段**。
@@ -5161,7 +5173,8 @@ export function App(): React.JSX.Element {
       <PrivacyConsentSheet />
       <LegalReconfirmSheet />
       {/* Web 首启导览（#69）：每次冷启动只在"这台设备从没看过"时出现一次。 */}
-      <WelcomeTour />
+      {/* 直达设置的窗口不消费首次导览，留给常规启动。 */}
+      {initialSettingsSection === null && <WelcomeTour />}
       {/* 本地应用锁（#61）：开启后冷启动先挡这一层，输对 PIN 才摘掉（纯客户端 gate）。 */}
       {appLockEnabled && locked ? <LockScreen onUnlocked={() => setLocked(false)} /> : null}
       {shareDialog !== undefined ? (

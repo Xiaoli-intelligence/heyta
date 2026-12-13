@@ -5,6 +5,7 @@ import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 import { HeytaUiProvider, Skeleton } from '@heyta/ui';
 import { RefreshCw, ShieldCheck } from 'lucide-react';
 
+import { AdminTabs } from './AdminTabs.js';
 import { ADMIN_TABS, resolveAdminSection } from './nav.js';
 import { useAdminStore, type AdminStoreState, type AdminTab } from './store.js';
 
@@ -119,8 +120,6 @@ export function AdminPanel({
   const loadFailed = missing && store.errorKey !== null;
   const waitingForConfiguration = missing && (tab === 'holidays' || tab === 'ai-gateway');
   const ActiveIcon = activeSection.icon;
-  const hasSubTabs = bareChrome && activeSection.tabs.length > 1;
-
   return (
     <HeytaUiProvider>
       <div
@@ -130,38 +129,23 @@ export function AdminPanel({
         aria-busy={store.loading}
       >
         {!bareChrome && (
-          <>
+          <div className="ht-settings__admin-tabs">
             <h3 className="ht-settings__h3 ht-type-row-title">
               <ShieldCheck size={ICON_SIZE.xs} aria-hidden="true" /> {t('web.admin.title')}
             </h3>
-
-            <div className="ht-settings__admin-tabs" role="tablist">
-              {ADMIN_TABS.map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  role="tab"
-                  aria-selected={tab === entry.key}
-                  className={`ht-settings__admin-tab${tab === entry.key ? ' ht-settings__admin-tab--active' : ''}`}
-                  onClick={() => store.setActiveTab(entry.key)}
-                >
-                  {t(entry.labelKey)}
-                </button>
-              ))}
-              <button
-                type="button"
-                className="ht-settings__admin-tab ht-settings__admin-tab--icon"
-                title={t('web.admin.retry')}
-                aria-label={t('web.admin.retry')}
-                onClick={() => {
-                  if (!active) return;
-                  ensureTabLoaded(store, tab, true);
-                }}
-              >
-                <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
-              </button>
-            </div>
-          </>
+            <button
+              type="button"
+              className="ht-settings__admin-tab ht-settings__admin-tab--icon"
+              title={t('web.admin.retry')}
+              aria-label={t('web.admin.retry')}
+              onClick={() => {
+                if (!active) return;
+                ensureTabLoaded(store, tab, true);
+              }}
+            >
+              <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
+            </button>
+          </div>
         )}
 
         {bareChrome && (
@@ -181,84 +165,72 @@ export function AdminPanel({
           </header>
         )}
 
-        {hasSubTabs && (
-          <div className="hta-topbar-tabs" role="tablist" aria-label={t(activeSection.labelKey)}>
-            {activeSection.tabs.map((sub) => {
-              const selected = tab === sub.key;
-              return (
+        <AdminTabs
+          variant={bareChrome ? 'console' : 'embedded'}
+          label={bareChrome ? t(activeSection.labelKey) : t('web.admin.title')}
+          items={bareChrome ? activeSection.tabs : ADMIN_TABS}
+          value={tab}
+          onChange={store.setActiveTab}
+        >
+          {store.errorKey !== null && (
+            <div role="alert" className="ht-settings__danger" data-testid="admin-error">
+              {t(store.errorKey as MessageKey)}
+              {loadFailed && (
                 <button
-                  key={sub.key}
                   type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  className={`hta-subtab${selected ? ' hta-subtab--active' : ''}`}
-                  onClick={() => store.setActiveTab(sub.key)}
+                  className="ht-settings__console-action"
+                  onClick={() => ensureTabLoaded(store, tab, false)}
                 >
-                  {t(sub.labelKey)}
+                  {t('web.admin.retry')}
                 </button>
-              );
-            })}
-          </div>
-        )}
+              )}
+            </div>
+          )}
+          {waitingForConfiguration && !loadFailed && <Skeleton rows={6} testID="admin-loading" />}
+          {!loadFailed && !waitingForConfiguration && (
+            <>
+              {tab === 'overview' && <OverviewSection store={store} />}
 
-        {store.errorKey !== null && (
-          <div role="alert" className="ht-settings__danger" data-testid="admin-error">
-            {t(store.errorKey as MessageKey)}
-            {loadFailed && (
-              <button
-                type="button"
-                className="ht-settings__console-action"
-                onClick={() => ensureTabLoaded(store, tab, false)}
-              >
-                {t('web.admin.retry')}
-              </button>
-            )}
-          </div>
-        )}
-        {waitingForConfiguration && !loadFailed && <Skeleton rows={6} testID="admin-loading" />}
-        {!loadFailed && !waitingForConfiguration && (
-          <>
-            {tab === 'overview' && <OverviewSection store={store} />}
+              {tab === 'users' && (
+                <UsersSection
+                  store={store}
+                  active={active}
+                  search={search}
+                  onSearchChange={setSearch}
+                  quotaMiB={quotaMiB}
+                  onQuotaChange={setQuotaMiB}
+                />
+              )}
 
-            {tab === 'users' && (
-              <UsersSection
-                store={store}
-                active={active}
-                search={search}
-                onSearchChange={setSearch}
-                quotaMiB={quotaMiB}
-                onQuotaChange={setQuotaMiB}
-              />
-            )}
-
-            {tab === 'subscriptions' && <SubscriptionsSection store={store} />}
-            {tab === 'grants' && <GrantsSection store={store} />}
-            {tab === 'orders' && <OrdersSection store={store} />}
-            {tab === 'coupons' && <CouponsSection store={store} />}
-            {tab === 'invites' && <InvitesSection store={store} />}
-            {tab === 'revenue' && <RevenueSection store={store} />}
-            {tab === 'announcements' && <AnnouncementsSection store={store} />}
-            {tab === 'holidays' && <HolidaysSection store={store} />}
-            {tab === 'refunds' && <RefundsSection store={store} />}
-            {tab === 'ai-gateway' && <AiGatewaySection store={store} />}
-            {tab === 'audit' && <AuditLogSection store={store} />}
-            {tab === 'blocklist' && <BlocklistSection store={store} />}
-            {tab === 'plans' && <PlansSection store={store} />}
-            {tab === 'expiring' && <ExpiringSection store={store} />}
-            {tab === 'analytics' && <AnalyticsSection store={store} />}
-            {tab === 'anomalies' && <AnomalySection store={store} />}
-            {tab === 'admin-audit' && <AdminAuditSection store={store} />}
-            {tab === 'channel' && <ChannelRevenueSection store={store} />}
-            {tab === 'feedback' && <FeedbackSection store={store} />}
-            {tab === 'moderation' && <ModerationSection store={store} />}
-            {tab === 'marketing' && <MarketingSection store={store} />}
-            {tab === 'auto-discount' && <AutoDiscountSection store={store} />}
-            {tab === 'push' && <PushSection store={store} />}
-            {tab === 'experiment' && <ExperimentSection store={store} />}
-            {tab === 'ratelimit' && <RateLimitSection store={store} />}
-            {tab === 'export' && <ExportSection store={store} />}
-          </>
-        )}
+              {tab === 'subscriptions' && <SubscriptionsSection store={store} />}
+              {tab === 'grants' && <GrantsSection store={store} />}
+              {tab === 'orders' && <OrdersSection store={store} />}
+              {tab === 'coupons' && <CouponsSection store={store} />}
+              {tab === 'invites' && <InvitesSection store={store} />}
+              {tab === 'revenue' && <RevenueSection store={store} />}
+              {tab === 'announcements' && <AnnouncementsSection store={store} />}
+              {tab === 'holidays' && <HolidaysSection store={store} />}
+              {tab === 'refunds' && <RefundsSection store={store} />}
+              {tab === 'ai-gateway' && <AiGatewaySection store={store} />}
+              {tab === 'audit' && <AuditLogSection store={store} />}
+              {tab === 'blocklist' && <BlocklistSection store={store} />}
+              {tab === 'plans' && <PlansSection store={store} />}
+              {tab === 'expiring' && <ExpiringSection store={store} />}
+              {tab === 'analytics' && <AnalyticsSection store={store} />}
+              {tab === 'anomalies' && <AnomalySection store={store} />}
+              {tab === 'admin-audit' && <AdminAuditSection store={store} />}
+              {tab === 'channel' && <ChannelRevenueSection store={store} />}
+              {tab === 'feedback' && <FeedbackSection store={store} />}
+              {tab === 'moderation' && <ModerationSection store={store} />}
+              {tab === 'marketing' && <MarketingSection store={store} />}
+              {tab === 'auto-discount' && <AutoDiscountSection store={store} />}
+              {tab === 'push' && <PushSection store={store} />}
+              {tab === 'experiment' && <ExperimentSection store={store} />}
+              {tab === 'ratelimit' && <RateLimitSection store={store} />}
+              {tab === 'export' && <ExportSection store={store} />}
+            </>
+          )}
+        </AdminTabs>
       </div>
     </HeytaUiProvider>
   );

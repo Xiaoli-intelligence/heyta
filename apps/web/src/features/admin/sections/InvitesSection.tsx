@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 
+import { AdminTabs } from '../AdminTabs.js';
 import { ADMIN_PAGE_SIZE, type AdminStoreState } from '../store.js';
 
 import {
@@ -130,88 +131,77 @@ export function InvitesSection({
 
   return (
     <div className="hta-sheet-form">
-      <div className="hta-subtabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === 'codes'}
-          className={`hta-subtab${view === 'codes' ? ' hta-subtab--active' : ''}`}
-          onClick={() => switchView('codes')}
-        >
-          {t('web.admin.invites.codes')}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === 'referrals'}
-          className={`hta-subtab${view === 'referrals' ? ' hta-subtab--active' : ''}`}
-          onClick={() => switchView('referrals')}
-        >
-          {t('web.admin.invites.referrals')}
-        </button>
-      </div>
+      <AdminTabs
+        label={t('web.admin.tab.invites')}
+        value={view}
+        onChange={switchView}
+        items={[
+          { key: 'codes', labelKey: 'web.admin.invites.codes' },
+          { key: 'referrals', labelKey: 'web.admin.invites.referrals' },
+        ]}
+      >
+        {view === 'codes' && (
+          <DataTable
+            title={t('web.admin.invites.codes')}
+            testID="admin-codes"
+            rows={invites?.codes.items ?? []}
+            columns={codeColumns}
+            rowKey={(code) => String(code.id)}
+            loading={firstLoad}
+            error={listError}
+            onRetry={() => {
+              void store.loadInvites(codesOffset);
+            }}
+            emptyTitle={t('web.admin.list.none')}
+            footer={
+              invites === null ? null : (
+                <Pager
+                  testID="admin-codes-pager"
+                  total={invites.codes.total}
+                  pageSize={ADMIN_PAGE_SIZE}
+                  offset={codesOffset}
+                  onOffsetChange={(offset) => {
+                    setCodesOffset(offset);
+                    void store.loadInvites(offset);
+                  }}
+                  labels={pagerLabels}
+                />
+              )
+            }
+          />
+        )}
 
-      {view === 'codes' && (
-        <DataTable
-          title={t('web.admin.invites.codes')}
-          testID="admin-codes"
-          rows={invites?.codes.items ?? []}
-          columns={codeColumns}
-          rowKey={(code) => String(code.id)}
-          loading={firstLoad}
-          error={listError}
-          onRetry={() => {
-            void store.loadInvites(codesOffset);
-          }}
-          emptyTitle={t('web.admin.list.none')}
-          footer={
-            invites === null ? null : (
-              <Pager
-                testID="admin-codes-pager"
-                total={invites.codes.total}
-                pageSize={ADMIN_PAGE_SIZE}
-                offset={codesOffset}
-                onOffsetChange={(offset) => {
-                  setCodesOffset(offset);
-                  void store.loadInvites(offset);
-                }}
-                labels={pagerLabels}
-              />
-            )
-          }
-        />
-      )}
-
-      {view === 'referrals' && (
-        <DataTable
-          title={t('web.admin.invites.referrals')}
-          testID="admin-referrals"
-          rows={invites?.referrals.items ?? []}
-          columns={referralColumns}
-          rowKey={(referral) => String(referral.id)}
-          loading={firstLoad}
-          error={listError}
-          onRetry={() => {
-            void store.loadInvites(referralsOffset);
-          }}
-          emptyTitle={t('web.admin.list.none')}
-          footer={
-            invites === null ? null : (
-              <Pager
-                testID="admin-referrals-pager"
-                total={invites.referrals.total}
-                pageSize={ADMIN_PAGE_SIZE}
-                offset={referralsOffset}
-                onOffsetChange={(offset) => {
-                  setReferralsOffset(offset);
-                  void store.loadInvites(offset);
-                }}
-                labels={pagerLabels}
-              />
-            )
-          }
-        />
-      )}
+        {view === 'referrals' && (
+          <DataTable
+            title={t('web.admin.invites.referrals')}
+            testID="admin-referrals"
+            rows={invites?.referrals.items ?? []}
+            columns={referralColumns}
+            rowKey={(referral) => String(referral.id)}
+            loading={firstLoad}
+            error={listError}
+            onRetry={() => {
+              void store.loadInvites(referralsOffset);
+            }}
+            emptyTitle={t('web.admin.list.none')}
+            footer={
+              invites === null ? null : (
+                <Pager
+                  testID="admin-referrals-pager"
+                  total={invites.referrals.total}
+                  pageSize={ADMIN_PAGE_SIZE}
+                  offset={referralsOffset}
+                  onOffsetChange={(offset) => {
+                    setReferralsOffset(offset);
+                    void store.loadInvites(offset);
+                  }}
+                  labels={pagerLabels}
+                />
+              )
+            }
+          />
+        )}
+      </AdminTabs>
     </div>
   );
 }

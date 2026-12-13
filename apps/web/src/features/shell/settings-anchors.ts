@@ -12,7 +12,7 @@
  * ⚠️ 加一档还必须写清 `section`（落在左栏的哪一组）。2026-10 七组同构之后，
  * "锚点名 == 分组名后缀"这条隐含约定已经不成立，理由见下面 `SettingsAnchorSection`。
  */
-export type SettingsAnchor = 'profile' | 'sync' | 'help';
+export type SettingsAnchor = 'profile' | 'sync' | 'help' | 'calendarSubscriptions';
 
 /**
  * 落点属于**哪一个分组**。
@@ -33,6 +33,7 @@ export type SettingsAnchor = 'profile' | 'sync' | 'help';
 export type SettingsAnchorSection =
   | 'settings-group-profile'
   | 'settings-group-data'
+  | 'settings-group-integrations'
   | 'settings-group-help';
 
 export interface SettingsAnchorTarget {
@@ -50,6 +51,11 @@ export interface SettingsAnchorTarget {
 }
 
 export const SETTINGS_ANCHORS: Record<SettingsAnchor, SettingsAnchorTarget> = {
+  calendarSubscriptions: {
+    id: 'settings-calendar-subscriptions',
+    section: 'settings-group-integrations',
+    focus: '#settings-calendar-subscriptions',
+  },
   profile: {
     id: 'settings-profile',
     section: 'settings-group-profile',

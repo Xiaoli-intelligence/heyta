@@ -55,7 +55,6 @@ export type RailNavigationProps = {
   syncNeedsSignIn: boolean;
   growthEnabled: boolean;
   onNavigate: (key: ViewKey) => void;
-  onResetTasks: () => void;
   onSignIn: () => void;
   onOpenSettings: () => void;
   onOpenProfile: () => void;
@@ -215,7 +214,6 @@ function DesktopRailNavigation({
   syncNeedsSignIn,
   growthEnabled,
   onNavigate,
-  onResetTasks,
   onSignIn,
   onOpenSettings,
   onOpenProfile,
@@ -423,8 +421,7 @@ function DesktopRailNavigation({
   const draggedTab = visibleMainTabs.find((tab) => tab.key === draggedKey);
 
   const activate = (key: ViewKey): void => {
-    if (key === 'tasks' && view === 'tasks') onResetTasks();
-    else onNavigate(key);
+    onNavigate(key);
     setMoreOpen(false);
   };
 

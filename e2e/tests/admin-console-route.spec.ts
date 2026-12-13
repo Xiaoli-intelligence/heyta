@@ -514,26 +514,35 @@ test.describe('/admin 这个地址（真浏览器）', () => {
 
     await openConsole(page, 200);
     await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
-    await page.getByRole('tab', { name: '发放', exact: true }).click();
+    await page.getByRole('tab', { name: '赠送与升级', exact: true }).click();
 
     const panel = page.getByTestId('admin-grants');
     await panel.waitFor();
 
     // 🔴 交付不了的那一档**不许从下拉里消失**：它今天是"现在发不了"，不是"不存在"，
     // 而后一种说法会让运营去翻价目表找一个并不存在的漏洞。
-    const options = await panel.locator('select option').allTextContents();
-    const ai = options.find((text) => text.includes('hosted-ai-monthly'));
-    expect(ai).toBeDefined();
-    expect(ai).toContain('现在发不了');
-    expect(options.find((text) => text.startsWith('hosted-monthly'))).not.toContain('现在发不了');
+    await panel.locator('#admin-grant-sku').click();
+    const options = page.getByRole('option');
+    await expect(options).toHaveCount(2);
+    await expect(options.first()).not.toContainText('现在发不了');
+    await expect(options.last()).toContainText('现在发不了');
+    await page.keyboard.press('Escape');
 
-    // 🔴 天数上界是**随响应给的那个数**（这里故意是 1234）。
-    // 界面上写死一份的话，下一次抬上界就是两处不同步 —— 而它不会报错。
-    await expect(page.getByTestId('admin-grants-daysHint')).toContainText('1234');
-    await expect(page.getByTestId('admin-grants-daysHint')).not.toContainText('3650');
+    const days = panel.locator('#admin-grant-days');
+    await days.fill('1235');
+    await expect(panel.getByRole('alert')).toContainText('1234');
+    await expect(panel.getByRole('alert')).not.toContainText('3650');
+    await days.fill('1234');
+    await expect(panel.getByRole('alert')).toHaveCount(0);
 
-    // 发放记录念的是**动作史**：理由与操作者少一个，它就退化成一条状态流水。
-    const rows = page.getByTestId('admin-grants-rows').locator('.ht-settings__admin-row');
+    const compose = panel.getByRole('tab', { name: '给一个账号发放' });
+    const history = panel.getByRole('tab', { name: '发放记录' });
+    await compose.press('ArrowRight');
+    await expect(history).toBeFocused();
+    await expect(compose).toHaveAttribute('aria-selected', 'true');
+    await history.press('Enter');
+    await expect(panel.getByRole('tabpanel')).toHaveAccessibleName('发放记录');
+    const rows = panel.locator('tbody tr');
     await expect(rows).toHaveCount(2);
     await expect(rows.first()).toContainText('内测授权');
     await expect(rows.first()).toContainText('操作者 #1');
@@ -543,8 +552,10 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     await page.screenshot({ path: `${EVIDENCE}/admin-route-grants-light.png`, fullPage: true });
 
     // 收回第一步：只出确认，一个 POST 都不发。
-    await page.getByLabel('账号编号').fill('5');
-    await page.getByLabel('理由（会进发放记录）').fill('内测结束');
+    await panel.getByRole('tab', { name: '给一个账号发放' }).click();
+    await page.locator('#admin-grant-user').fill('5');
+    await page.getByRole('option', { name: /#5/ }).first().click();
+    await page.locator('#admin-grant-reason').fill('内测结束');
     await page.getByRole('button', { name: '收回发放', exact: true }).click();
     await expect(
       page.getByRole('button', {
@@ -571,15 +582,17 @@ test.describe('/admin 这个地址（真浏览器）', () => {
 
     await openConsole(page, 200);
     await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
-    await page.getByRole('tab', { name: '发放', exact: true }).click();
+    await page.getByRole('tab', { name: '赠送与升级', exact: true }).click();
     await page.getByTestId('admin-grants').waitFor();
 
-    await page.getByLabel('账号编号').fill('5');
-    await page.getByLabel('档位').selectOption('hosted-ai-monthly');
+    await page.locator('#admin-grant-user').fill('5');
+    await page.getByRole('option', { name: /#5/ }).first().click();
+    await page.locator('#admin-grant-sku').click();
+    await page.getByRole('option', { name: /现在发不了/ }).click();
     // 天数那一格**故意填着**：不许界面替服务端把它抹掉（那等于界面在裁决），
     // 但它也**不许被发出去** —— 载荷里没有 days 才是这条判据。
-    await page.getByLabel('天数（只有「赠送」用得到）').fill('30');
-    await page.getByLabel('理由（会进发放记录）').fill('内测授权');
+    await page.locator('#admin-grant-days').fill('30');
+    await page.locator('#admin-grant-reason').fill('内测授权');
 
     await page.getByRole('button', { name: '免费升级', exact: true }).click();
 
@@ -607,45 +620,32 @@ test.describe('/admin 这个地址（真浏览器）', () => {
 
     await page.screenshot({ path: `${EVIDENCE}/admin-route-console-dark.png`, fullPage: true });
 
-    // 暗色不是亮色的反相：这里量的是"字还看得见"——顶栏标题的前景色
-    // 不能等于它所在顶栏的背景色。
-    const contrast = await page.evaluate(() => {
-      const title = document.querySelector('.ht-settings__console-title');
-      const bar = document.querySelector('.ht-settings__console-bar');
-      if (title === null || bar === null) return null;
-      return {
-        fg: getComputedStyle(title).color,
-        bg: getComputedStyle(bar).backgroundColor,
-      };
+    // 量标题和表格文字相对实际不透明底色的对比度。
+    const contrast = (selector: string) => page.locator(selector).first().evaluate((node) => {
+      function luminance(color: string) {
+        const [r, g, b] = color.match(/[\d.]+/g)!.map(Number).slice(0, 3).map((value) => {
+          const v = value / 255;
+          return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+        });
+        return r * 0.2126 + g * 0.7152 + b * 0.0722;
+      }
+      let parent: Element | null = node;
+      while (parent && getComputedStyle(parent).backgroundColor === 'rgba(0, 0, 0, 0)') {
+        parent = parent.parentElement;
+      }
+      if (!parent) throw new Error('没有找到背景色');
+      const fg = luminance(getComputedStyle(node).color);
+      const bg = luminance(getComputedStyle(parent).backgroundColor);
+      return (fg + 0.05) / (bg + 0.05);
     });
-    expect(contrast).not.toBeNull();
-    expect(contrast!.fg).not.toBe(contrast!.bg);
-
-    // 🔴 新加的那一格也要在暗色下**各量一发**：只拍营收那一屏的话，
-    // "暗色只剩一条腿量得到"就是这一仓记过的探针陷阱 —— 换色的是 token，
-    // 而新格子用的是 `ht-settings__hint`，它有没有暗色分支只有这里知道。
+    expect(await contrast('.hta-pagehead__title')).toBeGreaterThanOrEqual(4.5);
     await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
-    await page.getByRole('tab', { name: '发放', exact: true }).click();
-    await expect(page.getByTestId('admin-grants')).toBeVisible();
-    // 等它**装完**再拍：停在加载态的暗色截图只证明了"加载那一行有暗色分支"，
-    // 而下拉与记录行才是这一格里唯一带自己颜色的两块。
-    await expect(
-      page.getByTestId('admin-grants-rows').locator('.ht-settings__admin-row'),
-    ).toHaveCount(2);
+    await page.getByRole('tab', { name: '赠送与升级', exact: true }).click();
+    const panel = page.getByTestId('admin-grants');
+    await panel.getByRole('tab', { name: '发放记录' }).click();
+    await expect(panel.locator('tbody tr')).toHaveCount(2);
     await page.screenshot({ path: `${EVIDENCE}/admin-route-grants-dark.png`, fullPage: true });
-
-    // 判据是"字还看得见"，不是"两个颜色不相等"（后者拿一个透明背景就能假过）。
-    // 暗色下说明文字的前景色相对亮度必须够高 —— 把 hint 写成深灰就会红在这里。
-    const ink = await page.evaluate(() => {
-      const lead = document.querySelector('[data-testid="admin-grants-lead"]');
-      if (lead === null) return null;
-      const match = /rgba?\((\d+)[^)]*?(\d+)[^)]*?(\d+)/u.exec(getComputedStyle(lead).color);
-      if (match === null) return null;
-      const [r, g, b] = [1, 2, 3].map((i) => Number(match[i]) / 255);
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    });
-    expect(ink).not.toBeNull();
-    expect(ink!).toBeGreaterThan(0.35);
+    expect(await contrast('[data-testid="admin-grants"] tbody td')).toBeGreaterThanOrEqual(4.5);
   });
 
   test('应用入口仍然完好：同一个 bundle 挂在 / 时照常是任务视图', async ({ page }, testInfo) => {
@@ -844,7 +844,7 @@ test('跨分区：慢请求失败不能污染已切回的概览', async ({ page 
 });
 
 const consoleSections = {
-  overview: ['overview', 'analytics', 'audit'],
+  overview: ['overview', 'analytics', 'audit', 'export'],
   users: ['users', 'blocklist'],
   subscriptions: ['subscriptions', 'expiring', 'plans', 'grants'],
   revenue: ['revenue', 'orders', 'refunds', 'channel'],
@@ -853,7 +853,7 @@ const consoleSections = {
   announcements: ['announcements', 'push', 'experiment'],
   anomalies: ['anomalies', 'ratelimit', 'admin-audit'],
   'ai-gateway': ['ai-gateway'],
-  holidays: ['holidays', 'export'],
+  holidays: ['holidays'],
 } as const;
 function sectionFixtures(empty: boolean): Record<string, unknown> {
   const now = Date.now();
@@ -1125,4 +1125,23 @@ test('后台长页面切换分区后回到页头', async ({ page }) => {
   await expect(page.getByTestId('admin-revenue')).toBeVisible();
   await expect(page.locator('.hta-pagehead')).toBeInViewport();
   expect(await content.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test('信息架构 · 导出中心归属与键盘切换', async ({ page }, info) => {
+  await openConsole(page, 200);
+  await expect(page.getByTestId('admin-overview')).toBeVisible();
+  const panel = page.getByTestId('admin-panel');
+  const tabs = panel.locator('.hta-topbar-tabs [role=tab]');
+  await tabs.first().press('End');
+  const target = tabs.filter({ hasText: '导出中心' });
+  await expect(target).toBeFocused({ timeout: 2000 });
+  await expect(panel).toHaveAttribute('data-tab', 'overview');
+  await page.route(ADMIN + '/export-tasks', r => r.fulfill({ json: sectionFixtures(true)['export-tasks'] }));
+  await target.press('Enter');
+  await expect(panel).toHaveAttribute('data-tab', 'export');
+  await expect(panel.getByRole('tabpanel')).toHaveAccessibleName('导出中心');
+  await expect(panel).toHaveAttribute('aria-busy', 'false');
+  await page.screenshot({ path: info.outputPath('export.png') });
+  await page.getByTestId('admin-nav-holidays').click();
+  await expect(tabs).toHaveCount(0);
 });

@@ -55,8 +55,7 @@ export function CompactRailNavigation(props: RailNavigationProps): React.JSX.Ele
   }, [open]);
 
   const navigate = (key: ViewKey) => {
-    if (key === 'tasks' && props.view === 'tasks') props.onResetTasks();
-    else props.onNavigate(key);
+    props.onNavigate(key);
     setOpen(false);
   };
 

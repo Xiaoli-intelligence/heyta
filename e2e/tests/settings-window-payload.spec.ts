@@ -21,5 +21,20 @@ test('?settings= 单独就能打开设置，并落在指定分节', async ({ pag
   const bounds = await sheet.evaluate((el) => ({ client: el.clientWidth, scroll: el.scrollWidth }));
   expect(bounds.scroll).toBeLessThanOrEqual(bounds.client + 1);
 
+  await expect(page.getByTestId('welcome-tour-scrim')).toHaveCount(0);
+  await sheet.locator('[aria-controls="settings-group-appearance"]').click({ timeout: 3000 });
   await page.screenshot({ path: '../apps/web/evidence/settings-redesign/window-payload-1000.png' });
+});
+
+test('独立设置窗口首启可直接操作，常规首启保留导览', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1000, height: 720 });
+  await openApp(page, '/?lang=zh-CN&settings=settings-group-profile&standalone=1');
+  const sheet = page.getByTestId('settings-sheet');
+  await expect(sheet.locator('#settings-group-profile')).toBeVisible();
+  await expect(page.getByTestId('welcome-tour-scrim')).toHaveCount(0);
+  await sheet.locator('[aria-controls="settings-group-appearance"]').click({ timeout: 3000 });
+  await expect(sheet.locator('#settings-group-appearance')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('standalone.png') });
+  await page.goto('/');
+  await expect(page.getByTestId('welcome-tour-scrim')).toBeVisible();
 });

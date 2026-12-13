@@ -523,6 +523,8 @@ export const zhCN = {
   'web.settings.smartList.group.sections': '标签与筛选',
   'web.settings.smartList.group.archive': '归档与回收',
   'web.shell.modules.calendar.settings': '日历订阅',
+  'web.shell.modules.focus.enable': '启用并打开番茄钟',
+  'web.shell.modules.habits.enable': '启用并打开习惯打卡',
   'web.shell.modules.focus.settings': '打开番茄钟',
   'web.shell.modules.habits.settings': '打开习惯打卡',
   'web.shell.nav.quadrant': '四象限',
@@ -4451,7 +4453,7 @@ export const zhCN = {
   // ── 设置分组的**意图命名**（2026-10-27 IA 迁移）────────────────────────────
   // 旧的 section.profile/general/sync/security 等键保留（深链与 e2e 还引用），
   // 但目录里显示的是下面这七条 —— 每一组回答"我要做的那件事属于哪一类"。
-  'mobile.settings.section.account': '账号资料',
+  'mobile.settings.section.account': '账号与安全',
   'mobile.settings.section.notifications': '提醒与通知',
   // 🔴 这一格是**页面标题**（顶栏那行）。2026-11-14 之前叫「语言」，而那一页现在
   // 已经有两组：「外观」（三档手动主题）+「语言」。标题与内容对不上 ——
@@ -7300,7 +7302,7 @@ export const zhCN = {
   // 改成平台中立的模糊说法 —— web 用户拿到的是更准的指引，不该为手机的形状降级。
   'mobile.share.join.subtitle': '粘贴邀请凭证或链接。接受后这份清单会出现在「已共享的清单」里，内容对双方之外的人（包括服务器）始终加密。',
   'mobile.share.join.done': '加入成功，这份清单已经在「已共享的清单」里了。',
-  'web.admin.tab.grants': '发放',
+  'web.admin.tab.grants': '赠送与升级',
   'web.admin.grant.compose': '给一个账号发放',
   'web.admin.grant.user': '账号编号',
   'web.admin.grant.sku': '档位',

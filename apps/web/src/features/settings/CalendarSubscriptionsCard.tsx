@@ -291,6 +291,8 @@ export function CalendarSubscriptionsCard({ active = true }: { active?: boolean 
   return (
     <section
       className="ht-settings__data-card"
+      id="settings-calendar-subscriptions"
+      tabIndex={-1}
       data-testid="calendar-subscriptions-settings"
       aria-label={t('web.calendar.sub.title')}
     >

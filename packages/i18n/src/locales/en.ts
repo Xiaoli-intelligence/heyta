@@ -454,6 +454,8 @@ export const en = {
   'web.settings.smartList.group.sections': 'Tags & filters',
   'web.settings.smartList.group.archive': 'Archive & trash',
   'web.shell.modules.calendar.settings': 'Calendar subscriptions',
+  'web.shell.modules.focus.enable': 'Enable and open focus timer',
+  'web.shell.modules.habits.enable': 'Enable and open habits',
   'web.shell.modules.focus.settings': 'Open focus timer',
   'web.shell.modules.habits.settings': 'Open habits',
   'web.shell.nav.quadrant': 'Quadrants',
@@ -4049,7 +4051,7 @@ export const en = {
   // 🔴 Settings is a standalone second-layer surface (RN Modal), not a section of
   //    the Profile scroll — see INTERFACE-NOTES §11.5 (secondary surfaces get their
   //    own face). The entry row lives on Profile; the content lives in the sheet.
-  'mobile.settings.section.account': 'Account',
+  'mobile.settings.section.account': 'Account and security',
   'mobile.settings.section.notifications': 'Reminders & notifications',
   'mobile.settings.section.appearance': 'Appearance & Language',
   'mobile.settings.section.personalization': 'Personalization',
@@ -6665,7 +6667,7 @@ export const en = {
   // stays precise for web users instead of being blurred to fit the phone.
   'mobile.share.join.subtitle': 'Paste the invitation ticket or link. The list appears under “Shared lists” once accepted; its content stays encrypted from everyone else, including the server.',
   'mobile.share.join.done': 'Joined — the list is now under “Shared lists”.',
-  'web.admin.tab.grants': 'Grants',
+  'web.admin.tab.grants': 'Gifts and upgrades',
   'web.admin.grant.compose': 'Grant to an account',
   'web.admin.grant.user': 'Account id',
   'web.admin.grant.sku': 'Tier',

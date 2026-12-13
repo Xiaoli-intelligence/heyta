@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { openApp, openSettingsView } from './helpers';
+import { openReturningApp, openSettingsView } from './helpers';
 
 /**
  * 设置浮层**必须出得去**（2026-09-30 修）
@@ -21,10 +21,10 @@ import { openApp, openSettingsView } from './helpers';
 
 test('设置浮层：✕ 看得见、Esc 关得掉，且关回原来那个视图', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page);
+  await openReturningApp(page);
 
   // 先真建一条任务：下层"还在"得有东西可看（空库是 EmptyState）。
-  const composer = page.locator('input[placeholder^="添加任务"]');
+  const composer = page.getByTestId('capture-input');
   await composer.fill('设置浮层退出口判据的锚点任务');
   await composer.press('Enter');
   await expect(page.locator('[data-testid="task-list"]')).toBeVisible();

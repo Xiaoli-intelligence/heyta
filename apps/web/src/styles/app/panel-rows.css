@@ -66,6 +66,42 @@
   background: transparent;
 }
 
+/* 目录和内容独立滚动，长表单不会推走关闭按钮或盖住目录。 */
+.ht-sheet[data-account-surface="settings"] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ht-settings__layout {
+  flex: 1;
+  min-block-size: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+.ht-settings__layout > .ht-settings__content,
+.ht-settings__layout > .ht-settings__nav {
+  max-block-size: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.ht-settings__nav-link[data-group-start] {
+  margin-block-start: var(--ht-space-3);
+}
+@media (max-width: 64rem) {
+  .ht-app:not([data-settings-standalone]) .ht-settings__layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ht-space-1);
+  }
+  .ht-app:not([data-settings-standalone]) .ht-settings__nav {
+    flex: none;
+    align-self: stretch;
+  }
+  .ht-app:not([data-settings-standalone]) .ht-settings__nav-link[data-group-start] {
+    margin-block-start: 0;
+    margin-inline-start: var(--ht-space-3);
+  }
+}
+
 .ht-settings__nav-link {
   display: flex;
   padding: var(--ht-space-2) var(--ht-space-3);
