@@ -68,7 +68,7 @@ import {
 } from '@heyta/ui';
 
 import { quadrantBoardLabels } from '../lib/quadrant-display';
-import { Icon } from '../ui/icons';
+import { DragGrip } from '../ui/DragGrip';
 import { useTokens } from '../theme';
 
 export interface QuadrantScreenProps {
@@ -261,7 +261,7 @@ export function QuadrantScreen({
                 accessibilityLabel={t('web.quadrant.moveTask', { title: row.title })}
                 testID={`quadrant-drag-handle-${row.id}`}
               >
-                <Icon name="action.more" size="sm" color={tokens['color.foreground-subtle']} />
+                <DragGrip />
               </View>
             )
       }

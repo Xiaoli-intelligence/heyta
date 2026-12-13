@@ -1,19 +1,19 @@
 {
- "generated_at": "2026-12-13 14:06:20",
+ "generated_at": "2026-12-13 14:24:30",
  "root": "/Users/rocalight/Desktop/All in one Data/01_PROJECTS/heyta",
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "fa3de2aa6a0a0a34",
- "file_count": 12273,
- "total_bytes": 95267321,
+ "tree_hash": "d06fe7c33973a831",
+ "file_count": 12279,
+ "total_bytes": 95406257,
  "lang_counts": {
   "Shell": 232,
-  "JS": 558,
+  "JS": 559,
   "Python": 196,
-  "TS": 2267,
+  "TS": 2270,
   "C": 6375,
   "C#": 49,
   "Swift": 68,
-  "TSX": 617,
+  "TSX": 619,
   "Ruby": 1,
   "C++": 1907,
   "Kotlin": 3
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 9682,
-   "bytes": 56795948,
+   "files": 9685,
+   "bytes": 56928784,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "packages",
-   "files": 1043,
-   "bytes": 15394081,
+   "files": 1045,
+   "bytes": 15396889,
    "can_edit": "✅ 可改"
   },
   {
@@ -40,7 +40,7 @@
   {
    "dir": "scripts",
    "files": 387,
-   "bytes": 7436310,
+   "bytes": 7436478,
    "can_edit": "✅ 可改"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
    "dir": "e2e",
-   "files": 242,
-   "bytes": 2783989,
+   "files": 243,
+   "bytes": 2787113,
    "can_edit": "✅ 可改"
   },
   {
@@ -128,11 +128,11 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 543
+   "imported_by": 545
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 526
+   "imported_by": 528
   },
   {
    "file": "packages/app-host/src/index.ts",
@@ -140,11 +140,11 @@
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 290
+   "imported_by": 292
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 268
+   "imported_by": 269
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -164,7 +164,7 @@
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 138
+   "imported_by": 139
   },
   {
    "file": "server/src/db.ts",
@@ -180,7 +180,7 @@
   },
   {
    "file": "apps/mobile/src/ui/kit.tsx",
-   "imported_by": 65
+   "imported_by": 66
   },
   {
    "file": "server/src/sync/sync.types.ts",

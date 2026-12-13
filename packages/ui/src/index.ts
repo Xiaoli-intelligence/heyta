@@ -1717,3 +1717,4 @@ export {
   type LineChartProps,
   type ChartDatum,
 } from './stats/charts.js';
+export { BOARD_INBOX, boardMove, projectBoardColumns } from './task-list/project-board.js';

@@ -78,6 +78,9 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { GripVertical } from 'lucide-react';
 import {
+  BOARD_INBOX as INBOX,
+  projectBoardColumns,
+  boardMove,
   HeytaUiProvider,
   TaskBoard,
   TaskBoardColumnDropLayer,
@@ -104,9 +107,6 @@ interface KanbanViewProps {
   projects: readonly Project[];
   onMoveTask: (taskId: string, projectId: string | undefined) => void;
 }
-
-/** 收集箱在列 id 里的值（`undefined` 的 projectId 需要一个稳定的字符串键）。 */
-const INBOX = 'inbox';
 
 /** 一行在拖放里的状态。由 {@link KanbanCard} 提供，握把从这里取。 */
 interface DragHandleContextValue {
@@ -225,23 +225,10 @@ export function KanbanView({ tasks, projects, onMoveTask }: KanbanViewProps): Re
   const [draggingId, setDraggingId] = useState<string | undefined>(undefined);
   const [overColumnId, setOverColumnId] = useState<string | null>(null);
 
-  const columns = useMemo<TaskBoardColumn[]>(() => {
-    const cols: TaskBoardColumn[] = [
-      {
-        id: INBOX,
-        title: t('web.shell.nav.inbox'),
-        tasks: tasks.filter((task) => task.projectId === undefined),
-      },
-    ];
-    for (const project of projects) {
-      cols.push({
-        id: project.id,
-        title: project.name,
-        tasks: tasks.filter((task) => task.projectId === project.id),
-      });
-    }
-    return cols;
-  }, [tasks, projects, t]);
+  const columns = useMemo(
+    () => projectBoardColumns(tasks, projects, t('web.shell.nav.inbox')),
+    [tasks, projects, t],
+  );
 
   /**
    * 列的无障碍名：**列名 + 条数**（如「工作 3」）。
@@ -287,10 +274,11 @@ export function KanbanView({ tasks, projects, onMoveTask }: KanbanViewProps): Re
       const to =
         (over.data.current as { column?: string } | undefined)?.column ??
         String(over.id).replace('kanban-col-', '');
-      if (from === to) return;
-      onMoveTask(String(active.id), to === INBOX ? undefined : to);
+      if (!from) return;
+      const move = boardMove(columns, String(active.id), from, to);
+      if (move) onMoveTask(move.taskId, move.projectId);
     },
-    [onMoveTask],
+    [columns, onMoveTask],
   );
 
   /** 点一行 = 选中它（与列表/四象限同一个出口，**不是**本文件自己记一条）。 */

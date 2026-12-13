@@ -59,7 +59,7 @@ $lines += ('MSIX_EXISTS=' + (Test-Path $msix))
 
 # ---- install -----------------------------------------------------------------
 Get-Process HeytaWindows -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
-Get-AppxPackage -Name $identityName -ErrorAction SilentlyContinue | Remove-AppxPackage -ErrorAction SilentlyContinue
+# Upgrade in place. An uninstall would erase the user's local task store.
 Start-Sleep -Seconds 1
 
 try {
@@ -72,6 +72,11 @@ try {
   $lines += ('  activityId=' + $_.Exception.ActivityId)
 }
 
+if ($lines -contains 'ADD_APPX=FAILED') {
+  $lines += 'DONE'
+  $lines | Set-Content $factsFile -Encoding ASCII
+  exit 1
+}
 $installed = Get-AppxPackage -Name $identityName -ErrorAction SilentlyContinue
 if (-not $installed) {
   $lines += 'RESULT=INSTALL_FAILED'

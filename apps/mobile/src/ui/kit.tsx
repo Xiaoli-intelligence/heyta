@@ -1248,6 +1248,7 @@ export function Fab({
 }): React.JSX.Element {
   const t = useTokens();
   const { native, reducedMotion } = useTheme();
+  const insets = useSafeAreaInsets();
   const size = t['size.fab'];
   const shadow = native.shadow('shadow.lg');
 
@@ -1262,7 +1263,7 @@ export function Fab({
           position: 'absolute',
           right: t['screen.gutter'] + rightOffset,
           // 抬到标签栏之上：标签栏高 + 一段呼吸。
-          bottom: t['nav.tab-bar-height'] + t['space.4'],
+          bottom: t['nav.tab-bar-height'] + Math.max(insets.bottom, t['nav.safe-bottom-min']) + t['space.4'],
           width: size,
           height: size,
           borderRadius: t['radius.full'],

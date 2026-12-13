@@ -1,0 +1,70 @@
+import { expect, test } from '@playwright/test';
+import { openReturningApp } from './helpers';
+
+test.use({ hasTouch: true, viewport: { width: 1440, height: 900 } });
+for (const mode of ['鼠标', '触摸', '侧栏'] as const) {
+  test('跨清单移动 · ' + mode, async ({ page }, info) => {
+    await openReturningApp(page);
+    const input = page.getByTestId('capture-input');
+    await input.fill('归档会议纪要');
+    await input.press('Enter');
+    await expect(page.getByTestId('task-list')).toContainText('归档会议纪要');
+    await page.getByRole('button', { name: '新建清单', exact: true }).click();
+    const dialog = page.getByTestId('category-create-dialog');
+    await dialog.locator('#ht-category-create-name').fill('进行中');
+    await dialog.getByRole('button', { name: '创建清单', exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    if (mode === '侧栏') {
+      await page
+        .getByRole('button', { name: /^收集箱/ })
+        .first()
+        .click();
+      const target = page
+        .locator('[data-testid^="project-"][data-testid$="-row"]')
+        .filter({ hasText: '进行中' })
+        .first();
+      const item = page
+        .locator('[data-testid^="task-draggable-"]')
+        .filter({ hasText: '归档会议纪要' })
+        .first();
+      await expect(item).toBeVisible({ timeout: 4000 });
+      await item.dragTo(target);
+      await target.click();
+      await expect(page.getByTestId('task-list')).toContainText('归档会议纪要');
+    } else {
+      await page.locator('.ht-rail__more button').click();
+      await page.getByRole('menuitem', { name: '看板' }).click();
+      const from = page.getByTestId('kanban-col-inbox');
+      const to = page.locator('[data-testid^="kanban-col-"]').filter({ hasText: '进行中' }).first();
+      const handle = from.locator('[data-testid^=kanban-drag-]').first();
+      await expect(handle).toBeVisible();
+      await expect(to).toBeVisible();
+      const start = (await handle.boundingBox())!,
+        end = (await to.boundingBox())!;
+      const x = start.x + start.width / 2,
+        y = start.y + start.height / 2;
+      const dx = end.x + end.width / 2,
+        dy = end.y + end.height / 2;
+      if (mode === '鼠标') {
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(dx, dy, { steps: 20 });
+        await page.mouse.up();
+      } else {
+        const client = await page.context().newCDPSession(page);
+        const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', a: number, b: number) =>
+          client.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: type === 'touchEnd' ? [] : [{ x: a, y: b }],
+          });
+        await send('touchStart', x, y);
+        await send('touchMove', x + 15, y);
+        await send('touchMove', dx, dy);
+        await send('touchEnd', dx, dy);
+      }
+      await expect(to).toContainText('归档会议纪要');
+      await expect(from).not.toContainText('归档会议纪要');
+    }
+    await page.screenshot({ path: info.outputPath('moved.png') });
+  });
+}

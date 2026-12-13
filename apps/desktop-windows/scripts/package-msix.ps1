@@ -38,7 +38,10 @@ $facts = @()
 $identityName = 'cloud.finlaw.heyta.desktop'
 $publisher    = 'CN=heyta local build'
 $displayName  = 'heyta'
-$version      = '1.0.0.0'
+# Give each local development package a monotonic version for in-place updates.
+$utc = [DateTime]::UtcNow
+$days = ($utc.Date - [DateTime]'2025-01-01').Days
+$version = "1.$days.$($utc.Hour).$($utc.Minute * 60 + $utc.Second)"
 
 Remove-Item $build -Recurse -Force -EA SilentlyContinue
 New-Item -ItemType Directory -Path $build, $stage -Force | Out-Null
@@ -241,11 +244,18 @@ if (-not $elevated) {
   $facts += 'RESULT=SIGN_FAILED (machine certificate store requires an elevated packager session)'
   $facts | Set-Content $manifestOut -Encoding ASCII; $facts | Write-Output; exit 1
 }
-Get-ChildItem Cert:\LocalMachine\My | Where-Object { $_.Subject -eq $publisher } | Remove-Item -Force -EA SilentlyContinue
+# Reuse the existing local package certificate. Never remove certificates by subject.
+$cert = Get-ChildItem Cert:\LocalMachine\My | Where-Object {
+  $_.Subject -eq $publisher -and $_.FriendlyName -eq 'heyta msix local' -and
+  $_.HasPrivateKey -and $_.NotAfter -gt (Get-Date) -and
+  (Test-Path ("Cert:\LocalMachine\TrustedPeople\" + $_.Thumbprint))
+} | Sort-Object NotAfter -Descending | Select-Object -First 1
+if (-not $cert) {
 $cert = New-SelfSignedCertificate -Type Custom -Subject $publisher `
   -KeyUsage DigitalSignature -FriendlyName 'heyta msix local' `
   -CertStoreLocation 'Cert:\LocalMachine\My' -KeyExportPolicy Exportable `
   -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') -ErrorAction Stop
+}
 $facts += ('  thumbprint = ' + $cert.Thumbprint)
 Export-Certificate -Cert $cert -FilePath $cerPath -ErrorAction Stop | Out-Null
 
@@ -264,7 +274,9 @@ if ($signExit -ne 0) {
 # meaningless non-zero exit code purely because the chain is not trusted yet.
 $facts += '=== 6. trust the self-signed cert ==='
 $facts += ('  packager session elevated = ' + $elevated)
-Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' -ErrorAction Stop | Out-Null
+if (-not (Test-Path ("Cert:\LocalMachine\TrustedPeople\" + $cert.Thumbprint))) {
+  Import-Certificate -FilePath $cerPath -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' -ErrorAction Stop | Out-Null
+}
 $thumb = (New-Object System.Security.Cryptography.X509Certificates.X509Certificate2 $cerPath).Thumbprint
 $found = Get-ChildItem 'Cert:\LocalMachine\TrustedPeople' | Where-Object { $_.Thumbprint -eq $thumb }
 if (-not $found) {

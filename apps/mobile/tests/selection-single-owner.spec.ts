@@ -241,23 +241,21 @@ describe('4. 回落循环只有一份实现（宿主不各写一遍）', () => {
   });
 });
 
-/**
- * 🔴 这一组是 Goal 那条"选中不能只应用到一个地方"在本壳的落点。
- * 数的是**接线点**，不是印象：三种投影（列表 / 四象限 / 时间线）加搜索浮层
- * 再加**行上下文菜单的「打开详情」**，一共五个写入口，三种投影各一个高亮出口。
- * 少接一处的症状是"在列表里选中一条、切到四象限就不认识它了" —— 那正是三份
- * 本地选中态的老形状。
- * ⚠️ 2026-11-02 由 4 改 5：长按菜单落地后多了一个合法入口，它也走共享 owner。
- *   本仓对这类计数的约定是**跟着覆盖面走**（见 `check:selection-single-source`
- *   的 I 组臂：期望值来自真身，不是拍脑袋）。
- */
+// 看板与列表复用 handleTaskOpen，所有投影读取同一详情。
 describe('5. 同一批任务的几种投影接的是同一个选中（W1 跨视图）', () => {
   it('五个入口都写 `select(\'task\', id)`', () => {
     expect(TASKS.split("selection.select('task', id);").length - 1).toBe(5);
   });
 
-  it('三种投影都把选中递回去当高亮光标', () => {
-    expect(TASKS.split('activeTaskId={detailTaskId}').length - 1).toBe(3);
+  it('列表、看板、四象限、时间线分别传递共享高亮光标', () => {
+    for (const name of ['TaskList', 'ProjectBoard', 'QuadrantScreen', 'TimelineScreen']) {
+      const start = TASKS.indexOf('<' + name + '\n');
+      expect(start, name).toBeGreaterThan(0);
+      const tag = TASKS.slice(start, TASKS.indexOf('\n          />', start));
+      expect(tag, name).toContain('activeTaskId={detailTaskId}');
+      if (name === 'ProjectBoard') expect(tag).toContain('onOpenTask={handleTaskOpen}');
+    }
+    expect(TASKS.split('activeTaskId={detailTaskId}').length - 1).toBe(4);
     // 阳性对照：这个值就是本屏读的共享选中，不是又造了一个本地状态。
     expect(TASKS).toContain("const detailTaskId = useSelected('task');");
   });

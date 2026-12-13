@@ -265,16 +265,8 @@ SELFIE="$OUT_DIR/packaged-first-run.png"
 # 打包自检只读写独立数据库；改名 QA.app 本身不会隔离 Application Support。
 PACKAGE_SMOKE_DB_DIR="$(mktemp -d "${TMPDIR:-/tmp}/heyta-package-smoke.XXXXXX")"
 echo "  自检数据库：${PACKAGE_SMOKE_DB_DIR}（保留供验收）"
-# 🔴 2026-12-10：打包自检必须在**清空的壳存储**上跑（= 一次真正的新装）。此前只隔离了
-#    SQLite 库、没清壳的 WebKit 存储 ⇒ 冷启动继承了上次运行留在 localStorage 里的
-#    「引导已完成 / 上次停留在 Inbox」，直接落进**纯 Inbox 视图**：该视图主蓝只剩很小的
-#    几处点缀（浅色主题实测 `countBrandBlue` 采样 14 < 阈值 20），于是**正确的安装被判成
-#    "错误屏"**（🔴 同一份安装副本在清空 WebKit 后落到 Welcome 引导帧，主蓝 691，全过）。
-#    这不是阈值问题——阈值 20 对"错误屏（主蓝 0）"仍有意义；是**取样画面不确定**。
-#    清空后恒为冷启动首屏（Welcome 引导），与 `reinstall-all.sh` 装机复验前清 WebKit 同一件事，
-#    两处必须一致，否则"打包自验"与"装机复验"会给出相反答案。
-rm -rf "$HOME/Library/WebKit/cloud.finlaw.heyta.desktop" "$HOME/Library/Caches/cloud.finlaw.heyta.desktop" 2>/dev/null || true
-if HEYTA_ALLOW_SECOND_INSTANCE=1 HEYTA_SHELL_DB_DIR="$PACKAGE_SMOKE_DB_DIR" HEYTA_NO_FOCUS=1 HEYTA_SELF_CAPTURE="$SELFIE" "$APP/Contents/MacOS/HeytaMac" 2>&1 | awk '{print "  " $0}'; then
+# 使用临时 WebKit 存储自检，保留已安装应用的本地数据。
+if HEYTA_WEBKIT_EPHEMERAL=1 HEYTA_ALLOW_SECOND_INSTANCE=1 HEYTA_SHELL_DB_DIR="$PACKAGE_SMOKE_DB_DIR" HEYTA_NO_FOCUS=1 HEYTA_SELF_CAPTURE="$SELFIE" "$APP/Contents/MacOS/HeytaMac" 2>&1 | awk '{print "  " $0}'; then
   :
 fi
 if [ ! -f "$SELFIE" ] && [ -f "$SELFIE.webview.png" ]; then

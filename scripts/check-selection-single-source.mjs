@@ -518,6 +518,8 @@ const ROW_ID_EXEMPT = [
   // 桌面任务列表的**行内原地重命名**：它记的是"哪一行的标题此刻变成了输入框"，
   // 是五类瞬态里的 `inline-rename`（与 PasskeyPanel/MemoryPanel 的 editingRowId 同形），
   // 不是"当前看的是哪一条"——后者走 `useSelected('task')`（`selectedTaskId`）。
+  // 搜索结果等待目标分组展开，滚动定位后立即清空。详情与高亮仍读共享选中。
+  ['apps/web/src/App.tsx', 'revealTaskId', 'in-flight'],
   ['apps/web/src/App.tsx', 'editingRowTaskId', 'inline-rename'],
   ['apps/web/src/features/admin/sections/AnnouncementsSection.tsx', 'pendingWithdrawId', 'confirm-gate'],
   ['apps/web/src/features/admin/sections/RefundsSection.tsx', 'pendingApproveId', 'confirm-gate'],

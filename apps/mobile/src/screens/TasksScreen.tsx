@@ -166,6 +166,7 @@ import { SearchScreen } from './SearchScreen';
 import { NoteEditScreen } from './NoteEditScreen';
 // 🔴 「四象限」那一档的实现（P10 收敛后**唯一**的实现）——
 // 它是共享 `QuadrantBoard` 的移动宿主，不再是第 6 个 tab 的整屏。
+import { ProjectBoard } from './ProjectBoard';
 import { QuadrantScreen } from './QuadrantScreen';
 // 🔴 时间线那一档（`timeline` 整刀第 3 步）：**复用 web 那一份共享实现**
 // （`@heyta/ui` 的 `TimelineView`），本文件只负责挂上去。
@@ -571,7 +572,7 @@ export function TasksScreen({
    * 移动宿主）。这里以前手写过一份"按象限分组的四段列表"，P10 收敛时已删除 ——
    * 同一件事有两份呈现 = 两份会各自漂移，而且不会有测试变红。
    */
-  const [view, setView] = useState<'list' | 'quadrant' | 'timeline'>('list');
+  const [view, setView] = useState<'list' | 'quadrant' | 'timeline' | 'kanban'>('list');
   /**
    * 提醒事项「智能列表」：今天（默认，现有行为）/ 计划（有截止的全部）/ 全部 / 旗标（重要）。
    * 只影响列表视图的取数范围，不改数据、不改分组规则（分组仍走 `sectionTasks`）。
@@ -812,8 +813,8 @@ export function TasksScreen({
    * 换入口不换判断（否则第一个从菜单切视图的人就会踩到）。
    */
   const applyView = useCallback(
-    (next: 'list' | 'quadrant' | 'timeline') => {
-      if (next === 'timeline') clearBulkSelection();
+    (next: 'list' | 'quadrant' | 'timeline' | 'kanban') => {
+      if (next === 'timeline' || next === 'kanban') clearBulkSelection();
       setView(next);
     },
     [clearBulkSelection, setView],
@@ -1744,7 +1745,7 @@ export function TasksScreen({
     >
       <View style={styles.flex1}>
       <Screen
-        title={t('mobile.tasks.title')}
+        title={view === 'kanban' ? t('web.shell.nav.kanban') : t('mobile.tasks.title')}
         // 顶栏只放**当前筛选**的一枚图标；点它展开四档，避免四个同权重图标挤在标题左侧。
         titleLeading={
           view === 'list' ? (
@@ -1766,7 +1767,7 @@ export function TasksScreen({
         // 列表视图把 FlatList 作为唯一纵向滚动宿主；标题、筛选与视图控制
         // 也在它的 ListHeaderComponent 内，避免 ScrollView + FlatList 竞争手势。
         // 四象限/时间线仍使用屏幕级滚动。
-        scroll={view !== 'list'}
+        scroll={view !== 'list' && view !== 'kanban'}
         // 四象限 / 时间线是看板：内容铺满宽度、顶栏只留高频动作（见 `Screen` 的 chrome 注释）。
         chrome={view === 'list' ? 'page' : 'board'}
         // 列表档：由 FlatList 回吐的滚动驱动（见 `onListScroll`）。
@@ -1874,6 +1875,24 @@ export function TasksScreen({
             }
             selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined}
             selectionMode={bulkSelecting}
+          />
+        ) : view === 'kanban' ? (
+          <ProjectBoard
+            tasks={tasks}
+            projects={projects}
+            taskLabels={taskRowLabels}
+            onOpenTask={handleTaskOpen}
+            onToggleTask={handleTaskToggle}
+            activeTaskId={detailTaskId}
+            onMove={async (id, projectId) => {
+              await actions.moveToProject(id, projectId);
+              refresh();
+            }}
+            onCreateList={async name => {
+              if (!projectActions) return;
+              await projectActions.createProject(name);
+              refresh();
+            }}
           />
         ) : view === 'timeline' ? (
           /*
@@ -2065,7 +2084,7 @@ export function TasksScreen({
           （2026-11-19）⇒ 列表视图不再画 FAB，避免与内联行重复。
         · 四象限 / 时间线视图没有内联行 ⇒ 仍保留 FAB 作为该视图的新建入口。
       */}
-      {bulkSelecting || nothing || view === 'list'
+      {bulkSelecting || (nothing && view !== 'kanban') || view === 'list'
         ? null
         : quadrantMoveUndo === null && quadrantMoveError === null ? (
         <Fab
@@ -2150,10 +2169,11 @@ export function TasksScreen({
                 ? t('mobile.tasks.view.list')
                 : view === 'quadrant'
                   ? t('mobile.tasks.view.quadrant')
-                  : t('mobile.tasks.view.timeline'),
+                  : view === 'kanban' ? t('web.shell.nav.kanban') : t('mobile.tasks.view.timeline'),
             children: [
               { key: 'list', label: t('mobile.tasks.view.list'), selected: view === 'list', onSelect: () => applyView('list') },
               { key: 'quadrant', label: t('mobile.tasks.view.quadrant'), selected: view === 'quadrant', onSelect: () => applyView('quadrant') },
+              { key: 'kanban', label: t('web.shell.nav.kanban'), selected: view === 'kanban', onSelect: () => applyView('kanban') },
               { key: 'timeline', label: t('mobile.tasks.view.timeline'), selected: view === 'timeline', onSelect: () => applyView('timeline') },
             ],
           },
@@ -2195,7 +2215,7 @@ export function TasksScreen({
               refresh();
             },
           },
-          ...(bulkSelecting || view === 'timeline'
+          ...(bulkSelecting || view === 'kanban' || view === 'timeline'
             ? []
             : [
                 {

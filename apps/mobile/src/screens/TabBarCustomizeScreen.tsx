@@ -9,6 +9,7 @@
  * 已选行的手柄支持拖动排序、轻点微调和读屏操作。越界或中断时恢复原位。
  * 行开关负责加入和移出。拖动时只平移相邻行，松手后再提交顺序。
  */
+import { DragGrip } from '../ui/DragGrip';
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useI18n } from '@heyta/i18n';
@@ -35,31 +36,6 @@ function useRowHeight(): number {
 
 function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
-}
-
-/** 一排「≡」抓手：三条短横线，纯布局，不用矢量图标。 */
-function GripDots(): React.JSX.Element {
-  const tokens = useTokens();
-  const styles = useMemo(
-    () =>
-      StyleSheet.create({
-        wrap: { gap: tokens['space.1'], alignItems: 'center', justifyContent: 'center' },
-        bar: {
-          width: tokens['space.4'],
-          height: tokens['border-width.thick'],
-          borderRadius: tokens['radius.full'],
-          backgroundColor: tokens['color.foreground-subtle'],
-        },
-      }),
-    [tokens],
-  );
-  return (
-    <View style={styles.wrap}>
-      <View style={styles.bar} />
-      <View style={styles.bar} />
-      <View style={styles.bar} />
-    </View>
-  );
 }
 
 export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React.JSX.Element {
@@ -375,7 +351,7 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
                         }}
                         testID={`tabbar-handle-${key}`}
                       >
-                        <GripDots />
+                        <DragGrip />
                       </View>
                     ) : (
                       <View style={styles.handle} />
