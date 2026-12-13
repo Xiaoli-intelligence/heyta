@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { ICON_SIZE } from '@heyta/design-system';
 import type { AdminSubscriptionRow } from '@heyta/app-host';
@@ -27,7 +27,7 @@ import {
 } from '../store.js';
 
 import { Pager, formatTime } from './shared.js';
-import { DayPresets, GiftSubscriptionSheet, buildSkuOptions } from './GrantComposer.js';
+import { DayPresets, GiftSubscriptionSheet, buildSkuOptions, validGrantDays } from './GrantComposer.js';
 
 function grantsLabel(grants: readonly string[], t: (key: MessageKey) => string): string {
   if (grants.length === 0) return '—';
@@ -57,19 +57,16 @@ export function SubscriptionsSection({
   const [extendReason, setExtendReason] = useState('');
   const [upgradeSku, setUpgradeSku] = useState('');
   const [pendingRevoke, setPendingRevoke] = useState(false);
-  const requestedBoard = useRef(false);
 
-  useEffect(() => {
-    if (detailRow === null) return;
+  const openDetail = (row: AdminSubscriptionRow): void => {
+    store.clearFeedback();
     setExtendDays('30');
     setExtendReason('');
-    setUpgradeSku(detailRow.priceId ?? '');
+    setUpgradeSku(row.priceId ?? '');
     setPendingRevoke(false);
-    if (!requestedBoard.current && store.grantBoard === null) {
-      requestedBoard.current = true;
-      void store.loadGrantBoard();
-    }
-  }, [detailRow, store]);
+    setDetailRow(row);
+    if (row.provider === 'admin-grant' && store.grantBoard === null) void store.loadGrantBoard();
+  };
 
   const subscriptions = store.subscriptions;
   const firstLoad = subscriptions === null && store.errorKey === null;
@@ -121,6 +118,7 @@ export function SubscriptionsSection({
     {
       key: 'email',
       header: t('web.admin.table.owner'),
+      opensRow: true,
       render: (row) => row.email,
     },
     {
@@ -172,7 +170,7 @@ export function SubscriptionsSection({
 
   const isAdminGrantRow = detailRow?.provider === 'admin-grant';
   const extendDaysNum = Number(extendDays);
-  const extendDaysValid = Number.isInteger(extendDaysNum) && extendDaysNum > 0;
+  const extendDaysValid = validGrantDays(extendDays, store.grantBoard?.daysMax);
   const reasonTrimmed = extendReason.trim();
   const detailBusy = store.pending.extend || store.pending.upgrade || store.pending.revoke;
   const codeKey = store.grantCode === null ? null : grantCodeKey(store.grantCode);
@@ -237,7 +235,10 @@ export function SubscriptionsSection({
           <Button
             tone="primary"
             data-testid="admin-subscriptions-gift"
-            onClick={() => setGiftOpen(true)}
+            onClick={() => {
+              store.clearFeedback();
+              setGiftOpen(true);
+            }}
           >
             <Gift size={ICON_SIZE.xs} aria-hidden="true" />
             <span>{t('web.admin.subscriptions.give')}</span>
@@ -245,6 +246,11 @@ export function SubscriptionsSection({
         </div>
       </div>
 
+      {!giftOpen && detailRow === null && store.feedback?.tone === 'success' && (
+        <InlineFeedback tone="success" testID="admin-subscriptions-notice">
+          {t(store.feedback.message as MessageKey)}
+        </InlineFeedback>
+      )}
       <div data-testid="admin-subscriptions">
         <DataTable
           columns={columns}
@@ -253,10 +259,7 @@ export function SubscriptionsSection({
           loading={firstLoad}
           error={listError}
           onRetry={reloadCurrentPage}
-          onRowClick={(row) => {
-            store.clearFeedback();
-            setDetailRow(row);
-          }}
+          onRowClick={openDetail}
           emptyTitle={t('web.admin.list.none')}
           caption={t('web.admin.tab.subscriptions')}
           footer={
@@ -293,14 +296,109 @@ export function SubscriptionsSection({
             if (!detailBusy) setDetailRow(null);
           }}
           footer={
-            <div className="ht-settings__admin-actions">
-              <Button
-                tone="secondary"
-                disabled={detailBusy}
-                onClick={() => setDetailRow(null)}
-              >
-                {t('web.admin.close')}
-              </Button>
+            <div className="hta-sheet-form">
+              {store.feedback !== null && (
+                <InlineFeedback tone={store.feedback.tone} testID="admin-subscription-detail-notice">
+                  {t(store.feedback.message as MessageKey) +
+                    (codeKey !== null ? ` ${t(codeKey)}` : '')}
+                </InlineFeedback>
+              )}
+              <div className="ht-settings__admin-actions">
+                {isAdminGrantRow && (
+                  <>
+                    <Button
+                      type="button"
+                      tone="primary"
+                      disabled={!extendDaysValid || reasonTrimmed === '' || detailBusy}
+                      loading={store.pending.extend}
+                      onClick={() => {
+                        void (async () => {
+                          const ok = await store.extendSubscription(detailRow.id, {
+                            days: extendDaysNum,
+                            reason: reasonTrimmed,
+                          });
+                          if (ok) {
+                            setDetailRow(null);
+                          }
+                        })();
+                      }}
+                    >
+                      {t('web.admin.grant.extendAction')}
+                    </Button>
+
+                    <Button
+                      type="button"
+                      tone="secondary"
+                      disabled={upgradeSku === '' || upgradeSku === detailRow.priceId || reasonTrimmed === '' || detailBusy}
+                      loading={store.pending.upgrade}
+                      onClick={() => {
+                        void (async () => {
+                          const ok = await store.upgradeGrant(
+                            { sku: upgradeSku, daysText: extendDays, reasonText: reasonTrimmed },
+                            detailRow.userId,
+                          );
+                          if (ok) {
+                            reloadCurrentPage();
+                            setDetailRow(null);
+                          }
+                        })();
+                      }}
+                    >
+                      {t('web.admin.grant.upgrade')}
+                    </Button>
+
+                    {pendingRevoke ? (
+                      <>
+                        <Button
+                          type="button"
+                          tone="danger"
+                          commit
+                          disabled={reasonTrimmed === '' || detailBusy}
+                          loading={store.pending.revoke}
+                          onClick={() => {
+                            void (async () => {
+                              const ok = await store.revokeGrant(
+                                { sku: upgradeSku, daysText: extendDays, reasonText: reasonTrimmed },
+                                detailRow.userId,
+                              );
+                              if (ok) {
+                                reloadCurrentPage();
+                                setDetailRow(null);
+                              }
+                            })();
+                          }}
+                        >
+                          {t('web.admin.grant.revokeConfirm')}
+                        </Button>
+                        <Button
+                          type="button"
+                          tone="secondary"
+                          disabled={detailBusy}
+                          onClick={() => setPendingRevoke(false)}
+                        >
+                          {t('web.admin.aiGateway.deleteCancel')}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        tone="danger"
+                        disabled={detailBusy}
+                        onClick={() => setPendingRevoke(true)}
+                      >
+                        {t('web.admin.grant.revoke')}
+                      </Button>
+                    )}
+                  </>
+                )}
+                <Button
+                  tone="secondary"
+                  disabled={detailBusy}
+                  onClick={() => setDetailRow(null)}
+                >
+                  {t('web.admin.close')}
+                </Button>
+              </div>
             </div>
           }
         >
@@ -364,6 +462,11 @@ export function SubscriptionsSection({
                   )}
                 </FormField>
 
+                {extendDays !== '' && !extendDaysValid && store.grantBoard && (
+                  <InlineFeedback tone="error">
+                    {t('web.admin.grant.invalidDays', { max: String(store.grantBoard.daysMax) })}
+                  </InlineFeedback>
+                )}
                 {extendDaysValid && (
                   <div className="hta-sheet-form__preview">
                     <span>{t('web.admin.grant.expectedExpiry')}</span>
@@ -398,92 +501,6 @@ export function SubscriptionsSection({
                   )}
                 </FormField>
 
-                <div className="ht-settings__admin-actions">
-                  <Button
-                    type="button"
-                    tone="primary"
-                    disabled={!extendDaysValid || reasonTrimmed === '' || detailBusy}
-                    loading={store.pending.extend}
-                    onClick={() => {
-                      void (async () => {
-                        const ok = await store.extendSubscription(detailRow.id, {
-                          days: extendDaysNum,
-                          reason: reasonTrimmed,
-                        });
-                        if (ok) {
-                          reloadCurrentPage();
-                          setDetailRow(null);
-                        }
-                      })();
-                    }}
-                  >
-                    {t('web.admin.grant.extendAction')}
-                  </Button>
-
-                  <Button
-                    type="button"
-                    tone="secondary"
-                    disabled={upgradeSku === '' || reasonTrimmed === '' || detailBusy}
-                    loading={store.pending.upgrade}
-                    onClick={() => {
-                      void (async () => {
-                        const ok = await store.upgradeGrant(
-                          { sku: upgradeSku, daysText: extendDays, reasonText: reasonTrimmed },
-                          detailRow.userId,
-                        );
-                        if (ok) {
-                          reloadCurrentPage();
-                          setDetailRow(null);
-                        }
-                      })();
-                    }}
-                  >
-                    {t('web.admin.grant.upgrade')}
-                  </Button>
-
-                  {pendingRevoke ? (
-                    <>
-                      <Button
-                        type="button"
-                        tone="danger"
-                        commit
-                        disabled={reasonTrimmed === '' || detailBusy}
-                        loading={store.pending.revoke}
-                        onClick={() => {
-                          void (async () => {
-                            const ok = await store.revokeGrant(
-                              { sku: upgradeSku, daysText: extendDays, reasonText: reasonTrimmed },
-                              detailRow.userId,
-                            );
-                            if (ok) {
-                              reloadCurrentPage();
-                              setDetailRow(null);
-                            }
-                          })();
-                        }}
-                      >
-                        {t('web.admin.grant.revokeConfirm')}
-                      </Button>
-                      <Button
-                        type="button"
-                        tone="secondary"
-                        disabled={detailBusy}
-                        onClick={() => setPendingRevoke(false)}
-                      >
-                        {t('web.admin.aiGateway.deleteCancel')}
-                      </Button>
-                    </>
-                  ) : (
-                    <Button
-                      type="button"
-                      tone="danger"
-                      disabled={detailBusy}
-                      onClick={() => setPendingRevoke(true)}
-                    >
-                      {t('web.admin.grant.revoke')}
-                    </Button>
-                  )}
-                </div>
               </>
             ) : (
               <InlineFeedback tone="info">
@@ -491,12 +508,7 @@ export function SubscriptionsSection({
               </InlineFeedback>
             )}
 
-            {store.feedback !== null && (
-              <InlineFeedback tone={store.feedback.tone} testID="admin-subscription-detail-notice">
-                {t(store.feedback.message as MessageKey) +
-                  (codeKey !== null ? ` ${t(codeKey)}` : '')}
-              </InlineFeedback>
-            )}
+
           </div>
         </SideSheet>
       )}

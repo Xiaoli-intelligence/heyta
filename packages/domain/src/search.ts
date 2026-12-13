@@ -31,7 +31,7 @@
  */
 
 import type { Note, Task } from './entities.js';
-import { visibleTasks } from './task-filter.js';
+import { isCompleted, visibleTasks, type TaskFilter } from './task-filter.js';
 
 /** 一条任务里**可被搜索**的字段。加字段时这里与 `haystackOf` 一起改。 */
 export interface SearchableText {
@@ -127,4 +127,14 @@ export function searchTasks(tasks: readonly Task[], query: string): Task[] {
  */
 export function termsOf(query: string): string[] {
   return query.toLowerCase().split(/\s+/).filter((t) => t !== '');
+}
+
+/** 从全库结果返回列表时优先保留原范围。已完成项不属于收集箱。 */
+export function taskSearchDestination(
+  task: Task,
+  current: TaskFilter,
+  currentRows: readonly Task[],
+): TaskFilter {
+  if (currentRows.some((row) => row.id === task.id)) return current;
+  return isCompleted(task) ? { kind: 'completed' } : { kind: 'all' };
 }

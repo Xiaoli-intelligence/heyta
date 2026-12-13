@@ -150,12 +150,8 @@ export function UsersSection({
     {
       key: 'email',
       header: t('common.profile.email.label'),
-      render: (user) => (
-        <button type="button" className="hta-user-link" onClick={(event) => {
-          event.stopPropagation();
-          void store.openUser(user.id);
-        }}>{user.email}</button>
-      ),
+      opensRow: true,
+      render: (user) => user.email,
     },
     {
       key: 'status',
@@ -242,6 +238,8 @@ export function UsersSection({
           }}
           emptyTitle={t('web.admin.users.noneFound')}
           onRowClick={(user) => {
+            onQuotaChange('');
+            setConfirmAction(null);
             void store.openUser(user.id);
           }}
           footer={

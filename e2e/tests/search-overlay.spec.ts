@@ -1,6 +1,6 @@
 import { expect, test, type Locator } from '@playwright/test';
 import { visibleFocusRing } from './focus-ring';
-import { openApp } from './helpers';
+import { openReturningApp } from './helpers';
 
 /**
  * 搜索的**聚焦搜索（Spotlight）形态** —— 只有真浏览器能证的那一半
@@ -46,7 +46,7 @@ import { openApp } from './helpers';
  * `?lang=` 在链上排在系统语言**之前**（`apps/web/src/lib/locale.ts`），且首启
  * 只激活不落盘 ⇒ 它是"把语言钉住"最轻的手段，不改动任何产品代码。
  *
- * 🔴 但**光有它是跑不动这一组的**：导航必须走 `openApp`，因为它还要做完
+ * 🔴 但**光有它是跑不动这一组的**：导航必须走 `openReturningApp`，因为它还要做完
  * 首启隐私同意 —— 那一层是 `position: fixed; inset: 0` 的整屏遮罩，
  * 而这一组的每一次 `click()` 与 `keyboard.press()` 都要过它。
  */
@@ -97,7 +97,7 @@ async function settledGeometry(card: Locator, surface: Locator): Promise<{
 
 test('搜索：贴顶浮层透出下层视图 + 顶栏没有第二个框 + 面板里没有 ✕', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openApp(page, APP_URL);
+  await openReturningApp(page, APP_URL);
   await addTask(page, '搜索浮层判据的锚点任务');
   await expect(page.locator('[data-testid="task-list"]'), '任务先建出来').toBeVisible();
 
@@ -266,7 +266,7 @@ test('🔴 真键盘：⌘K 开 → 输入 → ↓ 高亮并滚进视野 → ↵
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openApp(page, APP_URL);
+  await openReturningApp(page, APP_URL);
 
   for (let i = 0; i < 30; i += 1) await addTask(page, `填充任务 ${i + 1}`);
   await addTask(page, '搜索滚动锚点 甲');
@@ -298,6 +298,8 @@ test('🔴 真键盘：⌘K 开 → 输入 → ↓ 高亮并滚进视野 → ↵
   await page.keyboard.press('ArrowDown');
   const bgOf = (index: number) =>
     rows.nth(index).evaluate((el) => getComputedStyle(el).backgroundColor);
+  await expect(rows.first()).toHaveAttribute('aria-current', 'true');
+  await expect.poll(async () => (await bgOf(0)) !== (await bgOf(1))).toBe(true);
   const firstBg = await bgOf(0);
   const secondBg = await bgOf(1);
   expect(firstBg, `↓ 之后第一条必须有高亮底色：${firstBg} vs ${secondBg}`).not.toBe(secondBg);
@@ -358,7 +360,7 @@ test('🔴 真键盘：⌘K 开 → 输入 → ↓ 高亮并滚进视野 → ↵
  */
 test('关掉搜索后焦点回到开它的那个框，且不许把页面滚回顶部', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openApp(page, APP_URL);
+  await openReturningApp(page, APP_URL);
   const composer = page.getByTestId('capture-input');
   for (let i = 0; i < 30; i += 1) await addTask(page, `焦点归位 ${i + 1}`);
   // 🔴 真点一下 composer 再滚：探针实测**提交之后焦点不在 composer 上**

@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { openApp } from './helpers';
+import { openReturningApp } from './helpers';
 
 test('narrow task scope preserves workspace height and returns focus', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openApp(page);
+  await openReturningApp(page);
   const toggle = page.getByTestId('task-scope-toggle');
   await expect(page.locator('.ht-sidebar')).toBeHidden();
   const main = await page.locator('.ht-main').boundingBox();

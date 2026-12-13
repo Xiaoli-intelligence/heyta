@@ -10,7 +10,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { Note, Task } from '../src/entities.js';
-import { haystackOf, matchesQuery, noteSearchText, searchNotes, searchTasks } from '../src/search.js';
+import { haystackOf, matchesQuery, noteSearchText, searchNotes, searchTasks, taskSearchDestination } from '../src/search.js';
 
 function task(over: Partial<Task> & { id: string }): Task {
   return { title: over.id, createdAt: 0, updatedAt: 0, ...over } as Task;
@@ -199,5 +199,17 @@ describe('noteSearchText', () => {
     expect(noteSearchText(note({ id: 'a', content: '正文在这里' }))).toEqual({
       title: '正文在这里',
     });
+  });
+});
+
+describe('搜索结果的列表落点', () => {
+  const target = task({ id: 'a' });
+  const project = { kind: 'project', projectId: 'work' } as const;
+  it('当前范围包含目标时保留原清单', () => {
+    expect(taskSearchDestination(target, project, [target])).toEqual(project);
+  });
+  it('跨范围按完成状态定位，时间戳零也算已完成', () => {
+    expect(taskSearchDestination(target, project, [])).toEqual({ kind: 'all' });
+    expect(taskSearchDestination({ ...target, completedAt: 0 }, project, [])).toEqual({ kind: 'completed' });
   });
 });

@@ -367,6 +367,43 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     await page.screenshot({ path: `${EVIDENCE}/admin-route-users.png`, fullPage: true });
   });
 
+  test('订阅详情 · 键盘进入、延期失败保留输入、重试后回到原列表', async ({ page }, info) => {
+    await openConsole(page, 200);
+    const row = {
+      id: 27, userId: 8, email: 'plan@example.test', provider: 'admin-grant',
+      priceId: 'hosted-monthly', status: 'active', grants: ['hosting'],
+      currentPeriodEnd: Date.now() + 86400000, createdAt: Date.now(),
+    };
+    await page.route(`${ADMIN}/subscriptions?*`, (route) => route.fulfill({
+      json: { items: [row], total: 1, offset: 0, limit: 50 },
+    }));
+    const writes: unknown[] = [];
+    await page.route(`${ADMIN}/subscriptions/27/extend`, (route) => {
+      writes.push(route.request().postDataJSON());
+      return writes.length === 1
+        ? route.fulfill({ status: 409, json: { error: 'conflict' } })
+        : route.fulfill({ json: { ok: true, subscription: row, audit: {} } });
+    });
+    await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
+    await page.getByRole('button', { name: row.email }).press('Enter');
+    const detail = page.getByTestId('admin-subscription-detail');
+    const days = detail.locator('#admin-sub-detail-days');
+    const reason = detail.locator('#admin-sub-detail-reason');
+    await days.fill('7');
+    await reason.fill('试用延期');
+    const extend = detail.getByRole('button', { name: '延期', exact: true });
+    await extend.click();
+    await expect(page.getByTestId('admin-subscription-detail-notice')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('retry.png') });
+    await expect(page.getByTestId('admin-subscription-detail-notice')).toBeInViewport();
+    await expect(days).toHaveValue('7');
+    await expect(reason).toHaveValue('试用延期');
+    await extend.click();
+    await expect(page.getByTestId('admin-subscriptions-notice')).toBeVisible();
+    await expect(detail).toHaveCount(0);
+    expect(writes).toEqual(Array(2).fill({ days: 7, reason: '试用延期' }));
+  });
+
   for (const mobile of [false, true]) {
     test(`从用户行赠送订阅 · ${mobile ? '窄屏暗色' : '桌面'}`, async ({ page }, testInfo) => {
       await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });

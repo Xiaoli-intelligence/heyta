@@ -18,6 +18,8 @@ export interface DataTableColumn<T> {
   /** 表头内容（用户可见文案由宿主注入）。 */
   readonly header: ReactNode;
   readonly render: (row: T) => ReactNode;
+  /** 详情主字段，键盘激活与点行共用同一回调。 */
+  readonly opensRow?: boolean;
   readonly sortable?: boolean;
   readonly align?: 'start' | 'end';
 }
@@ -202,7 +204,18 @@ export function DataTable<T>({
                     key={column.key}
                     className={`hta-table__cell${column.align === 'end' ? ' hta-table__cell--end' : ''}`}
                   >
-                    {column.render(row)}
+                    {column.opensRow && onRowClick ? (
+                      <button
+                        type="button"
+                        className="hta-user-link"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onRowClick(row);
+                        }}
+                      >
+                        {column.render(row)}
+                      </button>
+                    ) : column.render(row)}
                   </td>
                 ))}
               </tr>

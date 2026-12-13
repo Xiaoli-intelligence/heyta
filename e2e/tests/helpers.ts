@@ -1048,3 +1048,9 @@ export async function assertFormRhythm(
     );
   }
 }
+
+/** 已走完导览的日常操作场景。首启用例仍通过 openApp 进入。 */
+export async function openReturningApp(page: Page, path = '/'): Promise<void> {
+  await page.addInitScript(() => localStorage.setItem('heyta.onboarded', '1'));
+  await openApp(page, path);
+}

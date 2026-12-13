@@ -556,3 +556,10 @@ export function scopeTasks(
         : resolveTagIds(task.tagIds, tags).some((id) => wanted.has(id))),
   );
 }
+
+/** 仅单日清单指定默认日期。多日范围不替用户选日，显式输入由捕获计划优先处理。 */
+export function captureDateForFilter(filter: TaskFilter, now: number): LocalDate | undefined {
+  if (filter.kind === 'today') return toLocalDate(now);
+  if (filter.kind === 'tomorrow') return addDays(toLocalDate(now), 1);
+  return undefined;
+}

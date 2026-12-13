@@ -214,10 +214,12 @@ describe('D. 其余两种投影与搜索的两个入口也接上了', () => {
   });
 
   it('搜索结果：任务与便签各自写选中，而不是只切视图', () => {
-    // 两条都连 `useCallback` 的头一起判：只 grep `select('task'` 的话，
-    // 把实参改名或换成常量都能绿，而"回调签名不收 id"这个真缺陷正是原样。
+    // 搜索和任务行共用打开动作。两段都必须透传原 id，详情列取目标视图的布局。
     expect(APP_SOURCE).toMatch(
-      /const openTaskFromSearch = useCallback\(\s*\(taskId: string\) => \{\s*selection\.select\('task', taskId\);/,
+      /const openTaskFromSearch = useCallback\(\(taskId: string\) => \{[^}]*openTask\(taskId, detailColumnShown\);/,
+    );
+    expect(APP_SOURCE).toMatch(
+      /const openTask = useCallback\(\s*\(taskId: string, inColumn = taskPaneWillShow\) => \{\s*selection\.select\('task', taskId\);/,
     );
     expect(APP_SOURCE).toMatch(
       /const openNoteFromSearch = useCallback\(\s*\(noteId: string\) => \{\s*selection\.select\('note', noteId\);/,

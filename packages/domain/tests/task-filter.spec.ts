@@ -21,6 +21,7 @@ import { Priority, Quadrant, type Task } from '../src/entities.js';
 import type { LocalDate } from '../src/date.js';
 import { parseLocalDate } from '../src/date.js';
 import {
+  captureDateForFilter,
   filterTasks,
   FULL_SCOPE,
   groupTasksByDate,
@@ -502,4 +503,12 @@ describe('智能清单新增分支：assignedToMe / abandoned', () => {
     ];
     expect(filterTasks(list, { kind: 'abandoned' }, ctx).map((t) => t.id)).toEqual(['dropped']);
   });
+});
+
+it('单日清单按本地日历跨年，时间范围不猜测具体日期', () => {
+  const now = new Date(2026, 11, 31, 23, 50).getTime();
+  expect(captureDateForFilter({ kind: 'today' }, now)).toBe('2026-12-31');
+  expect(captureDateForFilter({ kind: 'tomorrow' }, now)).toBe('2027-01-01');
+  expect(captureDateForFilter({ kind: 'next7Days' }, now)).toBeUndefined();
+  expect(captureDateForFilter({ kind: 'all' }, now)).toBeUndefined();
 });

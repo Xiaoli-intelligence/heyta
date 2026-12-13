@@ -16,7 +16,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { openApp } from './helpers';
+import { openReturningApp } from './helpers';
 
 const APP_ZH = '/?lang=zh-CN';
 const BOARD = '[data-testid="calendar-board"]';
@@ -64,7 +64,7 @@ async function dragBarToDay(page: Page, fromDate: string, toDate: string): Promi
 }
 
 test('🔴 把任务条从今天拖到明天 ⇒ 它出现在明天的格子（dueDate 真的改了）', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
 
   // 建一条截止到今天的任务（「今天 X」捕获成 dueDate=今天）。
   const composer = page.locator('input[placeholder^="添加任务"]');
@@ -91,4 +91,11 @@ test('🔴 把任务条从今天拖到明天 ⇒ 它出现在明天的格子（d
   await expect(barOnDay(page, tomorrow), '拖完之后明天的格子里没有这条 bar —— 拖拽没生效').toBeVisible();
   // 反向判据：今天那格不再有它（否则就是"复制了一条"而不是"改期"）。
   await expect(barOnDay(page, today), '拖完之后今天那格里还有它 —— 像是复制而不是改期').toHaveCount(0);
+
+  await page.getByTestId('rail-view-tasks').click();
+  await page.getByTestId('nav-scope-today').click();
+  await expect(page.locator('.ht-header__title').first()).toHaveText('今天');
+  await expect(page.getByTestId('task-list')).not.toContainText(TITLE);
+  await page.getByTestId('nav-scope-next7Days').click();
+  await expect(page.getByTestId('task-list').getByText(TITLE, { exact: true })).toHaveCount(1);
 });

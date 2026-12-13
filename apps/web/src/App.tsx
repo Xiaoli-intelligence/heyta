@@ -63,6 +63,9 @@ import {
   suppressedPreferenceIds,
   toLocalDate,
   filterTasks,
+  taskSearchDestination,
+  captureDateForFilter,
+  sortTasks,
   TASK_SORT_KEYS,
   type MemoryOp,
   type TaskDateGroup,
@@ -1575,31 +1578,6 @@ export function App(): React.JSX.Element {
     [],
   );
 
-  /**
-   * 从搜索结果点开一条任务：**切到任务视图并把它滚进视野**。
-   *
-   * 🔴 2026-09-30 修：此前这里只 `setView('tasks')` 并把 `taskId` 显式丢弃
-   *（`void taskId`），注释还写着"列表里能看见它" —— 那是假的：搜索是**全库**搜，
-   * 而任务视图当时可能停在「今天」这类筛选上，被点的那条**根本不在列表里**。
-   * 用户看到的是"点了没反应"（与 `goToFilter` 那条注释记的 bug 同一类）。
-   *
-   * 所以三件事一起做：① 选中它（W1 —— 行的高亮与详情面都读这一个值）；
-   * ② 筛选切到「全部」（保证它在列表里）；
-   * ③ 滚到那一行 —— 列表有几十行时"它在列表里"与"你看得见它"不是一回事。
-   * ⚠️ 滚要在**下一帧**：这一帧 React 还没把新筛选下的行画出来。
-   */
-  const openTaskFromSearch = useCallback(
-    (taskId: string) => {
-      selection.select('task', taskId);
-      goToFilter({ kind: 'all' });
-      requestAnimationFrame(() => {
-        document
-          .querySelector<HTMLElement>(`[data-testid="task-item-${taskId}"]`)
-          ?.scrollIntoView({ block: 'center' });
-      });
-    },
-    [goToFilter],
-  );
   // 🔴 密钥只在内存里，只活在这个标签页（Web 没有系统钥匙串）
   const [aiSecrets] = useState(createSessionSecretStore);
 
@@ -1832,12 +1810,45 @@ export function App(): React.JSX.Element {
    * 而这一栏是要装常驻详情面的（W2），白重渲染的代价会从"看不见"变成"看得见地卡"。
    */
   const openTask = useCallback(
-    (taskId: string) => {
+    (taskId: string, inColumn = taskPaneWillShow) => {
       selection.select('task', taskId);
-      if (!taskPaneWillShow) setDetailDialogOpen(true);
+      setDetailDialogOpen(!inColumn);
     },
     [taskPaneWillShow],
   );
+
+  // 搜索从任意视图进入任务列表。用目标视图的栏位决定详情落点。
+  const [revealTaskId, setRevealTaskId] = useState<string | null>(null);
+  const openTaskFromSearch = useCallback((taskId: string) => {
+    const task = store.entities.tasks[taskId];
+    if (!task) return;
+    clearBulkSelection();
+    setAssistantExpanded(false);
+    setCompactAssistantOpen(false);
+    goToFilter(taskSearchDestination(task, store.filter, visible));
+    openTask(taskId, detailColumnShown);
+    setRevealTaskId(taskId);
+  }, [clearBulkSelection, detailColumnShown, goToFilter, openTask, store.entities.tasks, store.filter, visible]);
+
+  // 用目标列表实际渲染的分组定位，只展开命中项所在的组。
+  useLayoutEffect(() => {
+    if (revealTaskId === null || view !== 'tasks') return;
+    const section = sectionGroups?.find((group) => group.tasks.some((task) => task.id === revealTaskId));
+    const date = dateGroups?.find((group) => group.tasks.some((task) => task.id === revealTaskId));
+    const key = section ? section.sectionId ?? 'ungrouped' : date && taskGroupKey(date);
+    if (key !== undefined && collapsedGroups.has(key)) {
+      setCollapsedGroups((previous) => {
+        const next = new Set(previous);
+        next.delete(key);
+        return next;
+      });
+      return;
+    }
+    const rows = document.querySelectorAll<HTMLElement>('[data-testid="task-list"] [data-testid^="task-item-"]');
+    Array.from(rows).find((row) => row.dataset.testid === `task-item-${revealTaskId}`)
+      ?.scrollIntoView({ block: 'center' });
+    setRevealTaskId(null);
+  }, [collapsedGroups, dateGroups, revealTaskId, sectionGroups, view]);
 
   /**
    * ⌘/Ctrl + Shift + \\ 开合详情列 —— 三条恢复路径里的"快捷键"那一条。
@@ -2554,8 +2565,7 @@ export function App(): React.JSX.Element {
    * 落进收集箱 —— 于是它刚从眼前这条列表里消失，而界面从头到尾没说过这件事。
    * 用户能观察到的形态是"我加的任务不见了"，最难归因的那一类。
    *
-   * `today` / `completed` / `quadrant` / `tag` 都回 `undefined`（= 收集箱）：
-   * 它们是**查看方式**，不是**存放位置**，没有"落到今天"这种操作。
+   * 清单归属与日期分开决定。单日范围由 captureDateForFilter 提供日期。
    * 清单名取不到（被删了）也回 `undefined` —— 宁可不带 `projectId`，
    * 也不要写进一条已经不存在的清单。
    */
@@ -2733,7 +2743,7 @@ export function App(): React.JSX.Element {
     const q = searchQuery.trim();
     if (q === '') return { tasks: [], notes: [], quick: [] as QuickAction[] };
     return {
-      tasks: searchTasks(Object.values(store.entities.tasks), q),
+      tasks: sortTasks(searchTasks(Object.values(store.entities.tasks), q)),
       notes: searchNotes(allNotes, q),
       quick: filterQuickActions(quickActions, q),
     };
@@ -2853,6 +2863,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (view !== 'search') return;
     const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229 || event.defaultPrevented) return;
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         if (event.shiftKey) return;
@@ -2863,6 +2874,7 @@ export function App(): React.JSX.Element {
         return;
       }
       if (event.key === 'Enter' && activeSearchEntry !== null) {
+        event.preventDefault();
         openSearchEntry(activeSearchEntry);
       }
     };
@@ -3079,7 +3091,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (view !== 'search' && view !== 'settings') return;
     const onKey = (event: KeyboardEvent) => {
-      if (usePrivacyStore.getState().open) return;
+      if (usePrivacyStore.getState().open || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') closeSecondarySurface();
     };
     window.addEventListener('keydown', onKey, true);
@@ -3905,7 +3917,10 @@ export function App(): React.JSX.Element {
               于是这个输入框回到滴答那种形状：**你写什么，规则就当场读什么**，
               底下不再挂任何 AI 按钮。
             */
-            <CaptureComposer destination={captureDestination} />
+            <CaptureComposer
+              destination={captureDestination}
+              anchorDate={captureDateForFilter(store.filter, store.now)}
+            />
           )}
 
           {/*

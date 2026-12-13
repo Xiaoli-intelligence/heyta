@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  openApp,
+  openReturningApp,
   switchTheme,
   switchView,
 } from './helpers';
@@ -27,11 +27,11 @@ const SHOT = (name: string) => `test-results/inbox-dida-${name}.png`;
 
 test('收集箱：当前形态取证', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  // 🔴 中文界面由 `openApp` 钉（解析链第 1 层 `heyta.locale`）。这里以前写的是
+  // 🔴 中文界面由 `openReturningApp` 钉（解析链第 1 层 `heyta.locale`）。这里以前写的是
   // 裸 `goto('/?lang=zh-CN')` —— 那走的是第 2 层，能把界面钉住，但**不做完首启
   // 隐私同意**，于是后面每一次点击都卡在遮罩上。真正必须测"第 3 层跟着系统语言
-  // 漂"的是 `language-first-launch.spec.ts`，它刻意不走 `openApp`。
-  await openApp(page);
+  // 漂"的是 `language-first-launch.spec.ts`，它刻意不走 `openReturningApp`。
+  await openReturningApp(page);
 
   const composer = page.locator('input[placeholder^="添加任务"]');
   await expect(composer).toBeVisible();
@@ -86,7 +86,7 @@ test('收集箱：当前形态取证', async ({ page }) => {
  */
 test('组头折叠：收起后行消失、组头与计数留下', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openApp(page);
+  await openReturningApp(page);
 
   const composer = page.locator('input[placeholder^="添加任务"]');
   await expect(composer).toBeVisible();
@@ -146,7 +146,7 @@ test('最近 7 天：侧栏计数 == 点进去的行数，逾期那条不在里�
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
 
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openApp(page);
+  await openReturningApp(page);
 
   const composer = page.locator('input[placeholder^="添加任务"]');
   await expect(composer).toBeVisible();
@@ -194,7 +194,7 @@ test('最近 7 天：侧栏计数 == 点进去的行数，逾期那条不在里�
  */
 test('页头排序：从 ⋯ 里换档位真的换行序，三档都是可见文字', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openApp(page);
+  await openReturningApp(page);
 
   const consoleErrors: string[] = [];
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
@@ -233,6 +233,7 @@ test('页头排序：从 ⋯ 里换档位真的换行序，三档都是可见文
     await expect(page.locator('[data-testid="task-menu"]')).toHaveCount(0);
   };
 
+  await expect(rows).toHaveCount(3);
   const byDefault = await order();
   await page.screenshot({ path: SHOT('sort-default') });
 
