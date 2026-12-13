@@ -29,7 +29,9 @@ for (const mode of ['鼠标', '触摸', '侧栏'] as const) {
         .first();
       await expect(item).toBeVisible({ timeout: 4000 });
       await item.dragTo(target);
-      await target.click();
+      // 整行中央可能是「移入文件夹」，必须进入目标清单后再断言。
+      await target.getByRole('button', { name: '进行中', exact: true }).click();
+      await expect(page.getByRole('heading', { name: '进行中', exact: true })).toBeVisible();
       await expect(page.getByTestId('task-list')).toContainText('归档会议纪要');
     } else {
       await page.locator('.ht-rail__more button').click();
@@ -66,5 +68,14 @@ for (const mode of ['鼠标', '触摸', '侧栏'] as const) {
       await expect(from).not.toContainText('归档会议纪要');
     }
     await page.screenshot({ path: info.outputPath('moved.png') });
+    await page.reload();
+    if (mode === '侧栏') {
+      await page.locator('.ht-rail__more button').click();
+      await page.getByRole('menuitem', { name: '看板' }).click();
+    }
+    const destination = page.getByRole('region', { name: '进行中 1', exact: true });
+    await expect(destination).toContainText('归档会议纪要');
+    await expect(page.getByTestId('kanban-col-inbox')).not.toContainText('归档会议纪要');
+    await page.screenshot({ path: info.outputPath('reloaded.png') });
   });
 }
