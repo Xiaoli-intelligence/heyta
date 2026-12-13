@@ -1,5 +1,6 @@
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
+import { EmptyState, HeytaUiProvider } from '@heyta/ui';
 import { ListState } from '../../../components/hta/index.js';
 import {
   Activity,
@@ -257,7 +258,9 @@ export function OverviewSection({
           </div>
           <div className="hta-panel-card__body">
             {skuRows.length === 0 ? (
-              <p className="hta-panel-card__empty">{t('web.admin.overview.emptySubs')}</p>
+              <HeytaUiProvider>
+                <EmptyState size="line" title={t('web.admin.overview.emptySubs')} />
+              </HeytaUiProvider>
             ) : (
               <table className="hta-dist-table">
                 <tbody>
@@ -277,7 +280,9 @@ export function OverviewSection({
               {t('web.admin.overview.section.subs')}
             </h3>
             {statusRows.length === 0 ? (
-              <p className="hta-panel-card__empty">{t('web.admin.overview.emptySubs')}</p>
+              <HeytaUiProvider>
+                <EmptyState size="line" title={t('web.admin.overview.emptySubs')} />
+              </HeytaUiProvider>
             ) : (
               <table className="hta-dist-table">
                 <tbody>

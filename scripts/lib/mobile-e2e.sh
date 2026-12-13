@@ -1684,12 +1684,12 @@ configure_sync_credentials() {
     #    于是重试 6 次读的是**同一个陈旧文件**，看起来像"标签栏真的没有『我的』"。
     #    2026-11-08 实测：同一时刻直接 dump，标签栏上 `desc="我的"` 明明在。
     dump
-    MINE_XY=$(xy_desc "我的")
+    MINE_XY=$(xy_desc "个人中心")
     [ -n "$MINE_XY" ] && break
     sleep 2
     _n=$((_n + 1))
   done
-  if [ -z "$MINE_XY" ]; then bad "标签栏上没有「我的」（重试 6 次仍读不到 —— 先怀疑 dump 抓空，再怀疑界面）"; return 1; fi
+  if [ -z "$MINE_XY" ]; then bad "标签栏上没有「个人中心」（重试 6 次仍读不到 —— 先怀疑 dump 抓空，再怀疑界面）"; return 1; fi
   $ADB shell input tap $MINE_XY; sleep 3
   # 🔴 凭据表单在「设置」Modal 的「同步与隐私」组里，不在「我的」滚动流上（设置 IA
   #    收进 `SettingsScreen` 那一刀搬进去的，之后又加了目录层）。旧写法直接在

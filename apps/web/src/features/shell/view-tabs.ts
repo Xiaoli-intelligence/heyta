@@ -22,8 +22,11 @@ import {
   Settings,
   StickyNote,
   Sun,
+  Sunrise,
   Trash2,
   TrendingUp,
+  UserCheck,
+  XSquare,
   type LucideIcon,
 } from 'lucide-react';
 import { Quadrant, type TaskSortKey } from '@heyta/domain';
@@ -83,10 +86,25 @@ export const PRIMARY_NAV: NavEntry[] = [
   { filter: { kind: 'all' }, labelKey: 'web.shell.nav.inbox', icon: Inbox },
 ];
 
+/**
+ * 可由「设置 → 智能清单」按需开启或"有内容时显示"的其余顶部智能视图。
+ * 独立于 `PRIMARY_NAV`（那一份钉的是默认常显三项，与落地页展厅对账）。
+ */
+export const OPTIONAL_PRIMARY_NAV: NavEntry[] = [
+  { filter: { kind: 'tomorrow' }, labelKey: 'web.shell.nav.tomorrow', icon: Sunrise },
+  { filter: { kind: 'assignedToMe' }, labelKey: 'web.shell.nav.assignedToMe', icon: UserCheck },
+];
+
 export const COMPLETED_NAV_ENTRY: NavEntry = {
   filter: { kind: 'completed' },
   labelKey: 'web.shell.nav.completed',
   icon: CheckCircle2,
+};
+
+export const ABANDONED_NAV_ENTRY: NavEntry = {
+  filter: { kind: 'abandoned' },
+  labelKey: 'web.shell.nav.abandoned',
+  icon: XSquare,
 };
 
 /**

@@ -33,7 +33,10 @@ function illustrationForFilter(kind: TaskFilter['kind']): StateIllustrationVaria
     case 'next7Days':
       return 'week';
     case 'completed':
+    case 'abandoned':
       return 'completed';
+    case 'assignedToMe':
+      return 'tasks';
     case 'quadrant':
       return 'quadrant';
     case 'project':
@@ -62,7 +65,9 @@ export function EmptyState({ filter }: { filter: TaskFilter }): React.JSX.Elemen
     all: 'web.shell.empty.all.title',
     today: 'web.shell.empty.today.title',
     next7Days: 'web.shell.empty.next7Days.title',
+    assignedToMe: 'web.shell.empty.assignedToMe.title',
     completed: 'web.shell.empty.completed.title',
+    abandoned: 'web.shell.empty.abandoned.title',
     quadrant: 'web.shell.empty.quadrant.title',
     compound: 'web.shell.empty.compound.title',
   };
@@ -111,7 +116,9 @@ export function isActive(current: TaskFilter, target: TaskFilter): boolean {
     case 'today':
     case 'tomorrow':
     case 'next7Days':
+    case 'assignedToMe':
     case 'completed':
+    case 'abandoned':
       return true;
     case 'compound':
       return (

@@ -94,12 +94,21 @@
  *    棘轮的设计意图是**单调下降**（脚本第 329 行那句"收编回共享层之后常量应当跟着下调"），
  *    因此这里选"消掉净增"而不是"抬基线"。取值一字未动，几何仍由 `place()` 负责。
  */
+/*
+ * 「连续卡」：捕获日期面板（`CaptureDuePopover`）现在锚到输入卡、等宽、贴着它底边。
+ * 把两条接缝边去掉（面板顶边框/顶圆角 + 输入卡底边框/底圆角），两者就读作**同一张卡的下半截**，
+ * 不再是“上下两张同款卡粘着”。面板只在打开时才有意义，输入卡方角由 body 标记驱动。
+ * ⚠️ 用 `!important`：输入卡的底圆角/底边框来自 RNW 原子类，普通选择器压不住。
+ */
 .ht-material--popover {
   position: fixed;
   z-index: var(--ht-z-popover);
   padding: var(--ht-space-3);
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
+  border-top-width: 0;
   border-radius: var(--ht-radius-lg);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
   box-shadow: var(--ht-shadow-lg);
   background-color: var(--ht-color-surface);
 }
@@ -108,17 +117,6 @@
 .ht-material__popover-scroll {
   overflow-y: auto;
   max-inline-size: 100%;
-}
-/*
- * 「连续卡」：捕获日期面板（`CaptureDuePopover`）现在锚到输入卡、等宽、贴着它底边。
- * 把两条接缝边去掉（面板顶边框/顶圆角 + 输入卡底边框/底圆角），两者就读作**同一张卡的下半截**，
- * 不再是“上下两张同款卡粘着”。面板只在打开时才有意义，输入卡方角由 body 标记驱动。
- * ⚠️ 用 `!important`：输入卡的底圆角/底边框来自 RNW 原子类，普通选择器压不住。
- */
-.ht-material--popover {
-  border-top-width: 0;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
 }
 
 body[data-capture-panel-open] [data-testid='capture-compose'] {

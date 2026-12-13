@@ -40,7 +40,7 @@ export function BlocklistSection({ store }: { store: AdminStoreState }): React.J
           disabled={store.pending.userUnlock}
           loading={store.pending.userUnlock}
           onClick={() => {
-            void store.unlockUser(row.id).then(() => store.loadBlocklist());
+            void store.unlockUser(row.id, { openDetail: false }).then(() => store.loadBlocklist());
           }}
         >
           {t('web.admin.blocklist.unlock')}

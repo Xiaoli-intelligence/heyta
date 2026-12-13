@@ -1275,8 +1275,8 @@ disable_ime
 $ADB shell input keyevent 4 >/dev/null 2>&1 || true
 settle_foreground
 dump
-if [ -z "$(xy_desc "我的")" ]; then
-  echo "   ❌ 前台里没有「我的」标签 —— 不是标记问题，是界面里根本没有它"
+if [ -z "$(xy_desc "个人中心")" ]; then
+  echo "   ❌ 前台里没有「个人中心」标签 —— 不是标记问题，是界面里根本没有它"
   screen_txt
   summary "移动端 AI 助手真机验收" "载体回不到主界面" 1
 fi
@@ -1409,7 +1409,7 @@ goto_me_page() {
   #    合成成了一个串，树里实际是 `content-desc="设置, 同步凭据、桌面小组件与语言"`，
   #    精确匹配「设置」永远取不到（rig44 现量原话证据）。
   #    ⇒ 一次"用一个错串替换另一个错串"的修法。文案会随 hint/i18n 变，testID 不会。
-  tap_tab "我的" "rid:profile-entry-settings" || return 1
+  tap_tab "个人中心" "rid:profile-entry-settings" || return 1
   dump
   if [ "$(has_rid profile-entry-settings)" != "1" ]; then
     echo "   ❌ 自称切到了「我的」，但那一页的正面锚点 profile-entry-settings 不在树里 —— 读的是别的屏"

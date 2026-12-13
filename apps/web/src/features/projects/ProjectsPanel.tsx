@@ -90,11 +90,14 @@ import { restoreOrRefuse, undoReceiptFor } from '../../lib/feedback/undo-receipt
 export function ProjectsPanel({
   onFilterWith,
   betweenSections,
+  showTagsSection = true,
 }: {
   /** 用户选了某个清单 / 标签。宿主负责切视图并落筛选（见文件头）。 */
   onFilterWith: (filter: TaskFilter) => void;
   /** 插在「清单」与「标签」之间的侧栏区块（如「过滤器」），保持与侧栏左/右脊线同轴。 */
   betweenSections?: React.ReactNode;
+  /** 是否渲染「标签」分区（由设置 → 智能清单的三态可见性裁决）。 */
+  showTagsSection?: boolean;
 }) {
   const { t } = useI18n();
   const projects = useProjectStore();
@@ -480,7 +483,8 @@ export function ProjectsPanel({
 
         {betweenSections}
 
-        <section>
+        {showTagsSection ? (
+        <section data-testid="sidebar-tags-section">
           <div className="ht-sidebar__organizer-heading">
             <h2 className="ht-nav__section ht-type-group-label">{t('web.tags.heading')}</h2>
             <button
@@ -582,6 +586,7 @@ export function ProjectsPanel({
             </p>
           )}
         </section>
+        ) : null}
 
         <CategoryCreateDialog
           open={createKind !== null}

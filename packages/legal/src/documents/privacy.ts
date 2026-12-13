@@ -51,7 +51,7 @@
  *   （A1 十七张表逐列清点 / A2 密文与 11 项明文元数据 + 入站闸门 / A3 Argon2id 参数、
  *   pepper、HIBP 前缀 / A4 passkey 字段与 challenge 不落库 / A5 五封邮件与 SMTP /
  *   A6 邀请关系里的第三人邮箱 / A7 微信支付 `attach` 逐字段 / A8 后台白名单投影 /
- *   A9 `logger: false`、IP 不落库 / A10 埋点与崩溃上报 14 个关键词零命中 + 出网四类目的地 /
+ *   A9 `logger: false`、IP 不落库 / A10 第三方埋点与崩溃上报 SDK 零接入 + 一方自建运维遥测与可靠性异常上报（`client_anomaly_events` / `telemetry_events` / `server_anomaly_events`）+ 出网四类目的地 /
  *   附：45 天保留期与每日清理、`DELETE /api/account` 的级联硬删（引用 `users` 且 CASCADE 的
  *   外键 **20 条、覆盖 19 张表** —— 2026-10-05 现量：在 10-04 那次的 19/18 之上加了
  *   `ai_usage_counters`，见 ADR-0054 §2。那份考古文件本身仍停在 10-03 的 16/15 读数，
@@ -63,7 +63,7 @@
  * - 各端本地存了什么、明文还是密文、权限清单实际内容：`docs/research/legal-dataflow-client.md`
  *   （B11 clientId 是随机假名 / **B12 本地存储是明文、E2EE 只覆盖传输** / B13 凭据落盘面 /
  *   B14 三条通知通路 / B15 小组件加密快照 / B16 导出是明文且三端通道不同 /
- *   B17 逐字抄的权限清单 / B18 零外发 SDK / E 本地留存与"没有抹掉本地数据入口"）。
+ *   B17 逐字抄的权限清单 / B18 零第三方外发 SDK（仅向用户配置的 heyta 服务端发送一方运维遥测与异常信号）/ E 本地留存与"没有抹掉本地数据入口"）。
  * - AI 出境路径与用户权利实现到什么程度：`docs/research/legal-dataflow-ai-rights.md`
  *   （C19 三道闸全部默认关 + 回退不跨隐私边界 / C20 出境逐字段、**发的是原文** /
  *   C21 端点由用户自填、无服务商清单、无国别判定 / C22 本机接口默认关与逐工具授权 /
@@ -291,7 +291,7 @@ const zh = [
           '**不分析你的任务内容。** 上云的只有密文，我们既不持有解密所需的密钥，也没有任何一条"读取用户明文"的代码路径。',
           '**不投放广告、不做定向推送、没有内容型 feed。** 因此也不存在"关闭个性化推荐"这种开关的必要。',
           '**不出售、不出租、不交换**你的数据；没有任何把用户数据当作商品或营销素材的机制。',
-          '🔴 **没有接入任何统计、埋点、广告或崩溃上报 SDK。** 服务端代码里 14 个关键词（analytics、sentry、posthog、mixpanel、amplitude、telemetry、bugsnag、firebase、gtag、logEvent、captureException、crash 等）**逐项零命中**，运行时依赖里没有 APM、没有错误聚合服务；各端打包配置里也没有任何具备外发能力的第三方 SDK，前端没有外部 CDN、没有远端字体。',
+          '🔴 **没有接入任何第三方统计、埋点、广告或崩溃上报 SDK。** 运行时依赖与各端打包配置里没有 Sentry、PostHog、Mixpanel、Amplitude、Bugsnag、Firebase、gtag 等第三方 APM 或错误聚合服务，前端没有外部 CDN、没有远端字体。为保障服务与客户端的稳定性，产品内置了**一方自建的运维遥测与可靠性异常上报**（对应服务端 `client_anomaly_events`、`telemetry_events`、`server_anomaly_events`）：**仅发往你当前配置的 heyta 服务端**（使用官方托管实例时发往我们，使用自建实例时发往你自己的服务器，不发往任何第三方），仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台、错误码与错误消息），**不含任何任务、便签或 AI 明文内容，也不存储 IP 地址**。',
           '**不记录 HTTP 访问日志**（框架自带的访问日志是关的，`logger: false`），**IP 地址不落库** —— 整个数据库里没有一列 IP。',
           '**不发营销邮件、没有订阅列表、没有群发。** 只有第 3 条列过的那十一封纯功能性邮件，其中三封安全通知（"口令已改"、"新增认证器告知"、"换绑完成"）刻意只在成功后发（否则它们同时是骚扰接口和账号存在性探测器）。运营后台也**不能**向用户发送自由文本通知。',
           '**我们不用你的数据训练任何模型。** 你自选端点那一侧是否训练，由该服务商决定，我们无法控制（第 8 条）。',
@@ -652,6 +652,7 @@ const zh = [
         kind: 'table',
         head: ['版本', '日期与变更摘要'],
         rows: [
+          ['1.15', '`2026-12-12` **补充一方运维遥测与可靠性异常上报的如实披露**：第 4 条把「没有接入任何统计、埋点、广告或崩溃上报 SDK」改写为区分第三方与一方 —— 仍**零接入任何第三方统计、广告或崩溃聚合 SDK**（无 Sentry、PostHog、Mixpanel、Amplitude、Bugsnag、Firebase、gtag、外部 CDN 或远端字体），同时如实披露产品内置的一方自建运维遥测与可靠性异常上报（`client_anomaly_events`、`telemetry_events`、`server_anomaly_events`）：仅发往用户当前配置的 heyta 服务端，仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台、错误码与错误消息），不含任务、便签或 AI 明文且不存储 IP 地址。中英同步。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.14', '`2026-11-01` **头像改为基础资料明文（ADR-0079）**：第 2、3 条把「头像密文」改成「头像图片（明文）」，并写明它不需要端到端加密口令、不用于人脸识别或身份核验；注销范围里的「头像密文」同步改成「头像图片」。中英同批。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.13', '`2026-10-29` 自动收集那一节按代码现量重写：从"预留两类明文元数据"改成逐类列举八组；新增"由我们当场抽取"这一档的披露（同一次请求内读取、抽完丢弃、结果重封给用户收件公钥、成功后不能重抽）与"未抽取/失败那一批最多 7 天"的保留句。三份法务件逐字同一份，中英同批。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.12', '`2026-10-20` 补充原生设备登录交接：待领产品会话密文最多十分钟，领取即清，未领取转撤销；同步更新定时清理和产品注销接线状态。尚未开放，中英同步，仍为草案。'],
@@ -890,7 +891,7 @@ const en = [
           '**We do not analyse the content of your tasks.** Only ciphertext reaches the cloud; we hold neither the key that would decrypt it nor any code path that reads user plaintext.',
           '**No advertising, no targeted push, no content feed.** Which is also why a “turn off personalised recommendations” switch is not needed here.',
           '**We do not sell, rent or trade** your data; there is no mechanism that treats user data as a commodity or as marketing material.',
-          '🔴 **No analytics, event-tracking, advertising or crash-reporting SDK is integrated at all.** The 14 keywords (analytics, sentry, posthog, mixpanel, amplitude, telemetry, bugsnag, firebase, gtag, logEvent, captureException, crash and similar) return **zero hits** in the server code, the runtime dependencies contain no APM and no error-aggregation service, and no platform bundle includes a third-party SDK capable of outbound traffic — the front end loads no external CDN and no remote fonts.',
+          '🔴 **No third-party analytics, event-tracking, advertising or crash-reporting SDK is integrated.** Neither runtime dependencies nor platform bundles include Sentry, PostHog, Mixpanel, Amplitude, Bugsnag, Firebase, gtag or any third-party APM or error-aggregation service, and the front end loads no external CDN and no remote fonts. To keep the service and clients reliable, the app includes **first-party self-hosted operational telemetry and reliability anomaly reporting** (`client_anomaly_events`, `telemetry_events`, `server_anomaly_events`): events are sent **strictly to your configured heyta server** (our hosted instance when using official hosting, or your own server when self-hosting — never to any third party) and collect only scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform, error codes and messages), with **zero task, note or AI plaintext content and zero IP address storage**.',
           '**No HTTP access logs** (the framework’s own access logging is disabled, `logger: false`) and **IP addresses are not stored** — there is no IP column anywhere in the database.',
           '**No marketing email, no subscriber list, no broadcasts.** Only the eleven purely functional emails listed in section 3. The three security notices among them (“password changed”, “authenticator added” and the “e-mail change completed” notice) are deliberately sent only on success — otherwise they would double as a harassment endpoint and as an account-existence probe. The admin console also **cannot** send free-text notices to users.',
           '**We do not use your data to train any model.** Whether the endpoint you chose does so is that provider’s decision and outside our control (section 8).',
@@ -1251,6 +1252,7 @@ const en = [
         kind: 'table',
         head: ['Version', 'Date and summary of changes'],
         rows: [
+          ['1.15', '`2026-12-12` **Truthful disclosure of first-party operational telemetry and reliability anomaly reporting**: section 4 replaces the blanket "no analytics or crash reporting at all" wording with a clear distinction between third-party SDKs and first-party paths — still **zero third-party analytics, advertising or crash-reporting SDKs** (no Sentry, PostHog, Mixpanel, Amplitude, Bugsnag, Firebase, gtag, external CDN or remote fonts), while disclosing first-party self-hosted operational telemetry and reliability anomaly reporting (`client_anomaly_events`, `telemetry_events`, `server_anomaly_events`) sent strictly to the user\'s configured heyta server with scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform, error codes and messages), zero task/note/AI plaintext content and zero IP address storage. Both languages updated together. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.14', '`2026-11-01` **Avatars become plaintext profile data (ADR-0079)**: sections 2 and 3 change "avatar ciphertext" to "avatar image (plaintext)", state that it needs no E2EE passphrase and is not used for face recognition or identity verification; the closure scope changes "avatar ciphertext" to "avatar image" in the same pass. Both languages updated together. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.13', '`2026-10-29` Rewrote the automatic-capture section from the code: the "two categories of plaintext metadata" sentence became an eight-group enumeration; added the "extract on our server" disclosure (read within the same request, discarded afterwards, result re-sealed to the user recipient key, no second extraction after success) and the "at most 7 days" sentence for batches that were not extracted. All three legal documents carry the same text in both languages. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.12', '`2026-10-20` Adds native-device login handoff: a product session awaiting collection is encrypted for at most ten minutes, cleared on collection, and an unclaimed grant is queued for revocation. Updates cleanup and product-closure wiring status. Unavailable; both languages remain draft.'],
@@ -1286,9 +1288,9 @@ export const privacy: LegalDocument = {
   // 45 天必须分开写，否则第 7 条那段限定会被读成也管着托管那一档。
   // 版本号进同意指纹（`legalSetVersion()` 把每张文档拼成 `id@version`），
   // 改了对外承诺而不 bump，等于让旧那枚同意去覆盖一段它没见过的话。
-  version: '1.14',
+  version: '1.15',
   status: 'draft',
-  updatedDate: '2026-11-01',
+  updatedDate: '2026-12-12',
   title: {
     'zh-CN': '隐私政策',
     en: 'Privacy Policy',

@@ -132,6 +132,8 @@ function runSelfTest() {
     sandboxes.push(d);
     return d;
   };
+  // 自检隔离宿主 /tmp 中的旧部署暂存 tar，避免外部残留污染夹具的 0 KB / 10 MB 断言。
+  const isolatedTmp = mk();
   const makeFixture = (withArtifact) => {
     const d = mk();
     writeFileSync(join(d, 'package.json'), '{"name":"fixture"}\n');
@@ -142,7 +144,11 @@ function runSelfTest() {
     return d;
   };
   const run = (args) =>
-    spawnSync(process.execPath, [SELF, ...args], { cwd: ROOT, encoding: 'utf8' });
+    spawnSync(process.execPath, [SELF, ...args], {
+      cwd: ROOT,
+      encoding: 'utf8',
+      env: { ...process.env, HEYTA_CLEAN_TMP_DIR: isolatedTmp },
+    });
 
   const arms = [];
   const dirty = makeFixture(true);

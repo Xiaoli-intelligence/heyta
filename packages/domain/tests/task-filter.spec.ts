@@ -478,3 +478,28 @@ describe('compound 组合筛选', () => {
     ).toEqual(['tagged']);
   });
 });
+
+describe('智能清单新增分支：assignedToMe / abandoned', () => {
+  it('assignedToMe：只返回未完成、未放弃且已指派的任务，支持按 currentUserId 精确过滤', () => {
+    const list = [
+      task({ id: 'mine', assigneeUserId: 'u-1' }),
+      task({ id: 'theirs', assigneeUserId: 'u-2' }),
+      task({ id: 'done-mine', assigneeUserId: 'u-1', completedAt: LOCAL_NOON }),
+      task({ id: 'dropped-mine', assigneeUserId: 'u-1', abandonedAt: LOCAL_NOON }),
+      task({ id: 'unassigned' }),
+    ];
+    expect(filterTasks(list, { kind: 'assignedToMe' }, ctx).map((t) => t.id)).toEqual(['mine', 'theirs']);
+    expect(
+      filterTasks(list, { kind: 'assignedToMe' }, { ...ctx, currentUserId: 'u-1' }).map((t) => t.id),
+    ).toEqual(['mine']);
+  });
+
+  it('abandoned：专门承接已放弃但未软删的任务（第五态出口）', () => {
+    const list = [
+      task({ id: 'open' }),
+      task({ id: 'dropped', abandonedAt: LOCAL_NOON }),
+      task({ id: 'dropped-and-trashed', abandonedAt: LOCAL_NOON, deletedAt: LOCAL_NOON }),
+    ];
+    expect(filterTasks(list, { kind: 'abandoned' }, ctx).map((t) => t.id)).toEqual(['dropped']);
+  });
+});

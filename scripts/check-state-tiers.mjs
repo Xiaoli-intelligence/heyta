@@ -93,6 +93,9 @@ const TIERS = new Map([
   ['apps/mobile/src/screens/FocusScreen.tsx', ['section', 'section']],
   ['apps/mobile/src/screens/SecurityScreen.tsx', ['section']],
   // ── 一行档（辅助信息，住在分组标签 / 设置行下面）
+  ['apps/web/src/features/admin/sections/GrantComposer.tsx', ['line', 'line']],
+  ['apps/web/src/features/admin/sections/OverviewSection.tsx', ['line', 'line']],
+  ['apps/web/src/features/settings/CloudBackupPanel.tsx', ['line']],
   ['apps/web/src/features/settings/InboundAutomationSettings.tsx', ['line', 'line']],
   ['apps/web/src/features/settings/SessionsPanel.tsx', ['page']],
   ['apps/web/src/features/ai/AssistantPanel.tsx', ['line']],

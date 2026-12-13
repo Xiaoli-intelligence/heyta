@@ -455,7 +455,6 @@ const EMPTY_SITES = {
      * 判据仍成立：把这里换成手写骨架而不是一句话，门禁会按其它栏重新点名。
      */
     'apps/web/src/features/calendar/CalendarHubPanel.tsx',
-    'apps/web/src/features/admin/sections/AiGatewaySection.tsx',
     'apps/web/src/features/quadrant/copy.ts',
     'apps/web/src/features/settings/CalendarSubscriptionsCard.tsx',
     'apps/web/src/features/projects/ProjectsPanel.tsx',

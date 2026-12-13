@@ -36,8 +36,8 @@ const addTask = vi.fn(() => Promise.resolve());
 
 // 只替换写入动作，UI 其余部分跑真实实现（含真实的 parseCapture 与 i18n）。
 vi.mock('../src/features/tasks/store.js', () => ({
-  useTaskStore: (selector: (s: { addTask: typeof addTask }) => unknown) =>
-    selector({ addTask }),
+  useTaskStore: (selector: (s: { addTask: typeof addTask; entities: { tags: Record<string, never> } }) => unknown) =>
+    selector({ addTask, entities: { tags: {} } }),
 }));
 
 const { remainingText } = await import('../src/lib/due-display.js');

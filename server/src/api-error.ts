@@ -16,6 +16,7 @@
  * "排障时读得懂"，不要求被界面展示。
  */
 import { type FastifyError, type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
+import { recordRateLimitHit, recordServerAnomaly } from './telemetry/anomaly-recorder';
 
 export interface SendErrorOptions {
   /** 走 `Retry-After` 头（429 限速 / 503 过载）。正整数秒。 */
@@ -31,6 +32,23 @@ export const sendError = (
   message: string,
   options?: SendErrorOptions,
 ): unknown => {
+  if (status >= 500) {
+    const req = reply.request;
+    recordServerAnomaly({
+      kind: 'http_5xx',
+      route: req?.routeOptions?.url ?? req?.url ?? 'unknown',
+      statusCode: status,
+      errorCode: code,
+      message,
+      userId: req?.user?.userId,
+    });
+  } else if (status === 429) {
+    const req = reply.request;
+    recordRateLimitHit({
+      endpoint: req?.routeOptions?.url ?? req?.url ?? 'unknown',
+      limitVal: options?.retryAfterSeconds !== undefined ? `retryAfter:${options.retryAfterSeconds}s` : code,
+    });
+  }
   if (options?.retryAfterSeconds !== undefined) {
     reply.header('retry-after', String(options.retryAfterSeconds));
   }
@@ -125,6 +143,21 @@ export const attachErrorEnvelope = (fastifyServer: FastifyInstance): void => {
       Logger.warn(logMessage);
     }
     const { status, code, message } = envelopeOfFastifyError(error);
+    if (status >= 500) {
+      recordServerAnomaly({
+        kind: 'http_5xx',
+        route: req.routeOptions?.url ?? req.url,
+        statusCode: status,
+        errorCode: code,
+        message: `${error.name}: ${error.message}`,
+        userId: req.user?.userId,
+      });
+    } else if (status === 429) {
+      recordRateLimitHit({
+        endpoint: req.routeOptions?.url ?? req.url,
+        limitVal: code,
+      });
+    }
     return reply.status(status).send({ code, message });
   });
 

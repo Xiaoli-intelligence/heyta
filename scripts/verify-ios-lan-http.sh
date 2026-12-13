@@ -220,7 +220,7 @@ dismiss_keyboard() {
 # 切到「我的」页。
 goto_profile() {
   # 标签栏四个标签按**精确标签**找；不按 role（role 会漂）。
-  idb_tap_label "我的" || return 1
+  idb_tap_label "个人中心" || return 1
   sleep 3
   # 确认真的切过去了：只按一下、不验证，后续会在别的地方报"写入失败"，
   # 而真因是"根本没在那一页"。**按了 ≠ 到了。**

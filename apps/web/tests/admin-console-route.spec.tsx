@@ -154,30 +154,34 @@ describe('管理员在 /admin 上', () => {
     privacyConsentActions.revoke();
   });
 
-  it('渲染壳：三级架构侧栏（8 项二级菜单）与同一份内容区', async () => {
+  it('渲染壳：三级架构侧栏（10 项二级菜单，每项 4–5 字纯中文）与同一份内容区', async () => {
     const { el, seen } = await render(200);
 
     expect(el.querySelector('[data-testid="admin-console"]')).not.toBeNull();
-    // 🔴 侧栏的**具体清单**（按「控制台 / 用户与风控 / 收入与订阅 / 增长与内容 / 系统」五组 8 菜单，
-    // 同域子面收进右侧页内 Tab，对齐创业OS AdminLayout + AdminSectionTabs）。
+    // 🔴 侧栏的**具体清单**（五组 10 菜单，同域子面收进右侧页内 Tab，对齐创业OS AdminLayout + AdminSectionTabs）。
     const navLabels = [...el.querySelectorAll('.ht-settings__console-navItem')].map(
       (node) => node.textContent?.trim() ?? '',
     );
     expect(navLabels).toEqual([
-      '控制台',
-      '用户管理',
+      '运营控制台',
+      '用户与风控',
+      '反馈与审核',
       '订阅与权益',
       '订单与营收',
-      '优惠与邀请',
-      '公告',
-      'AI 网关',
-      '调休/补班',
+      '优惠与活动',
+      '公告与触达',
+      '异常与监控',
+      '模型与网关',
+      '调休与补班',
     ]);
-    // 控制台默认展示页内三级 Tab（概览 / 审计日志）
+    for (const label of navLabels) {
+      expect(label).toMatch(/^[\u4e00-\u9fff]{4,5}$/);
+    }
+    // 控制台默认展示页内三级 Tab（概览 / 数据分析 / 同步记录）
     const subTabLabels = [...el.querySelectorAll('.hta-subtab')].map(
       (node) => node.textContent?.trim() ?? '',
     );
-    expect(subTabLabels).toEqual(['概览', '数据分析', '审计日志']);
+    expect(subTabLabels).toEqual(['概览', '数据分析', '同步记录']);
     // 内容区是 `AdminPanel` 本身（`chrome="console"`），不是第二份实现。
     expect(el.querySelector('[data-testid="admin-panel"]')).not.toBeNull();
     // 概览那一格按 `activeTab` 的初值画出来 —— 那个数字只可能来自服务端的响应体。
@@ -216,10 +220,10 @@ describe('管理员在 /admin 上', () => {
     expect(link?.getAttribute('href')).toBe(import.meta.env.BASE_URL);
   });
 
-  it('切到菜单内三级 Tab（如审计日志 / 黑名单 / 套餐 / 到期预警）会自动拉取对应后端接口', async () => {
+  it('切到菜单内三级 Tab（如同步记录 / 套餐 / 异常与监控）会自动拉取对应后端接口', async () => {
     const { el, seen } = await render(200);
     const auditTab = [...el.querySelectorAll<HTMLButtonElement>('.hta-subtab')].find((b) =>
-      b.textContent?.includes('审计日志'),
+      b.textContent?.includes('同步记录'),
     );
     expect(auditTab).toBeDefined();
     await act(async () => {
@@ -245,6 +249,16 @@ describe('管理员在 /admin 上', () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
     expect(seen.some((url) => url.includes('/api/admin/skus'))).toBe(true);
+
+    const anomaliesNav = [
+      ...el.querySelectorAll<HTMLButtonElement>('.ht-settings__console-navItem'),
+    ].find((b) => b.textContent?.includes('异常与监控'));
+    expect(anomaliesNav).toBeDefined();
+    await act(async () => {
+      anomaliesNav!.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(seen.some((url) => url.includes('/api/admin/anomalies'))).toBe(true);
   });
 });
 

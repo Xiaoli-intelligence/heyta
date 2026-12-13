@@ -135,6 +135,16 @@ const REVIEWED_ANONYMOUS_GET = {
     '自托管侧仍要能取到当前下限（server/src/api.ts:874 那段注释），而那一刻没有可用凭据；' +
     '写侧两条都有闸（server/src/api.ts:857 authenticate+requireAdmin、:878 authenticate）。' +
     '匿名判据由 server/tests/integration/inbound-worker-identity.integration.spec.ts:1283 钉住（裸 fetch 断 200）。',
+
+  // 读实现后的结论（server/src/calendar-feed/{calendar-feed.routes.ts,token.ts,feed.ts}）：
+  // 外部日历客户端（Google / Apple / Outlook）拉取 `.ics` 订阅源时无法携带会话 cookie 或 Bearer JWT，
+  // 因此路径无 `authenticate` 前置，但并非无鉴权公共下行：`:file` 必须以 `.ics` 结尾且携带
+  // `CALENDAR_FEED_SECRET`（>=32 字节，缺省/过短全路由 503）签发的 HMAC-SHA256 能力令牌（`timingSafeEqual` 校验）；
+  // 非法令牌回 404 不泄露细节，E2E 加密账号回 409，响应带 `Cache-Control: no-store` 且按路由限流（120 / 15m）。
+  '/calendar/:file':
+    '只读日历订阅源：用 URL 内的 HMAC-SHA256 能力令牌（`signCalendarFeedToken` / `verifyCalendarFeedToken`，' +
+    '密钥 `CALENDAR_FEED_SECRET` >= 32 字节）替代登录会话，供外部日历客户端无 cookie 订阅（`Cache-Control: no-store`）；' +
+    '未配置密钥 503、无效令牌 404、E2E 加密账号 409。签发端点 `GET /api/calendar/feed-token` 仍挂 `authenticate`。',
 };
 
 /** 判据 3 的词表：命中即说明这条下行开始按身份给不同答案。 */

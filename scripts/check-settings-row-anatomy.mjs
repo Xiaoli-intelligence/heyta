@@ -42,10 +42,11 @@ const SCAN_FILES = ['apps/web/src/App.tsx'];
 
 /**
  * 承载「一行怎么排」的容器类名。
- * ⚠️ 不含 `__field`（那是宽度约束，`max-inline-size: 42rem`）与 `__item`（标签排版），
+ * ⚠️ 不含 `__field`（那是宽度约束，`max-inline-size: 42rem`）、`__item`（标签排版）
+ *    与 `__row-label`（标签 + `?` 提示的排版槽，见 `settings-tips.css`），
  *    它们不是行解剖 —— 把它们算进来会让门去管布局细节，而不是管"又长出一套行"。
  */
-const ANATOMY = /ht-settings__(row|section|credential|account-gate|danger-card|order-card|data-card|list)\b/g;
+const ANATOMY = /ht-settings__(row(?!-label\b)|section|credential|account-gate|danger-card|order-card|data-card|list)\b/g;
 
 function scan() {
   const found = new Map();

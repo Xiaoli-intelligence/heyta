@@ -309,6 +309,7 @@ describe('E 七日脉搏', () => {
   });
 
   it('`days` 为空（引擎还没就绪）时整条不画 —— 七根空柱子会谎称"这周没专注"', async () => {
+    useFocusStore.setState({ overview: overview({ days: [] }) });
     const el = await mount(<FocusDetailPane />);
     expect(countOf(el, 'focus-pulse')).toBe(0);
   });

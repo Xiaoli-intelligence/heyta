@@ -1,19 +1,19 @@
 {
- "generated_at": "2026-12-11 14:42:59",
+ "generated_at": "2026-12-13 11:32:37",
  "root": "/Users/rocalight/Desktop/All in one Data/01_PROJECTS/heyta",
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "c209d96bc34ce918",
- "file_count": 12198,
- "total_bytes": 94129825,
+ "tree_hash": "9f4db955b3ffe3fe",
+ "file_count": 12274,
+ "total_bytes": 95270296,
  "lang_counts": {
   "Shell": 232,
-  "JS": 518,
+  "JS": 561,
   "Python": 196,
-  "TS": 2238,
+  "TS": 2267,
   "C": 6375,
   "C#": 49,
   "Swift": 68,
-  "TSX": 611,
+  "TSX": 615,
   "Ruby": 1,
   "C++": 1907,
   "Kotlin": 3
@@ -21,26 +21,26 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 9621,
-   "bytes": 55889189,
+   "files": 9687,
+   "bytes": 56838353,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "packages",
-   "files": 1041,
-   "bytes": 15297307,
+   "files": 1043,
+   "bytes": 15390393,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "server",
-   "files": 450,
-   "bytes": 6771041,
+   "files": 454,
+   "bytes": 6861500,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "scripts",
    "files": 387,
-   "bytes": 7431193,
+   "bytes": 7436310,
    "can_edit": "✅ 可改"
   },
   {
@@ -52,19 +52,19 @@
   {
    "dir": "e2e",
    "files": 238,
-   "bytes": 2747852,
+   "bytes": 2748247,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "品牌资料",
    "files": 42,
-   "bytes": 483336,
+   "bytes": 483785,
    "can_edit": "✅ 可改"
   },
   {
    "dir": "tmp",
-   "files": 18,
-   "bytes": 136621,
+   "files": 22,
+   "bytes": 138422,
    "can_edit": "✅ 可改"
   },
   {
@@ -105,6 +105,7 @@
   "apps/mobile/index.js",
   "apps/mobile/src/App.tsx",
   "apps/node-host/src/index.ts",
+  "apps/web/dist-types/main.js",
   "apps/web/src/App.tsx",
   "apps/web/src/components/hta/index.ts",
   "packages/ai/src/index.ts",
@@ -122,29 +123,28 @@
   "packages/shared-schema/src/migrations/index.ts",
   "packages/storage/src/index.ts",
   "packages/storage/src/indexeddb/index.ts",
-  "packages/storage/src/sqlite/index.ts",
-  "packages/sync-client/src/index.ts"
+  "packages/storage/src/sqlite/index.ts"
  ],
  "hubs": [
   {
-   "file": "packages/domain/src/index.ts",
-   "imported_by": 515
+   "file": "packages/i18n/src/index.ts",
+   "imported_by": 548
   },
   {
-   "file": "packages/i18n/src/index.ts",
-   "imported_by": 509
+   "file": "packages/domain/src/index.ts",
+   "imported_by": 530
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 320
+   "imported_by": 336
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 271
+   "imported_by": 288
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 241
+   "imported_by": 265
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -152,15 +152,15 @@
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 193
+   "imported_by": 194
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 172
+   "imported_by": 175
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 149
+   "imported_by": 152
   },
   {
    "file": "e2e/tests/helpers.ts",
@@ -168,15 +168,15 @@
   },
   {
    "file": "server/src/db.ts",
-   "imported_by": 108
+   "imported_by": 111
   },
   {
    "file": "packages/ai/src/index.ts",
-   "imported_by": 78
+   "imported_by": 80
   },
   {
    "file": "server/src/logger.ts",
-   "imported_by": 72
+   "imported_by": 74
   },
   {
    "file": "apps/mobile/src/ui/kit.tsx",
@@ -188,8 +188,8 @@
   }
  ],
  "key_file_symbols": {
-  "packages/domain/src/index.ts": [],
   "packages/i18n/src/index.ts": [],
+  "packages/domain/src/index.ts": [],
   "packages/app-host/src/index.ts": [],
   "packages/ui/src/index.ts": [],
   "packages/design-system/src/index.ts": [],
@@ -310,12 +310,19 @@
   ],
   "apps/mobile/index.js": [],
   "apps/mobile/src/App.tsx": [
+   "GlobalErrorUtils",
+   "installMobileGlobalErrorHandler",
+   "handleMobileBoundaryError",
    "Shell",
    "App",
    "LocaleHost",
    "Root"
   ],
   "apps/node-host/src/index.ts": [],
+  "apps/web/dist-types/main.js": [
+   "reportWebErrorBoundary",
+   "renderFatal"
+  ],
   "apps/web/src/App.tsx": [
    "isSettingsSectionId",
    "resolveSettingsSection",
@@ -333,7 +340,6 @@
    "onKey"
   ],
   "apps/web/src/components/hta/index.ts": [],
-  "packages/app-host/src/connectors/index.ts": [],
-  "packages/inbound-core/src/index.ts": []
+  "packages/app-host/src/connectors/index.ts": []
  }
 }

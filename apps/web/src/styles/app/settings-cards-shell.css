@@ -10,11 +10,16 @@
  * 🔴 那几级的优先级是刻意的：面板根的透明化要压过
  * `.ht-settings__content > .ht-settings__group > .ht-settings` 那条卡片规则
  * （同特异性、靠后写赢），而卡片内部的 section 又要压过上面那条"子块分隔线"。 */
-.ht-settings__content > .ht-settings__group > .ht-settings--cards {
+.ht-settings__content > .ht-settings__group > .ht-settings--cards,
+.ht-settings__content > .ht-settings__group > .ht-settings--module-surface {
   gap: var(--ht-space-3);
   padding: 0;
   border: 0;
   background: transparent;
+}
+
+.ht-settings__content > .ht-settings__group > .ht-settings--smart-lists {
+  gap: var(--ht-space-4);
 }
 
 .ht-settings--cards > .ht-settings__section,
@@ -151,11 +156,146 @@
  * 🔴 所以这里不是"为了保险"，是**两种屏要两个值**。前面一版注释说
  * "0.5px 在 1x 上会淡到看不见" —— 那是**错的**，比对截图推翻了它，留此更正。
  */
+.ht-settings--cards > .ht-settings__smart-card {
+  padding: var(--ht-space-2) var(--ht-space-4);
+  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
+  border-radius: var(--ht-radius-lg);
+  background: var(--ht-color-background);
+}
+
+.ht-settings__smart-label {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-3);
+}
+
+.ht-settings__smart-label > svg {
+  flex: none;
+  color: var(--ht-color-foreground-muted);
+}
+
+.ht-settings__smart-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--ht-space-1);
+  min-block-size: var(--ht-touch-target-min);
+  padding: var(--ht-space-1) var(--ht-space-3);
+  border: 0;
+  border-radius: var(--ht-radius-sm);
+  background: transparent;
+  color: var(--ht-color-foreground-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ht-settings__smart-trigger:hover,
+.ht-settings__smart-trigger[aria-expanded='true'] {
+  background: var(--ht-color-hover);
+  color: var(--ht-color-foreground);
+}
+
+.ht-settings__smart-trigger-text {
+  white-space: nowrap;
+}
+
+/* ── 功能模块：双列可视化示意图模块卡片（对标桌面设置 Features 网格）──────── */
+.ht-settings__module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ht-space-6) var(--ht-space-5);
+}
+
+.ht-settings__module-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-3);
+  min-inline-size: 0;
+}
+
+.ht-settings__module-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ht-space-3);
+}
+
+.ht-settings__module-head .ht-settings__h3 {
+  margin: 0;
+}
+
+.ht-settings__module-preview {
+  overflow: hidden;
+  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
+  border-radius: var(--ht-radius-lg);
+  background: linear-gradient(135deg, var(--ht-color-primary-subtle), var(--ht-color-surface-sunken));
+}
+
+.ht-settings__module-preview--calendar,
+.ht-settings__module-preview--quadrant,
+.ht-settings__module-preview--kanban,
+.ht-settings__module-preview--timeline,
+.ht-settings__module-preview--countdown {
+  background: linear-gradient(135deg, var(--ht-color-primary-subtle), var(--ht-color-surface-sunken));
+}
+
+.ht-settings__module-preview--focus,
+.ht-settings__module-preview--notes {
+  background: linear-gradient(135deg, var(--ht-color-warning-subtle), var(--ht-color-surface-sunken));
+}
+
+.ht-settings__module-preview--habits,
+.ht-settings__module-preview--growth {
+  background: linear-gradient(135deg, var(--ht-color-success-subtle), var(--ht-color-surface-sunken));
+}
+
+.ht-settings__module-card[data-enabled='false'] .ht-settings__module-preview {
+  opacity: var(--ht-state-disabled-opacity);
+}
+
+.ht-settings__module-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+
+.ht-settings__module-foot {
+  display: flex;
+  align-items: center;
+}
+
+.ht-settings__module-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--ht-touch-target-min);
+  padding: var(--ht-space-1) var(--ht-space-2);
+  margin-inline-start: calc(var(--ht-space-2) * -1);
+  border: 0;
+  border-radius: var(--ht-radius-sm);
+  background: transparent;
+  color: var(--ht-color-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.ht-settings__module-link:hover {
+  background: var(--ht-color-primary-subtle);
+}
+
+@media (max-width: 48rem) {
+  .ht-settings__module-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ht-space-5);
+  }
+}
+
 @media (min-resolution: 2dppx) {
   .ht-settings__content > .ht-settings__group > div > .ht-settings,
   .ht-settings__sub-plan,
   .ht-settings__sub-order,
-  .ht-settings--cards > .ht-ai-card {
+  .ht-settings--cards > .ht-ai-card,
+  .ht-settings--cards > .ht-settings__smart-card,
+  .ht-settings__module-preview {
     border-width: var(--ht-border-width-hairline);
   }
 }

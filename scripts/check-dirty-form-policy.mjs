@@ -102,6 +102,16 @@ const LEDGER = [
     status: 'owed',
     reason: '同上：工具入参那一格有输入，关掉是否可恢复未核。',
   },
+  {
+    file: 'apps/web/src/features/app-lock/LockScreen.tsx',
+    status: 'verified-exempt',
+    reason: '使用 WebModalShell policy="modal-forced-read"（背景/Esc/返回键全 deny，onCancel 为空实现）；PIN 仅作本地解锁校验输入，不承载用户创作内容且不存在可丢弃的关闭通道。',
+  },
+  {
+    file: 'apps/web/src/features/shell/CommandPalette.tsx',
+    status: 'verified-exempt',
+    reason: '文件注释提及 role="dialog" 被正则扫中；实际是非模态键盘命令面板（role="combobox" + role="listbox"），<input> 仅为每次打开重置的瞬态过滤词，按 Esc/点击遮罩应立即关闭。',
+  },
 ];
 
 /**

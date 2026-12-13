@@ -19,7 +19,7 @@
  * ⚠️ 只有**官方托管实例**才有权写它（判定在 `src/legal-consent.ts`）：
  * 自托管机器对外发布的是运营者自己的文本，它的版本我们无法命名。
  */
-export const LEGAL_SET_VERSION = "ai-and-transfer@1.9;algorithm-disclosure@0.2;data-rights@1.8;minors@1.4;permissions@1.3;personal-info-list@1.10;privacy@1.14;subscription-refund@1.2;terms@1.5;third-parties@1.7";
+export const LEGAL_SET_VERSION = "ai-and-transfer@1.10;algorithm-disclosure@0.2;data-rights@1.8;minors@1.4;permissions@1.3;personal-info-list@1.10;privacy@1.15;subscription-refund@1.2;terms@1.5;third-parties@1.8";
 
 /**
  * 官方托管实例的域名 —— `@heyta/legal` 的 `OPERATOR.hostedDomain`。

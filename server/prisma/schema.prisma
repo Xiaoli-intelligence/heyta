@@ -2122,12 +2122,17 @@ model AgentRunEvent {
 }
 
 model Feedback {
-  id        Int    @id @default(autoincrement())
-  userId    Int?   @map("user_id")
-  title     String
-  kind      String @default("other")
-  status    String @default("open")
-  createdAt BigInt @default(0) @map("created_at")
+  id         Int     @id @default(autoincrement())
+  userId     Int?    @map("user_id")
+  title      String
+  detail     String?
+  kind       String  @default("other")
+  status     String  @default("open")
+  appVersion String? @map("app_version")
+  platform   String?
+  replyNote  String? @map("reply_note")
+  createdAt  BigInt  @default(0) @map("created_at")
+  updatedAt  BigInt  @default(0) @map("updated_at")
 
   @@index([status])
   @@map("feedbacks")
@@ -2226,4 +2231,80 @@ model RetentionCohort {
   createdAt BigInt @default(0) @map("created_at")
 
   @@map("retention_cohorts")
+}
+
+/// 一方产品/运营遥测事件（ADR-0095）。只记录动作名、平台、路由与非 PII 属性，不收笔记/任务密文与凭据。
+model TelemetryEvent {
+  id               Int     @id @default(autoincrement())
+  userId           Int?    @map("user_id")
+  sessionId        String? @map("session_id")
+  eventName        String  @map("event_name")
+  category         String  @default("product")
+  platform         String  @default("web")
+  appVersion       String? @map("app_version")
+  route            String?
+  propsJson        Json?   @map("props_json")
+  clientOccurredAt BigInt  @default(0) @map("client_occurred_at")
+  receivedAt       BigInt  @default(0) @map("received_at")
+
+  @@index([eventName, receivedAt])
+  @@index([userId, receivedAt])
+  @@index([receivedAt])
+  @@map("telemetry_events")
+}
+
+/// 客户端异常事件（dead/rage click、JS error、white screen 等，ADR-0095）。
+model ClientAnomalyEvent {
+  id               Int     @id @default(autoincrement())
+  userId           Int?    @map("user_id")
+  kind             String
+  platform         String  @default("web")
+  appVersion       String? @map("app_version")
+  route            String?
+  selector         String?
+  blockingSelector String? @map("blocking_selector")
+  message          String
+  errorCode        String? @map("error_code")
+  metaJson         Json?   @map("meta_json")
+  occurredAt       BigInt  @default(0) @map("occurred_at")
+  receivedAt       BigInt  @default(0) @map("received_at")
+
+  @@index([kind, receivedAt])
+  @@index([route, kind])
+  @@index([receivedAt])
+  @@map("client_anomaly_events")
+}
+
+/// 服务端异常事件（5xx / 未捕获异常 / 关键写路径异常，ADR-0095）。
+model ServerAnomalyEvent {
+  id         Int     @id @default(autoincrement())
+  kind       String
+  route      String
+  statusCode Int     @default(500) @map("status_code")
+  errorCode  String? @map("error_code")
+  message    String
+  userId     Int?    @map("user_id")
+  occurredAt BigInt  @default(0) @map("occurred_at")
+
+  @@index([kind, occurredAt])
+  @@index([occurredAt])
+  @@map("server_anomaly_events")
+}
+
+/// 管理后台持久化审计日志（ADR-0095，补齐 ADR-0038 §4.2 第 4 条）。
+model AdminAuditLog {
+  id           Int     @id @default(autoincrement())
+  actorUserId  Int     @map("actor_user_id")
+  targetUserId Int?    @map("target_user_id")
+  action       String
+  resource     String
+  resourceId   String? @map("resource_id")
+  reason       String?
+  diffJson     Json?   @map("diff_json")
+  createdAt    BigInt  @default(0) @map("created_at")
+
+  @@index([action, createdAt])
+  @@index([actorUserId, createdAt])
+  @@index([createdAt])
+  @@map("admin_audit_logs")
 }

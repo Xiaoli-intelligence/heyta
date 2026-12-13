@@ -92,9 +92,9 @@ open_section() {
   #    所以先看树：有「设置」就直接往下走，没有才去点 tab。
   dump
   [ "$(has_text "设置")" = "1" ] && { :; } || {
-    xy=$(xy_desc "我的"); [ -z "$xy" ] && { echo "     · 取不到「我的」那一枚 tab" >&2; return 1; }
+    xy=$(xy_desc "个人中心"); [ -z "$xy" ] && { echo "     · 取不到「个人中心」那一枚 tab" >&2; return 1; }
     $ADB shell input tap $xy; sleep 2
-    settle_for "设置" 6 2 >/dev/null || { echo "     · 点了「我的」却没等到「设置」" >&2; return 1; }
+    settle_for "设置" 6 2 >/dev/null || { echo "     · 点了「个人中心」却没等到「设置」" >&2; return 1; }
   }
   # 🔴 那一行是 `SettingsRow`，它的可辨识名在 **content-desc** 上（实测 `xy_desc 标签`
   #    给得出坐标，而 `scroll_to_text` 走的是 text-sane 那一把尺，拿不到）。
@@ -145,7 +145,7 @@ CONSENT_GATE_PREFERRED=只用本机
 dismiss_welcome_if_present
 sleep 3
 dump; require_screen
-if [ "$(has_desc '我的')" = "1" ]; then
+if [ "$(has_desc '个人中心')" = "1" ]; then
   ok "离线模式进入主界面（底部导航在位）"
 else
   bad "没进主界面 ⇒ 后面每一格都无从谈起"

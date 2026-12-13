@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Download, History, Trash2 } from 'lucide-react';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n } from '@heyta/i18n';
+import { EmptyState, HeytaUiProvider, SettingsSection } from '@heyta/ui';
 
 import { Button } from '../../components/hta/index.js';
 import { DangerConfirmDialog } from '../../lib/dialog/DangerConfirmDialog.js';
@@ -156,36 +157,44 @@ export function CloudBackupPanel(): React.JSX.Element | null {
       ) : null}
 
       {points !== undefined && points.length === 0 ? (
-        <p className="ht-settings__hint" role="status" data-testid="cloud-backup-empty">
-          {t('web.settings.cloudBackup.empty')}
-        </p>
+        <HeytaUiProvider>
+          <EmptyState
+            size="line"
+            title={t('web.settings.cloudBackup.empty')}
+            testID="cloud-backup-empty"
+          />
+        </HeytaUiProvider>
       ) : null}
 
       {points !== undefined && points.length > 0 ? (
-        <ul className="ht-settings__list" data-testid="cloud-backup-list">
-          {points.map((point) => (
-            <li key={point.serverSeq} className="ht-settings__item" data-testid={`cloud-backup-point-${point.serverSeq}`}>
-              <span className="ht-settings__toggle-body">
-                <span className="ht-settings__toggle-label tabular-nums">
-                  {`#${point.serverSeq} · ${new Date(point.timestamp).toLocaleString()}`}
-                </span>
-                {point.description ? (
-                  <span className="ht-settings__item-sub">{point.description}</span>
-                ) : null}
-              </span>
-              <Button
-                tone="ghost"
-                size="sm"
-                loading={downloadingSeq === point.serverSeq}
-                disabled={downloadingSeq !== undefined}
-                leadingIcon={<Download size={ICON_SIZE.xs} aria-hidden="true" />}
-                onClick={() => void downloadSnapshot(point.serverSeq)}
-              >
-                {t('web.settings.cloudBackup.download')}
-              </Button>
-            </li>
-          ))}
-        </ul>
+        <HeytaUiProvider>
+          <SettingsSection
+            listTestID="cloud-backup-list"
+            rows={points.map((point, index) => ({
+              kind: 'trailing' as const,
+              testID: `cloud-backup-point-${point.serverSeq}`,
+              divider: index > 0,
+              label: `#${point.serverSeq} · ${new Date(point.timestamp).toLocaleString()}`,
+              meta: point.description ? (
+                <span className="ht-settings__item-sub">{point.description}</span>
+              ) : undefined,
+              actions: (
+                <div className="ht-settings__actions ht-settings__actions--centered">
+                  <Button
+                    tone="ghost"
+                    size="sm"
+                    loading={downloadingSeq === point.serverSeq}
+                    disabled={downloadingSeq !== undefined}
+                    leadingIcon={<Download size={ICON_SIZE.xs} aria-hidden="true" />}
+                    onClick={() => void downloadSnapshot(point.serverSeq)}
+                  >
+                    {t('web.settings.cloudBackup.download')}
+                  </Button>
+                </div>
+              ),
+            }))}
+          />
+        </HeytaUiProvider>
       ) : null}
 
       {notice !== undefined ? (

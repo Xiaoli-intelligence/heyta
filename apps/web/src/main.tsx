@@ -17,7 +17,7 @@ import { createRoot } from 'react-dom/client';
 
 import { StorageError } from '@heyta/storage';
 
-import { registerLocalEraser } from '@heyta/app-host';
+import { createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
 
 import { App } from './App.js';
 import { armBootSplashDismiss } from './boot-splash.js';
@@ -26,6 +26,7 @@ import { holdPendingLogin, releasePendingLogin, takePendingSessionFromFragment }
 import { armFirstLaunchConsent } from './features/privacy/first-launch.js';
 import { createStartupNetwork } from './features/privacy/startup-network.js';
 import {
+  consentFetch,
   installConsentGatedFetch,
   privacyConsent,
   subscribePrivacyConsent,
@@ -45,6 +46,7 @@ import { initOpLog } from './features/tasks/store.js';
 import { LocaleHost } from './lib/locale-host.js';
 import { ErrorBoundary } from './lib/error-boundary.js';
 import { installFatalErrorHooks } from './lib/fatal-hooks.js';
+import { installInteractionTelemetry } from './lib/interaction-telemetry.js';
 import { installPressOrigin } from './lib/press-origin.js';
 import { armPrintShortcut } from './lib/print-shortcut.js';
 import { eraseWebLocalData } from './lib/local-data-destruction.js';
@@ -82,6 +84,27 @@ registerLocalEraser(eraseWebLocalData);
  * 而其余三类都是本站自己的东西。
  */
 installConsentGatedFetch();
+
+const webTelemetryReporter = createTelemetryReporter({
+  baseUrl: () => useSyncStore.getState().baseUrl,
+  getToken: () => useSyncStore.getState().token,
+  fetchImpl: consentFetch,
+  canSend: () => privacyConsent.networkAllowed(),
+  platform: 'web',
+  appVersion: HEYTA_APP_VERSION,
+  getRoute: () => (typeof window !== 'undefined' ? window.location.pathname : undefined),
+});
+
+function reportWebErrorBoundary(error: unknown, info: { componentStack?: string | null }): void {
+  webTelemetryReporter.reportAnomaly({
+    kind: 'js_error',
+    route: typeof window !== 'undefined' ? window.location.pathname : undefined,
+    message: error instanceof Error ? error.message : String(error),
+    ...(info.componentStack ? { meta: { hasComponentStack: true } } : {}),
+    occurredAt: Date.now(),
+  });
+  void webTelemetryReporter.flush();
+}
 
 /**
  * W3-1：注册 service worker（Windows 的 PWA 组件靠它接事件）。
@@ -148,7 +171,17 @@ armPrintShortcut();
  * 既没有错误屏，也没有日志。React 的错误边界**接不住**这三类，
  * 所以这是与 ErrorBoundary 互补的第二道防线（见 lib/fatal-hooks.ts）。
  */
-installFatalErrorHooks();
+installFatalErrorHooks({
+  onFatal: (record) => {
+    webTelemetryReporter.reportAnomaly({
+      kind: record.kind === 'unhandledrejection' ? 'unhandled_rejection' : 'js_error',
+      route: typeof window !== 'undefined' ? window.location.pathname : undefined,
+      message: record.message,
+      occurredAt: record.at,
+    });
+    void webTelemetryReporter.flush();
+  },
+});
 
 const root = createRoot(container);
 
@@ -203,6 +236,24 @@ function renderFatal(error: unknown, label: string): void {
  */
 armBootSplashDismiss(container);
 
+const mode = startupMode(window.location.search, window.location.pathname);
+
+if (typeof window !== 'undefined' && typeof document !== 'undefined') {
+  installInteractionTelemetry({
+    reporter: webTelemetryReporter,
+    rootElement: container,
+    getRoute: () => window.location.pathname,
+  });
+  webTelemetryReporter.track({
+    eventName: 'app_opened',
+    category: 'lifecycle',
+    route: window.location.pathname,
+    props: { mode },
+    clientOccurredAt: Date.now(),
+  });
+  webTelemetryReporter.start();
+}
+
 /**
  * 🔴 M1 垂直切片的验证入口（`?slice=1`）。
  *
@@ -217,7 +268,6 @@ armBootSplashDismiss(container);
  * 这次启动走哪一条路径 —— 判定本身在 `lib/startup-mode.ts`（纯函数，可测）。
  * 顺序：`?shell=` > `?slice=` > `/admin` > 主应用。
  */
-const mode = startupMode(window.location.search, window.location.pathname);
 
 if (mode === 'shell') {
   /**
@@ -231,7 +281,7 @@ if (mode === 'shell') {
     .then(({ ShellHost }) => {
       root.render(
         <StrictMode>
-          <ErrorBoundary>
+          <ErrorBoundary onError={reportWebErrorBoundary}>
             <ShellHost />
           </ErrorBoundary>
         </StrictMode>,
@@ -249,7 +299,7 @@ if (mode === 'shell') {
     .then(({ UniversalSlice }) => {
       root.render(
         <StrictMode>
-          <ErrorBoundary>
+          <ErrorBoundary onError={reportWebErrorBoundary}>
             <UniversalSlice />
           </ErrorBoundary>
         </StrictMode>,
@@ -303,7 +353,7 @@ if (mode === 'shell') {
   armFirstLaunchConsent();
   root.render(
     <StrictMode>
-      <ErrorBoundary>
+      <ErrorBoundary onError={reportWebErrorBoundary}>
         <LocaleHost>
           <AdminConsolePage />
         </LocaleHost>
@@ -421,11 +471,14 @@ if (mode === 'shell') {
        */
       subscribePrivacyConsent(() => {
         startupNetwork.arm();
+        if (privacyConsent.networkAllowed()) {
+          void webTelemetryReporter.flush();
+        }
       });
 
       root.render(
         <StrictMode>
-          <ErrorBoundary>
+          <ErrorBoundary onError={reportWebErrorBoundary}>
             <LocaleHost>
               <App />
             </LocaleHost>

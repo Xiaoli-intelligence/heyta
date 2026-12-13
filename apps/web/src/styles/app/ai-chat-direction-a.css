@@ -169,10 +169,7 @@
   line-height: var(--ht-line-height-tight);
 }
 
-.ht-ai__markdown h1 {
-  font-size: var(--ht-font-size-2xl);
-}
-
+.ht-ai__markdown h1,
 .ht-ai__markdown h2 {
   font-size: var(--ht-font-size-xl);
 }
@@ -184,7 +181,7 @@
 .ht-ai__markdown h4,
 .ht-ai__markdown h5,
 .ht-ai__markdown h6 {
-  font-size: var(--ht-font-size-base);
+  font-size: var(--ht-font-size-sm);
 }
 
 .ht-ai__markdown ul,

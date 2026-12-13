@@ -3,42 +3,167 @@ import { useState } from 'react';
 import type { AdminFeedbackItem } from '@heyta/app-host';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 
-import { Badge } from '../../../components/hta/Badge.js';
-import { DataTable, type DataTableColumn } from '../../../components/hta/DataTable.js';
-import { Tabs } from '../../../components/hta/Tabs.js';
+import {
+  Badge,
+  Button,
+  DataTable,
+  Tabs,
+  type BadgeTone,
+  type DataTableColumn,
+} from '../../../components/hta/index.js';
 import type { AdminStoreState } from '../store.js';
 
 const STATUSES = ['open', 'progress', 'closed'] as const;
 
+const STATUS_TONE: Readonly<Record<string, BadgeTone>> = {
+  open: 'warning',
+  progress: 'info',
+  closed: 'success',
+};
+
+function formatPlatformVersion(row: AdminFeedbackItem): string {
+  const parts = [row.platform, row.appVersion].filter(
+    (part): part is string => typeof part === 'string' && part !== '',
+  );
+  return parts.length === 0 ? '—' : parts.join(' · ');
+}
+
 /**
- * 帮助与反馈（运营处理）。真实数据来自 GET /api/admin/feedback。
+ * 帮助与反馈（运营处置）。
+ * 数据来自 `GET /api/admin/feedback`，通过 `PATCH /api/admin/feedback/:id` 更新状态与回复备注。
  */
-export function FeedbackSection({ store }: { store: AdminStoreState }) {
+export function FeedbackSection({ store }: { store: AdminStoreState }): React.JSX.Element {
   const { t } = useI18n();
   const [filter, setFilter] = useState<string>('all');
-  const rows: readonly AdminFeedbackItem[] = store.feedbackList?.items ?? [];
-  const visible = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
+  const [replyNotes, setReplyNotes] = useState<Record<number, string>>({});
+  const [busyRows, setBusyRows] = useState<Record<number, boolean>>({});
 
-  const statusTone: Record<string, 'success' | 'neutral'> = {
-    open: 'success',
-    progress: 'neutral',
-    closed: 'neutral',
+  const feedbackList = store.feedbackList;
+  const rows: readonly AdminFeedbackItem[] = feedbackList?.items ?? [];
+  const visible = filter === 'all' ? rows : rows.filter((r) => r.status === filter);
+  const firstLoad = feedbackList === null && store.errorKey === null;
+  const listError =
+    feedbackList === null && store.errorKey !== null
+      ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
+      : null;
+
+  const handleTriage = async (
+    row: AdminFeedbackItem,
+    status: 'open' | 'progress' | 'closed',
+  ): Promise<void> => {
+    if (busyRows[row.id] === true) return;
+    setBusyRows((prev) => ({ ...prev, [row.id]: true }));
+    try {
+      const draft = (replyNotes[row.id] ?? '').trim();
+      const outcome: unknown = await store.updateFeedback(
+        row.id,
+        status,
+        draft === '' ? undefined : draft,
+      );
+      if (outcome !== false && draft !== '') {
+        setReplyNotes((prev) => {
+          const next = { ...prev };
+          delete next[row.id];
+          return next;
+        });
+      }
+    } finally {
+      setBusyRows((prev) => ({ ...prev, [row.id]: false }));
+    }
   };
 
   const columns: readonly DataTableColumn<AdminFeedbackItem>[] = [
     { key: 'title', header: t('web.admin.feedback.col.title'), render: (r) => r.title },
+    {
+      key: 'detail',
+      header: t('web.admin.feedback.col.detail'),
+      render: (r) => (r.detail !== undefined && r.detail !== null && r.detail !== '' ? r.detail : '—'),
+    },
     { key: 'user', header: t('web.admin.feedback.col.user'), render: (r) => r.user },
     { key: 'kind', header: t('web.admin.feedback.col.kind'), render: (r) => r.kind },
+    {
+      key: 'version',
+      header: t('web.admin.feedback.col.version'),
+      render: (r) => formatPlatformVersion(r),
+    },
     {
       key: 'status',
       header: t('web.admin.feedback.col.status'),
       render: (r) => (
-        <Badge tone={statusTone[r.status] ?? 'neutral'}>
+        <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>
           {t(`web.admin.feedback.status.${r.status}` as MessageKey)}
         </Badge>
       ),
     },
+    {
+      key: 'replyNote',
+      header: t('web.admin.feedback.col.reply'),
+      render: (r) =>
+        r.replyNote !== undefined && r.replyNote !== null && r.replyNote !== '' ? r.replyNote : '—',
+    },
     { key: 'at', header: t('web.admin.feedback.col.at'), render: (r) => r.at },
+    {
+      key: 'actions',
+      header: t('web.admin.table.action'),
+      render: (r) => {
+        const busy = busyRows[r.id] === true;
+        return (
+          <div className="ht-settings__admin-actions">
+            <input
+              className="ht-input"
+              type="text"
+              data-testid={`admin-feedback-reply-${String(r.id)}`}
+              value={replyNotes[r.id] ?? ''}
+              placeholder={t('web.admin.feedback.replyPlaceholder')}
+              aria-label={t('web.admin.feedback.replyPlaceholder')}
+              onChange={(event) => {
+                const value = event.target.value;
+                setReplyNotes((prev) => ({ ...prev, [r.id]: value }));
+              }}
+            />
+            {r.status !== 'progress' && (
+              <Button
+                size="sm"
+                tone="secondary"
+                disabled={busy}
+                data-testid={`admin-feedback-progress-${String(r.id)}`}
+                onClick={() => {
+                  void handleTriage(r, 'progress');
+                }}
+              >
+                {t('web.admin.feedback.action.progress')}
+              </Button>
+            )}
+            {r.status !== 'closed' && (
+              <Button
+                size="sm"
+                tone="secondary"
+                disabled={busy}
+                data-testid={`admin-feedback-close-${String(r.id)}`}
+                onClick={() => {
+                  void handleTriage(r, 'closed');
+                }}
+              >
+                {t('web.admin.feedback.action.close')}
+              </Button>
+            )}
+            {r.status !== 'open' && (
+              <Button
+                size="sm"
+                tone="ghost"
+                disabled={busy}
+                data-testid={`admin-feedback-reopen-${String(r.id)}`}
+                onClick={() => {
+                  void handleTriage(r, 'open');
+                }}
+              >
+                {t('web.admin.feedback.action.reopen')}
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
   ];
 
   const statusTabs = [
@@ -54,6 +179,11 @@ export function FeedbackSection({ store }: { store: AdminStoreState }) {
         rows={visible}
         columns={columns}
         rowKey={(row) => String(row.id)}
+        loading={firstLoad}
+        error={listError}
+        onRetry={() => {
+          void store.loadFeedbackList();
+        }}
         emptyTitle={t('web.admin.list.none')}
       />
     </div>

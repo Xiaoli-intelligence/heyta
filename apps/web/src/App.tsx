@@ -14,7 +14,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowLeft,
+  LayoutGrid,
   ListChecks,
+  ListFilter,
   MoreHorizontal,
   PanelLeft,
   Monitor,
@@ -42,6 +44,8 @@ import { useI18n, type MessageKey } from '@heyta/i18n';
 import {
   applyFeedbackCorrections,
   applyPreferenceCorrections,
+  Priority,
+  aliveTemplates,
   computeFocusGaps,
   emptyFeedbackPreferenceSet,
   emptyPreferenceSet,
@@ -63,11 +67,12 @@ import {
   type MemoryOp,
   type TaskDateGroup,
   type TaskSortKey,
-  moveSmartList,
-  setSmartListVisible,
+  setSmartListVisibility,
+  toTrashItems,
   visibleSmartListKeys,
   type SmartListConfig,
   type SmartListKey,
+  type SmartListVisibility,
   type NotificationDefaults,
 } from '@heyta/domain';
 
@@ -142,7 +147,7 @@ import {
   resolveWorkspaceDropTarget,
 } from './features/tasks/task-workspace-drop.js';
 import { FilterPanel } from './features/tasks/FilterPanel.js';
-import { savedFilterNameOf } from './features/tasks/saved-filters.js';
+import { loadSavedFilters, savedFilterNameOf } from './features/tasks/saved-filters.js';
 import { CaptureComposer } from './features/capture/CaptureComposer.js';
 import { useProjectStore } from './features/projects/store.js';
 import { ConflictDialog } from './features/sync/ConflictDialog.js';
@@ -309,7 +314,9 @@ import { isAppLockEnabled } from './lib/app-lock.js';
 import './styles/app.css';
 
 import {
+  ABANDONED_NAV_ENTRY,
   COMPLETED_NAV_ENTRY,
+  OPTIONAL_PRIMARY_NAV,
   QUADRANT_NAV,
   PRIMARY_NAV,
   SORT_LABEL,
@@ -374,8 +381,10 @@ import { isAdminConsoleLocation } from './features/admin/route.js';
 const SETTINGS_NAV_ITEMS = [
   { id: 'settings-group-profile', labelKey: 'mobile.settings.section.account', icon: UserRound },
   { id: 'settings-group-subscription', labelKey: 'mobile.settings.section.subscription', icon: CreditCard },
-  { id: 'settings-group-appearance', labelKey: 'mobile.settings.section.personalization', icon: Palette },
+  { id: 'settings-group-feature-modules', labelKey: 'mobile.settings.section.featureModules', icon: LayoutGrid },
+  { id: 'settings-group-smart-lists', labelKey: 'mobile.settings.section.smartLists', icon: ListFilter },
   { id: 'settings-group-notifications', labelKey: 'mobile.settings.section.notifications', icon: Bell },
+  { id: 'settings-group-appearance', labelKey: 'mobile.settings.section.personalization', icon: Palette },
   { id: 'settings-group-data', labelKey: 'mobile.settings.section.data', icon: RefreshCw },
   { id: 'settings-group-ai', labelKey: 'mobile.settings.section.aiOnly', icon: Sparkles },
   { id: 'settings-group-integrations', labelKey: 'mobile.settings.section.integrations', icon: Plug },
@@ -555,7 +564,8 @@ export function App(): React.JSX.Element {
    * 这个 bug 藏了很久，因为**从来没有任何测试挂载过整个 App** ——
    * 直到真实用户旅程测试第一次去挂它。典型的"每一段都绿、接起来断"。
    */
-  const visible = useTaskStore(useShallow(selectVisibleTasks));
+  const syncAccountId = useSyncStore(useShallow((s) => s.accountId));
+  const visible = useTaskStore(useShallow((s) => selectVisibleTasks(s, syncAccountId)));
   /**
    * 详情面的**选中态**（W1）。它住 `@heyta/app-host`，web 只有这一行胶水。
    *
@@ -632,6 +642,9 @@ export function App(): React.JSX.Element {
    * 判断在 `@heyta/domain` 的 `smart-list.ts`；这里只持有状态与落盘。
    */
   const [smartListConfig, setSmartListConfig] = useState<SmartListConfig>(loadSmartListConfig);
+  const [savedFiltersCount, setSavedFiltersCount] = useState<number>(
+    () => loadSavedFilters().length,
+  );
   /** 通知的行为默认值（设备本地，见 `features/reminders/notification-defaults-pref.ts`）。 */
   const [notificationDefaults, setNotificationDefaults] = useState<NotificationDefaults>(
     loadNotificationDefaults,
@@ -670,30 +683,74 @@ export function App(): React.JSX.Element {
     const count = (filter: TaskFilter): number =>
       // `tags` 与列表那一侧传的是同一份（`filterTasks` 的标签支靠它解析合并别名）；
       // 只给列表不给计数，侧栏就会出现"标签写 3、点进去 5"的读数。
-      filterTasks(tasks, filter, { now: store.now, tags: store.entities.tags }).length;
+      filterTasks(tasks, filter, {
+        now: store.now,
+        tags: store.entities.tags,
+        currentUserId: syncAccountId,
+      }).length;
     return {
       all: count({ kind: 'all' }),
       today: count({ kind: 'today' }),
       tomorrow: count({ kind: 'tomorrow' }),
       next7Days: count({ kind: 'next7Days' }),
+      assignedToMe: count({ kind: 'assignedToMe' }),
       completed: count({ kind: 'completed' }),
-    } as Record<'all' | 'today' | 'tomorrow' | 'next7Days' | 'completed', number>;
-  }, [store.entities.tasks, store.entities.tags, store.now]);
+      abandoned: count({ kind: 'abandoned' }),
+    };
+  }, [store.entities.tasks, store.entities.tags, store.now, syncAccountId]);
+
+  const smartListCounts = useMemo<Partial<Readonly<Record<SmartListKey, number>>>>(() => {
+    const liveTagsCount = Object.values(store.entities.tags).filter(
+      (tag) => tag.deletedAt === undefined && tag.mergedInto === undefined,
+    ).length;
+    const trashCount = toTrashItems({
+      tasks: Object.values(store.entities.tasks),
+      notes: Object.values(store.entities.notes),
+      projects: Object.values(store.entities.projects),
+      habits: Object.values(store.entities.habits),
+    }).length;
+    return {
+      today: navCounts.today,
+      tomorrow: navCounts.tomorrow,
+      next7Days: navCounts.next7Days,
+      assignedToMe: navCounts.assignedToMe,
+      all: navCounts.all,
+      tags: liveTagsCount,
+      filters: savedFiltersCount,
+      completed: navCounts.completed,
+      abandoned: navCounts.abandoned,
+      trash: trashCount,
+    };
+  }, [
+    navCounts,
+    savedFiltersCount,
+    store.entities.habits,
+    store.entities.notes,
+    store.entities.projects,
+    store.entities.tags,
+    store.entities.tasks,
+  ]);
+
+  const visibleSmartSet = useMemo(
+    () => new Set(visibleSmartListKeys(smartListConfig, smartListCounts)),
+    [smartListConfig, smartListCounts],
+  );
 
   /**
-   * 智能清单渲染顺序 = 用户配置的顺序，且只留可见项（#18）。
+   * 智能清单渲染顺序 = 用户配置的顺序，且只留可见项（#18，支持三态显隐）。
    * 词表 / 归并在 `@heyta/domain` 的 `smart-list.ts`；这里只做 key → NavEntry 的映射。
    */
   const visiblePrimaryNav = useMemo(() => {
     const byKey = new Map<string, (typeof PRIMARY_NAV)[number]>();
     for (const entry of PRIMARY_NAV) byKey.set(entry.filter.kind, entry);
+    for (const entry of OPTIONAL_PRIMARY_NAV) byKey.set(entry.filter.kind, entry);
     const ordered: (typeof PRIMARY_NAV)[number][] = [];
-    for (const key of visibleSmartListKeys(smartListConfig)) {
+    for (const key of visibleSmartListKeys(smartListConfig, smartListCounts)) {
       const entry = byKey.get(key);
       if (entry !== undefined) ordered.push(entry);
     }
     return ordered;
-  }, [smartListConfig]);
+  }, [smartListConfig, smartListCounts]);
 
   /**
    * 任务列表的**日期分组头**（滴答同款：`已过期 / 今天, 周一 / 9月30日, 周三 / 无截止时间`）。
@@ -701,12 +758,12 @@ export function App(): React.JSX.Element {
    * 🔴 归属规则在领域的 `groupTasksByDate`（与 `sectionTasks` 同层的产品语义），
    * 措辞在 `features/tasks/date-groups.ts` —— 本组件只消费。
    *
-   * 「已完成」筛选**不分组**（滴答的已完成也是平铺）：完成时间不是截止时间，
-   * 按日期分组的组头（"今天, 周三"）对已完成列表是误导。
+   * 「已完成」与「已放弃」筛选**不分组**（滴答的已完成/已放弃也是平铺）：完成/放弃时间不是截止时间，
+   * 且 `groupTasksByDate` 会先走 `visibleTasks` 滤除已放弃项。
    */
   const dateGroups: readonly TaskDateGroup[] | undefined = useMemo(
     () =>
-      store.filter.kind === 'completed'
+      store.filter.kind === 'completed' || store.filter.kind === 'abandoned'
         ? undefined
         : groupTasksByDate(visible, { now: store.now }),
     [visible, store.now, store.filter.kind],
@@ -2466,7 +2523,9 @@ export function App(): React.JSX.Element {
       // 「最近 7 天」的标题就是那一行侧栏的名字 —— 它是**一条智能清单**，
       // 不是"某个日期的任务"，所以标题不需要跟着具体日期变。
       if (f.kind === 'next7Days') return t('web.shell.nav.next7Days');
+      if (f.kind === 'assignedToMe') return t('web.shell.nav.assignedToMe');
       if (f.kind === 'completed') return t('web.shell.nav.completed');
+      if (f.kind === 'abandoned') return t('web.shell.nav.abandoned');
       if (f.kind === 'project') {
         // 清单名是**用户自己的字**，原样显示、不翻译。
         return projects.projects.find((p) => p.id === f.projectId)?.name ?? t('web.shell.nav.project');
@@ -2914,8 +2973,33 @@ export function App(): React.JSX.Element {
       keywords: ['detail'],
       run: toggleDetailPane,
     });
+    const selectedForTemplate =
+      selectedTaskId === null ? undefined : store.entities.tasks[selectedTaskId];
+    if (selectedForTemplate !== undefined && selectedForTemplate.deletedAt === undefined) {
+      list.push({
+        id: 'create:templateFromTask',
+        title: t('web.commandPalette.saveAsTemplate'),
+        group: 'create',
+        keywords: ['template', 'save'],
+        run: () => {
+          const title = selectedForTemplate.title.trim();
+          if (title !== '') void store.saveTaskAsTemplate(selectedForTemplate.id, title);
+        },
+      });
+    }
+    for (const tpl of aliveTemplates(Object.values(store.entities.taskTemplates ?? {}))) {
+      list.push({
+        id: `create:fromTemplate:${tpl.id}`,
+        title: t('web.commandPalette.createFromTemplate', { name: tpl.name }),
+        group: 'create',
+        keywords: ['template', tpl.name],
+        run: () => {
+          void store.createTaskFromTemplate(tpl.id);
+        },
+      });
+    }
     return list;
-  }, [quickActions, t, goToView, toggleDetailPane, focusCapture]);
+  }, [quickActions, t, goToView, toggleDetailPane, focusCapture, selectedTaskId, store.entities.tasks, store.entities.taskTemplates]);
 
   const paletteLabels = useMemo(
     () => ({
@@ -3015,20 +3099,34 @@ export function App(): React.JSX.Element {
     });
   }, []);
 
-  /** 智能清单：显隐 / 排序改动立刻落盘、立刻反映到侧栏（与功能模块同一条）。 */
-  const onToggleSmartList = useCallback((key: SmartListKey, visible: boolean) => {
-    setSmartListConfig((current) => {
-      const next = setSmartListVisible(current, key, visible);
-      saveSmartListConfig(next);
-      return next;
-    });
-  }, []);
-  const onMoveSmartList = useCallback((key: SmartListKey, direction: 'up' | 'down') => {
-    setSmartListConfig((current) => {
-      const next = moveSmartList(current, key, direction);
-      saveSmartListConfig(next);
-      return next;
-    });
+  /** 智能清单：三态可见性改动立刻落盘、立刻反映到侧栏（与功能模块同一条）。 */
+  const onSetSmartListVisibility = useCallback(
+    (key: SmartListKey, visibility: SmartListVisibility) => {
+      setSmartListConfig((current) => {
+        const next = setSmartListVisibility(current, key, visibility);
+        saveSmartListConfig(next);
+        return next;
+      });
+    },
+    [],
+  );
+
+  const onOpenModuleSettings = useCallback((key: ShellModuleKey) => {
+    if (key === 'calendar') {
+      setSettingsAnchor(undefined);
+      setSettingsSection('settings-group-integrations');
+      return;
+    }
+    if (key === 'focus' || key === 'habits') {
+      setEnabledModules((current) => {
+        if (current.has(key)) return current;
+        const next = toggleModule(current, key);
+        saveEnabledModules(next);
+        return next;
+      });
+      setSettingsFocus(undefined);
+      setView(key);
+    }
   }, []);
 
   /** 通知行为默认值改动立刻落盘（与功能模块同一条：即时生效、无保存按钮）。 */
@@ -3273,9 +3371,13 @@ export function App(): React.JSX.Element {
                           ? navCounts.tomorrow
                           : entry.filter.kind === 'next7Days'
                             ? navCounts.next7Days
-                            : entry.filter.kind === 'completed'
-                              ? navCounts.completed
-                              : undefined
+                            : entry.filter.kind === 'assignedToMe'
+                              ? navCounts.assignedToMe
+                              : entry.filter.kind === 'completed'
+                                ? navCounts.completed
+                                : entry.filter.kind === 'abandoned'
+                                  ? navCounts.abandoned
+                                  : undefined
                   }
                   active={isActive(store.filter, entry.filter)}
                   onClick={() => goToFilter(entry.filter)}
@@ -3285,30 +3387,49 @@ export function App(): React.JSX.Element {
 
             <ProjectsPanel
               onFilterWith={goToFilter}
-              betweenSections={<FilterPanel onApplyFilter={goToFilter} />}
+              showTagsSection={visibleSmartSet.has('tags')}
+              betweenSections={
+                visibleSmartSet.has('filters') ? (
+                  <FilterPanel onApplyFilter={goToFilter} onCountChange={setSavedFiltersCount} />
+                ) : null
+              }
             />
 
-            <div className="ht-nav ht-sidebar__tools" role="group" aria-label={t('web.shell.views.groupTools')}>
-              <NavButton
-                entry={COMPLETED_NAV_ENTRY}
-                count={navCounts.completed}
-                active={isActive(store.filter, COMPLETED_NAV_ENTRY.filter)}
-                onClick={() => goToFilter(COMPLETED_NAV_ENTRY.filter)}
-              />
-              {SIDEBAR_TOOL_TABS.map((tab) => (
-                <button
-                  key={tab.key}
-                  type="button"
-                  className="ht-nav__item"
-                  aria-current={view === tab.key}
-                  data-testid={`sidebar-tool-${tab.key}`}
-                  onClick={() => goToView(tab.key)}
-                >
-                  <tab.Icon size={ICON_SIZE.sm} aria-hidden="true" />
-                  <span>{t(tab.labelKey)}</span>
-                </button>
-              ))}
-            </div>
+            {visibleSmartSet.has('completed') ||
+            visibleSmartSet.has('abandoned') ||
+            SIDEBAR_TOOL_TABS.some((tab) => tab.key !== 'trash' || visibleSmartSet.has('trash')) ? (
+              <div className="ht-nav ht-sidebar__tools" role="group" aria-label={t('web.shell.views.groupTools')}>
+                {visibleSmartSet.has('completed') ? (
+                  <NavButton
+                    entry={COMPLETED_NAV_ENTRY}
+                    count={navCounts.completed}
+                    active={isActive(store.filter, COMPLETED_NAV_ENTRY.filter)}
+                    onClick={() => goToFilter(COMPLETED_NAV_ENTRY.filter)}
+                  />
+                ) : null}
+                {visibleSmartSet.has('abandoned') ? (
+                  <NavButton
+                    entry={ABANDONED_NAV_ENTRY}
+                    count={navCounts.abandoned}
+                    active={isActive(store.filter, ABANDONED_NAV_ENTRY.filter)}
+                    onClick={() => goToFilter(ABANDONED_NAV_ENTRY.filter)}
+                  />
+                ) : null}
+                {SIDEBAR_TOOL_TABS.filter((tab) => tab.key !== 'trash' || visibleSmartSet.has('trash')).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    className="ht-nav__item"
+                    aria-current={view === tab.key}
+                    data-testid={`sidebar-tool-${tab.key}`}
+                    onClick={() => goToView(tab.key)}
+                  >
+                    <tab.Icon size={ICON_SIZE.sm} aria-hidden="true" />
+                    <span>{t(tab.labelKey)}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
           </div>
           {/* 右边缘的拖拽手柄（绝对定位在这一列上，不占布局）。 */}
           <SidebarResizer />
@@ -4328,6 +4449,29 @@ export function App(): React.JSX.Element {
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-subscription'} id="settings-group-subscription" aria-label={t('mobile.settings.section.subscription')}>
               <SubscriptionPanel active={activeSettingsSection === 'settings-group-subscription'} />
             </section>
+            <section
+              className="ht-settings__group"
+              hidden={activeSettingsSection !== 'settings-group-feature-modules'}
+              id="settings-group-feature-modules"
+              aria-label={t('mobile.settings.section.featureModules')}
+            >
+              <FeatureModulesPanel
+                enabled={enabledModules}
+                onToggle={onToggleModule}
+                onOpenModuleSettings={onOpenModuleSettings}
+              />
+            </section>
+            <section
+              className="ht-settings__group"
+              hidden={activeSettingsSection !== 'settings-group-smart-lists'}
+              id="settings-group-smart-lists"
+              aria-label={t('mobile.settings.section.smartLists')}
+            >
+              <SmartListSettingsPanel
+                config={smartListConfig}
+                onSetVisibility={onSetSmartListVisibility}
+              />
+            </section>
             {/*
               G3 数据与同步 = 「数据管理」+「同步与隐私」的合体（2026-10 七组同构）。
 
@@ -4694,12 +4838,6 @@ export function App(): React.JSX.Element {
                 </div>
               </div>
             </section>
-              <FeatureModulesPanel enabled={enabledModules} onToggle={onToggleModule} />
-              <SmartListSettingsPanel
-                config={smartListConfig}
-                onToggle={onToggleSmartList}
-                onMove={onMoveSmartList}
-              />
               <WidgetJourneyPanel />
             </section>
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-ai'} id="settings-group-ai" aria-label={t('mobile.settings.section.aiOnly')}>

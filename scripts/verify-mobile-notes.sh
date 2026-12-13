@@ -266,8 +266,8 @@ if ! settle_foreground; then bad "点掉欢迎页之后应用不在前台"; scre
 on_main_screen=0
 for i in 1 2 3 4 5; do
   dump
-  if [ "$(has_text "我的")" = "1" ]; then on_main_screen=1; break; fi
-  echo "   ↻ 第 ${i} 次树里没有底部标签「我的」，先收弹窗/补点欢迎页再读"
+  if [ "$(has_text "个人中心")" = "1" ]; then on_main_screen=1; break; fi
+  echo "   ↻ 第 ${i} 次树里没有底部标签「个人中心」，先收弹窗/补点欢迎页再读"
   if ! dismiss_permission_dialog; then
     echo "   ⚠️ 点了「不允许」弹窗还在（可能连着两问），这一轮先继续等"
   fi
@@ -296,8 +296,8 @@ step "2. 在「我的 → 便签」建一条便签：$NOTE_A"
 # 这里**不用** `tap_tab`：它的第二个参数要"换页后立刻在树上"的标记，
 # 而便签输入框在「我的」页**要滚动才露出来** —— 拿它当标记会让
 # 一次成功的换页被读成失败，然后重试三次、点三次同一个标签。
-XY=$(xy_desc "我的")
-if [ -z "$XY" ]; then bad "底部标签「我的」不在树上（应用没在主界面？）"; screen_txt; exit 1; fi
+XY=$(xy_desc "个人中心")
+if [ -z "$XY" ]; then bad "底部标签「个人中心」不在树上（应用没在主界面？）"; screen_txt; exit 1; fi
 $ADB shell input tap $XY; sleep 3
 dismiss_permission_dialog
 XY=$(scroll_to_desc "写点什么…")
@@ -549,10 +549,10 @@ step "9. 手机同步（上传 + 下载）"
 #    而树里那一枚是「立即同步」，于是这条标记恒不成立 —— tap_tab 每次都白试三发
 #    再走"仍按原样继续"的分支，"证明真的切过去了"这一半等于没有（同族事故见
 #    verify-mobile-ai.sh 的 goto_me_page：文案会跟着 hint/i18n 合成变，testID 不会）。
-if tap_tab "我的" "rid:profile-entry-settings"; then
-  ok "已回到「我的」页"
+if tap_tab "个人中心" "rid:profile-entry-settings"; then
+  ok "已回到「个人中心」页"
 else
-  echo "   ⚠️ 没能确认切到「我的」页，仍按原样继续（下一步的同步判据自己会红）" >&2
+  echo "   ⚠️ 没能确认切到「个人中心」页，仍按原样继续（下一步的同步判据自己会红）" >&2
 fi
 if phone_sync; then ok "手机同步完成"; else bad "手机同步没成功"; screen_txt; fi
 phone_db_pull

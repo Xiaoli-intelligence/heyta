@@ -866,7 +866,9 @@ describe('应用 → 站点：孤岛的另一半', () => {
      * （图标 + `aria-label`）。这不是"假按钮"—— 它点了真的会展开。
      * 原来那条 `toEqual([])` 会把"说明只能走问号"这条禁令判成违规。
      */
+    expect(panel?.querySelector('[data-testid="about-feedback-form"]')).not.toBeNull();
     const labelled = [...(panel?.querySelectorAll('button') ?? [])]
+      .filter((b) => b.closest('[data-testid="about-feedback-form"]') === null)
       .map((b) => b.textContent?.trim() ?? '')
       .filter((text) => text !== '');
     expect(labelled).toEqual([]);

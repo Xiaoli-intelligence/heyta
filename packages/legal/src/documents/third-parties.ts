@@ -25,11 +25,14 @@
  * 真实定性就是它 —— 这一字之差决定要不要单独同意，不是文字游戏（见 §1.3 的分界口径：
  * 判据是对方是否自主决定处理目的）。
  *
- * 关于第四节那张「没有接入」的表：它的价值全在**方法可复跑**。证据是那次检索的
- * 14 个关键词全部零命中，加上运行时依赖清单与锁文件层面的旁证；期间唯一一次
- * 「命中」是假阳性（价格表里一个函数名 `isEn` + `tryEffectiveAt` 的子串），
+ * 关于第四节那张「没有接入」的表：它的价值全在**方法可复跑**。第三方 SDK 关键词
+ * （`sentry`、`posthog`、`mixpanel`、`amplitude`、`bugsnag`、`firebase`、`gtag`、`hotjar`、
+ * `clarity`、`openreplay` 等）在依赖清单与锁文件中保持零命中；期间唯一一次「命中」是假阳性
+ * （价格表里一个函数名 `isEn` + `tryEffectiveAt` 的子串），
  * 🟡 撰写时不要因为它是子串就改口，也不要把这句写成绝对化否定句 ——
- * 绝对句会被任何一个新依赖当场作废（第三类第 9 项）。
+ * 绝对句会被任何一个新依赖当场作废（第三类第 9 项）。同时需区分「第三方 SDK」与
+ * 「一方自建运维遥测与可靠性异常上报」（`client_anomaly_events` / `telemetry_events` /
+ * `server_anomaly_events`），后者仅发往用户配置的 heyta 服务端，不含任务/便签/AI 明文且不存 IP。
  *
  * 关于第五节的主体信息：那是**唯一事实源，逐字使用**。
  * 🔴 App 备案号尚未核准，本文件不写、不推测、不占位；除那一个邮箱之外，
@@ -232,15 +235,15 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这一节用表格而不是用一句口号，理由是：绝对化的否定句（「我们绝不可能接入任何追踪」）会被任何一个新依赖当场作废，而且无法证伪；而**逐项为否**是可以被你复跑、被你拿去和抓包结果对照的。方法：在服务端与前端源码里逐项检索下列关键词并统计命中数，同时核对运行时依赖清单与锁文件层面是否存在观测类组件。',
+        text: '这一节用表格而不是用一句口号，理由是：绝对化的否定句（「我们绝不可能接入任何追踪」）会被任何一个新依赖当场作废，而且无法证伪；而**逐项为否**是可以被你复跑、被你拿去和抓包结果对照的。方法：在服务端与前端源码里逐项检索下列第三方组件关键词并统计命中数，同时核对运行时依赖清单与锁文件层面是否存在第三方观测类组件；对于产品内置的**一方自建**运维遥测与可靠性异常上报，则在表内单独写明其接收边界与脱敏口径。',
       },
       {
         kind: 'table',
         head: ['类别', '是否接入', '依据（截至 2026-10-01）'],
         rows: [
-          ['数据统计 / 埋点 SDK', '否', '`analytics`、`telemetry`、`logEvent`、`track(` 逐项检索，命中 0'],
+          ['第三方数据统计 / 埋点 SDK', '否', '未接入任何第三方统计或埋点 SDK（`posthog`、`mixpanel`、`amplitude`、`logEvent`、`track(` 等第三方组件在依赖与锁文件中命中 0）。应用内仅含**一方自建运维遥测与交互异常上报**（`telemetry_events` / `client_anomaly_events`），**仅发往你配置的 heyta 服务端**，仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台），不含任务/便签/AI 明文且不存储 IP'],
           ['广告 / 归因 SDK', '否', '`gtag`、`ga(`、`hotjar`、`clarity`、`openreplay` 命中 0'],
-          ['崩溃与错误上报 SDK', '否', '`sentry`、`bugsnag`、`captureException`、`crash` 命中 0；锁文件层面也无'],
+          ['第三方崩溃与错误聚合 SDK', '否', '未接入 `sentry`、`bugsnag`、`captureException` 等第三方崩溃聚合 SDK，锁文件层面亦无第三方 APM。可靠性异常与错误上报由**一方自建链路**承担（`client_anomaly_events` / `server_anomaly_events`），**仅发往你配置的 heyta 服务端**，仅含脱敏后的错误码/消息、路由、版本与平台信息，不含任务/便签/AI 明文且不存储 IP'],
           ['App 端推送 SDK（Firebase / 个推 / 厂商通道）', '否', '移动端经系统授权使用 Android/iOS 本地通知，标题在设备上生成，未集成第三方推送 SDK；Web 推送使用浏览器标准能力'],
           ['社交登录 SDK（微信 / QQ / Google / Apple 登录）', '否', '登录只有邮箱口令与通行密钥两条路，无第三方登录组件'],
           ['远程字体 / 第三方 CDN 脚本', '否', '前端源码内无外部 CDN、无样式表远程引用、无 Google Fonts，命中 0'],
@@ -619,15 +622,15 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'This section is a table rather than a slogan. An absolute negation ("we would never integrate any tracking") is invalidated on the spot by any single new dependency and cannot be falsified; an **item-by-item "no"**, by contrast, can be re-run by you and checked against a packet capture. The method: search the server and frontend sources for each keyword listed below and count the hits, and separately check the runtime dependency list and the lockfile for any observability component.',
+        text: 'This section is a table rather than a slogan. An absolute negation ("we would never integrate any tracking") is invalidated on the spot by any single new dependency and cannot be falsified; an **item-by-item "no"**, by contrast, can be re-run by you and checked against a packet capture. The method: search the server and frontend sources for each third-party keyword listed below and count the hits, and separately check the runtime dependency list and the lockfile for any third-party observability component; for built-in **first-party self-hosted** operational telemetry and reliability anomaly reporting, the table below states its destination boundary and scrubbing scope directly.',
       },
       {
         kind: 'table',
         head: ['Category', 'Integrated?', 'Basis (as of 2026-10-01)'],
         rows: [
-          ['Analytics / behavioural tracking SDK', 'No', 'Item-by-item search for `analytics`, `telemetry`, `logEvent`, `track(` returns zero hits'],
+          ['Third-party analytics / behavioural tracking SDK', 'No', 'No third-party analytics or tracking SDK is integrated (`posthog`, `mixpanel`, `amplitude`, `logEvent`, `track(` return zero hits in dependencies and lockfiles). The app includes only **first-party self-hosted operational telemetry and interaction diagnostics** (`telemetry_events` / `client_anomaly_events`), sent **strictly to your configured heyta server**, collecting only scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform) with zero task/note/AI plaintext and zero IP storage'],
           ['Advertising / attribution SDK', 'No', '`gtag`, `ga(`, `hotjar`, `clarity`, `openreplay` return zero hits'],
-          ['Crash and error reporting SDK', 'No', '`sentry`, `bugsnag`, `captureException`, `crash` return zero hits; the lockfile likewise'],
+          ['Third-party crash and error-aggregation SDK', 'No', 'No third-party crash SDK (`sentry`, `bugsnag`, `captureException`) is integrated, and the lockfile contains no third-party APM. Reliability anomaly and error reporting uses a **first-party self-hosted path** (`client_anomaly_events` / `server_anomaly_events`), sent **strictly to your configured heyta server**, carrying only scrubbed error codes/messages, route, version and platform with zero task/note/AI plaintext and zero IP storage'],
           ['Push SDK on mobile (Firebase / Getui / vendor channels)', 'No', 'Mobile uses authorised Android/iOS local notifications with titles generated on-device and no third-party push SDK; Web push uses standard browser capabilities'],
           ['Social sign-in SDK (WeChat / QQ / Google / Apple)', 'No', 'Sign-in has exactly two paths — e-mail plus password, or passkey. No third-party login component'],
           ['Remote web fonts / third-party CDN scripts', 'No', 'No external CDN, no remote stylesheet import, no Google Fonts anywhere in the frontend sources'],
@@ -816,9 +819,9 @@ const en = [
 
 export const thirdParties: LegalDocument = {
   id: 'third-parties',
-  version: '1.7',
+  version: '1.8',
   status: 'draft',
-  updatedDate: '2026-10-29',
+  updatedDate: '2026-12-12',
   title: {
     'zh-CN': '第三方与共享清单',
     en: 'Third Parties and Data Sharing Inventory',

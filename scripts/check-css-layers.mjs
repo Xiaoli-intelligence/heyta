@@ -56,11 +56,16 @@ export const EXPECTED_ORDER = [
   'danger-confirm.css',
   'admin.css',
   'habits.css',
+  'stats.css',
   'projects-settings.css',
   'narrow.css',
   'assistant-layout.css',
   'scope-drawer.css',
   'ai-chat-direction-a.css',
+  'command-palette.css',
+  'print.css',
+  'app-lock.css',
+  'onboarding.css',
   'borderless-controls.css',
 ];
 
@@ -118,7 +123,7 @@ export function judge(cssText) {
   }
   if (idx('narrow.css') >= 0) {
     const lastBase = Math.max(
-      ...['base.css', 'sidebar.css', 'main-area.css', 'sheets.css', 'profile.css', 'material.css', 'controls.css', 'menu.css', 'form.css', 'rail.css', 'inbox.css', 'ai-panels.css', 'settings-account.css', 'growth.css', 'trash.css', 'danger-confirm.css', 'admin.css', 'habits.css'].map(idx),
+      ...['base.css', 'sidebar.css', 'main-area.css', 'sheets.css', 'profile.css', 'material.css', 'controls.css', 'menu.css', 'form.css', 'rail.css', 'inbox.css', 'ai-panels.css', 'settings-account.css', 'growth.css', 'trash.css', 'danger-confirm.css', 'admin.css', 'habits.css', 'stats.css', 'projects-settings.css'].map(idx),
     );
     if (idx('narrow.css') < lastBase) {
       problems.push('narrow.css（响应式）必须晚于全部基础规则 —— 2026-09-30 的事故就是它被前移。');

@@ -18,9 +18,9 @@ CSS 没有 import 作用域，**同特异性时源序后者胜**。所以"哪个
 |---|---|---|---|
 | **L1 基础与布局** | `base` / `sidebar` / `main-area` / `sheets` / `profile` / `material` | 外壳网格、面板壳、材质 | 只描述"东西摆在哪"，不含业务配色 |
 | **L2 控件与解剖** | `controls` → `menu` → `form` | 按钮/菜单/表单的**形状** | `controls` 必须早于 `menu`（菜单项要能继承按钮基类）；`form` 在 `controls` 之后 |
-| **L3 功能区** | `rail` / `inbox` / `ai-panels` / `settings-account` / `growth` / `trash` / `danger-confirm` / `admin` / `habits` | 各功能视图 | 不许重声明 L2 的控件配方（`check:control-semantics` A6 守） |
+| **L3 功能区** | `rail` / `inbox` / `ai-panels` / `settings-account` / `growth` / `trash` / `danger-confirm` / `admin` / `habits` / `stats` / `projects-settings` | 各功能视图 | 不许重声明 L2 的控件配方（`check:control-semantics` A6 守） |
 | **L4 响应式** | `narrow` | ≤768px 塌缩 | **必须在所有基础规则之后**（这就是 9-30 那次事故） |
-| **L5 皮肤与可达性** | `assistant-layout` → `scope-drawer` → `borderless-controls` | 助手面板皮肤 / 范围抽屉 / 无描边+焦点环裁决 | `borderless-controls` **必须最后**（焦点环要能落到任何控件上） |
+| **L5 皮肤与可达性** | `assistant-layout` → `scope-drawer` → `ai-chat-direction-a` → `command-palette` → `print` → `app-lock` → `onboarding` → `borderless-controls` | 助手面板皮肤 / 范围抽屉 / 对话视觉层 / 命令面板 / 打印 / 应用锁 / 欢迎导览 / 无描边+焦点环裁决 | `borderless-controls` **必须最后**（焦点环要能落到任何控件上） |
 
 ## 聚合器结构
 

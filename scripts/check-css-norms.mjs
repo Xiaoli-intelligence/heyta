@@ -102,15 +102,17 @@ const COLOR_PROPS = new Set([
 const DECL_RE = /([-a-zA-Z]+)\s*:\s*([^;{}]+);/g;
 const RAW_COLOR_RE = /(#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\()/;
 
+const SKIP_DIRS = new Set(['node_modules', 'dist', 'build', 'generated', 'Pods', '.git', 'DerivedData']);
+
 function walkCss(dir, out = []) {
   if (!existsSync(dir)) return out;
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    const st = statSync(full);
-    if (st.isDirectory()) {
-      if (name === 'node_modules' || name === 'dist' || name === 'build') continue;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIP_DIRS.has(entry.name)) continue;
       walkCss(full, out);
-    } else if (name.endsWith('.css')) out.push(full);
+    } else if (entry.name.endsWith('.css')) out.push(full);
   }
   return out;
 }
@@ -154,11 +156,11 @@ export function scanRawColors(root = ROOT) {
  */
 function walkFiles(dir, pred, out = []) {
   if (!existsSync(dir)) return out;
-  for (const name of readdirSync(dir)) {
-    const full = join(dir, name);
-    const st = statSync(full);
-    if (st.isDirectory()) {
-      if (name === 'node_modules' || name === 'dist' || name === 'build' || name === 'generated') continue;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isSymbolicLink()) continue;
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      if (SKIP_DIRS.has(entry.name)) continue;
       walkFiles(full, pred, out);
     } else if (pred(full)) out.push(full);
   }

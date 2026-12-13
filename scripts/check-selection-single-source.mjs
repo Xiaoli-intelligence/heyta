@@ -586,6 +586,15 @@ const ROW_ID_EXEMPT = [
   // `selectedId` —— 后者是本仓"列表里选中的那一行"的词，借它会被 F 判成多一处没人要求它说话的选中面。
   // ⚠️ 便签那份（`NotesSection.newNoteProjectId`）已随 iOS 式新建一并移除 —— 便签不再选清单落点。
   ['apps/mobile/src/screens/TasksScreen.tsx', 'projectId', 'form-draft'],
+  // ── 补登 3 处（断言 G 报的未登记瞬态 id）──────────────────────────
+  // 1. AI 网关上游试连请求的在途标记：只决定哪一行按钮显示 loading 并防并发重入，与选中无关。
+  ['apps/web/src/features/admin/sections/AiGatewaySection.tsx', 'testingId', 'in-flight'],
+  // 2. 赠送订阅抽屉里的目标用户草稿字段：由 UserPicker 写入、提交或关闭即清，与详情选中无关。
+  ['apps/web/src/features/admin/sections/GrantComposer.tsx', 'userId', 'form-draft'],
+  // 3. 日历快速捕获浮层的新建清单落点（与移动端 TasksScreen.projectId 同一形态）：空串表示收集箱，不决定列表选中。
+  ['apps/web/src/features/calendar/CalendarCapturePopover.tsx', 'projectId', 'form-draft'],
+  // 4. 任务详情面单切换任务时用于重置浮层/清单草稿/上传瞬态，选中仍完全归 @heyta/app-host selection。
+  ['apps/web/src/features/tasks/TaskDetailCard.tsx', 'panelTaskId', 'form-draft'],
 ];
 
 /** 只看**单数** `…Id`：复数 `…Ids` 是筛选范围（"当前看哪几条"），不是"当前看的是哪一条"。 */

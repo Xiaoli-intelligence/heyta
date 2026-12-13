@@ -197,8 +197,8 @@ xy_either() {  # <标签> → 坐标（找不到回空）
 }
 
 go_profile() {
-  local xy; xy=$(xy_either "我的")
-  if [ -z "$xy" ]; then bad "找不到底部标签「我的」（desc 与 text 两种载具都没命中）"; screen_txt; return 1; fi
+  local xy; xy=$(xy_either "个人中心")
+  if [ -z "$xy" ]; then bad "找不到底部标签「个人中心」（desc 与 text 两种载具都没命中）"; screen_txt; return 1; fi
   $ADB shell input tap $xy; sleep $TAB_WAIT; return 0
 }
 
@@ -275,13 +275,13 @@ heyta_e2e_assert_client_budget || bad "账号 client 数已逼近向量时钟上
 on_main=0
 for i in 1 2 3 4 5; do
   dump
-  [ "$(has_text "我的")" = "1" ] && { on_main=1; break; }
+  [ "$(has_text "个人中心")" = "1" ] && { on_main=1; break; }
   dismiss_permission_dialog
   dismiss_welcome_if_present
   sleep 2
 done
 if [ "$on_main" != "1" ]; then
-  bad "进了前台但没落到主界面（5 轮之后底部标签「我的」仍不在树上）"; screen_txt; exit 1
+  bad "进了前台但没落到主界面（5 轮之后底部标签「个人中心」仍不在树上）"; screen_txt; exit 1
 fi
 ok "应用已启动并停在主界面"
 

@@ -2,86 +2,179 @@
  * 智能清单设置（#18）
  * ===================
  *
- * 「显示哪几条智能清单 / 怎么排序」的配置面，落在设置「功能与 AI」组里，
- * 与「功能模块」同排 —— 两者回答的是同一句用户会说出口的话：**侧栏里出现哪些入口**。
- *
- * ## 为什么没有说明文字
- *
- * 行本身就是答案：勾选框 = 显示 / 不显示，上下两枚箭头 = 顺序。
- * 按 AGENTS §0.2 与 `design-system.md` 的设置禁令，不写任何 caption / hint。
- *
- * ## 判断不在这里
- *
- * 勾选与排序的语义在 `@heyta/domain` 的 `smart-list.ts`（纯函数 + 单测）；
- * 这里只把回调递上去。壳不自己算顺序 —— 那是第二份裁决。
+ * 对标滴答清单桌面设置「智能清单」：
+ *   1. 三张分组圆角卡（智能视图 / 标签与筛选 / 归档与回收），不写任何冗余说明句（AGENTS §0.2）；
+ *   2. 每行前导语义图标 + 名称，右侧三态下拉菜单（「有内容时显示」「显示」「隐藏」+ 选中勾）；
+ *   3. 选择立刻落盘并实时驱动左侧栏显隐（由 `@heyta/domain` 的 `smart-list.ts` 唯一裁决）。
  */
 
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { useRef, useState } from 'react';
+import {
+  CalendarDays,
+  CalendarRange,
+  CheckSquare,
+  ChevronsUpDown,
+  Inbox,
+  ListFilter,
+  Sunrise,
+  Tag,
+  Trash2,
+  UserCheck,
+  XSquare,
+  type LucideIcon,
+} from 'lucide-react';
 
-import type { SmartListConfig, SmartListKey } from '@heyta/domain';
+import {
+  SMART_LIST_GROUPS,
+  groupSmartListEntries,
+  type SmartListConfig,
+  type SmartListEntry,
+  type SmartListGroup,
+  type SmartListKey,
+  type SmartListVisibility,
+} from '@heyta/domain';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 
-const LABEL: Record<SmartListKey, MessageKey> = {
+import { AnchoredMenu, MenuItem } from '../../lib/menu/AnchoredMenu.js';
+
+const LABEL: Readonly<Record<SmartListKey, MessageKey>> = {
   today: 'web.shell.nav.today',
+  tomorrow: 'web.shell.nav.tomorrow',
   next7Days: 'web.shell.nav.next7Days',
+  assignedToMe: 'web.shell.nav.assignedToMe',
+  all: 'web.shell.nav.inbox',
+  tags: 'web.tags.heading',
+  filters: 'web.shell.nav.filters',
   completed: 'web.shell.nav.completed',
+  abandoned: 'web.shell.nav.abandoned',
+  trash: 'web.trash.nav',
 };
+
+const ICON: Readonly<Record<SmartListKey, LucideIcon>> = {
+  today: CalendarDays,
+  tomorrow: Sunrise,
+  next7Days: CalendarRange,
+  assignedToMe: UserCheck,
+  all: Inbox,
+  tags: Tag,
+  filters: ListFilter,
+  completed: CheckSquare,
+  abandoned: XSquare,
+  trash: Trash2,
+};
+
+const GROUP_LABEL: Readonly<Record<SmartListGroup, MessageKey>> = {
+  primary: 'web.settings.smartList.group.primary',
+  sections: 'web.settings.smartList.group.sections',
+  archive: 'web.settings.smartList.group.archive',
+};
+
+/** 菜单顺序与桌面基准一致：有内容时显示 → 显示 → 隐藏。 */
+const VISIBILITY_MENU_ORDER: readonly SmartListVisibility[] = [
+  'showIfNotEmpty',
+  'show',
+  'hidden',
+];
+
+const VISIBILITY_LABEL: Readonly<Record<SmartListVisibility, MessageKey>> = {
+  show: 'web.settings.smartList.visibility.show',
+  showIfNotEmpty: 'web.settings.smartList.visibility.showIfNotEmpty',
+  hidden: 'web.settings.smartList.visibility.hidden',
+};
+
+function SmartListVisibilityRow({
+  entry,
+  onSetVisibility,
+}: {
+  readonly entry: SmartListEntry;
+  readonly onSetVisibility: (key: SmartListKey, visibility: SmartListVisibility) => void;
+}): React.JSX.Element {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const EntryIcon = ICON[entry.key];
+  const rowLabel = t(LABEL[entry.key]);
+  const currentText = t(VISIBILITY_LABEL[entry.visibility]);
+
+  return (
+    <div className="ht-settings__preference-row" data-testid={`smart-list-row-${entry.key}`}>
+      <div className="ht-settings__preference-label ht-settings__smart-label">
+        <EntryIcon size={ICON_SIZE.sm} aria-hidden="true" />
+        <h3 className="ht-settings__h3 ht-type-row-title">{rowLabel}</h3>
+      </div>
+      <button
+        ref={triggerRef}
+        type="button"
+        className="ht-settings__smart-trigger"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${rowLabel} — ${currentText}`}
+        data-testid={`smart-list-visibility-${entry.key}`}
+        onClick={() => setOpen((prev) => !prev)}
+      >
+        <span className="ht-settings__smart-trigger-text">{currentText}</span>
+        <ChevronsUpDown size={ICON_SIZE.xs} aria-hidden="true" />
+      </button>
+      <AnchoredMenu
+        open={open}
+        onClose={() => setOpen(false)}
+        triggerRef={triggerRef}
+        label={rowLabel}
+        align="end"
+        testID={`smart-list-menu-${entry.key}`}
+      >
+        {VISIBILITY_MENU_ORDER.map((option) => (
+          <MenuItem
+            key={option}
+            checked={entry.visibility === option}
+            testID={`smart-list-option-${entry.key}-${option}`}
+            onSelect={() => onSetVisibility(entry.key, option)}
+          >
+            {t(VISIBILITY_LABEL[option])}
+          </MenuItem>
+        ))}
+      </AnchoredMenu>
+    </div>
+  );
+}
 
 export function SmartListSettingsPanel({
   config,
-  onToggle,
-  onMove,
+  onSetVisibility,
 }: {
-  config: SmartListConfig;
-  onToggle: (key: SmartListKey, visible: boolean) => void;
-  onMove: (key: SmartListKey, direction: 'up' | 'down') => void;
+  readonly config: SmartListConfig;
+  readonly onSetVisibility: (key: SmartListKey, visibility: SmartListVisibility) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
+  const grouped = groupSmartListEntries(config);
+
   return (
-    <section className="ht-settings" data-testid="smart-list-settings">
-      <h2 className="ht-settings__title ht-type-section-title">{t('web.settings.smartList.title')}</h2>
-      <div className="ht-settings__rows" data-testid="smart-list-settings-rows">
-        {config.entries.map((entry, index) => (
-          <div key={entry.key} className="ht-settings__preference-row">
-            <div className="ht-settings__preference-label">
-              <h3 className="ht-settings__h3 ht-type-row-title">{t(LABEL[entry.key])}</h3>
-            </div>
-            <div className="ht-settings__option" data-testid={`smart-list-order-${entry.key}`}>
-              <button
-                type="button"
-                className="ht-settings__preset-option"
-                aria-label={`${t(LABEL[entry.key])} — ${t('web.settings.smartList.moveUp')}`}
-                data-testid={`smart-list-up-${entry.key}`}
-                disabled={index === 0}
-                onClick={() => onMove(entry.key, 'up')}
-              >
-                <ArrowUp size={ICON_SIZE.sm} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                className="ht-settings__preset-option"
-                aria-label={`${t(LABEL[entry.key])} — ${t('web.settings.smartList.moveDown')}`}
-                data-testid={`smart-list-down-${entry.key}`}
-                disabled={index === config.entries.length - 1}
-                onClick={() => onMove(entry.key, 'down')}
-              >
-                <ArrowDown size={ICON_SIZE.sm} aria-hidden="true" />
-              </button>
-            </div>
-            <span className="ht-settings__switch-cell">
-              <input
-                type="checkbox"
-                role="switch"
-                aria-label={t(LABEL[entry.key])}
-                data-testid={`smart-list-visible-${entry.key}`}
-                checked={entry.visible}
-                onChange={() => onToggle(entry.key, !entry.visible)}
+    <div
+      className="ht-settings ht-settings--cards ht-settings--smart-lists"
+      data-testid="smart-list-settings"
+    >
+      {SMART_LIST_GROUPS.map((group) => {
+        const entries = grouped[group];
+        if (entries.length === 0) return null;
+        return (
+          <div
+            key={group}
+            className="ht-settings__smart-card ht-settings__rows"
+            role="group"
+            aria-label={t(GROUP_LABEL[group])}
+            data-testid={`smart-list-group-${group}`}
+          >
+            {entries.map((entry) => (
+              <SmartListVisibilityRow
+                key={entry.key}
+                entry={entry}
+                onSetVisibility={onSetVisibility}
               />
-            </span>
+            ))}
           </div>
-        ))}
-      </div>
-    </section>
+        );
+      })}
+    </div>
   );
 }

@@ -100,6 +100,10 @@
 
 /* 单选型菜单项：勾位常驻（选中时画勾），宽度固定。
  * 只有选中项画勾、不占位的话，切换档位时整列文案会横跳一下。 */
+.ht-header__menu-item--radio[aria-checked='true'] {
+  color: var(--ht-color-primary);
+}
+
 .ht-header__menu-item--radio .ht-header__menu-check {
   display: inline-flex;
   align-items: center;

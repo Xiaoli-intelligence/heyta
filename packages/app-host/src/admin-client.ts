@@ -354,7 +354,7 @@ async function readServerReason(response: Response): Promise<string | undefined>
  * 不是另起一个 fetch（`AGENTS` §3.5 那条"同一个判断抄两遍"在传输层同样成立：
  * 第二份 fetch 意味着第二份令牌闸与第二份状态码映射，而漂移不会报错）。
  */
-export type AdminRequestMethod = 'POST' | 'PUT' | 'DELETE';
+export type AdminRequestMethod = 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /**
  * 哪些方法**不带请求体**。
@@ -374,15 +374,15 @@ function methodCarriesBody(method: AdminRequestMethod): boolean {
 }
 
 /**
- * 发一个后台请求。
+ * 发一个后台 HTTP 请求并返回原始 `Response`。
  *
- * 🔴 **不抛**。断网、DNS、证书、平台策略拦截全部落成 `network`。
+ * 🔴 **不抛**。`adminRequest` 与 `fetchAdminExportCsv` 共用这一道令牌闸、地址闸与状态码映射。
  */
-async function adminRequest<T>(
+async function sendAdminRequest(
   options: AdminClientOptions,
   path: string,
   init?: { method: AdminRequestMethod; body?: unknown },
-): Promise<AdminResult<T>> {
+): Promise<AdminResult<Response>> {
   // 🔴 先问**有没有会话**，再问有没有地址。两格同时为空的时候（未登录打开 `/admin`
   // 就是这个形状：官方构建的 `baseUrl` 是账号态填进来的，没登录时它必然还是空）
   // 报"没有配置服务器地址"会让人去查一个没坏的配置，而真正的前一步是登录。
@@ -417,11 +417,27 @@ async function adminRequest<T>(
     };
   }
 
+  return { ok: true, data: response };
+}
+
+/**
+ * 发一个后台 JSON 请求。
+ *
+ * 🔴 **不抛**。断网、DNS、证书、平台策略拦截全部落成 `network`。
+ */
+async function adminRequest<T>(
+  options: AdminClientOptions,
+  path: string,
+  init?: { method: AdminRequestMethod; body?: unknown },
+): Promise<AdminResult<T>> {
+  const res = await sendAdminRequest(options, path, init);
+  if (!res.ok) return res;
+
   try {
-    return { ok: true, data: (await response.json()) as T };
+    return { ok: true, data: (await res.data.json()) as T };
   } catch {
     // 2xx 但不是 JSON —— 服务端坏了，别把它说成"网络问题"。
-    return { ok: false, reason: 'server', status: response.status };
+    return { ok: false, reason: 'server', status: res.data.status };
   }
 }
 
@@ -1209,6 +1225,10 @@ export interface AdminFeedbackItem {
   readonly kind: string;
   readonly status: string;
   readonly at: string;
+  readonly detail?: string | null;
+  readonly platform?: string | null;
+  readonly appVersion?: string | null;
+  readonly replyNote?: string | null;
 }
 export interface AdminFeedback {
   readonly items: readonly AdminFeedbackItem[];
@@ -1224,6 +1244,7 @@ export interface AdminRateLimitItem {
   readonly limit: string;
   readonly hits: number;
   readonly at: string;
+  readonly atMs?: number;
 }
 export interface AdminRateLimitHits {
   readonly items: readonly AdminRateLimitItem[];
@@ -1327,6 +1348,7 @@ export interface AdminRetentionItem {
   readonly d1: number | null;
   readonly d7: number | null;
   readonly d30: number | null;
+  readonly createdAt?: number;
 }
 export interface AdminRetention {
   readonly items: readonly AdminRetentionItem[];
@@ -1334,3 +1356,395 @@ export interface AdminRetention {
 }
 export const fetchAdminRetention = (options: AdminClientOptions): Promise<AdminResult<AdminRetention>> =>
   adminRequest<AdminRetention>(options, `${ADMIN_API_PREFIX}/retention`);
+
+// ─────────────────────────────────────────────────────────────────────
+// 运维与运营控制台（`server/src/admin/ops.routes.ts`）
+// ─────────────────────────────────────────────────────────────────────
+
+// ── 1. 异常与死点/狂点热点（GET /api/admin/anomalies）──
+export interface AdminAnomalyHotspot {
+  readonly route: string;
+  readonly selector: string;
+  readonly kind: string;
+  readonly count: number;
+  readonly blockingSelector: string | null;
+  readonly lastSeenAt: number;
+}
+
+export interface AdminClientAnomalyItem {
+  readonly id: number;
+  readonly userId: number | null;
+  readonly kind: string;
+  readonly platform: string;
+  readonly appVersion: string | null;
+  readonly route: string | null;
+  readonly selector: string | null;
+  readonly blockingSelector: string | null;
+  readonly message: string;
+  readonly errorCode: string | null;
+  readonly metaJson: unknown;
+  readonly occurredAt: number;
+  readonly receivedAt: number;
+}
+
+export interface AdminServerAnomalyItem {
+  readonly id: number;
+  readonly kind: string;
+  readonly route: string;
+  readonly statusCode: number;
+  readonly errorCode: string | null;
+  readonly message: string;
+  readonly userId: number | null;
+  readonly occurredAt: number;
+}
+
+export interface AdminPaymentEventItem {
+  readonly id: number;
+  readonly provider: string;
+  readonly providerEventId: string;
+  readonly eventType: string | null;
+  readonly subscriptionId: number | null;
+  readonly occurredAt: number | null;
+  readonly receivedAt: number;
+  readonly processedAt: number | null;
+}
+
+export interface AdminAnomalySummary {
+  readonly clientTotal: number;
+  readonly deadClicks: number;
+  readonly rageClicks: number;
+  readonly jsErrors: number;
+  readonly hotspotCount: number;
+  readonly serverTotal: number;
+  readonly rateLimitTotal: number;
+  readonly paymentEventTotal: number;
+}
+
+export interface AdminAnomaliesView {
+  readonly hotspots: readonly AdminAnomalyHotspot[];
+  readonly clientEvents: readonly AdminClientAnomalyItem[];
+  readonly serverEvents: readonly AdminServerAnomalyItem[];
+  readonly rateLimitHits: readonly AdminRateLimitItem[];
+  readonly paymentEvents: readonly AdminPaymentEventItem[];
+  readonly summary: AdminAnomalySummary;
+}
+
+/** `GET /api/admin/anomalies` —— 死点/狂点热点、前后端异常、限流与支付回调事件。 */
+export const fetchAdminAnomalies = (
+  options: AdminClientOptions,
+): Promise<AdminResult<AdminAnomaliesView>> =>
+  adminRequest<AdminAnomaliesView>(options, `${ADMIN_API_PREFIX}/anomalies`);
+
+// ── 2. 转化漏斗、热门遥测事件与留存重算 ──
+export interface AdminTelemetryFunnel {
+  readonly registered: number;
+  readonly activated: number;
+  readonly paid: number;
+  readonly renewed: number;
+}
+
+export interface AdminTopEventItem {
+  readonly eventName: string;
+  readonly count: number;
+}
+
+export interface AdminTelemetryFunnelView {
+  readonly funnel: AdminTelemetryFunnel;
+  readonly topEvents: readonly AdminTopEventItem[];
+  readonly cohorts: readonly AdminRetentionItem[];
+}
+
+export interface AdminRetentionRecomputeOutcome {
+  readonly ok: true;
+  readonly recomputed: number;
+  readonly items: readonly AdminRetentionItem[];
+  readonly total: number;
+}
+
+/** `GET /api/admin/telemetry/funnel` —— 转化漏斗与高频遥测事件。 */
+export const fetchAdminTelemetryFunnel = (
+  options: AdminClientOptions,
+): Promise<AdminResult<AdminTelemetryFunnelView>> =>
+  adminRequest<AdminTelemetryFunnelView>(options, `${ADMIN_API_PREFIX}/telemetry/funnel`);
+
+/** `POST /api/admin/retention/recompute` —— 实时重算最近队列留存。 */
+export const adminRecomputeRetention = (
+  options: AdminClientOptions,
+): Promise<AdminResult<AdminRetentionRecomputeOutcome>> =>
+  adminRequest<AdminRetentionRecomputeOutcome>(options, `${ADMIN_API_PREFIX}/retention/recompute`, {
+    method: 'POST',
+    body: {},
+  });
+
+// ── 3. 管理后台操作审计（GET /api/admin/admin-actions）──
+export interface AdminAuditActionItem {
+  readonly id: number;
+  readonly actorUserId: number;
+  readonly targetUserId: number | null;
+  readonly action: string;
+  readonly resource: string;
+  readonly resourceId: string | null;
+  readonly reason: string | null;
+  readonly diffJson: unknown;
+  readonly createdAt: number;
+}
+
+export interface AdminAuditActionsView {
+  readonly items: readonly AdminAuditActionItem[];
+  readonly total: number;
+}
+
+/** `GET /api/admin/admin-actions` —— 管理员写操作持久化审计流水。 */
+export const fetchAdminAuditActions = (
+  options: AdminClientOptions,
+): Promise<AdminResult<AdminAuditActionsView>> =>
+  adminRequest<AdminAuditActionsView>(options, `${ADMIN_API_PREFIX}/admin-actions`);
+
+// ── 4. 渠道收入汇总（GET /api/admin/channel-revenue）──
+export interface AdminChannelRevenueItem {
+  readonly id: string;
+  readonly provider: string;
+  readonly region: string;
+  readonly currency: string;
+  readonly orders: number;
+  readonly revenueMinor: number;
+}
+
+export interface AdminChannelRevenueView {
+  readonly items: readonly AdminChannelRevenueItem[];
+  readonly total: number;
+}
+
+/** `GET /api/admin/channel-revenue` —— 按支付商 / 地区 / 币种聚合的已付订单营收。 */
+export const fetchAdminChannelRevenue = (
+  options: AdminClientOptions,
+): Promise<AdminResult<AdminChannelRevenueView>> =>
+  adminRequest<AdminChannelRevenueView>(options, `${ADMIN_API_PREFIX}/channel-revenue`);
+
+// ── 5. 反馈处置（PATCH /api/admin/feedback/:id）──
+export interface AdminFeedbackTriageItem {
+  readonly id: number;
+  readonly userId: number | null;
+  readonly title: string;
+  readonly detail: string | null;
+  readonly kind: string;
+  readonly status: string;
+  readonly appVersion: string | null;
+  readonly platform: string | null;
+  readonly replyNote: string | null;
+  readonly createdAt: number;
+  readonly updatedAt: number;
+}
+
+/** `PATCH /api/admin/feedback/:id` —— 更新反馈处理状态与回复备注。 */
+export const adminUpdateFeedback = (
+  options: AdminClientOptions,
+  id: number,
+  input: { readonly status: 'open' | 'progress' | 'closed'; readonly replyNote?: string },
+): Promise<AdminResult<{ readonly ok: true; readonly item: AdminFeedbackTriageItem }>> =>
+  adminRequest<{ readonly ok: true; readonly item: AdminFeedbackTriageItem }>(
+    options,
+    `${ADMIN_API_PREFIX}/feedback/${String(id)}`,
+    { method: 'PATCH', body: input },
+  );
+
+// ── 6. 营销活动（POST /api/admin/campaigns, PATCH /api/admin/campaigns/:id）──
+/** `POST /api/admin/campaigns` —— 新建营销活动。 */
+export const adminCreateCampaign = (
+  options: AdminClientOptions,
+  input: {
+    readonly name: string;
+    readonly type?: string;
+    readonly status?: 'draft' | 'active' | 'ended';
+    readonly discount?: string;
+    readonly startAt?: number;
+    readonly endAt?: number;
+  },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminCampaignItem & {
+      readonly startAt: number | null;
+      readonly endAt: number | null;
+      readonly createdAt: number;
+    };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/campaigns`, {
+    method: 'POST',
+    body: input,
+  });
+
+/** `PATCH /api/admin/campaigns/:id` —— 切换活动状态。 */
+export const adminUpdateCampaign = (
+  options: AdminClientOptions,
+  id: number,
+  input: { readonly status: 'draft' | 'active' | 'ended' },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminCampaignItem & {
+      readonly startAt: number | null;
+      readonly endAt: number | null;
+      readonly createdAt: number;
+    };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/campaigns/${String(id)}`, {
+    method: 'PATCH',
+    body: input,
+  });
+
+// ── 7. 自动折扣（POST /api/admin/auto-discounts, PATCH /api/admin/auto-discounts/:id）──
+/** `POST /api/admin/auto-discounts` —— 新建自动折扣规则。 */
+export const adminCreateAutoDiscount = (
+  options: AdminClientOptions,
+  input: {
+    readonly name: string;
+    readonly condition: string;
+    readonly off: string;
+    readonly active?: boolean;
+  },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminAutoDiscountItem & { readonly createdAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/auto-discounts`, {
+    method: 'POST',
+    body: input,
+  });
+
+/** `PATCH /api/admin/auto-discounts/:id` —— 启停自动折扣规则。 */
+export const adminUpdateAutoDiscount = (
+  options: AdminClientOptions,
+  id: number,
+  input: { readonly active: boolean },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminAutoDiscountItem & { readonly createdAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/auto-discounts/${String(id)}`, {
+    method: 'PATCH',
+    body: input,
+  });
+
+// ── 8. 触达推送任务（POST /api/admin/push-tasks, POST /api/admin/push-tasks/:id/send）──
+/** `POST /api/admin/push-tasks` —— 新建草稿推送任务。 */
+export const adminCreatePushTask = (
+  options: AdminClientOptions,
+  input: { readonly title: string; readonly target?: string },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminPushItem & { readonly createdAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/push-tasks`, {
+    method: 'POST',
+    body: input,
+  });
+
+/** `POST /api/admin/push-tasks/:id/send` —— 发送指定推送任务。 */
+export const adminSendPushTask = (
+  options: AdminClientOptions,
+  id: number,
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminPushItem & { readonly sentAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/push-tasks/${String(id)}/send`, {
+    method: 'POST',
+    body: {},
+  });
+
+// ── 9. 内容审核裁决（POST /api/admin/moderation/:id/decide）──
+/** `POST /api/admin/moderation/:id/decide` —— 通过或驳回审核项。 */
+export const adminDecideModeration = (
+  options: AdminClientOptions,
+  id: number,
+  input: { readonly status: 'approved' | 'rejected'; readonly reason?: string },
+): Promise<AdminResult<{ readonly ok: true; readonly item: AdminModerationItem }>> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/moderation/${String(id)}/decide`, {
+    method: 'POST',
+    body: input,
+  });
+
+// ── 10. A/B 实验（POST /api/admin/experiments, PATCH /api/admin/experiments/:id）──
+/** `POST /api/admin/experiments` —— 新建 A/B 实验（支持 `'draft' | 'running' | 'done' | 'paused' | 'completed'`）。 */
+export const adminCreateExperiment = (
+  options: AdminClientOptions,
+  input: {
+    readonly name: string;
+    readonly hypothesis: string;
+    readonly status?: string;
+    readonly lift?: string;
+  },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminExperimentItem & { readonly createdAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/experiments`, {
+    method: 'POST',
+    body: input,
+  });
+
+/** `PATCH /api/admin/experiments/:id` —— 更新实验状态或提升幅度。 */
+export const adminUpdateExperiment = (
+  options: AdminClientOptions,
+  id: number,
+  input: { readonly status?: string; readonly lift?: string },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminExperimentItem & { readonly createdAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/experiments/${String(id)}`, {
+    method: 'PATCH',
+    body: input,
+  });
+
+// ── 11. 脱敏数据导出（POST /api/admin/export-tasks, GET /api/admin/export-tasks/:id/download）──
+/** `POST /api/admin/export-tasks` —— 生成脱敏 CSV 导出任务。 */
+export const adminCreateExportTask = (
+  options: AdminClientOptions,
+  input: {
+    readonly kind: 'users' | 'orders' | 'anomalies' | 'audit' | 'feedback';
+    readonly scope?: string;
+  },
+): Promise<
+  AdminResult<{
+    readonly ok: true;
+    readonly item: AdminExportItem & { readonly createdAt: number };
+  }>
+> =>
+  adminRequest(options, `${ADMIN_API_PREFIX}/export-tasks`, {
+    method: 'POST',
+    body: input,
+  });
+
+/** `GET /api/admin/export-tasks/:id/download` —— 下载脱敏 CSV 文本（共用同一令牌与地址闸）。 */
+export async function fetchAdminExportCsv(
+  options: AdminClientOptions,
+  id: number,
+): Promise<AdminResult<string>> {
+  const res = await sendAdminRequest(
+    options,
+    `${ADMIN_API_PREFIX}/export-tasks/${String(id)}/download`,
+  );
+  if (!res.ok) return res;
+
+  try {
+    return { ok: true, data: await res.data.text() };
+  } catch {
+    return { ok: false, reason: 'server', status: res.data.status };
+  }
+}

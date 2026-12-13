@@ -49,7 +49,9 @@ import { holidayAdjustmentRoutes } from './holidays/holiday-adjustment.routes';
 import { announcementRoutes } from './announcements/announcement.routes';
 import { appVersionRoutes } from './app-version/app-version.routes';
 import { adminRoutes } from './admin/admin.routes';
+import { opsAdminRoutes } from './admin/ops.routes';
 import { aiGatewayRoutes } from './admin/ai-gateway.routes';
+import { telemetryRoutes } from './telemetry/telemetry.routes';
 import { gatewayEgressAllowance } from './ai/gateway-store';
 import { SERVER_MANAGED_MODEL_HOSTS } from './ai/managed-upstream';
 import { managedAiProxyRoutes } from './ai/managed-proxy.routes';
@@ -639,6 +641,9 @@ export const createServer = (
       // 判定标志由服务端算、客户端只读，见 docs/plans/app-auto-update.md。
       await fastifyServer.register(appVersionRoutes, { prefix: '/api' });
 
+      // First-party telemetry ingestion + user feedback endpoints.
+      await fastifyServer.register(telemetryRoutes, { prefix: '/api' });
+
 
       // 运营管理后台（ADR-0038）。**默认没有人是管理员**（`users.is_admin` 默认
       // false），所以这个前缀对所有人都是 403，直到有人跑过
@@ -681,6 +686,9 @@ export const createServer = (
 
       // 管理后台：AI 网关配置（上游增删改查/试连；插件内 requireAdmin 鉴权）。
       await fastifyServer.register(aiGatewayRoutes, { prefix: '/api/admin' });
+
+      // 管理后台：遥测漏斗、异常监控、工单、活动、实验与导出运维路由（插件内 requireAdmin 鉴权）。
+      await fastifyServer.register(opsAdminRoutes, { prefix: '/api/admin' });
 
       // 云端 Agent 工具 API（读工具经 op 归约状态执行；写未接、返回 501）。
       await fastifyServer.register(agentToolsRoutes, buildAgentToolsOptions(prisma as unknown as OpsReader));

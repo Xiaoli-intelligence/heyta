@@ -19,16 +19,16 @@ import { readFileSync } from 'node:fs';
 
 const exec = promisify(execFile);
 
-/* 2026-11-23：`ai-panels.css` 拆成 5 个模块后，判据读全部模块（拼接）。
-   自测注入打在那个**确实含被守卫类**的模块上（ai-breakdown.css 含 __danger/__notice）。 */
+/* 2026-11-23：`ai-panels.css` 拆成 5 个模块后，判据读全部模块（拼接）；
+   `.ht-settings__notice` 迁至 `features/settings/settings-notice.css` 后一并纳入。 */
 const TARGET_FILES = [
   'apps/web/src/styles/app/ai-settings-block.css',
   'apps/web/src/styles/app/ai-breakdown.css',
   'apps/web/src/styles/app/ai-chat-log.css',
   'apps/web/src/styles/app/ai-tool-call.css',
   'apps/web/src/styles/app/ai-chat-workspace.css',
+  'apps/web/src/features/settings/settings-notice.css',
 ];
-const SELF_TEST_TARGET = 'apps/web/src/styles/app/ai-breakdown.css';
 const GUARDED_CLASSES = ['ht-settings__danger', 'ht-settings__notice', 'ht-settings__hint'];
 const BANNED_TOKEN = '--ht-font-size-2xs';
 
@@ -54,7 +54,6 @@ async function main() {
   const selfTest = process.argv.includes('--self-test');
 
   if (selfTest) {
-    const original = readFileSync(SELF_TEST_TARGET, 'utf-8');
     const { writeFileSync } = await import('node:fs');
 
     /**
@@ -64,12 +63,14 @@ async function main() {
     const ARMS = [
       {
         name: 'G-3 字号（__notice 注入 2xs）',
-        from: 'font-size: var(--ht-font-size-xs);\n}\n\n.ht-settings__toggle',
-        to: 'font-size: var(--ht-font-size-2xs);\n}\n\n.ht-settings__toggle',
+        target: 'apps/web/src/features/settings/settings-notice.css',
+        from: '  color: var(--ht-color-foreground);\n}',
+        to: '  color: var(--ht-color-foreground);\n  font-size: var(--ht-font-size-2xs);\n}',
       },
       {
         // 这一臂注的正是 2026-11-04 修掉的那个真缺陷原状（审计报告 C-1）。
         name: 'G-2 danger 语义色（改回 foreground）',
+        target: 'apps/web/src/styles/app/ai-breakdown.css',
         from: '  color: var(--ht-color-danger);\n  font-size: var(--ht-font-size-sm);',
         to: '  color: var(--ht-color-foreground);\n  font-size: var(--ht-font-size-sm);',
       },
@@ -77,13 +78,14 @@ async function main() {
 
     let failed = 0;
     for (const arm of ARMS) {
+      const original = readFileSync(arm.target, 'utf-8');
       const mutated = original.replace(arm.from, arm.to);
       if (mutated === original) {
         console.error(`self-test: ❌ ${arm.name} 找不到注入锚点，夹具失效`);
         failed++;
         continue;
       }
-      writeFileSync(SELF_TEST_TARGET, mutated);
+      writeFileSync(arm.target, mutated);
       try {
         const { code } = await exec('node', ['scripts/check-font-size-discipline.mjs']).then(
           () => ({ code: 0 }),
@@ -96,7 +98,7 @@ async function main() {
           console.log(`self-test: ✅ ${arm.name} → 门禁正确拒绝`);
         }
       } finally {
-        writeFileSync(SELF_TEST_TARGET, original);
+        writeFileSync(arm.target, original);
       }
     }
     if (failed > 0) {

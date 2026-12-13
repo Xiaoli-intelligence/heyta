@@ -42,6 +42,7 @@
 import { Readable } from 'node:stream';
 
 import { Logger } from '../logger';
+import { recordServerAnomaly } from '../telemetry/anomaly-recorder';
 import type { ManagedAiConfig } from '../config';
 import type { SqlExecutor } from '../billing/pricing-store';
 import { consumeManagedAiRequest, peekManagedAiUsage } from './metering';
@@ -386,6 +387,14 @@ export async function invokeManagedAiCompletion(
     recordManagedAiAttempt({ event: 'AI_PROXY_REQUEST', userId: request.userId, feature,
       outcome: 'upstream_unreachable', status: 502, requestBytes: outboundBytes, responseBytes: 0,
       durationMs: now() - startedAt });
+    recordServerAnomaly({
+      kind: 'ai_upstream_unreachable',
+      route: '/api/ai/managed/chat',
+      statusCode: 502,
+      errorCode: MANAGED_AI_ERROR_CODES.UPSTREAM_FAILED,
+      message: 'Managed AI upstream unreachable',
+      userId: request.userId,
+    });
     return { ok: false, status: 502, code: MANAGED_AI_ERROR_CODES.UPSTREAM_FAILED, reason: 'unreachable' };
   }
 
@@ -396,6 +405,14 @@ export async function invokeManagedAiCompletion(
     recordManagedAiAttempt({ event: 'AI_PROXY_REQUEST', userId: request.userId, feature,
       outcome: 'upstream_error', status, requestBytes: outboundBytes, responseBytes: 0,
       durationMs: now() - startedAt });
+    recordServerAnomaly({
+      kind: 'ai_upstream_error',
+      route: '/api/ai/managed/chat',
+      statusCode: status,
+      errorCode: MANAGED_AI_ERROR_CODES.UPSTREAM_FAILED,
+      message: `Managed AI upstream returned HTTP ${String(status)}`,
+      userId: request.userId,
+    });
     return {
       ok: false, status: 502, code: MANAGED_AI_ERROR_CODES.UPSTREAM_FAILED, reason: 'upstream_status',
       // 额度**确实被消耗了**，所以这两个数仍然要给（用户质疑的是"我这一期用了几次"）。

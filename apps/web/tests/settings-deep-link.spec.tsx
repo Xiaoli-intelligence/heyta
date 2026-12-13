@@ -209,9 +209,9 @@ describe('设置导航：每个菜单都要有图标（独立窗口里那一列�
   it('七个分类逐项都有 svg，且文字仍在（图标不替代可访问名）', async () => {
     const view = await mountApp(`/app?settings=${SUBSCRIPTION_SETTINGS_SECTION}`);
     const links = [...view.querySelectorAll<HTMLElement>('.ht-settings__nav-link')];
-    // 七组（2026-10 三端同构后的分组数）。这条钉的是"每一枚都有图标"，
+    // 十组（2026-12「功能模块」「智能清单」独立成一级分组后）。这条钉的是"每一枚都有图标"，
     // 数量只是分母 —— 加组时改这个数，但不许为了让它绿去删图标或文字。
-    expect(links.length, '分类数量').toBe(8);
+    expect(links.length, '分类数量').toBe(10);
     for (const link of links) {
       expect(link.querySelector('svg'), `「${link.textContent ?? ''}」缺图标`).not.toBeNull();
       // 🔴 图标 aria-hidden，可访问名必须仍是文字 —— 少这条，读屏用户听到的是"按钮"。

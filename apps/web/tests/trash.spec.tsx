@@ -53,6 +53,12 @@ let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 
 function renderTrash(): HTMLDivElement {
+  if (root !== undefined) {
+    act(() => {
+      root?.unmount();
+    });
+    container?.remove();
+  }
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -184,13 +190,13 @@ describe('回收站界面', () => {
 
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
 
-    expect(el.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
     // 还没删 —— 这才是"二次确认"的重点
     expect(selectTrashedTasks(useTaskStore.getState()).map((t) => t.id)).toEqual([id]);
 
     // 取消后条目仍在，确认框关闭
-    click(el.querySelector('[data-testid="trash-confirm-cancel"]'));
-    expect(el.querySelector('[data-testid="trash-confirm"]')).toBeNull();
+    click(document.querySelector('[data-testid="trash-confirm-cancel"]'));
+    expect(document.querySelector('[data-testid="trash-confirm"]')).toBeNull();
     expect(selectTrashedTasks(useTaskStore.getState()).map((t) => t.id)).toEqual([id]);
   });
 
@@ -199,7 +205,7 @@ describe('回收站界面', () => {
     const el = renderTrash();
 
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
-    click(el.querySelector('[data-testid="trash-confirm-submit"]'));
+    click(document.querySelector('[data-testid="trash-confirm-submit"]'));
     await waitFor(
       () => useTaskStore.getState().entities.tasks[id]?.purgedAt !== undefined,
     );
@@ -259,13 +265,13 @@ describe('回收站里的便签', () => {
 
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
 
-    expect(el.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
     expect(useNoteStore.getState().trashed.map((n) => n.id)).toEqual([id]);
     expect(currentState().notes[id]?.purgedAt).toBeUndefined();
     // 确认框里那句"这不是物理擦除"必须出现（两端措辞这次一起对齐）。
-    expect(el.textContent).toContain('不是物理擦除');
+    expect(document.querySelector('[data-testid="trash-confirm"]')?.textContent ?? '').toContain('不是物理擦除');
 
-    click(el.querySelector('[data-testid="trash-confirm-cancel"]'));
+    click(document.querySelector('[data-testid="trash-confirm-cancel"]'));
     expect(useNoteStore.getState().trashed.map((n) => n.id)).toEqual([id]);
   });
 
@@ -274,7 +280,7 @@ describe('回收站里的便签', () => {
     const el = renderTrash();
 
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
-    click(el.querySelector('[data-testid="trash-confirm-submit"]'));
+    click(document.querySelector('[data-testid="trash-confirm-submit"]'));
     await waitFor(() => currentState().notes[id]?.purgedAt !== undefined);
 
     expect(useNoteStore.getState().trashed).toHaveLength(0);
@@ -383,14 +389,14 @@ describe('W4 清单进回收站', () => {
     const el = renderTrash();
     click(el.querySelector(`[data-testid="trash-board-purge-${projectId}"]`));
 
-    const impact = el.querySelector('[data-testid="trash-confirm-impact"]')?.textContent ?? '';
+    const impact = document.querySelector('[data-testid="trash-confirm-impact"]')?.textContent ?? '';
     expect(impact).toContain('里面还有 2 条任务');
     // 🔴 正向对照腿：那句必须在，而且**只**在这一类上在（见下一条）。
     // "整句不存在"的坏法与"数错"的坏法在这里都会红，但只有先证它在场，
     // 才能说后面的取值断言量到了东西。
     expect(impact).not.toBe('');
 
-    click(el.querySelector('[data-testid="trash-confirm-submit"]'));
+    click(document.querySelector('[data-testid="trash-confirm-submit"]'));
     await waitFor(() => useProjectStore.getState().trashed.length === 0);
     // 删容器不删内容：那两条任务**一条都没被顺手删掉**（既没进回收站也没消失），
     // 而且它们仍然指向这条已经彻底删除的清单 —— 归属没有被"清理"掉。
@@ -407,9 +413,9 @@ describe('W4 清单进回收站', () => {
     const id = await seedTrashed('一条普通任务');
     const el = renderTrash();
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
-    expect(el.querySelector('[data-testid="trash-confirm-impact"]')).toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm-impact"]')).toBeNull();
     // 正向对照：确认框本身在（不然上一条只是因为没打开而"没有那一行"）。
-    expect(el.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
   });
 
   /**
@@ -437,13 +443,13 @@ describe('W4 清单进回收站', () => {
     const el = renderTrash();
     click(el.querySelector(`[data-testid="trash-board-purge-${parentId}"]`));
 
-    const children = el.querySelector('[data-testid="trash-confirm-children"]')?.textContent ?? '';
+    const children = document.querySelector('[data-testid="trash-confirm-children"]')?.textContent ?? '';
     expect(children).toContain('还挂着 2 条子清单');
     expect(children).toContain('它们没有被删除');
     expect(children).toContain('再也没有任何入口能找到它们');
     // 🔴 两句是**两行**，不是一句拼起来的：`impact` 那行说的是"不会被删"，
     //    这一行说的是"会找不到"，合在一行里改文案时很容易把其中一件丢掉。
-    expect(el.querySelector('[data-testid="trash-confirm-impact"]')?.textContent ?? '').not.toContain(
+    expect(document.querySelector('[data-testid="trash-confirm-impact"]')?.textContent ?? '').not.toContain(
       '子清单',
     );
   });
@@ -452,10 +458,10 @@ describe('W4 清单进回收站', () => {
     const id = await seedTrashedProject('光杆的清单');
     const el = renderTrash();
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
-    expect(el.querySelector('[data-testid="trash-confirm-children"]')).toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm-children"]')).toBeNull();
     // 正向对照：确认框与那句任务影响面都在 ⇒ "没有第三行"是筛出来的，不是没打开。
-    expect(el.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="trash-confirm-impact"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm"]')).not.toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm-impact"]')).not.toBeNull();
   });
 
   it('🔴 子清单**自己也进了回收站**时不数它 —— 那句说的是"还活着却找不到入口"的那批', async () => {
@@ -469,14 +475,14 @@ describe('W4 清单进回收站', () => {
 
     const el = renderTrash();
     click(el.querySelector(`[data-testid="trash-board-purge-${parentId}"]`));
-    expect(el.querySelector('[data-testid="trash-confirm-children"]')).toBeNull();
+    expect(document.querySelector('[data-testid="trash-confirm-children"]')).toBeNull();
     // 正向对照：把那条子级还原回"活着"，同一趟里那句就出现了 ——
     // 否则上面那条"没有"也可能只是取数根本没接上。
     await useProjectStore.getState().restoreProject(childId);
     await waitFor(() => useProjectStore.getState().projects.some((p) => p.id === childId));
     const again = renderTrash();
     click(again.querySelector(`[data-testid="trash-board-purge-${parentId}"]`));
-    expect(again.querySelector('[data-testid="trash-confirm-children"]')?.textContent ?? '').toContain(
+    expect(document.querySelector('[data-testid="trash-confirm-children"]')?.textContent ?? '').toContain(
       '还挂着 1 条子清单',
     );
   });
@@ -490,7 +496,7 @@ describe('W4 习惯进回收站', () => {
     expect(el.querySelector(`[data-testid="trash-board-kind-${id}"]`)?.textContent ?? '').toBe('习惯');
 
     click(el.querySelector(`[data-testid="trash-board-purge-${id}"]`));
-    expect(el.querySelector('[data-testid="trash-confirm-impact"]')?.textContent ?? '').toContain(
+    expect(document.querySelector('[data-testid="trash-confirm-impact"]')?.textContent ?? '').toContain(
       '打卡记录不会被删除',
     );
   });

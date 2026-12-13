@@ -577,9 +577,9 @@
   color: var(--ht-color-foreground);
 }
 
-.ht-content__calendar-capture-priority--high { color: var(--ht-color-priority-high); }
-.ht-content__calendar-capture-priority--medium { color: var(--ht-color-priority-medium); }
-.ht-content__calendar-capture-priority--low { color: var(--ht-color-priority-low); }
+.ht-content__calendar-capture-priority--high { color: var(--ht-color-danger); }
+.ht-content__calendar-capture-priority--medium { color: var(--ht-color-warning-strong); }
+.ht-content__calendar-capture-priority--low { color: var(--ht-color-info); }
 
 .ht-content__calendar-capture-body {
   display: flex;

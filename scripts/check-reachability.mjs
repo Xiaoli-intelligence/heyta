@@ -376,6 +376,12 @@ const ACTION_FAMILIES = [
    * 别把这行读成"附件在所有端可用"。
    */
   { entity: 'ATTACHMENT', family: 'createAttachmentActions' },
+  /**
+   * 任务模板（ADR-0093，`app-host/src/template-actions.ts`）。
+   * `createTaskTemplateActions` 在 `template-actions.ts` 与 `index.ts` 已落地，
+   * 登记进家族表以使判据 C 准确检查宿主（`apps/<app>/src/`）调用点。
+   */
+  { entity: 'TASK_TEMPLATE', family: 'createTaskTemplateActions' },
 ];
 
 /** 写 op 的锚点：`entityType: 'X'` 后允许 `as EntityType` 之类的类型断言。 */

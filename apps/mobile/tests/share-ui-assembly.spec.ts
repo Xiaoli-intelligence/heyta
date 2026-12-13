@@ -799,12 +799,13 @@ describe('⑩ 两枚原生模块的回收形状（那句"做不到"的理由逐�
 // 此前那枚戳只活在本机的 wrap log 里（不入库），日志一清，"这趟代表哪棵树"就永久读不到了。
 describe('⑪ 移动旅程装置给当趟读数盖章（#600：戳不许只活在一次性日志里）', () => {
   const RIG = 'scripts/verify-mobile-collab-ios.sh';
-  /** 取 `$EVIDENCE/README.md` 那个生成块（从 `{` 到 `} > "$EVIDENCE/README.md"`）。 */
+  /** 取 `$EVIDENCE/README.md` 那个生成块（从独立成行的 `{` 到 `} > "$EVIDENCE/README.md"`）。 */
   const readmeBlock = (src: string): string => {
     const end = src.indexOf('} > "$EVIDENCE/README.md"');
     if (end < 0) return '';
-    const start = src.lastIndexOf('{', end);
-    return start < 0 ? '' : src.slice(start, end);
+    // 块内含 `${UDID}` / `${START_HEAD}` 等花括号插值，必须找块首独立那行的 `{`。
+    const start = src.lastIndexOf('\n{', end);
+    return start < 0 ? '' : src.slice(start + 1, end);
   };
 
   it('起建点在写 README 之前就已取到，且 README 块里真的引用了那枚变量', () => {
@@ -818,7 +819,7 @@ describe('⑪ 移动旅程装置给当趟读数盖章（#600：戳不许只活�
       capture < src.indexOf('} > "$EVIDENCE/README.md"'),
       '起建点排在 README 落盘之后 ⇒ 盖上去的是别人的提交',
     ).toBe(true);
-    expect(block, 'README 块里没有那枚变量 ⇒ "起建点"那行是一份抄件').toContain('$START_HEAD');
+    expect(block, 'README 块里没有那枚变量 ⇒ "起建点"那行是一份抄件').toMatch(/\$\{?START_HEAD\b/);
     expect(
       block,
       'README 那行不含"起建点"三个字 ⇒ 台账里那句复量命令指不到东西',
@@ -838,8 +839,8 @@ describe('⑪ 移动旅程装置给当趟读数盖章（#600：戳不许只活�
 
     const withoutEcho = src.replace(/\n *echo "- 起建点：[^\n]*/, '');
     expect(withoutEcho, '施变没落地（锚串漂了）⇒ 这一臂是恒真的').not.toBe(src);
-    expect(readmeBlock(withoutEcho), '摘掉 echo 后 README 块仍引用那枚变量 ⇒ 判据没牙').not.toContain(
-      '$START_HEAD',
+    expect(readmeBlock(withoutEcho), '摘掉 echo 后 README 块仍引用那枚变量 ⇒ 判据没牙').not.toMatch(
+      /\$\{?START_HEAD\b/,
     );
 
     const silent = src.replace(/\) \|\| START_HEAD="读不到（git rev-parse 失败）"/, ')');

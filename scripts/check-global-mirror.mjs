@@ -91,6 +91,10 @@ const EXCEPTIONS = [
     target: 'toggleMainWindow',
     why: 'J4 例外：同上，显示/隐藏主窗是窗口可见性，不是任务动作',
   },
+  {
+    target: 'toggleResidentPanel',
+    why: 'J4 例外：落下/收起托盘常驻浮窗（residentPanelWindow）是 OS 级窗口可见性与生命周期，不在 web 应用视图内',
+  },
 ];
 
 /* ─────────────────────────────── 解析 ─────────────────────────────── */

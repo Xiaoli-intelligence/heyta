@@ -27,6 +27,7 @@ import { I18nProvider } from '@heyta/i18n';
 import { holidayYearPutSchema } from '@heyta/shared-schema';
 
 import { AdminPanel } from '../src/features/admin/AdminPanel.js';
+import { ADMIN_TABS } from '../src/features/admin/nav.js';
 import { __resetAdminForTests } from '../src/features/admin/store.js';
 import { useSyncStore } from '../src/features/sync/store.js';
 
@@ -198,11 +199,9 @@ describe('是管理员：渲染面板与概览', () => {
     const el = await renderPanel();
 
     const tabs = [...el.querySelectorAll('[role="tab"]')];
-    // 重构后侧栏收敛为 8 个二级菜单、17 个三级 Tab（`nav.ts::ADMIN_SECTIONS` 的
-    // 扁平化结果 ADMIN_TABS）：概览/数据分析/审计日志 · 用户/黑名单 ·
-    // 订阅/到期预警/套餐/发放 · 营收/订单/退款 · 优惠码/邀请 · 公告 · AI 网关 · 调休/补班。
+    // 侧栏收敛为 10 个二级菜单、28 个三级 Tab（`nav.ts::ADMIN_SECTIONS` 的扁平化结果 ADMIN_TABS）。
     // 判据仍是"标签页数 = ADMIN_TABS 的长度"：只改数字不改导航表（或反过来）都会红。
-    expect(tabs).toHaveLength(17);
+    expect(tabs).toHaveLength(ADMIN_TABS.length);
     expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
   });
 
@@ -641,7 +640,7 @@ async function pressTestId(el: HTMLElement, testId: string): Promise<void> {
 
 /** 打开调休页（会触发一次列表 GET）。 */
 async function openHolidayTab(el: HTMLElement): Promise<void> {
-  await clickTab(el, '调休/补班');
+  await clickTab(el, '调休与补班');
 }
 
 describe('🔴 调休：出处链接必须回显成可点链接（判据②）', () => {

@@ -243,10 +243,17 @@ function readHead(path, bytes) {
   }
 }
 
-/** 收集要判的文件：--all 时不看标记；否则只收"头部含标记"的。 */
+/** 收集要判的文件：--all 时不看标记；否则只收"头部含标记"的。默认只扫 SCAN_ROOTS，避免根下残留的临时自检目录混入。 */
 function collectFiles(dir, all) {
   const files = [];
-  walk(dir, files);
+  if (dir === ROOT) {
+    for (const rel of SCAN_ROOTS) {
+      const sub = join(ROOT, rel);
+      if (existsSync(sub)) walk(sub, files);
+    }
+  } else {
+    walk(dir, files);
+  }
   return files.filter((f) => {
     if (all) return true;
     let head;

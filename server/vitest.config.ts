@@ -1,5 +1,11 @@
 import { defineConfig } from 'vitest/config';
 
+// 沙箱/CI 外壳若导出空串 `JWT_SECRET=""`，会跳过各 spec 顶部的 `process.env.JWT_SECRET ??= ...`
+// 并触发 `src/auth.ts` 加载期抛错；清掉空串让它等价于未设置，同时不遮蔽 test-env-contract 守卫。
+if (process.env.JWT_SECRET === '') {
+  delete process.env.JWT_SECRET;
+}
+
 export default defineConfig({
   test: {
     globals: true,

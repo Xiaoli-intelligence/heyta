@@ -445,8 +445,10 @@ export async function closeSettingsSheet(page: Page): Promise<void> {
 export const SETTINGS_SLUGS = [
   'profile',
   'subscription',
-  'appearance',
+  'feature-modules',
+  'smart-lists',
   'notifications',
+  'appearance',
   'data',
   'ai',
   'integrations',

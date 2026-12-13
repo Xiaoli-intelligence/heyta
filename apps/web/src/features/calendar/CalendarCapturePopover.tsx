@@ -255,7 +255,7 @@ export function CalendarCapturePopover({ date, time, title, onClose }: {
         </div>
 
         <div className="ht-content__calendar-capture-footer">
-          <label className="ht-content__calendar-capture-list">
+          <div className="ht-content__calendar-capture-list">
             <FolderInput size={ICON_SIZE.xs} aria-hidden="true" />
             <select
               aria-label={t('web.calendar.capture.listAria')}
@@ -270,7 +270,7 @@ export function CalendarCapturePopover({ date, time, title, onClose }: {
                 </option>
               ))}
             </select>
-          </label>
+          </div>
           <div className="ht-content__calendar-capture-actions">
             <Button
               tone="ghost"

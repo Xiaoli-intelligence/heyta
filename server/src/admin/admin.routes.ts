@@ -132,6 +132,7 @@ import {
   upgradeSubscriptionGrant,
 } from './subscription-grant-store';
 import { prisma } from '../db';
+import { recordAdminAudit } from '../telemetry/anomaly-recorder';
 
 /** epoch 毫秒。`null` 原样返回（"未知"与 0 是两件事）。 */
 const toMs = (value: bigint | null): number | null => (value === null ? null : Number(value));
@@ -978,6 +979,13 @@ export const adminRoutes = async (
       // 日志里不落邮箱：GDPR 下这是可识别个人信息，而日志既没有脱敏也没有到期删除机制
       // （隐私政策自己就写着这句）。审计要的是"谁被解锁了"，userId 足够定位。
       Logger.info(`Admin unlocked user #${String(user.id)}`);
+      recordAdminAudit({
+        actorUserId: getAuthUser(req).userId,
+        targetUserId: user.id,
+        action: 'user.unlock',
+        resource: 'user',
+        resourceId: String(user.id),
+      });
       return reply.send({ ok: true, user });
     } catch (err) {
       // Prisma 的 P2025 = 记录不存在。这是预期结果（并发删除 / 手输错 id），
@@ -1012,6 +1020,14 @@ export const adminRoutes = async (
       Logger.info(
         `Admin set quota of user #${String(user.id)} to ${String(body.data.quotaBytes)} bytes`,
       );
+      recordAdminAudit({
+        actorUserId: getAuthUser(req).userId,
+        targetUserId: user.id,
+        action: 'user.quota.update',
+        resource: 'user',
+        resourceId: String(user.id),
+        diffJson: { quotaBytes: body.data.quotaBytes },
+      });
       return reply.send({
         ok: true,
         user: {
@@ -1067,6 +1083,13 @@ export const adminRoutes = async (
       // 同上：强制登出的审计行不落邮箱明文（`admin-log-pii` 门禁会红，见
       // `server/tests/admin-log-pii.spec.ts`）。
       Logger.info(`Admin forced logout of user #${String(user.id)}`);
+      recordAdminAudit({
+        actorUserId: getAuthUser(req).userId,
+        targetUserId: user.id,
+        action: 'user.force_logout',
+        resource: 'user',
+        resourceId: String(user.id),
+      });
       return reply.send({ ok: true, user });
     } catch (err) {
       if (typeof err === 'object' && err !== null && (err as { code?: string }).code === 'P2025') {
@@ -1653,6 +1676,18 @@ export const adminRoutes = async (
       return reply.status(400).send({ code: 'rejected_by_database_constraints', message: 'Rejected by database constraints.', rejectedBy: 'database' });
     }
 
+    recordAdminAudit({
+      actorUserId: getAuthUser(req).userId,
+      action: 'holiday_adjustment.put',
+      resource: 'holiday_adjustment_year',
+      resourceId: String(parsed.data.year),
+      diffJson: {
+        year: parsed.data.year,
+        dayCount: parsed.data.days.length,
+        paperCount: parsed.data.papers.length,
+      },
+    });
+
     // 🔴 判据②：`papers` 随数据入库且**能回显**。回显在 PUT 的响应里也给一份，
     //    是为了让"提交了 3 条出处、界面只显示 2 条"这种丢法当场可见 ——
     //    只让运营去刷列表的话，丢一行与列表坏了分不开。
@@ -1671,6 +1706,13 @@ export const adminRoutes = async (
     if (!parsed.success) return reply.status(400).send({ code: 'invalid_query_parameters', message: 'Invalid query parameters.' });
 
     const deleted = await deleteHolidayAdjustmentYear(parsed.data.year);
+    recordAdminAudit({
+      actorUserId: getAuthUser(req).userId,
+      action: 'holiday_adjustment.delete',
+      resource: 'holiday_adjustment_year',
+      resourceId: String(parsed.data.year),
+      diffJson: { year: parsed.data.year, deleted },
+    });
     // 0 = 那一年本来就没录过。**这是幂等成功**，不是 404：
     // "撤销一次录入"重复执行一次没有副作用，而把它报成错误会让运营以为没撤销掉。
     return reply.send({ ok: true, year: parsed.data.year, deleted });
@@ -2057,6 +2099,17 @@ export const adminRoutes = async (
       getAuthUser(req).userId,
       Date.now(),
     );
+    recordAdminAudit({
+      actorUserId: getAuthUser(req).userId,
+      action: 'announcement.publish',
+      resource: 'announcement',
+      resourceId: String(created.id),
+      diffJson: {
+        level: created.level,
+        publishedAt: created.publishedAt,
+        expiresAt: created.expiresAt,
+      },
+    });
     return reply.send({ ok: true, announcement: created });
   });
 
@@ -2071,6 +2124,12 @@ export const adminRoutes = async (
       // 把 0 行折成成功，界面就会对一个没发生过的动作点头。
       return reply.status(404).send({ code: 'announcement_not_found', message: 'Announcement not found.' });
     }
+    recordAdminAudit({
+      actorUserId: getAuthUser(req).userId,
+      action: 'announcement.withdraw',
+      resource: 'announcement',
+      resourceId: String(id.data.id),
+    });
     return reply.send({ ok: true, withdrawn: true });
   });
 

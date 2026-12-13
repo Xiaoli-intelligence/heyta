@@ -32,7 +32,7 @@ const mount = (props: Partial<React.ComponentProps<typeof EncryptionModeSection>
 };
 
 const q = (testId: string): HTMLElement | null =>
-  container.querySelector(`[data-testid="${testId}"]`);
+  document.querySelector(`[data-testid="${testId}"]`);
 
 const click = (element: Element | null | undefined): void => {
   if (element === null || element === undefined) throw new Error('expected element to click');
@@ -42,7 +42,7 @@ const click = (element: Element | null | undefined): void => {
 };
 
 const buttonWithText = (text: string): HTMLElement | undefined =>
-  Array.from(container.querySelectorAll('button')).find((button) => button.textContent?.includes(text));
+  Array.from(document.querySelectorAll('button')).find((button) => button.textContent?.includes(text));
 
 beforeEach(() => {
   container = document.createElement('div');

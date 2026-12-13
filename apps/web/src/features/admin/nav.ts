@@ -1,10 +1,12 @@
 import {
+  AlertTriangle,
   Bot,
   CalendarDays,
   ChartColumn,
   CreditCard,
   LayoutDashboard,
   Megaphone,
+  MessageSquare,
   TicketPercent,
   Users,
   type LucideIcon,
@@ -57,7 +59,7 @@ export interface AdminNavGroup {
  *
  * 🔴 仅登记后端已有真实数据源与业务能力的页面，避免在侧栏堆砌零写入空壳。
  * 同一业务链上的子面收进页内 Tab（如「订阅与权益」下设订阅/到期预警/套餐/发放），
- * 使侧栏稳定收敛在 8 项以内，一屏可见。
+ * 使侧栏稳定收敛在 10 项以内，一屏可见。
  */
 export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
   {
@@ -82,6 +84,16 @@ export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
     ],
   },
   {
+    id: 'feedback',
+    labelKey: 'web.admin.menu.feedback',
+    icon: MessageSquare,
+    group: 'users',
+    tabs: [
+      { key: 'feedback', labelKey: 'web.admin.tab.feedback' },
+      { key: 'moderation', labelKey: 'web.admin.tab.moderation' },
+    ],
+  },
+  {
     id: 'subscriptions',
     labelKey: 'web.admin.menu.subscriptions',
     icon: CreditCard,
@@ -102,6 +114,7 @@ export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
       { key: 'revenue', labelKey: 'web.admin.tab.revenue' },
       { key: 'orders', labelKey: 'web.admin.tab.orders' },
       { key: 'refunds', labelKey: 'web.admin.tab.refunds' },
+      { key: 'channel', labelKey: 'web.admin.tab.channel' },
     ],
   },
   {
@@ -112,28 +125,48 @@ export const ADMIN_SECTIONS: readonly AdminSectionDef[] = [
     tabs: [
       { key: 'coupons', labelKey: 'web.admin.tab.coupons' },
       { key: 'invites', labelKey: 'web.admin.tab.invites' },
+      { key: 'marketing', labelKey: 'web.admin.tab.marketing' },
+      { key: 'auto-discount', labelKey: 'web.admin.tab.autoDiscount' },
     ],
   },
   {
     id: 'announcements',
-    labelKey: 'web.admin.tab.announcements',
+    labelKey: 'web.admin.menu.reach',
     icon: Megaphone,
     group: 'growth',
-    tabs: [{ key: 'announcements', labelKey: 'web.admin.tab.announcements' }],
+    tabs: [
+      { key: 'announcements', labelKey: 'web.admin.tab.announcements' },
+      { key: 'push', labelKey: 'web.admin.tab.push' },
+      { key: 'experiment', labelKey: 'web.admin.tab.experiment' },
+    ],
+  },
+  {
+    id: 'anomalies',
+    labelKey: 'web.admin.menu.anomalies',
+    icon: AlertTriangle,
+    group: 'system',
+    tabs: [
+      { key: 'anomalies', labelKey: 'web.admin.tab.anomalies' },
+      { key: 'ratelimit', labelKey: 'web.admin.tab.ratelimit' },
+      { key: 'admin-audit', labelKey: 'web.admin.tab.adminAudit' },
+    ],
   },
   {
     id: 'ai-gateway',
-    labelKey: 'web.admin.tab.aiGateway',
+    labelKey: 'web.admin.menu.aiGateway',
     icon: Bot,
     group: 'system',
     tabs: [{ key: 'ai-gateway', labelKey: 'web.admin.tab.aiGateway' }],
   },
   {
     id: 'holidays',
-    labelKey: 'web.admin.tab.holidays',
+    labelKey: 'web.admin.menu.holidays',
     icon: CalendarDays,
     group: 'system',
-    tabs: [{ key: 'holidays', labelKey: 'web.admin.tab.holidays' }],
+    tabs: [
+      { key: 'holidays', labelKey: 'web.admin.tab.holidays' },
+      { key: 'export', labelKey: 'web.admin.tab.export' },
+    ],
   },
 ];
 

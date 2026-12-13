@@ -23,6 +23,7 @@ import { Search } from 'lucide-react';
 
 import type { AdminGrantSku, AdminUserSuggestion } from '@heyta/app-host';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
+import { EmptyState, HeytaUiProvider } from '@heyta/ui';
 
 import {
   Badge,
@@ -314,8 +315,16 @@ export function UserPicker({
               </button>
             );
           })}
-          {searching && <span className="hta-picker-list__empty">{t('web.admin.grant.searchingUsers')}</span>}
-          {showEmpty && <span className="hta-picker-list__empty">{t('web.admin.grant.noUserMatch')}</span>}
+          {searching && (
+            <HeytaUiProvider>
+              <EmptyState size="line" title={t('web.admin.grant.searchingUsers')} />
+            </HeytaUiProvider>
+          )}
+          {showEmpty && (
+            <HeytaUiProvider>
+              <EmptyState size="line" title={t('web.admin.grant.noUserMatch')} />
+            </HeytaUiProvider>
+          )}
         </div>
       )}
     </div>

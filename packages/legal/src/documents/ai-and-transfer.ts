@@ -272,6 +272,7 @@ const zh = [
           ['`postpone_task_to_today`', '把任务顺延到今天', '不读数据'],
           ['`set_task_checklist`', '设置任务的子项清单', '不读数据；按给定的一组**整组覆盖**'],
           ['`toggle_checklist_item`', '勾选/取消一个子项', '不读数据'],
+          ['`set_checklist_item_reminder`', '给任务里的某个检查项设置或清除提醒时刻', '不读数据'],
           ['`set_task_assignee`', '设置任务负责人', '不读数据'],
           ['`rename_project`', '重命名清单', '不读数据'],
           ['`archive_project`', '归档/取消归档清单', '不读数据'],
@@ -460,6 +461,11 @@ const zh = [
         kind: 'table',
         head: ['版本', '日期', '变化'],
         rows: [
+          [
+            '1.10',
+            '2026-11-27',
+            '第六节本机接口工具表补上 `set_checklist_item_reminder`（给任务检查项单独设置或清除提醒时刻；写工具、不读数据）。中英两表逐行同序对齐。',
+          ],
           ['1.9', '2026-10-29', '自动收集那一节按代码现量重写：加上"由我们当场抽取"这一行的字段投影与"成功后不能重抽"；第三节的出站点从五个改成六个。中英同批。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.0', '2026-10-01', '首版草案（尚未生效）：逐字段出境表按实现写；明确不做脱敏；云端 AI 写作"当前不可用"；出境定性标为待法务复核。'],
           [
@@ -738,6 +744,7 @@ const en = [
           ['`postpone_task_to_today`', 'Postpone the task to today', 'No data is read.'],
           ['`set_task_checklist`', 'Set the task checklist', 'No data is read; the given set **replaces** the whole checklist.'],
           ['`toggle_checklist_item`', 'Toggle a checklist item', 'No data is read.'],
+          ['`set_checklist_item_reminder`', 'Set or clear a reminder for a task checklist item', 'No data is read.'],
           ['`set_task_assignee`', 'Set the task assignee', 'No data is read.'],
           ['`rename_project`', 'Rename a list', 'No data is read.'],
           ['`archive_project`', 'Archive or unarchive a list', 'No data is read.'],
@@ -926,6 +933,11 @@ const en = [
         kind: 'table',
         head: ['Version', 'Date', 'Change'],
         rows: [
+          [
+            '1.10',
+            '2026-11-27',
+            'Added `set_checklist_item_reminder` to the local-interface tool table in section six (sets or clears a reminder time on a single task checklist item; write tool, reads nothing). Both language tables updated in matching row order.',
+          ],
           ['1.9', '2026-10-29', 'Rewrote the automatic-capture row from the code: field projection for "extract on our server" and "no second extraction after success"; the egress call-site count in section three went from five to six. Both languages updated together. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.0', '2026-10-01', 'First draft (not yet in force): field-by-field egress table written from the implementation; redaction explicitly disclaimed; cloud AI described as currently unavailable; the cross-border characterisation marked as pending legal review.'],
           [
@@ -1008,9 +1020,9 @@ export const aiAndTransfer: LegalDocument = {
   // `MANAGED_CAPABILITIES` 里的 `tool_calling` 摘掉：那才是"不提供"的实现，只改文本不改它
   // 就是"对外说不含、代码里还能跑"。同时本文件转为生效（产品负责人 2026-10-26 明确
   // 不需要签核流程，代码与文本一致即可对外）—— 它在此之前一直是草案。
-  version: '1.9',
+  version: '1.10',
   status: 'effective',
-  updatedDate: '2026-10-29',
+  updatedDate: '2026-11-27',
   effectiveDate: '2026-10-26',
   title: {
     'zh-CN': 'AI 功能与数据流向',

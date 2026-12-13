@@ -48,6 +48,7 @@ import {
   captureInferredMemories,
   captureStatedMemory,
   createTaskActions,
+  createTaskTemplateActions,
   createUserMemoryActions,
   type ActionContext,
   type AiFeedbackInput,
@@ -252,6 +253,14 @@ interface TaskState {
   forgetUserMemory: (id: string) => Promise<void>;
   /** 确认一条推断记忆（pending → active）。 */
   confirmUserMemory: (id: string) => Promise<void>;
+  /** 将指定任务存为可复用模板。 */
+  saveTaskAsTemplate: (taskId: string, name: string) => Promise<string>;
+  /** 从模板创建一条新任务。 */
+  createTaskFromTemplate: (templateId: string) => Promise<string>;
+  /** 重命名任务模板。 */
+  renameTemplate: (templateId: string, name: string) => Promise<void>;
+  /** 软删除任务模板（进回收站）。 */
+  removeTemplate: (templateId: string) => Promise<void>;
   setFilter: (filter: TaskFilter) => void;
   refreshNow: () => void;
 }
@@ -342,6 +351,7 @@ const actionContext: ActionContext = {
 };
 
 const taskActions = createTaskActions(actionContext);
+const templateActions = createTaskTemplateActions(actionContext);
 
 /**
  * 小组件 drain 需要的那两个动作。
@@ -585,6 +595,15 @@ export const useTaskStore = create<TaskState>((set) => ({
     await taskActions.setRepeatAfterCompletion(id, on);
   },
 
+  saveTaskAsTemplate: async (taskId, name) => templateActions.saveTaskAsTemplate(taskId, name),
+  createTaskFromTemplate: async (templateId) => templateActions.createTaskFromTemplate(templateId),
+  renameTemplate: async (templateId, name) => {
+    await templateActions.renameTemplate(templateId, name);
+  },
+  removeTemplate: async (templateId) => {
+    await templateActions.removeTemplate(templateId);
+  },
+
   setFilter: (filter) => set({ filter }),
   refreshNow: () => set({ now: Date.now() }),
 }));
@@ -593,7 +612,7 @@ export const useTaskStore = create<TaskState>((set) => ({
 // 选择器（纯读，不改状态）
 // ─────────────────────────────────────────────────────────────
 
-export function selectVisibleTasks(state: TaskState): Task[] {
+export function selectVisibleTasks(state: TaskState, currentUserId?: string): Task[] {
   /**
    * 🔴 **一行委派，不再自己 switch。**
    *
@@ -609,6 +628,7 @@ export function selectVisibleTasks(state: TaskState): Task[] {
      *（症状是"合并之后我的任务不见了"，且不报错）。
      */
     tags: state.entities.tags,
+    currentUserId,
   });
   /**
    * 🔴 2026-10-01：这里**不再"先筛再搜"** —— 列表只按 `filter` 出，

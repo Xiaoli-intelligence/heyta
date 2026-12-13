@@ -296,7 +296,7 @@ if (app === null) {
       bulkFrom2 >= 0 && bulkTo2 > bulkFrom2
         ? `${header2.slice(0, bulkFrom2)}${header2.slice(bulkTo2)}`
         : header2;
-    const controls = count(nonMode2, '<button');
+    const controls = (nonMode2.match(/<[Bb]utton\b/g) ?? []).length;
     if (controls > HEADER_CONTROL_CEILING) {
       problems.push([
         'header-control-count',
@@ -362,7 +362,8 @@ if (app === null) {
 
     const rungsAll = new Set();
     const huesAll = new Set();
-    const HUE_RE = /--ht-color-(primary|danger|warning|success|info|category|quadrant|priority|heat)/g;
+    // heat-* 是蓝色单色强度阶（tokens.css §339），不是独立色相族；priority-* 已归并到语义色。
+    const HUE_RE = /--ht-color-(primary|danger|warning|success|info|category|quadrant|priority)/g;
     for (const abs of cssFiles) {
       const body = stripComments(readFileSync(abs, 'utf8'));
       const rel = abs.slice(join(ROOT, '').length);
@@ -449,12 +450,12 @@ const MUTATIONS = {
   },
   'hue-families-global': (files) => {
     files['apps/web/src/styles/app/menu.css'] +=
-      '\n.ht-fixture { color: var(--ht-color-heat-1); }\n';
+      '\n.ht-fixture { color: var(--ht-color-category-1); }\n';
   },
   'primary-prose': (files) => {
-    files['apps/web/src/features/ai/ImageAttach.tsx'] = files['apps/web/src/features/ai/ImageAttach.tsx'].replace(
-      '<span className="ht-capture-attach__picker"',
-      '<span className="ht-capture-attach__hint">粘贴也能加图</span><span className="ht-capture-attach__picker"',
+    files['apps/web/src/features/ai/Attachment.tsx'] = files['apps/web/src/features/ai/Attachment.tsx'].replace(
+      '<span className="ht-attach__picker"',
+      '<span className="ht-attach__hint">粘贴也能加图</span><span className="ht-attach__picker"',
     );
   },
   'header-control-count': (files) => {

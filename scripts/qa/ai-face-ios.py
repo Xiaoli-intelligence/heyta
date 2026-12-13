@@ -43,9 +43,8 @@ SETUP_AI = T("配置 AI", "Set up AI")                    # mobile.ai.goSettings
 ENABLE_AI = T("启用 AI 功能", "Enable AI features")     # web.ai.settings.enabled.label（移动端复用）
 AI_SETTINGS_TITLE = T("AI 设置", "AI settings")
 ENDPOINTS_TITLE = T("端点", "Endpoints")
-GREETING = T("今天想先完成什么？", "What would you like to finish today?")   # web.ai.chat.greeting
-NOT_CONFIGURED = T("可以直接查询本机任务。配置 AI 后，还能整理想法和安排计划。",
-                   "Ask about local tasks now. Set up AI to organize ideas and plan ahead.")
+NEW_SESSION = T("新会话", "New chat")   # web.ai.chat.newSession
+INPUT_ARIA = T("要对助手说的话", "What to ask the assistant")   # web.ai.chat.inputAria
 PRIVACY_BLOCKED = T("当前只使用本机", "This device is offline")
 HOST_FAILED = T("读不到这台设备上的数据", "Could not read the data on this device")
 
@@ -57,8 +56,8 @@ GENERAL_GROUP = T("常规", "General")                                # mobile.s
 HELP_SECTION = T("帮助与反馈", "Help and feedback")                  # mobile.settings.feedback.section
 FEEDBACK_ROW = T("投诉与举报", "Complaints and reports")             # common.feedback.label
 
-# 助手屏同一时刻只会渲染一枚状态卡 ⇒ 到达判据是这四枚的 OR。
-ASSISTANT_MARKS = any_of(GREETING, NOT_CONFIGURED, PRIVACY_BLOCKED, HOST_FAILED)
+# 助手屏默认渲染顶栏「新会话」与输入框「要对助手说的话」；异常态则落在隐私或本机读数卡 ⇒ OR 到达判据。
+ASSISTANT_MARKS = any_of(NEW_SESSION, INPUT_ARIA, PRIVACY_BLOCKED, HOST_FAILED)
 AI_SETTINGS_MARKS = any_of(ENABLE_AI, AI_SETTINGS_TITLE, ENDPOINTS_TITLE)
 TABS = ["任务", "日历", "专注", "分类", "我的", "Tasks", "Calendar", "Focus", "Lists", "Me"]
 

@@ -206,14 +206,15 @@ describe('parseTimeOfDay —— HH:MM 两端格式契约', () => {
 });
 
 describe('maxToolsPerEntity —— 目录容量的单一份预算表', () => {
-  it('已登记实体取覆盖值（TASK/PROJECT/NOTE）', () => {
-    expect(maxToolsPerEntity('TASK')).toBe(25);
-    expect(maxToolsPerEntity('PROJECT')).toBe(10);
+  it('已登记实体取覆盖值（TASK/PROJECT/NOTE/HABIT）', () => {
+    expect(maxToolsPerEntity('TASK')).toBe(33);
+    expect(maxToolsPerEntity('PROJECT')).toBe(12);
     expect(maxToolsPerEntity('NOTE')).toBe(10);
+    expect(maxToolsPerEntity('HABIT')).toBe(12);
   });
 
   it('未登记实体回落默认预算（删掉 ?? 兜底会返回 undefined ⇒ 预算判断变成 NaN 比较）', () => {
-    expect(maxToolsPerEntity('HABIT')).toBe(MAX_TOOLS_PER_ENTITY);
+    expect(maxToolsPerEntity('EVENT')).toBe(MAX_TOOLS_PER_ENTITY);
     expect(maxToolsPerEntity('TOTALLY_UNKNOWN')).toBe(MAX_TOOLS_PER_ENTITY);
   });
 });

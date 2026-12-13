@@ -38,8 +38,8 @@ const HEAVY_RE = new RegExp(
     'reminder-permission', 'landing-e2e',
     'calendar-evidence-rigs', 'gate-ssh', 'selfhost-entry-command', 'check:downloads',
     'adaptive-cards', 'check:pwa', 'check:tokens', 'brand-assets',
-    'verify:collab-keys', 'checkout-tier-gates', 'op-log-semantics', 'egress-wording',
-    'ai-e2e',
+    'verify:collab-keys', 'checkout-tier-gates', 'mobile-renew-shape', 'op-log-semantics', 'egress-wording',
+    'ai-e2e', 'vault-diagnostics',
     // 依赖构建产物 / 起 dev server 的：
     'web-migration', 'web-artifact', 'web-storage', 'shell-surfaces',
   ].join('|'),

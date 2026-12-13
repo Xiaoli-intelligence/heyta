@@ -119,8 +119,14 @@ describe('反向那一半：指派落地后——写点与档位同时在场，�
   const EXPECTED_WRITE_FILES = [
     'apps/mobile/src/ai/intent-copy.ts',
     'apps/web/src/features/ai/AiToolRun.tsx',
+    // #15 委派 UI（1f3bf6be）：共享清单内指派下拉经 `store.setAssignee` 走
+    // `patchDetails(assigneeUserId)`（ADR-0088 唯一写入通道，一条 UPD op）。
+    'apps/web/src/features/tasks/TaskDetailCard.tsx',
+    'apps/web/src/features/tasks/store.ts',
     'packages/app-host/src/actions.ts',
     'packages/app-host/src/local-api-host.ts',
+    // #18 智能清单「指派给我」只读筛选分支（`t.assigneeUserId === options.currentUserId`），非写点。
+    'packages/domain/src/task-filter.ts',
     'packages/local-api/src/tools/shared.ts',
     'packages/local-api/src/tools/task.ts',
     'packages/ui/src/sync/notification-model.ts',

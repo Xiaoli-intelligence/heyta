@@ -8,12 +8,13 @@
  * 🔴 序列来自 `store.selectFocusSeries` → `@heyta/app-host#focusSeriesFromState`
  * → `@heyta/domain#focusSeries`（纯函数，已单测）。这里只画，不自己 reduce。
  */
-import { useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 
 import type { FocusSeriesBucket } from '@heyta/domain';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 import { BarChart, HeytaUiProvider } from '@heyta/ui';
 
+import { FormField } from '../../lib/form/FormField.js';
 import { selectFocusSeries, useFocusStore } from './store.js';
 
 /** 每个粒度显示多少格。单一常量：改窗长只改这里。 */
@@ -29,6 +30,7 @@ const BUCKETS: readonly FocusSeriesBucket[] = ['day', 'week', 'month'];
 
 export function FocusStatsChart(): React.JSX.Element {
   const { t } = useI18n();
+  const fieldId = useId();
   const overview = useFocusStore((s) => s.overview);
   const [bucket, setBucket] = useState<FocusSeriesBucket>('day');
 
@@ -42,23 +44,25 @@ export function FocusStatsChart(): React.JSX.Element {
     <HeytaUiProvider>
       <div className="ht-app__focus-stats" data-testid="focus-stats">
         <h3 className="ht-app__detail-heading">{t('web.focus.stats.title')}</h3>
-        <label className="ht-app__focus__manual-field">
-          {t('web.focus.stats.granularity')}
-          <select
-            className="ht-input"
-            value={bucket}
-            onChange={(e) => {
-              const next = e.target.value;
-              setBucket(next === 'week' ? 'week' : next === 'month' ? 'month' : 'day');
-            }}
-          >
-            {BUCKETS.map((option) => (
-              <option key={option} value={option}>
-                {t(BUCKET_LABEL[option])}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FormField id={fieldId} label={t('web.focus.stats.granularity')}>
+          {(field) => (
+            <select
+              {...field}
+              className="ht-input"
+              value={bucket}
+              onChange={(e) => {
+                const next = e.target.value;
+                setBucket(next === 'week' ? 'week' : next === 'month' ? 'month' : 'day');
+              }}
+            >
+              {BUCKETS.map((option) => (
+                <option key={option} value={option}>
+                  {t(BUCKET_LABEL[option])}
+                </option>
+              ))}
+            </select>
+          )}
+        </FormField>
         <BarChart
           data={data}
           height={72}

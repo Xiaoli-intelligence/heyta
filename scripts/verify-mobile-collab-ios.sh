@@ -991,7 +991,7 @@ step "4. 起 App → 处置首启屏 → 登录并启用同步（手机成为已
 ensure_idb_companion || env_bail "idb companion 起不来"
 xcrun simctl launch "$UDID" "$BID" --terminate-running-process >/dev/null 2>&1 \
   || xcrun simctl launch "$UDID" "$BID" >/dev/null 2>&1 \
-  || env_bail "App 起不来（$BID @ $UDID）"
+  || env_bail "App 起不来（$BID @ ${UDID}）"
 sleep 8
 for _screen in "同意并联网" "先离线使用"; do
   idb_dump
@@ -1312,7 +1312,7 @@ node "$ROOT/scripts/lib/collab-owner-step.mjs" init \
 SHARE_ID=$(python3 -c 'import json;print(json.load(open("'"$RUN_DIR"'/init.json"))["shareId"])')
 OWNER_MEMBER=$(python3 -c 'import json;print(json.load(open("'"$RUN_DIR"'/init.json"))["ownerMemberId"])')
 INVITE_TOKEN=$(python3 -c 'import json;print(json.load(open("'"$RUN_DIR"'/init.json"))["invitationToken"])')
-ok "share=$SHARE_ID；邀请凭证已签发（只在这一次响应里）；owner 签名公钥已在册"
+ok "share=${SHARE_ID}；邀请凭证已签发（只在这一次响应里）；owner 签名公钥已在册"
 node "$ROOT/scripts/lib/collab-owner-step.mjs" add-task --state "$OWNER_STATE" --title "$TASK_TITLE" \
   > "$RUN_DIR/task.json" 2> "$RUN_DIR/task.err" \
   || { sed 's/^/      /' "$RUN_DIR/task.err" >&2; env_bail "owner 写任务失败"; }
@@ -1433,7 +1433,7 @@ if ! wait_tree_id "share-join-close-final" 240; then
   for probe in "已入群。正在等待所有者分发密钥" "邀请凭证无效或已被使用。" "共享密钥已加密保存，解锁保险库后即可继续。"; do
     tree_has "$probe" && note "界面停在：$probe"
   done
-  bad "手机上没有走到「加入成功」那一句；口令那句读数=$BANNER_AT_LOGIN（present=同步那侧报过取不到可用口令）"
+  bad "手机上没有走到「加入成功」那一句；口令那句读数=${BANNER_AT_LOGIN}（present=同步那侧报过取不到可用口令）"
   summary
   exit 1
 fi
@@ -1452,7 +1452,7 @@ OWNER_LOOP_PID=''
 [ -s "$RUN_DIR/member.err" ] && sed 's/^/      /' "$RUN_DIR/member.err"
 PHONE_MEMBER=$(python3 -c 'import json;print(json.load(open("'"$RUN_DIR"'/member.json"))["memberId"])' 2>/dev/null)
 [ -n "$PHONE_MEMBER" ] || env_bail "读不到手机那一行成员 id"
-ok "服务端看到手机那一行成员 $PHONE_MEMBER，清单密钥已封给它"
+ok "服务端看到手机那一行成员 ${PHONE_MEMBER}，清单密钥已封给它"
 
 # ── 7. 下行：owner 写的那条任务，手机不点同步就要看得见 ─────────────────────
 step "7. 下行判据（L2）：手机界面出现 owner 写的那条任务"
@@ -1467,7 +1467,7 @@ ax_press_until "id:profile-entry-share" "加入共享清单" \
 #    ⇒ 少一步选中，判据量的是没打开过的那一屏。走 `testID`（`AXUniqueId`），不靠行名子串。
 if ! ax_press_until "id:share-space-row-$SHARE_ID" "评论区"; then
   shot "07c-选不中那份共享"
-  bad "共享列表里点不开这一行（shareId=$SHARE_ID）⇒ 后面 L2/L3 都无从谈起"
+  bad "共享列表里点不开这一行（shareId=${SHARE_ID}）⇒ 后面 L2/L3 都无从谈起"
   summary
   exit 1
 fi
@@ -1491,7 +1491,7 @@ fi
 if ! wait_tree "$TASK_TITLE" 180; then
   idb_dump
   shot "07-看不到owner的任务"
-  bad "手机界面里没有 owner 写的那条任务「$TASK_TITLE」；口令那句读数=$BANNER_AT_LOGIN（present 时优先怀疑口令没进状态，见上面那段两种坏同形）"
+  bad "手机界面里没有 owner 写的那条任务「${TASK_TITLE}」；口令那句读数=${BANNER_AT_LOGIN}（present 时优先怀疑口令没进状态，见上面那段两种坏同形）"
   summary
   exit 1
 fi
@@ -1537,7 +1537,7 @@ OWNER_COMMENT="owner第二条评论${STAMP}"
 node "$ROOT/scripts/lib/collab-owner-step.mjs" add-comment --state "$OWNER_STATE" --body "$OWNER_COMMENT" \
   > "$RUN_DIR/owner-comment.json" 2> "$RUN_DIR/owner-comment.err" \
   || { sed 's/^/      /' "$RUN_DIR/owner-comment.err" >&2; env_bail "owner 写评论失败"; }
-note "owner 已写「$OWNER_COMMENT」；这一步**不许碰同步按钮**，手机只能靠信号"
+note "owner 已写「${OWNER_COMMENT}」；这一步**不许碰同步按钮**，手机只能靠信号"
 if ! wait_tree "$OWNER_COMMENT" 180; then
   shot "13-信号没把评论送到手机"
   bad "owner 那条评论没有出现在手机界面上（信号→拉取那条腿在移动端没成立，或手机没有活连接）"
@@ -1638,11 +1638,11 @@ for ghost in "任务提醒" "指派给他人的除外" "自动接受已知合作
   #    单独走：树读不出时"没数到"和"确实没有"逐字同形，把它算成 ✅ 就是一条恒真判据。
   tree_has "$ghost" >/dev/null 2>&1; _rc=$?
   if [ "$_rc" = "0" ]; then
-    bad "界面上还摆着没有输入的开关：「$ghost」（M5-3 那一格没成立）"
+    bad "界面上还摆着没有输入的开关：「${ghost}」（M5-3 那一格没成立）"
   elif [ "$_rc" = "2" ]; then
-    bad "判不了「$ghost」在不在这一棵树上（树读不出）⇒ 不拿「没读到」当「已经撤掉」"
+    bad "判不了「${ghost}」在不在这一棵树上（树读不出）⇒ 不拿「没读到」当「已经撤掉」"
   else
-    ok "界面上没有「$ghost」（没有输入的档位已撤干净）"
+    ok "界面上没有「${ghost}」（没有输入的档位已撤干净）"
   fi
 done
 
@@ -1698,11 +1698,11 @@ PY
 )
 if [ -z "$SHARE_LIST_NAME" ]; then
   shot "18a-读不到那份共享的名字"
-  env_bail "共享列表里那一行（share-space-row-$SHARE_ID）读不出名字 ⇒ 正文该带哪个名字这一格判不了（装置问题，不判产品）"
+  env_bail "共享列表里那一行（share-space-row-${SHARE_ID}）读不出名字 ⇒ 正文该带哪个名字这一格判不了（装置问题，不判产品）"
 fi
 if [ "$SHARE_LIST_NAME" != "$JOIN_LIST_NAME" ]; then
   shot "18a2-那一行的名字不是入群时填的"
-  bad "共享列表那一行显示=$SHARE_LIST_NAME，第 6 步填进「清单名称」的是 $JOIN_LIST_NAME ⇒ 本机行名没落到界面上（正文插的就是它，这一格先红在这里）"
+  bad "共享列表那一行显示=${SHARE_LIST_NAME}，第 6 步填进「清单名称」的是 $JOIN_LIST_NAME ⇒ 本机行名没落到界面上（正文插的就是它，这一格先红在这里）"
   summary
   exit 1
 fi
@@ -1711,7 +1711,7 @@ note "界面上这份共享的名字=$SHARE_LIST_NAME"
 # 期望那句正文在这里就先拼出来：两半的判据、红时的归因话术都用它，不各写一份。
 # ⚠️ 它是模板代入之后的**渲染结果**（`common.share.activityNamed.added`），
 #    词表对账门（`check:verify-script-copy`）认这一形；写成裸子串那档会被报成缺失。
-L8_SENTENCE="有人在你参与的共享清单「$SHARE_LIST_NAME」里写了新内容"
+L8_SENTENCE="有人在你参与的共享清单「${SHARE_LIST_NAME}」里写了新内容"
 
 L8_COMMENT_OFF="偏好全关时的owner评论${STAMP}"
 node "$ROOT/scripts/lib/collab-owner-step.mjs" add-comment --state "$OWNER_STATE" --body "$L8_COMMENT_OFF" \
@@ -1788,13 +1788,13 @@ if ! l8_goto_activity_tab; then
 fi
 # 到达判据钉的是"本机那一行的名字被带进了 `「…」`"：匿名那句里没有书名号 ⇒ 这一枚只可能
 # 在**有名**那一档出现（`common.share.activityNamed.added`），比整串匹配更抗词表微调。
-if ! wait_tree "「$SHARE_LIST_NAME」" 120; then
+if ! wait_tree "「${SHARE_LIST_NAME}」" 120; then
   idb_dump
   shot "18l-翻开偏好后动态里没那句"
   if tree_has "还没有共享动态" >/dev/null 2>&1; then
-    bad "翻开『新增内容』后信号也到了、动态却仍写着空态 ⇒ 偏好写盘或投递那一格在设备上没成立（期望带上本机那一行的名字：$SHARE_LIST_NAME）"
+    bad "翻开『新增内容』后信号也到了、动态却仍写着空态 ⇒ 偏好写盘或投递那一格在设备上没成立（期望带上本机那一行的名字：${SHARE_LIST_NAME}）"
   else
-    bad "共享动态里那句正文没带上本机那一行的名字「$SHARE_LIST_NAME」 ⇒ 名字那一格没进正文（期望逐字：$L8_SENTENCE）"
+    bad "共享动态里那句正文没带上本机那一行的名字「${SHARE_LIST_NAME}」 ⇒ 名字那一格没进正文（期望逐字：${L8_SENTENCE}）"
   fi
   summary
   exit 1
@@ -1863,11 +1863,11 @@ if ! fill_field "id:mobile-list-name" "$PHONE_LIST_NAME"; then
 fi
 if ! ax_press_until "id:mobile-list-add" "$PHONE_LIST_NAME"; then
   shot "17b4-手机上建不出清单"
-  bad "按了「新建清单」那一枚，界面上没有出现「$PHONE_LIST_NAME」⇒ 产品定义里「手机用户能建清单」那一格在设备上没成立"
+  bad "按了「新建清单」那一枚，界面上没有出现「${PHONE_LIST_NAME}」⇒ 产品定义里「手机用户能建清单」那一格在设备上没成立"
   summary
   exit 1
 fi
-ok "手机自己建出一条清单（$PHONE_LIST_NAME）"
+ok "手机自己建出一条清单（${PHONE_LIST_NAME}）"
 shot "17b5-手机建出的清单"
 if ! back_to_anchor "id:profile-entry-share"; then
   shot "17b6-建完清单爬不到我的页"
@@ -1918,11 +1918,11 @@ elif [ "$CREATE_ROWS" = "0" ]; then
   exit 1
 elif [ -z "$CREATE_ANCHOR" ]; then
   shot "17d3-可共享那一节里没有这条"
-  bad "『可共享的清单』里有 $CREATE_ROWS 行，但没有一行是刚建出来的「$PHONE_LIST_NAME」⇒ 名册/减法那一格没对上"
+  bad "『可共享的清单』里有 $CREATE_ROWS 行，但没有一行是刚建出来的「${PHONE_LIST_NAME}」⇒ 名册/减法那一格没对上"
   summary
   exit 1
 fi
-ok "手机上有一条自己的清单可以设成共享（$CREATE_ANCHOR）"
+ok "手机上有一条自己的清单可以设成共享（${CREATE_ANCHOR}）"
 if ! ax_press_until "id:${CREATE_ANCHOR}" "id:share-consent-accept" "id:share-invite-submit"; then
   shot "17e-按不动开启共享"
   bad "按「${CREATE_ANCHOR}」五次也没落到同意面或共享面板"
@@ -1965,13 +1965,13 @@ rc_po=$?
 if [ "$rc_po" -ne 0 ]; then
   sed 's/^/      /' "$RUN_DIR/phone-owner.err" >&2 2>/dev/null
   SECRET_FRAMES=0
-  bad "服务端没把这台手机认成它自己那条共享的所有者（手机建的 share / 所有者成员行 / 活邀请三格里有格没成立，rc=$rc_po）"
+  bad "服务端没把这台手机认成它自己那条共享的所有者（手机建的 share / 所有者成员行 / 活邀请三格里有格没成立，rc=${rc_po}）"
   summary
   exit 1
 fi
 PHONE_SHARE=$(python3 -c 'import json;print(json.load(open("'"$EVIDENCE"'/phone-owner.json"))["shareId"])')
 PHONE_LIVE=$(python3 -c 'import json;print(json.load(open("'"$EVIDENCE"'/phone-owner.json"))["liveInvitationCount"])')
-ok "服务端读数：手机名下 role=owner 的共享 $PHONE_SHARE，所有者行带签名公钥，活邀请 $PHONE_LIVE 张"
+ok "服务端读数：手机名下 role=owner 的共享 ${PHONE_SHARE}，所有者行带签名公钥，活邀请 $PHONE_LIVE 张"
 # 撤销那一发要真把明文从屏幕上摘掉 —— 这是"可逆状态"的判据，也是下一张图能进证据目录的前提。
 ax_press "id:share-invite-revoke" || true
 sleep 2
@@ -2004,7 +2004,7 @@ if ! ax_press_until "id:profile-entry-share" "id:share-join-entry"; then
 fi
 tree_has_id "share-space-row-$PHONE_SHARE" >/dev/null 2>&1; rc_row=$?
 if [ "$rc_row" = "0" ]; then
-  ok "共享首页上有了手机自己那一行（share-space-row-$PHONE_SHARE），与加入的那一份并排"
+  ok "共享首页上有了手机自己那一行（share-space-row-${PHONE_SHARE}），与加入的那一份并排"
   shot "17p-手机自己建的共享在列表里"
 elif [ "$rc_row" = "2" ]; then
   shot "17q-收尾读不到共享首页那棵树"
@@ -2066,7 +2066,7 @@ for top in (data if isinstance(data, list) else [data]):
 print(rows)
 PY
 )
-  echo "   · 便签板那棵树上读得到的静态文字条数=$L9_STATIC_LINES（-1 = 树读不出，别拿它当空板）"
+  echo "   · 便签板那棵树上读得到的静态文字条数=${L9_STATIC_LINES}（-1 = 树读不出，别拿它当空板）"
   if [ "$L9_STATIC_LINES" = "-1" ]; then
     shot "20c-便签板读不出树"
     env_bail "便签板那棵树读不出（rc=2 那一档）⇒ 不拿「没读到」当「便签没回流」"
@@ -2108,13 +2108,13 @@ fi
 if ! wait_tree "$L10_CHIP_LABEL" 30; then
   idb_dump
   shot "21d-面板上没有那份共享"
-  bad "新建面板里读不到「$L10_CHIP_LABEL」那一枚 ⇒ 手机上还是没有把新任务指进某份清单的入口"
+  bad "新建面板里读不到「${L10_CHIP_LABEL}」那一枚 ⇒ 手机上还是没有把新任务指进某份清单的入口"
   summary
   exit 1
 fi
 if ! tree_has "$L10_DEFAULT_TARGET"; then
   shot "21d2-落点标题没念默认值"
-  bad "面板上那一行的标题没念「$L10_DEFAULT_TARGET」⇒ 未选时的默认落点说不清（选中态只靠颜色）"
+  bad "面板上那一行的标题没念「${L10_DEFAULT_TARGET}」⇒ 未选时的默认落点说不清（选中态只靠颜色）"
   summary
   exit 1
 fi
@@ -2128,7 +2128,7 @@ if ! press_in_form "$L10_CHIP_LABEL"; then
 fi
 if ! wait_tree "$L10_PICKED_TARGET" 20; then
   shot "21e2-按了但落点没改口"
-  bad "按过那份共享的芯片后，那一行的标题仍没念「$L10_PICKED_TARGET」⇒ 选择没有真的生效"
+  bad "按过那份共享的芯片后，那一行的标题仍没念「${L10_PICKED_TARGET}」⇒ 选择没有真的生效"
   summary
   exit 1
 fi
@@ -2182,7 +2182,7 @@ if ! fill_field "id:notes-input" "$L11_NOTE_BODY"; then
 fi
 if ! tree_has "$L10_CHIP_LABEL"; then
   shot "22d-便签板上没有那份共享"
-  bad "便签板上读不到「$L10_CHIP_LABEL」那一枚 ⇒ 便签那一族还是没有指进某份清单的入口"
+  bad "便签板上读不到「${L10_CHIP_LABEL}」那一枚 ⇒ 便签那一族还是没有指进某份清单的入口"
   summary
   exit 1
 fi
@@ -2194,7 +2194,7 @@ if ! press_in_form "$L10_CHIP_LABEL"; then
 fi
 if ! wait_tree "$L10_PICKED_TARGET" 20; then
   shot "22f-按了但便签落点没改口"
-  bad "按过芯片后便签板那一行仍没念「$L10_PICKED_TARGET」⇒ 便签那一族的选择没有真的生效"
+  bad "按过芯片后便签板那一行仍没念「${L10_PICKED_TARGET}」⇒ 便签那一族的选择没有真的生效"
   summary
   exit 1
 fi
@@ -2223,14 +2223,14 @@ node "$ROOT/scripts/lib/collab-owner-step.mjs" dump --state "$OWNER_STATE" > "$E
 {
   echo "# iOS 协作旅程证据（$(date -Iseconds)）"
   echo
-  echo "- 设备：$UDID（名字前缀 $DEVICE_NAME）"
-  echo "- 服务端：$HOST_SERVER（库 $E2E_DB，TEST_MODE，零 mock）"
+  echo "- 设备：${UDID}（名字前缀 ${DEVICE_NAME}）"
+  echo "- 服务端：${HOST_SERVER}（库 ${E2E_DB}，TEST_MODE，零 mock）"
   echo "- 安装包 main.jsbundle sha256：$(cat "$EVIDENCE/bundle-sha256.txt" 2>/dev/null)"
   echo "- share：$SHARE_ID"
   echo "- owner 成员行：$OWNER_MEMBER"
   echo "- 手机成员行：$PHONE_MEMBER"
   echo "- 判据读数：$PASS 通过 / $FAIL 失败"
-  echo "- 起建点：$START_HEAD（这趟读数代表的是**这一棵**树，不是「你此刻的 HEAD」；复算差集见计划 §9.24 末尾那把两端钉死的命令）"
+  echo "- 起建点：${START_HEAD}（这趟读数代表的是**这一棵**树，不是「你此刻的 HEAD」；复算差集见计划 §9.24 末尾那把两端钉死的命令）"
   echo
   echo "截图逐张对应上面每一步；上行验签的机器读数在 phone-op-signature.json，"
   echo "服务端侧的成员/日志形状在 server-side.json。"

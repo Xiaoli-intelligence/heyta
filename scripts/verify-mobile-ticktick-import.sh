@@ -89,7 +89,7 @@ step "2. 进「我的 → 导出数据」"
 # 标签栏坐标：5 个 tab 的中心（108/324/540/756/972），与其它 verify 脚本一致。
 $ADB shell input tap 972 2253; sleep 3
 dump
-if [ "$(has_text "我的")" = "1" ]; then ok "已切到「我的」"; else bad "没切到「我的」"; screen_txt; fi
+if [ "$(has_text "个人中心")" = "1" ]; then ok "已切到「个人中心」"; else bad "没切到「个人中心」"; screen_txt; fi
 XY=$(scroll_to_text "导出数据")
 if [ -z "$XY" ]; then
   bad "找不到「导出数据」入口"; screen_txt

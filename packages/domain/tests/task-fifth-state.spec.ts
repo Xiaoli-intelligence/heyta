@@ -72,7 +72,9 @@ describe('每一个显示路径都先过这一道', () => {
     { kind: 'all' },
     { kind: 'completed' },
     { kind: 'today' },
+    { kind: 'tomorrow' },
     { kind: 'next7Days' },
+    { kind: 'assignedToMe' },
   ];
 
   for (const filter of filters) {
@@ -80,6 +82,10 @@ describe('每一个显示路径都先过这一道', () => {
       expect(ids(filterTasks(MIXED, filter, { now: NOW }))).not.toContain('dropped');
     });
   }
+
+  it('filterTasks(abandoned) 是唯一的放弃态出口，且不混入已软删墓碑', () => {
+    expect(ids(filterTasks(MIXED, { kind: 'abandoned' }, { now: NOW }))).toEqual(['dropped']);
+  });
 
   it('sectionTasks 不出现已放弃', () => {
     // `TaskSections` 是**四个具名数组**（overdue/dueToday/inbox/completed），不是 section 列表。

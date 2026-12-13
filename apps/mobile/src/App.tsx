@@ -74,7 +74,13 @@ import { onCredentialsCleared } from './sync/config';
 import * as shareDeliveryDeps from './share/share-delivery-deps';
 import { installMobileShareActivityDelivery, appendShareActivityFeed, clearShareActivityFeed, bindShareDeliveryDeps } from './share/share-activity-notify';
 import { loadMobileShareNotificationPrefs } from './lib/share-local-store';
-import { localRowIdForShare } from '@heyta/app-host';
+import {
+  createTelemetryReporter,
+  HEYTA_APP_VERSION,
+  localRowIdForShare,
+  scrubTelemetryProps,
+} from '@heyta/app-host';
+import { consentFetch, privacyConsent } from './privacy/consent-gate';
 import { mobileShareActivityBody } from './lib/share-activity-copy';
 import { currentState } from './share/wiring';
 
@@ -90,6 +96,73 @@ import { currentState } from './share/wiring';
  * ⚠️ 它必须在 `Shell` 之前求值，也就是**不能**塞进任何组件里。
  */
 startPrivacyGate();
+
+interface GlobalErrorUtils {
+  getGlobalHandler?: () => ((error: unknown, isFatal?: boolean) => void) | undefined;
+  setGlobalHandler?: (handler: (error: unknown, isFatal?: boolean) => void) => void;
+}
+
+const mobileTelemetryReporter = createTelemetryReporter({
+  baseUrl: () => readSyncConfig()?.serverUrl ?? DEFAULT_SERVER_URL,
+  getToken: () => readSyncConfig()?.token,
+  fetchImpl: consentFetch,
+  canSend: () => privacyConsent.networkAllowed(),
+  platform: Platform.OS,
+  appVersion: HEYTA_APP_VERSION,
+});
+
+let mobileErrorHandlerInstalled = false;
+
+function installMobileGlobalErrorHandler(): void {
+  if (mobileErrorHandlerInstalled) return;
+  const errorUtils = (globalThis as { ErrorUtils?: GlobalErrorUtils }).ErrorUtils;
+  if (errorUtils?.setGlobalHandler === undefined) return;
+  mobileErrorHandlerInstalled = true;
+  const previousHandler = errorUtils.getGlobalHandler?.();
+  errorUtils.setGlobalHandler((error: unknown, isFatal?: boolean) => {
+    try {
+      const message = error instanceof Error ? error.message : String(error);
+      const meta = scrubTelemetryProps({ isFatal: Boolean(isFatal) });
+      mobileTelemetryReporter.reportAnomaly({
+        kind: 'js_error',
+        message,
+        meta,
+        occurredAt: Date.now(),
+      });
+      void mobileTelemetryReporter.flush();
+    } catch {
+      // Telemetry must never break native error handling.
+    }
+    try {
+      previousHandler?.(error, isFatal);
+    } catch {
+      // Preserve fault isolation if the previous handler throws.
+    }
+  });
+}
+
+installMobileGlobalErrorHandler();
+
+function handleMobileBoundaryError(
+  error: unknown,
+  info: { componentStack?: string | null },
+): void {
+  try {
+    const message = error instanceof Error ? error.message : String(error);
+    const meta = scrubTelemetryProps(
+      info.componentStack ? { hasComponentStack: true } : undefined,
+    );
+    mobileTelemetryReporter.reportAnomaly({
+      kind: 'js_error',
+      message,
+      ...(meta !== undefined ? { meta } : {}),
+      occurredAt: Date.now(),
+    });
+    void mobileTelemetryReporter.flush();
+  } catch {
+    // Telemetry must never break the crash fallback screen.
+  }
+}
 
 function Shell(): React.JSX.Element {
   const t = useTokens();
@@ -473,7 +546,7 @@ export function Root(): React.JSX.Element {
      * 放在**最外层**（连 SafeAreaProvider 都包进去）：SafeAreaProvider、
      * LocaleHost、Provider 链本身也可能是崩掉的那一环。
      */
-    <ErrorBoundary>
+    <ErrorBoundary onError={handleMobileBoundaryError}>
       <SafeAreaProvider>
         <LocaleHost />
       </SafeAreaProvider>

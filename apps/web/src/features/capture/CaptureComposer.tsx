@@ -161,10 +161,10 @@ export interface CaptureDestination {
 export function CaptureComposer(props: CaptureComposerProps): React.JSX.Element {
   const addTask = useTaskStore((s) => s.addTask);
   /** 可选标签（③）：从 store 映射出 id+name 交给捕获框；被删的标签不出现。 */
-  const tagRecord = useTaskStore((s) => s.entities.tags);
+  const tagRecord = useTaskStore((s) => s.entities?.tags);
   const captureTags = useMemo(
     () =>
-      Object.values(tagRecord)
+      Object.values(tagRecord ?? {})
         .filter((tag) => tag.deletedAt === undefined)
         .map((tag) => ({ id: tag.id, name: tag.name })),
     [tagRecord],

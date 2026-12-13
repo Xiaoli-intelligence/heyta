@@ -162,11 +162,11 @@ describe('ErrorBoundary 的结构性保证', () => {
     // 四条真正的应用出口（?shell=1 / ?slice=1 / 管理后台 / 主应用）都要在边界里。
     // `renderFatal` 自己那条**故意不包**：它渲染的就是错误屏本身，
     // 再包一层边界只会把"错误屏崩了"变成无限递归。
-    const boundaries = source.match(/<ErrorBoundary>/g) ?? [];
+    const boundaries = source.match(/<ErrorBoundary\b/g) ?? [];
     expect(boundaries.length).toBeGreaterThanOrEqual(4);
 
     // 并且全局钩子必须**先于** createRoot 装上，否则启动早期的错误接不住。
-    const hooksAt = source.indexOf('installFatalErrorHooks()');
+    const hooksAt = source.indexOf('installFatalErrorHooks(');
     const rootAt = source.indexOf('const root = createRoot(');
     expect(hooksAt).toBeGreaterThan(-1);
     expect(rootAt).toBeGreaterThan(-1);

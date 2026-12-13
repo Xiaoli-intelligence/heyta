@@ -21,7 +21,12 @@ describe('projectAssistantCards', () => {
     expect(cards).toHaveLength(1);
     expect(cards[0]?.tool).toBe('list_tasks');
     expect(cards[0]?.count).toBe(2);
-    expect(cards[0]?.items[0]).toEqual({ primary: '买牛奶', meta: '2026-03-14T09:00:00 · high' });
+    expect(cards[0]?.items[0]).toEqual({
+      primary: '买牛奶',
+      meta: '2026-03-14T09:00:00 · high',
+      priority: 'high',
+      due: '2026-03-14T09:00:00',
+    });
     expect(cards[0]?.items[1]).toEqual({ primary: '写周报' });
   });
 

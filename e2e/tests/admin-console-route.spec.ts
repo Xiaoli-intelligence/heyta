@@ -328,17 +328,16 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     // 这里刻意不写 `toHaveCount(N)`：清单加一格就把这条判据弄红，而红的是"没同步计数"
     // 这种谁也不会去读的原因。名字点齐才拦得住真错（改名、漏格、串了语言）。
     for (const label of [
-      '概览',
-      '用户',
-      '订阅',
-      '发放',
-      '订单',
-      '优惠码',
-      '邀请',
-      '营收',
-      '公告',
-      '调休/补班',
-      '退款',
+      '运营控制台',
+      '用户与风控',
+      '反馈与审核',
+      '订阅与权益',
+      '订单与营收',
+      '优惠与活动',
+      '公告与触达',
+      '异常与监控',
+      '模型与网关',
+      '调休与补班',
     ]) {
       await expect(console_.getByRole('button', { name: label, exact: true })).toBeVisible();
     }
@@ -360,7 +359,7 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     });
 
     await openConsole(page, 200);
-    await page.getByRole('button', { name: '用户', exact: true }).click();
+    await page.getByRole('button', { name: '用户与风控', exact: true }).click();
 
     await expect(page.getByTestId('admin-panel')).toContainText('ada@example.test');
     expect(calls).toContain('/api/admin/users');
@@ -387,7 +386,7 @@ test.describe('/admin 这个地址（真浏览器）', () => {
 
   test('营收那一格：三个合计读数是服务端给的那三个', async ({ page }) => {
     await openConsole(page, 200);
-    await page.getByRole('button', { name: '营收', exact: true }).click();
+    await page.getByRole('button', { name: '订单与营收', exact: true }).click();
 
     const group = page.getByTestId('admin-revenue-CNY');
     await expect(group).toBeVisible();
@@ -411,7 +410,7 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     });
 
     await openConsole(page, 200);
-    await page.getByRole('button', { name: '公告', exact: true }).click();
+    await page.getByRole('button', { name: '公告与触达', exact: true }).click();
 
     const panel = page.getByTestId('admin-announcements');
     await expect(panel).toBeVisible();
@@ -448,7 +447,8 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     });
 
     await openConsole(page, 200);
-    await page.getByRole('button', { name: '发放', exact: true }).click();
+    await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
+    await page.getByRole('tab', { name: '发放', exact: true }).click();
 
     const panel = page.getByTestId('admin-grants');
     await panel.waitFor();
@@ -504,7 +504,8 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     });
 
     await openConsole(page, 200);
-    await page.getByRole('button', { name: '发放', exact: true }).click();
+    await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
+    await page.getByRole('tab', { name: '发放', exact: true }).click();
     await page.getByTestId('admin-grants').waitFor();
 
     await page.getByLabel('账号编号').fill('5');
@@ -535,7 +536,7 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     await openConsole(page, 200);
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
-    await page.getByRole('button', { name: '营收', exact: true }).click();
+    await page.getByRole('button', { name: '订单与营收', exact: true }).click();
     await expect(page.getByTestId('admin-revenue-CNY')).toBeVisible();
 
     await page.screenshot({ path: `${EVIDENCE}/admin-route-console-dark.png`, fullPage: true });
@@ -557,7 +558,8 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     // 🔴 新加的那一格也要在暗色下**各量一发**：只拍营收那一屏的话，
     // "暗色只剩一条腿量得到"就是这一仓记过的探针陷阱 —— 换色的是 token，
     // 而新格子用的是 `ht-settings__hint`，它有没有暗色分支只有这里知道。
-    await page.getByRole('button', { name: '发放', exact: true }).click();
+    await page.getByRole('button', { name: '订阅与权益', exact: true }).click();
+    await page.getByRole('tab', { name: '发放', exact: true }).click();
     await expect(page.getByTestId('admin-grants')).toBeVisible();
     // 等它**装完**再拍：停在加载态的暗色截图只证明了"加载那一行有暗色分支"，
     // 而下拉与记录行才是这一格里唯一带自己颜色的两块。

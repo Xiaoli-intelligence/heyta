@@ -1,9 +1,32 @@
-import type { AdminRetentionItem } from '@heyta/app-host';
+import { useState } from 'react';
+
+import type { AdminRetentionItem, AdminTopEventItem } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
-import { Activity, Bot, CalendarDays, CalendarRange, UserPlus, Users, type LucideIcon } from 'lucide-react';
+import {
+  Activity,
+  Bot,
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+  CreditCard,
+  RefreshCw,
+  Repeat,
+  UserCheck,
+  UserPlus,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 
-import { DataTable, ListState, type DataTableColumn } from '../../../components/hta/index.js';
+import {
+  Button,
+  DataTable,
+  InlineFeedback,
+  ListState,
+  MetricGrid,
+  StatCard,
+  type DataTableColumn,
+} from '../../../components/hta/index.js';
 import type { AdminStoreState } from '../store.js';
 
 function KpiCard(props: {
@@ -29,20 +52,52 @@ function KpiCard(props: {
 /**
  * 数据分析看板。
  *
- * KPI 全部来自 `GET /api/admin/overview` 的 `activity` / `aiUsage30d`；
- * 留存队列只在服务端真给了行时出现，不再画一张永远为空的死表。
+ * KPI 来自 `GET /api/admin/overview` 的 `activity` / `aiUsage30d`；
+ * 转化漏斗与高频遥测事件来自 `GET /api/admin/telemetry/funnel`；
+ * 留存队列支持通过 `POST /api/admin/retention/recompute` 实时重算。
  */
 export function AnalyticsSection({ store }: { store: AdminStoreState }): React.JSX.Element {
   const { t } = useI18n();
+  const [recomputing, setRecomputing] = useState(false);
+  const [recomputeRequested, setRecomputeRequested] = useState(false);
+
   const overview = store.overview;
   const activity = overview?.activity;
   const aiUsage = overview?.aiUsage30d;
-  const rows: readonly AdminRetentionItem[] = store.retention?.items ?? [];
+  const telemetryFunnel = store.telemetryFunnel;
+  const funnel = telemetryFunnel?.funnel;
+  const topEvents: readonly AdminTopEventItem[] = telemetryFunnel?.topEvents ?? [];
+  const rows: readonly AdminRetentionItem[] =
+    store.retention?.items ?? telemetryFunnel?.cohorts ?? [];
 
   const overviewError =
     overview === null && store.errorKey !== null
       ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
       : null;
+
+  const funnelError =
+    telemetryFunnel === null && store.errorKey !== null
+      ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
+      : null;
+
+  const retentionError =
+    store.retention === null && store.errorKey !== null
+      ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
+      : null;
+
+  const eventColumns: readonly DataTableColumn<AdminTopEventItem>[] = [
+    {
+      key: 'eventName',
+      header: t('web.admin.analytics.funnel.col.event'),
+      render: (row) => row.eventName,
+    },
+    {
+      key: 'count',
+      header: t('web.admin.analytics.funnel.col.count'),
+      align: 'end',
+      render: (row) => String(row.count),
+    },
+  ];
 
   const columns: readonly DataTableColumn<AdminRetentionItem>[] = [
     { key: 'cohort', header: t('web.admin.analytics.col.cohort'), render: (row) => row.cohort },
@@ -66,10 +121,16 @@ export function AnalyticsSection({ store }: { store: AdminStoreState }): React.J
     },
   ];
 
-  const retentionError =
-    store.retention === null && store.errorKey !== null
-      ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
-      : null;
+  const handleRecompute = async (): Promise<void> => {
+    if (recomputing || store.pending.retentionRecompute) return;
+    setRecomputing(true);
+    setRecomputeRequested(true);
+    try {
+      await store.recomputeRetention();
+    } finally {
+      setRecomputing(false);
+    }
+  };
 
   return (
     <ListState
@@ -127,7 +188,84 @@ export function AnalyticsSection({ store }: { store: AdminStoreState }): React.J
         </div>
       </section>
 
-      {rows.length === 0 ? null : (
+      <section className="hta-group" data-testid="admin-analytics-funnel">
+        <h3 className="hta-group__title ht-type-row-title">{t('web.admin.analytics.funnel.title')}</h3>
+        <MetricGrid testID="admin-analytics-funnel-grid">
+          <StatCard
+            label={t('web.admin.analytics.funnel.register')}
+            value={funnel?.registered ?? 0}
+            icon={<UserPlus size={ICON_SIZE.sm} />}
+            testID="admin-analytics-funnel-register"
+          />
+          <StatCard
+            label={t('web.admin.analytics.funnel.activate')}
+            value={funnel?.activated ?? 0}
+            icon={<UserCheck size={ICON_SIZE.sm} />}
+            testID="admin-analytics-funnel-activate"
+          />
+          <StatCard
+            label={t('web.admin.analytics.funnel.paid')}
+            value={funnel?.paid ?? 0}
+            icon={<CreditCard size={ICON_SIZE.sm} />}
+            tone="success"
+            testID="admin-analytics-funnel-paid"
+          />
+          <StatCard
+            label={t('web.admin.analytics.funnel.renew')}
+            value={funnel?.renewed ?? 0}
+            icon={<Repeat size={ICON_SIZE.sm} />}
+            tone="success"
+            testID="admin-analytics-funnel-renew"
+          />
+        </MetricGrid>
+      </section>
+
+      <div className="hta-group">
+        <DataTable<AdminTopEventItem>
+          title={t('web.admin.analytics.funnel.eventsTitle')}
+          rows={topEvents}
+          columns={eventColumns}
+          rowKey={(row) => row.eventName}
+          loading={telemetryFunnel === null && store.errorKey === null}
+          error={funnelError}
+          onRetry={() => {
+            void store.loadTelemetryFunnel();
+          }}
+          emptyTitle={t('web.admin.list.none')}
+          testID="admin-analytics-events"
+        />
+      </div>
+
+      <div className="hta-group">
+        <div className="hta-toolbar">
+          <h3 className="hta-group__title ht-type-row-title">{t('web.admin.analytics.retention')}</h3>
+          <div className="hta-toolbar__actions">
+            <Button
+              tone="secondary"
+              size="sm"
+              loading={recomputing || store.pending.retentionRecompute}
+              leadingIcon={<RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />}
+              data-testid="admin-retention-recompute"
+              onClick={() => {
+                void handleRecompute();
+              }}
+            >
+              {t('web.admin.analytics.recomputeRetention')}
+            </Button>
+          </div>
+        </div>
+        {recomputeRequested && store.feedback !== null && (
+          <InlineFeedback tone={store.feedback.tone} testID="admin-retention-recompute-done">
+            {store.feedback.tone === 'success' ? (
+              <>
+                <CheckCircle2 size={ICON_SIZE.xs} aria-hidden="true" />
+                <span>{t('web.admin.analytics.recomputeDone')}</span>
+              </>
+            ) : (
+              <span>{t(store.feedback.message as MessageKey)}</span>
+            )}
+          </InlineFeedback>
+        )}
         <DataTable<AdminRetentionItem>
           title={t('web.admin.analytics.retention')}
           rows={rows}
@@ -141,7 +279,7 @@ export function AnalyticsSection({ store }: { store: AdminStoreState }): React.J
           emptyTitle={t('web.admin.list.none')}
           testID="admin-retention"
         />
-      )}
+      </div>
     </ListState>
   );
 }

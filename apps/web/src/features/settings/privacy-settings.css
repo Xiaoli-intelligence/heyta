@@ -17,12 +17,6 @@
   font-weight: var(--ht-font-weight-semibold);
 }
 
-.privacy-settings__hint {
-  margin: 0;
-  color: var(--ht-color-foreground-muted);
-  line-height: var(--ht-line-height-normal);
-}
-
 .privacy-settings__actions {
   display: flex;
   flex-wrap: wrap;

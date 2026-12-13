@@ -48,10 +48,13 @@ public static class SettingsSurface
         // 提醒与通知 / 外观与语言 / 功能与 AI / 关于与帮助。
         "settings-group-profile",
         "settings-group-subscription",
+        "settings-group-feature-modules",
+        "settings-group-smart-lists",
         "settings-group-data",
         "settings-group-notifications",
         "settings-group-appearance",
         "settings-group-ai",
+        "settings-group-integrations",
         "settings-group-help",
         // 旧 id 仍然收：网页端有一张折叠表把它们落到新组（`settings-deep-link.ts`），
         // 而窗口这边**不该比网页更早拒绝**——否则同一个深链在两处表现不同。

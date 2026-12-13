@@ -10,15 +10,17 @@
  * 两个用户输入并做**交互校验**（空/非正数直接说），业务校验（时长必须为正）
  * 由动作层抛错，这里接住并用词条说清。
  */
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import { toLocalDate } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
 
+import { FormField } from '../../lib/form/FormField.js';
 import { logManualFocus } from './store.js';
 
 export function FocusManualEntry(): React.JSX.Element {
   const { t } = useI18n();
+  const baseId = useId();
   const [date, setDate] = useState(() => toLocalDate(Date.now()));
   const [minutes, setMinutes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -59,25 +61,29 @@ export function FocusManualEntry(): React.JSX.Element {
           void submit();
         }}
       >
-        <label className="ht-app__focus__manual-field">
-          {t('web.focus.manual.date')}
-          <input
-            type="date"
-            className="ht-input"
-            value={date}
-            onChange={(e) => { setDate(e.target.value); }}
-          />
-        </label>
-        <label className="ht-app__focus__manual-field">
-          {t('web.focus.manual.minutes')}
-          <input
-            type="number"
-            min={1}
-            className="ht-input"
-            value={minutes}
-            onChange={(e) => { setMinutes(e.target.value); }}
-          />
-        </label>
+        <FormField id={`${baseId}-date`} label={t('web.focus.manual.date')}>
+          {(field) => (
+            <input
+              {...field}
+              type="date"
+              className="ht-input"
+              value={date}
+              onChange={(e) => { setDate(e.target.value); }}
+            />
+          )}
+        </FormField>
+        <FormField id={`${baseId}-minutes`} label={t('web.focus.manual.minutes')}>
+          {(field) => (
+            <input
+              {...field}
+              type="number"
+              min={1}
+              className="ht-input"
+              value={minutes}
+              onChange={(e) => { setMinutes(e.target.value); }}
+            />
+          )}
+        </FormField>
         <button type="submit" className="ht-btn ht-btn--primary" disabled={busy}>
           {t('web.focus.manual.submit')}
         </button>

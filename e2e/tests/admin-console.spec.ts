@@ -845,7 +845,7 @@ function assertNoProblems(problems: PageProblems, expectedBad: readonly string[]
 }
 
 /** 后台的标签页（词条来自 `packages/i18n` 的 `web.admin.tab.*`）。 */
-type AdminTabLabel = '概览' | '用户' | '订阅' | '订单' | '优惠码' | '邀请' | '调休/补班' | '退款';
+type AdminTabLabel = '概览' | '用户' | '订阅' | '订单' | '优惠码' | '邀请' | '调休与补班' | '退款';
 
 /**
  * 🔴 必须**限定在面板内**：`role="tab"` 在这个应用里不止一处
@@ -1294,15 +1294,15 @@ test.describe('运营管理后台（真浏览器）', () => {
     取证链接藏进了标签里，运营者无法核对原文），以及那张图里看得见它。
     图落在受版本控制的 `apps/web/evidence/admin-holiday/`（`test-results/` 每趟被清）。
   */
-  test('🔴 调休/补班那一页把出处回显成可点链接（判据②，截图为证）', async ({ page }) => {
+  test('🔴 调休与补班那一页把出处回显成可点链接（判据②，截图为证）', async ({ page }) => {
     const problems = captureProblems(page);
     const { adminCalls } = await seed({ page });
     await openPanel(page);
     await expect(page.getByTestId('admin-panel')).toBeVisible();
 
-    await adminTab(page, '调休/补班').click();
+    await adminTab(page, '调休与补班').click();
     const years = page.getByTestId('admin-holiday-years');
-    await expect(years, '调休/补班那一页没渲染出年度列表').toBeVisible();
+    await expect(years, '调休与补班那一页没渲染出年度列表').toBeVisible();
     await shoot(page, years, 'admin-holiday-papers.png', '../apps/web/evidence/admin-holiday');
     /*
       🔴 2026-10-24 补的一条判据 + 一张图：这几个字段改走共享 `FormField` 之后，

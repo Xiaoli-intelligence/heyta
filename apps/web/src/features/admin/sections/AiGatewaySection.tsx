@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n } from '@heyta/i18n/provider';
@@ -19,6 +19,8 @@ import { AdminEmpty } from './shared.js';
  * （`server/src/ai/ai-gateway.ts` / `gateway-store.ts`）。本组件只做"收集输入 + 回显"。
  */
 interface DraftRow {
+  rowKey: string;
+  persisted: boolean;
   id: string;
   label: string;
   baseUrl: string;
@@ -39,12 +41,15 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [testingId, setTestingId] = useState<string | null>(null);
+  const draftKeySeqRef = useRef(0);
 
   useEffect(() => {
     const view = store.aiGateway;
     if (view === null) return;
     setRows(
       view.upstreams.map((u) => ({
+        rowKey: `saved::${u.id}`,
+        persisted: true,
         id: u.id,
         label: u.label,
         baseUrl: u.baseUrl,
@@ -64,9 +69,13 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
 
   const addRow = (): void => {
     setPendingDelete(null);
+    draftKeySeqRef.current += 1;
+    const rowKey = `draft::${String(draftKeySeqRef.current)}`;
     setRows((prev) => [
       ...prev,
       {
+        rowKey,
+        persisted: false,
         id: '',
         label: '',
         baseUrl: '',
@@ -144,7 +153,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
           return (
             <div
               className="ht-settings__admin-detail"
-              key={`${r.id}::${String(i)}`}
+              key={r.rowKey}
               data-testid="admin-ai-upstream"
             >
               <div className="ht-settings__admin-actions">
@@ -170,9 +179,7 @@ export function AiGatewaySection({ store }: { store: AdminStoreState }): React.J
                     type="text"
                     value={r.id}
                     onChange={(event) => patch(i, { id: event.target.value })}
-                    disabled={
-                      view !== null && view.upstreams.some((upstream) => upstream.id === r.id)
-                    }
+                    disabled={r.persisted}
                   />
                 )}
               </FormField>

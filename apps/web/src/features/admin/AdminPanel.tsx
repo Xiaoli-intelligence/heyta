@@ -8,19 +8,30 @@ import { RefreshCw, ShieldCheck } from 'lucide-react';
 import { ADMIN_TABS, resolveAdminSection } from './nav.js';
 import { useAdminStore, type AdminStoreState, type AdminTab } from './store.js';
 
+import { AdminAuditSection } from './sections/AdminAuditSection.js';
 import { AiGatewaySection } from './sections/AiGatewaySection.js';
 import { AnalyticsSection } from './sections/AnalyticsSection.js';
 import { AnnouncementsSection } from './sections/AnnouncementsSection.js';
+import { AnomalySection } from './sections/AnomalySection.js';
 import { AuditLogSection } from './sections/AuditLogSection.js';
+import { AutoDiscountSection } from './sections/AutoDiscountSection.js';
 import { BlocklistSection } from './sections/BlocklistSection.js';
+import { ChannelRevenueSection } from './sections/ChannelRevenueSection.js';
 import { CouponsSection } from './sections/CouponsSection.js';
+import { ExperimentSection } from './sections/ExperimentSection.js';
 import { ExpiringSection } from './sections/ExpiringSection.js';
+import { ExportSection } from './sections/ExportSection.js';
+import { FeedbackSection } from './sections/FeedbackSection.js';
 import { GrantsSection } from './sections/GrantsSection.js';
 import { HolidaysSection } from './sections/HolidaysSection.js';
 import { InvitesSection } from './sections/InvitesSection.js';
+import { MarketingSection } from './sections/MarketingSection.js';
+import { ModerationSection } from './sections/ModerationSection.js';
 import { OrdersSection } from './sections/OrdersSection.js';
 import { OverviewSection } from './sections/OverviewSection.js';
 import { PlansSection } from './sections/PlansSection.js';
+import { PushSection } from './sections/PushSection.js';
+import { RateLimitSection } from './sections/RateLimitSection.js';
 import { RefundsSection } from './sections/RefundsSection.js';
 import { RevenueSection } from './sections/RevenueSection.js';
 import { SubscriptionsSection } from './sections/SubscriptionsSection.js';
@@ -109,7 +120,9 @@ function ensureTabLoaded(store: AdminStoreState, tab: AdminTab, force: boolean):
       if (force || store.rateLimitHits === null) void store.loadRateLimitHits();
       break;
     case 'analytics':
+      if (force || store.overview === null) void store.loadOverview();
       if (force || store.retention === null) void store.loadRetention();
+      if (force || store.telemetryFunnel === null) void store.loadTelemetryFunnel();
       break;
     case 'auto-discount':
       if (force || store.autoDiscounts === null) void store.loadAutoDiscounts();
@@ -121,7 +134,18 @@ function ensureTabLoaded(store: AdminStoreState, tab: AdminTab, force: boolean):
       if (force || store.experiments === null) void store.loadExperiments();
       break;
     case 'channel':
+      if (force || store.channelRevenue === null) void store.loadChannelRevenue();
       break;
+    case 'anomalies':
+      if (force || store.anomalies === null) void store.loadAnomalies();
+      break;
+    case 'admin-audit':
+      if (force || store.adminAuditActions === null) void store.loadAdminAuditActions();
+      break;
+    default: {
+      const _exhaustive: never = tab;
+      void _exhaustive;
+    }
   }
 }
 
@@ -193,7 +217,7 @@ export function AdminPanel({
                 onClick={() => {
                   if (!active) return;
                   void store.probe();
-                  void store.loadUsers({ offset: 0 });
+                  ensureTabLoaded(store, tab, true);
                 }}
               >
                 <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
@@ -274,6 +298,17 @@ export function AdminPanel({
         {tab === 'plans' && <PlansSection store={store} />}
         {tab === 'expiring' && <ExpiringSection store={store} />}
         {tab === 'analytics' && <AnalyticsSection store={store} />}
+        {tab === 'anomalies' && <AnomalySection store={store} />}
+        {tab === 'admin-audit' && <AdminAuditSection store={store} />}
+        {tab === 'channel' && <ChannelRevenueSection store={store} />}
+        {tab === 'feedback' && <FeedbackSection store={store} />}
+        {tab === 'moderation' && <ModerationSection store={store} />}
+        {tab === 'marketing' && <MarketingSection store={store} />}
+        {tab === 'auto-discount' && <AutoDiscountSection store={store} />}
+        {tab === 'push' && <PushSection store={store} />}
+        {tab === 'experiment' && <ExperimentSection store={store} />}
+        {tab === 'ratelimit' && <RateLimitSection store={store} />}
+        {tab === 'export' && <ExportSection store={store} />}
       </div>
     </HeytaUiProvider>
   );

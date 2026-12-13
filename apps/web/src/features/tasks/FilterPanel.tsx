@@ -43,6 +43,8 @@ import { addSavedFilter, loadSavedFilters, removeSavedFilter, type SavedFilter }
 interface FilterPanelProps {
   /** 用户选中一条已存视图。宿主负责落筛选（`goToFilter` = 切回任务视图 + setFilter）。 */
   onApplyFilter: (filter: TaskFilter) => void;
+  /** 已存筛选条数变化时同步通知宿主（用于「有内容时显示」实时重算）。 */
+  onCountChange?: (count: number) => void;
 }
 
 /** 两个 `TaskFilter` 是否同值（用于高亮当前生效的那条已存视图）。浅对象，序列化即值相等。 */
@@ -67,7 +69,7 @@ const DATE_RANGE_LABEL: Readonly<Record<FilterDateRange, MessageKey>> = {
   undated: 'web.filter.date.undated',
 };
 
-export function FilterPanel({ onApplyFilter }: FilterPanelProps): React.JSX.Element {
+export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps): React.JSX.Element {
   const { t } = useI18n();
   const currentFilter = useTaskStore((s) => s.filter);
   const projects = useProjectStore((s) => s.projects);
@@ -174,13 +176,17 @@ export function FilterPanel({ onApplyFilter }: FilterPanelProps): React.JSX.Elem
     }
     if (conditions.length === 0 || !conditions.every(conditionComplete)) return;
     const filter: TaskFilter = { kind: 'compound', op, conditions };
-    setFilters(addSavedFilter(trimmed, filter));
+    const next = addSavedFilter(trimmed, filter);
+    setFilters(next);
+    onCountChange?.(next.length);
     closeCreate();
-  }, [name, op, conditions, closeCreate, t]);
+  }, [name, op, conditions, closeCreate, onCountChange, t]);
 
   const handleRemove = useCallback((id: string) => {
-    setFilters(removeSavedFilter(id));
-  }, []);
+    const next = removeSavedFilter(id);
+    setFilters(next);
+    onCountChange?.(next.length);
+  }, [onCountChange]);
 
   /** 渲染一个条件的"取值"下拉（随维度不同）。 */
   const renderValueSelect = (condition: FilterCondition, index: number): React.JSX.Element => {

@@ -271,7 +271,7 @@ back_and_keep_app() {
 # 判红那一刻需要的是"为什么点不到"，不是又一个"没点到"。
 my_node_inventory() {
   tr '\n' ' ' < "$UI_XML" | sed 's/<node /\n<node /g' | awk '
-    /text="我的"|content-desc="我的"/ {
+    /text="个人中心"|content-desc="个人中心"/ {
       c=""; if (match($0, /class="[^"]*"/))    c=substr($0,RSTART+7,RLENGTH-8);
       k=""; if (match($0, /clickable="[^"]*"/)) k=substr($0,RSTART+11,RLENGTH-12);
       b=""; if (match($0, /bounds="[^"]*"/))    b=substr($0,RSTART+8,RLENGTH-9);
@@ -288,19 +288,19 @@ go_profile() {
   # 键盘立着时先去读 `mInputShown`，是 `up` 才收 —— 收键盘不发消息给应用，比 BACK 安全。
   # （"点在键盘区域里没反应"是推断，见上面的 ⚠️；`键盘=up/down` 每趟都打，这一腿由日志自己补。）
   if [ "$kb" = "up" ]; then disable_ime; sleep 1.5; dump; fi
-  xy=$(xy_desc "我的")
+  xy=$(xy_desc "个人中心")
   if [ -n "$xy" ] && _tap_and_reach_profile "$xy"; then return 0; fi
-  # 树上同名节点可能有多枚（页面标题「我的」不可点、底部标签「我的」是 TextView、
-  # 头像那枚才是 `content-desc="我的"` 的 View）。`xy_desc` 拿不到时用**文本**逐枚试，
+  # 树上同名节点可能有多枚（页面标题「个人中心」不可点、底部标签「个人中心」是 TextView、
+  # 头像那枚才是 `content-desc="个人中心"` 的 View）。`xy_desc` 拿不到时用**文本**逐枚试，
   # 命中与否由结果判定，不靠"第几枚应该是头像"这种猜。
-  n=$(grep -o 'text="我的"' "$UI_XML" | wc -l | tr -d ' ')
+  n=$(grep -o 'text="个人中心"' "$UI_XML" | wc -l | tr -d ' ')
   i=0
   while [ "$i" -lt "$n" ]; do
-    xy=$(xy_text "我的" "$i")
+    xy=$(xy_text "个人中心" "$i")
     i=$((i + 1))
     [ -n "$xy" ] || continue
     if _tap_and_reach_profile "$xy"; then
-      echo "     （「我的」的文本节点第 $i/$n 枚才走到 ProfileScreen）"
+      echo "     （「个人中心」的文本节点第 $i/$n 枚才走到 ProfileScreen）"
       return 0
     fi
   done
@@ -308,11 +308,11 @@ go_profile() {
   # BACK 是兜底，但**BACK 完必须确认前台还在应用里** —— 实测从根 tab 屏一次 BACK 就退到桌面。
   back_and_keep_app
   dump
-  xy=$(xy_desc "我的"); [ -n "$xy" ] || xy=$(xy_text "我的" 0)
+  xy=$(xy_desc "个人中心"); [ -n "$xy" ] || xy=$(xy_text "个人中心" 0)
   if [ -n "$xy" ] && _tap_and_reach_profile "$xy"; then return 0; fi
-  bad "点了「我的」但没到 ProfileScreen（这一屏没有 profile-entry-settings）—— 界面不在判据假设的状态，后面的读数都不算"
+  bad "点了「个人中心」但没到 ProfileScreen（这一屏没有 profile-entry-settings）—— 界面不在判据假设的状态，后面的读数都不算"
   echo "     当前焦点：$(current_focus)"
-  echo "     「我的」节点逐枚属性："
+  echo "     「个人中心」节点逐枚属性："
   my_node_inventory | sed 's/^/      /'
   echo "     这一屏的入口清单：$(grep -o 'resource-id="profile-entry-[a-z]*"' "$UI_XML" | sort -u | tr '\n' ' ')"
   screen_txt
@@ -476,7 +476,7 @@ step "2. 造本机数据（真 UI 建一条便签），并同步出去"
 # 这条错报的形状值得记：它打印的是「找不到控件」，读的人会去怀疑文案改了、
 # 或者控件被删了，而实际只是上一步停在了另一屏。2026-11-08 在 `linux-dev`
 # 上实测：同一台设备手动点 我的 → 便签 之后，这一步是通的。
-MINE_XY=$(xy_desc "我的")
+MINE_XY=$(xy_desc "个人中心")
 if [ -n "$MINE_XY" ]; then $ADB shell input tap $MINE_XY; sleep 2.5; fi
 NOTES_XY=$(scroll_to_text "便签")
 if [ -z "$NOTES_XY" ]; then

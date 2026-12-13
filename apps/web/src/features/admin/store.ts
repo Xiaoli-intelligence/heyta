@@ -59,6 +59,23 @@ import {
   fetchAdminPushTasks,
   fetchAdminExperiments,
   fetchAdminRetention,
+  fetchAdminAnomalies,
+  fetchAdminTelemetryFunnel,
+  adminRecomputeRetention,
+  fetchAdminAuditActions,
+  fetchAdminChannelRevenue,
+  adminUpdateFeedback,
+  adminCreateCampaign,
+  adminUpdateCampaign,
+  adminCreateAutoDiscount,
+  adminUpdateAutoDiscount,
+  adminCreatePushTask,
+  adminSendPushTask,
+  adminDecideModeration,
+  adminCreateExperiment,
+  adminUpdateExperiment,
+  adminCreateExportTask,
+  fetchAdminExportCsv,
   fetchAdminAiGateway,
   adminPutAiGateway,
   adminTestAiUpstream,
@@ -92,6 +109,10 @@ import {
   type AdminPushTasks,
   type AdminExperiments,
   type AdminRetention,
+  type AdminAnomaliesView,
+  type AdminTelemetryFunnelView,
+  type AdminAuditActionsView,
+  type AdminChannelRevenueView,
   type AdminGrantSkuList,
   type AdminAiGatewayView,
   type AdminAiUpstreamInput,
@@ -143,7 +164,9 @@ export type AdminTab =
   | 'analytics'
   | 'auto-discount'
   | 'export'
-  | 'experiment';
+  | 'experiment'
+  | 'anomalies'
+  | 'admin-audit';
 
 /** 每一页拉多少。服务端上限 200；50 在宽屏表格上够看又不至于一次拉太多。 */
 export const ADMIN_PAGE_SIZE = 50;
@@ -527,7 +550,16 @@ export type AdminPendingKey =
   | 'announcementWithdraw'
   | 'holidaySave'
   | 'holidayDelete'
-  | 'extend';
+  | 'extend'
+  | 'retentionRecompute'
+  | 'feedbackUpdate'
+  | 'campaignWrite'
+  | 'autoDiscountWrite'
+  | 'pushWrite'
+  | 'moderationDecide'
+  | 'experimentWrite'
+  | 'exportCreate'
+  | 'exportDownload';
 
 /** 每个键**恒存在**（初值 `false`），section 里可直接读 `store.pending.xxx`。 */
 export type AdminPendingState = Record<AdminPendingKey, boolean>;
@@ -557,6 +589,15 @@ function emptyPending(): AdminPendingState {
     holidaySave: false,
     holidayDelete: false,
     extend: false,
+    retentionRecompute: false,
+    feedbackUpdate: false,
+    campaignWrite: false,
+    autoDiscountWrite: false,
+    pushWrite: false,
+    moderationDecide: false,
+    experimentWrite: false,
+    exportCreate: false,
+    exportDownload: false,
   };
 }
 
@@ -670,6 +711,10 @@ export interface AdminStoreState {
   pushTasks: AdminPushTasks | null;
   experiments: AdminExperiments | null;
   retention: AdminRetention | null;
+  anomalies: AdminAnomaliesView | null;
+  telemetryFunnel: AdminTelemetryFunnelView | null;
+  adminAuditActions: AdminAuditActionsView | null;
+  channelRevenue: AdminChannelRevenueView | null;
   plansSkus: AdminGrantSkuList | null;
   /** 保存 / 撤销之后那一行的状态（`null` = 这次会话还没动过）。 */
   holidayNotice: AdminHolidayNotice | null;
@@ -814,6 +859,49 @@ export interface AdminStoreState {
   loadPushTasks: () => Promise<void>;
   loadExperiments: () => Promise<void>;
   loadRetention: () => Promise<void>;
+  loadAnomalies: () => Promise<void>;
+  loadTelemetryFunnel: () => Promise<void>;
+  recomputeRetention: () => Promise<void>;
+  loadAdminAuditActions: () => Promise<void>;
+  loadChannelRevenue: () => Promise<void>;
+  updateFeedback: (
+    id: number,
+    status: 'open' | 'progress' | 'closed',
+    replyNote?: string,
+  ) => Promise<boolean>;
+  createCampaign: (input: {
+    name: string;
+    type?: string;
+    status?: 'draft' | 'active' | 'ended';
+    discount?: string;
+  }) => Promise<boolean>;
+  updateCampaign: (id: number, status: 'draft' | 'active' | 'ended') => Promise<boolean>;
+  createAutoDiscount: (input: {
+    name: string;
+    condition: string;
+    off: string;
+    active?: boolean;
+  }) => Promise<boolean>;
+  updateAutoDiscount: (id: number, active: boolean) => Promise<boolean>;
+  createPushTask: (input: { title: string; target?: string }) => Promise<boolean>;
+  sendPushTask: (id: number) => Promise<boolean>;
+  decideModeration: (
+    id: number,
+    status: 'approved' | 'rejected',
+    reason?: string,
+  ) => Promise<boolean>;
+  createExperiment: (input: {
+    name: string;
+    hypothesis: string;
+    status?: string;
+    lift?: string;
+  }) => Promise<boolean>;
+  updateExperiment: (id: number, input: { status?: string; lift?: string }) => Promise<boolean>;
+  createExportTask: (input: {
+    kind: 'users' | 'orders' | 'anomalies' | 'audit' | 'feedback';
+    scope?: string;
+  }) => Promise<boolean>;
+  downloadExportCsv: (id: number) => Promise<string | null>;
   loadPlans: () => Promise<void>;
   /** 整年替换（一个用户意图 = 一次 PUT；不接受"半套数据"由服务端事务保证）。 */
   saveHolidayYear: (input: HolidayYearInput) => Promise<boolean>;
@@ -847,7 +935,7 @@ export interface AdminStoreState {
    * 还挂在新一格下面"—— 一句关于**另一个分区**的话，比没有话更坏。
    */
   setActiveTab: (tab: AdminTab) => void;
-  unlockUser: (id: number) => Promise<void>;
+  unlockUser: (id: number, options?: { openDetail?: boolean }) => Promise<void>;
   setUserQuota: (id: number, quotaBytes: number) => Promise<void>;
   forceLogout: (id: number) => Promise<void>;
   clearNotice: () => void;
@@ -1019,9 +1107,41 @@ function refundNoticeTone(notice: AdminRefundNotice | null): AdminFeedbackTone {
  *
  * 翻页与搜索词必须**照原样**带着：重置成第一页会让运营者刚刚定位到的那一屏凭空跳走。
  */
-async function reloadAfterUserAction(id: number): Promise<void> {
+/**
+ * 统一的后台写操作执行器（在途互斥 + 失败回执 + 服务端重读 + 成功提示）。
+ */
+async function runAdminMutation<T>(
+  get: () => AdminStoreState,
+  set: (partial: Partial<AdminStoreState>) => void,
+  pendingKey: AdminPendingKey,
+  run: () => Promise<AdminResult<T>>,
+  reload: () => Promise<void>,
+): Promise<boolean> {
+  if (!beginPending(get, set, pendingKey)) return false;
+  try {
+    set({ loading: true });
+    const result = await run();
+    if (!result.ok) {
+      applyFailure(result, set);
+      set({ feedback: makeFeedback('error', get().errorKey ?? 'web.admin.action.failed') });
+      return false;
+    }
+    await reload();
+    set({
+      loading: false,
+      feedback: makeFeedback('success', 'web.admin.action.done'),
+    });
+    return true;
+  } finally {
+    endPending(get, set, pendingKey);
+  }
+}
+
+async function reloadAfterUserAction(id: number, openDetail = true): Promise<void> {
   const { openUser, loadUsers, users, query } = useAdminStore.getState();
-  await openUser(id);
+  if (openDetail) {
+    await openUser(id);
+  }
   if (users !== null) {
     await loadUsers({ q: query, offset: users.offset });
   }
@@ -1070,6 +1190,10 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   pushTasks: null,
   experiments: null,
   retention: null,
+  anomalies: null,
+  telemetryFunnel: null,
+  adminAuditActions: null,
+  channelRevenue: null,
   plansSkus: null,
   holidayNotice: null,
   holidayEcho: null,
@@ -1553,6 +1677,169 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     set({ retention: result.data, errorKey: null, loading: false });
   },
 
+  loadAnomalies: async () => {
+    set({ loading: true });
+    const result = await fetchAdminAnomalies(clientOptions());
+    if (!result.ok) return applyFailure(result, set);
+    set({ anomalies: result.data, errorKey: null, loading: false });
+  },
+
+  loadTelemetryFunnel: async () => {
+    set({ loading: true });
+    const result = await fetchAdminTelemetryFunnel(clientOptions());
+    if (!result.ok) return applyFailure(result, set);
+    set({ telemetryFunnel: result.data, errorKey: null, loading: false });
+  },
+
+  recomputeRetention: async () => {
+    await runAdminMutation(
+      get,
+      set,
+      'retentionRecompute',
+      () => adminRecomputeRetention(clientOptions()),
+      async () => {
+        await Promise.all([get().loadRetention(), get().loadTelemetryFunnel()]);
+      },
+    );
+  },
+
+  loadAdminAuditActions: async () => {
+    set({ loading: true });
+    const result = await fetchAdminAuditActions(clientOptions());
+    if (!result.ok) return applyFailure(result, set);
+    set({ adminAuditActions: result.data, errorKey: null, loading: false });
+  },
+
+  loadChannelRevenue: async () => {
+    set({ loading: true });
+    const result = await fetchAdminChannelRevenue(clientOptions());
+    if (!result.ok) return applyFailure(result, set);
+    set({ channelRevenue: result.data, errorKey: null, loading: false });
+  },
+
+  updateFeedback: (id, status, replyNote) =>
+    runAdminMutation(
+      get,
+      set,
+      'feedbackUpdate',
+      () =>
+        adminUpdateFeedback(clientOptions(), id, {
+          status,
+          ...(replyNote === undefined ? {} : { replyNote }),
+        }),
+      () => get().loadFeedbackList(),
+    ),
+
+  createCampaign: (input) =>
+    runAdminMutation(
+      get,
+      set,
+      'campaignWrite',
+      () => adminCreateCampaign(clientOptions(), input),
+      () => get().loadCampaigns(),
+    ),
+
+  updateCampaign: (id, status) =>
+    runAdminMutation(
+      get,
+      set,
+      'campaignWrite',
+      () => adminUpdateCampaign(clientOptions(), id, { status }),
+      () => get().loadCampaigns(),
+    ),
+
+  createAutoDiscount: (input) =>
+    runAdminMutation(
+      get,
+      set,
+      'autoDiscountWrite',
+      () => adminCreateAutoDiscount(clientOptions(), input),
+      () => get().loadAutoDiscounts(),
+    ),
+
+  updateAutoDiscount: (id, active) =>
+    runAdminMutation(
+      get,
+      set,
+      'autoDiscountWrite',
+      () => adminUpdateAutoDiscount(clientOptions(), id, { active }),
+      () => get().loadAutoDiscounts(),
+    ),
+
+  createPushTask: (input) =>
+    runAdminMutation(
+      get,
+      set,
+      'pushWrite',
+      () => adminCreatePushTask(clientOptions(), input),
+      () => get().loadPushTasks(),
+    ),
+
+  sendPushTask: (id) =>
+    runAdminMutation(
+      get,
+      set,
+      'pushWrite',
+      () => adminSendPushTask(clientOptions(), id),
+      () => get().loadPushTasks(),
+    ),
+
+  decideModeration: (id, status, reason) =>
+    runAdminMutation(
+      get,
+      set,
+      'moderationDecide',
+      () =>
+        adminDecideModeration(clientOptions(), id, {
+          status,
+          ...(reason === undefined ? {} : { reason }),
+        }),
+      () => get().loadModeration(),
+    ),
+
+  createExperiment: (input) =>
+    runAdminMutation(
+      get,
+      set,
+      'experimentWrite',
+      () => adminCreateExperiment(clientOptions(), input),
+      () => get().loadExperiments(),
+    ),
+
+  updateExperiment: (id, input) =>
+    runAdminMutation(
+      get,
+      set,
+      'experimentWrite',
+      () => adminUpdateExperiment(clientOptions(), id, input),
+      () => get().loadExperiments(),
+    ),
+
+  createExportTask: (input) =>
+    runAdminMutation(
+      get,
+      set,
+      'exportCreate',
+      () => adminCreateExportTask(clientOptions(), input),
+      () => get().loadExportTasks(),
+    ),
+
+  downloadExportCsv: async (id) => {
+    if (!beginPending(get, set, 'exportDownload')) return null;
+    try {
+      const result = await fetchAdminExportCsv(clientOptions(), id);
+      if (!result.ok) {
+        applyFailure(result, set);
+        set({ feedback: makeFeedback('error', get().errorKey ?? 'web.admin.action.failed') });
+        return null;
+      }
+      set({ errorKey: null });
+      return result.data;
+    } finally {
+      endPending(get, set, 'exportDownload');
+    }
+  },
+
   loadPlans: async () => {
     set({ loading: true });
     const result = await fetchAdminGrantSkus(clientOptions());
@@ -1764,7 +2051,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     if (result.ok) set({ detail: result.data, errorKey: null });
   },
 
-  unlockUser: async (id) => {
+  unlockUser: async (id, options) => {
     if (!beginPending(get, set, 'userUnlock')) return;
     try {
       set({ actionNotice: null });
@@ -1777,7 +2064,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
         });
         return;
       }
-      await reloadAfterUserAction(id);
+      await reloadAfterUserAction(id, options?.openDetail ?? true);
       set({ actionNotice: 'done', feedback: makeFeedback('success', 'web.admin.action.done') });
     } finally {
       endPending(get, set, 'userUnlock');
@@ -1896,6 +2183,10 @@ export function __resetAdminForTests(): void {
   pushTasks: null,
   experiments: null,
   retention: null,
+  anomalies: null,
+  telemetryFunnel: null,
+  adminAuditActions: null,
+  channelRevenue: null,
   plansSkus: null,
     holidayNotice: null,
     holidayEcho: null,

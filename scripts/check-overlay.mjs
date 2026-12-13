@@ -210,6 +210,10 @@ const MODAL_LEDGER = {
    *    堆叠上下文里**（portal + 全局 z 阶梯会让确认层被锚定层压住 ⇒ 画得出来点不动）。
    */
   'apps/web/src/lib/dialog/WebModalShell.tsx': { ariaModal: 1, dialogRole: 1 },
+  // 2026-11-30（c3bc503b / e1852dd4）：DangerConfirmDialog 从 WebModalShell 迁至
+  // @radix-ui/react-dialog（由 Radix 提供 role="dialog"、焦点隔离与 Esc），
+  // 并显式透传 aria-modal={modalCommitment ? 'true' : undefined} 以维持模态承诺契约。
+  'apps/web/src/lib/dialog/DangerConfirmDialog.tsx': { ariaModal: 1, dialogRole: 0 },
   'apps/web/src/lib/form/useDirtyDismissGuard.tsx': { ariaModal: 1, dialogRole: 1 },
 };
 

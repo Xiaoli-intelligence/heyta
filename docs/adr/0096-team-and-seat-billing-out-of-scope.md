@@ -1,5 +1,6 @@
-# ADR-0093：团队 / 多人席位 / 工时审批不在 heyta 产品范围
+# ADR-0096：团队 / 多人席位 / 工时审批不在 heyta 产品范围
 
+> 说明：原编号 `0093` 与并行分支 [`0093-agent-run-session-server-persistence.md`](0093-agent-run-session-server-persistence.md) 撞号，顺延为 `0096`（结论与理由未改动）。
 > 状态：**提议（Proposed）**（是否采纳由产品负责人决定；本文件只给结论与理由）
 > 日期：2026-11-26
 > 相关：[ADR-0062]（共享清单与协作边界）、[`feature-matrix.md`](../research/feature-matrix.md) §11「明确不做的」

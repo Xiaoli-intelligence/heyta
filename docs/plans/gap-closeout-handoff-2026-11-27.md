@@ -13,7 +13,7 @@
 - 桌面/外壳：#51 白噪音（WebAudio 合成）、#70 打印、#36 置顶常驻便签窗、#72 托盘落下面板窗、#61 本地应用锁（PIN/WebCrypto）
 
 ## 2. ADR 定档关闭
-- [ADR-0093](../adr/0093-team-and-seat-billing-out-of-scope.md)：团队/席位/工时 = 不做（#65）
+- [ADR-0096](../adr/0096-team-and-seat-billing-out-of-scope.md)：团队/席位/工时 = 不做（#65）
 - [ADR-0094](../adr/0094-platform-native-capabilities-boundary.md)：系统快捷指令 = 平台独占范围外（#73）；打印/应用锁/浮动便签 = 要做（已实现）
 
 ## 3. 验收读数（本分支上真跑）

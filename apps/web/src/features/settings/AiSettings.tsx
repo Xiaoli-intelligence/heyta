@@ -1469,7 +1469,7 @@ export function AiSettings({
       )}
 
       {showAi && routing.enabled && (routing.mode === 'own' || routing.endpoints.length > 0) && (
-        <section className="ht-settings__section" data-testid="key-notice">
+        <div className="ht-settings__notice" role="status" data-testid="key-notice">
           <div className="ht-settings__row-label">
             <Lock size={ICON_SIZE.xs} aria-hidden="true" />
             <span className="ht-type-row-meta">{t('web.ai.settings.keyNoticeShort')}</span>
@@ -1479,7 +1479,7 @@ export function AiSettings({
               text={t('web.ai.settings.keyNotice')}
             />
           </div>
-        </section>
+        </div>
       )}
 
       {showAi && (

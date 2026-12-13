@@ -195,7 +195,17 @@ export function RefundsSection(props: { store: AdminStoreState }): React.JSX.Ele
             }}
           />
           <Button type="submit" tone="primary" size="sm">{t('web.admin.query')}</Button>
-          <Button type="button" tone="secondary" size="sm" onClick={() => { setFilter(''); }}>{t('web.admin.reset')}</Button>
+          <Button
+            type="button"
+            tone="secondary"
+            size="sm"
+            onClick={() => {
+              setFilter('');
+              void store.loadRefunds({ userId: '' });
+            }}
+          >
+            {t('web.admin.reset')}
+          </Button>
         </div>
       </form>
 

@@ -179,7 +179,17 @@ export function UsersSection({
           }}
         />
         <Button type="submit" tone="primary" size="sm">{t('web.admin.query')}</Button>
-        <Button type="button" tone="secondary" size="sm" onClick={() => { onSearchChange(''); }}>{t('web.admin.reset')}</Button>
+        <Button
+          type="button"
+          tone="secondary"
+          size="sm"
+          onClick={() => {
+            onSearchChange('');
+            void store.loadUsers({ q: '', offset: 0 });
+          }}
+        >
+          {t('web.admin.reset')}
+        </Button>
       </form>
 
       {/* 列表用 `DataTable`（内建 `ListState` 三态）。testID 挂在外层单一节点：

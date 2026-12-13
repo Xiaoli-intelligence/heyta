@@ -673,6 +673,8 @@ describe('ValidationService', () => {
       // 现已按产品真相移出（EntityModelMap / MODELED_ENTITY_TYPES /
       // local-api/tools/section.ts 均已建模，读侧、写工具都齐）。
       'SECTION',
+      // 任务模板（ADR-0093）。实体清单见 entity-types.ts。
+      'TASK_TEMPLATE',
     ];
 
     it('should include all heyta entity types', () => {

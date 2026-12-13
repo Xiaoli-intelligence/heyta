@@ -62,7 +62,9 @@ export type SimpleTaskFilter =
    */
   | { kind: 'tomorrow' }
   | { kind: 'next7Days' }
+  | { kind: 'assignedToMe' }
   | { kind: 'completed' }
+  | { kind: 'abandoned' }
   | { kind: 'quadrant'; quadrant: Quadrant }
   | { kind: 'project'; projectId: string }
   | { kind: 'tag'; tagId: string };
@@ -138,6 +140,8 @@ export interface FilterContext {
    * 缺口与清单见 `docs/plans/package-b-2026-11.md`：**web 已给，其余两端未给**。
    */
   readonly tags?: Readonly<Record<string, Tag>>;
+  /** 当前登录账号 ID；传入时 `assignedToMe` 精确匹配本人，未传时匹配任意已指派任务。 */
+  readonly currentUserId?: string;
 }
 
 /** 未删除的任务（**含已放弃**）。显示侧要的是下面那个 `visibleTasks`，不是这一个。 */
@@ -240,6 +244,15 @@ export function filterTasks(
       return visible.filter((t) => !isCompleted(t));
     case 'completed':
       return visible.filter(isCompleted);
+    case 'abandoned':
+      return aliveTasks(tasks).filter(isAbandoned);
+    case 'assignedToMe':
+      return visible.filter((t) => {
+        if (isCompleted(t)) return false;
+        const assignee = t.assigneeUserId?.trim();
+        if (assignee === undefined || assignee === '') return false;
+        return context.currentUserId === undefined ? true : assignee === context.currentUserId;
+      });
     case 'today': {
       const today = toLocalDate(context.now);
       return visible.filter(
