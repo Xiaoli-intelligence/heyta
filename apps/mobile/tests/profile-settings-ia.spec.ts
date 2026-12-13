@@ -250,6 +250,8 @@ describe('移动端个人中心与设置的 IA 接线', () => {
     }
     expect(hub, '枢纽页没有把 hubRows 铺出来 = 入口在、点了看不到东西').toContain('hubRows.map(');
     // 入口行 → 那条路由 → 那个分支，三样缺一不可（缺了就是"点了没反应"）。
+    expect(home).toContain('testID={featuresHubRow.testID}');
+    expect(home).toContain('onPress={featuresHubRow.onPress}');
     expect(profile).toContain("navigation.push('profile:features')");
     expect(profile).toContain("=== 'profile:features'");
     expect(profile).toContain("key === 'profile:features'");
@@ -268,4 +270,10 @@ describe('移动端个人中心与设置的 IA 接线', () => {
     expect(home, '待上传那两行又回到首屏了').not.toContain("valueTestID: 'profile-pending-value'");
     expect(home, '上次同步那两行又回到首屏了').not.toContain("valueTestID: 'profile-last-sync-value'");
   });
+});
+
+it('七个分区都能从目录到达，包括未登录设备的外观与本地安全', () => {
+  const directory = between(settings, 'testID="settings-directory"', 'return (\n    <Modal');
+  expect([...directory.matchAll(/sectionRow\('([^']+)'\)/g)].map((m) => m[1]))
+    .toEqual(['account', 'subscription', 'appearance', 'notifications', 'data', 'features', 'about']);
 });

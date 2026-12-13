@@ -1,22 +1,22 @@
 # 仓库地图（脚本生成）
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
-> 生成时间：`2026-12-13 13:32:48` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`789e8d5ee04fac50`（代码一变它就变，供漂移检查用）
+> 生成时间：`2026-12-13 14:06:20` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`fa3de2aa6a0a0a34`（代码一变它就变，供漂移检查用）
 
-- 源码文件：**12219** 个 · 约 **90.1 MB**
-- 语言分布：C 6375、TS 2250、C++ 1907、TSX 617、JS 521、Shell 232、Python 196、Swift 68、C# 49、Kotlin 3、Ruby 1
+- 源码文件：**12273** 个 · 约 **90.9 MB**
+- 语言分布：C 6375、TS 2267、C++ 1907、TSX 617、JS 558、Shell 232、Python 196、Swift 68、C# 49、Kotlin 3、Ruby 1
 
 ## 1. 目录 → 职责 → 能不能改
 
 | 目录 | 源码文件 | 体积 | 能不能改 |
 |---|---|---|---|
-| `apps/` | 9629 | 54710 KB | ✅ 可改 |
+| `apps/` | 9682 | 55465 KB | ✅ 可改 |
 | `packages/` | 1043 | 15033 KB | ✅ 可改 |
 | `server/` | 454 | 6701 KB | ✅ 可改 |
 | `scripts/` | 387 | 7262 KB | ✅ 可改 |
 | `research/` | 378 | 4859 KB | ✅ 可改 |
-| `e2e/` | 241 | 2716 KB | ✅ 可改 |
+| `e2e/` | 242 | 2719 KB | ✅ 可改 |
 | `品牌资料/` | 42 | 472 KB | ✅ 可改 |
 | `tmp/` | 22 | 135 KB | ✅ 可改 |
 | `docs/` | 17 | 321 KB | ✅ 可改 |
@@ -59,18 +59,18 @@
 
 | 文件 | 被导入次数 | 谁在依赖它 |
 |---|---|---|
-| `packages/domain/src/index.ts` | 515 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/i18n/src/index.ts` | 513 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
-| `packages/app-host/src/index.ts` | 326 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
-| `packages/ui/src/index.ts` | 273 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 244 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
-| `packages/sync-core/src/index.ts` | 219 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
-| `packages/storage/src/index.ts` | 193 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
+| `packages/i18n/src/index.ts` | 543 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/domain/src/index.ts` | 526 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
+| `packages/app-host/src/index.ts` | 332 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/ui/src/index.ts` | 290 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
+| `packages/design-system/src/index.ts` | 268 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/sync-core/src/index.ts` | 220 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
+| `packages/storage/src/index.ts` | 194 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `packages/shared-schema/src/index.ts` | 173 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `packages/op-log/src/index.ts` | 150 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
-| `e2e/tests/helpers.ts` | 137 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
+| `e2e/tests/helpers.ts` | 138 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
 | `server/src/db.ts` | 111 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
-| `packages/ai/src/index.ts` | 78 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-composer.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/ai/src/index.ts` | 79 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-composer.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `server/src/logger.ts` | 74 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/src/account/access-sessions.ts … |
 | `apps/mobile/src/ui/kit.tsx` | 65 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chain-of-thought.tsx, apps/mobile/src/ai/chat-composer.tsx … |
 | `server/src/sync/sync.types.ts` | 62 | server/scripts/dry-run-old-ops-sweep.ts, server/src/automation/worker-identity.ts, server/src/sync/cleanup.ts, server/src/sync/conflict.ts … |
@@ -79,8 +79,8 @@
 
 ## 4. 关键文件里定义了什么（枢纽 + 入口）
 
-- `packages/domain/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/i18n/src/index.ts` → （无顶层定义 / 未抽出）
+- `packages/domain/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/ui/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/design-system/src/index.ts` → （无顶层定义 / 未抽出）

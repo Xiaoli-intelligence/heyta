@@ -7,7 +7,9 @@
 import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
 import { BackHandler } from 'react-native';
 import type { TabKey } from './TabBar';
+import { getTabBarWorkspacesSnapshot } from './tab-preferences';
 import {
+  workspaceBackTarget,
   popNavigationEntry,
   pushNavigationEntry,
   type NavigationEntry,
@@ -18,6 +20,8 @@ export type { NavigationEntry, NavigationStacks } from './navigation-state';
 interface NavigationValue {
   readonly tab: TabKey;
   readonly setTab: (tab: TabKey) => void;
+  readonly openFromProfile: (tab: TabKey) => void;
+  readonly backToWorkspace: () => boolean;
   /** All tab stacks; a hidden tab remains mounted and keeps its route state. */
   readonly stacks: NavigationStacks;
   readonly stack: readonly NavigationEntry[];
@@ -31,7 +35,25 @@ interface NavigationValue {
 const NavigationContext = createContext<NavigationValue | null>(null);
 
 export function NavigationProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const [tab, setTab] = useState<TabKey>('tasks');
+  const [tab, selectTab] = useState<TabKey>(() => {
+    const pinned = getTabBarWorkspacesSnapshot();
+    return pinned.includes('tasks') ? 'tasks' : pinned[0] ?? 'tasks';
+  });
+  const fromProfile = useRef(false);
+  const setTab = (next: TabKey): void => {
+    fromProfile.current = false;
+    selectTab(next);
+  };
+  const openFromProfile = (next: TabKey): void => {
+    fromProfile.current = true;
+    selectTab(next);
+  };
+  const backToWorkspace = (): boolean => {
+    const target = workspaceBackTarget(tab, getTabBarWorkspacesSnapshot(), fromProfile.current);
+    if (target === null) return false;
+    setTab(target);
+    return true;
+  };
   const [stacks, setStacks] = useState<NavigationStacks>({
     tasks: [], calendar: [], focus: [], ai: [], habits: [], countdown: [], profile: [],
   });
@@ -50,11 +72,7 @@ export function NavigationProvider({ children }: { children: React.ReactNode }):
     const handler = (): boolean => {
       if (backHandlerRef.current?.() === true) return true;
       if (pop()) return true;
-      if (tab !== 'tasks') {
-        setTab('tasks');
-        return true;
-      }
-      return false;
+      return backToWorkspace();
     };
     const subscription = BackHandler.addEventListener('hardwareBackPress', handler);
     return () => subscription.remove();
@@ -64,6 +82,8 @@ export function NavigationProvider({ children }: { children: React.ReactNode }):
     () => ({
       tab,
       setTab,
+      openFromProfile,
+      backToWorkspace,
       stacks,
       stack,
       push,

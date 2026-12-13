@@ -530,23 +530,14 @@ export function SettingsScreen({
     about: 'action.info',
   };
 
-  const sectionRows: readonly SettingsRowModel[] = (
-    Object.keys(sectionLabels) as SettingsSectionKey[]
-  )
-    .filter(
-      (key) =>
-        // 账号那一组只有在宿主给了身份编辑器时才出现（没有账号时它是空的）。
-        key !== 'account' ||
-        (profileEditor !== undefined && profileEditor !== null && profileEditor !== false),
-    )
-    .map((key): SettingsRowModel => ({
-      kind: 'action',
-      discloses: true,
-      testID: `settings-section-${key}`,
-      label: sectionLabels[key],
-      leading: <Icon name={sectionIcons[key]} size="sm" color={tokens['color.foreground-muted']} />,
-      onPress: () => openSection(key),
-    }));
+  const sectionRow = (key: SettingsSectionKey): SettingsRowModel => ({
+    kind: 'action',
+    discloses: true,
+    testID: `settings-section-${key}`,
+    label: sectionLabels[key],
+    leading: <Icon name={sectionIcons[key]} size="sm" color={tokens['color.foreground-muted']} />,
+    onPress: () => openSection(key),
+  });
 
   const handleRequestClose = useCallback((): boolean => {
     const current = sectionRef.current;
@@ -567,7 +558,8 @@ export function SettingsScreen({
   const onClose = handleRequestClose;
 
   useEffect(() => {
-    navigation.setBackHandler(visible ? handleRequestClose : null);
+    if (!visible) return undefined;
+    navigation.setBackHandler(handleRequestClose);
     return () => navigation.setBackHandler(null);
   }, [handleRequestClose, navigation, visible]);
 
@@ -847,7 +839,7 @@ export function SettingsScreen({
 
   const renderSecurity = (): React.JSX.Element => (
     <>
-      {securityActions !== undefined && securityActions.length > 0 ? (
+      {accountHasCredential && securityActions !== undefined && securityActions.length > 0 ? (
         <>
           <SectionHeader title={t('mobile.security.trigger')} />
           <SettingsSection
@@ -921,7 +913,7 @@ export function SettingsScreen({
         return (
           <>
             {profileEditor}
-            {onOpenAuth !== undefined && accountHasCredential === true ? (
+            {onOpenAuth !== undefined ? (
               <SettingsSection
                 variant="card"
                 rows={[
@@ -929,7 +921,7 @@ export function SettingsScreen({
                     kind: 'action',
                     discloses: true,
                     testID: 'settings-account-switch',
-                    label: t('mobile.profile.account.switchAccount'),
+                    label: accountHasCredential ? t('mobile.profile.account.switchAccount') : t('mobile.profile.account.signIn'),
                     leading: <Icon name="tab.profile" size="sm" color={tokens['color.foreground-muted']} />,
                     onPress: () => onOpenAuth(),
                   },
@@ -974,30 +966,23 @@ export function SettingsScreen({
         return renderAbout();
       case undefined:
         return (
-          /*
-            🔴 「更多设置」= 深层配置的**二级目录**。主要设置（功能模块 / 外观与语言 /
-            订阅 / 提醒）已经前置到「我的」首屏；这里只留账号安全、数据与同步、
-            提醒与通知（送达与小组件）、AI、关于这些不常改的东西。
-
-            分组不是为了好看：原来是「一张卡 6 行靠在顶部、下面一大片空白」，
-            现在拆成两张卡（账号与数据 / 提醒与应用），既交代了关系，
-            也让一屏里的内容**占满**而不是全挤在最上面。
-          */
           <>
             <SettingsSection
               variant="card"
               testID="settings-directory"
-              rows={sectionRows.filter((row) =>
-                ['account', 'data'].some((key) => row.testID === `settings-section-${key}`),
-              )}
+              rows={[sectionRow('account'), sectionRow('subscription')]}
             />
             <SettingsSection
               variant="card"
               testID="settings-directory-app"
-              rows={sectionRows.filter((row) =>
-                ['notifications', 'features', 'about'].some((key) => row.testID === `settings-section-${key}`),
-              )}
+              rows={[sectionRow('appearance'), sectionRow('notifications')]}
             />
+            <SettingsSection
+              variant="card"
+              testID="settings-directory-services"
+              rows={[sectionRow('data'), sectionRow('features')]}
+            />
+            <SettingsSection variant="card" testID="settings-directory-help" rows={[sectionRow('about')]} />
           </>
         );
     }
@@ -1026,7 +1011,7 @@ export function SettingsScreen({
           />
           <View style={styles.flex1}>
             <Text variant="headline" numberOfLines={1}>
-              {section === undefined ? t('mobile.settings.more') : sectionLabels[section]}
+              {section === undefined ? t('mobile.profile.entry.settings') : sectionLabels[section]}
             </Text>
           </View>
           {section === undefined ? null : (

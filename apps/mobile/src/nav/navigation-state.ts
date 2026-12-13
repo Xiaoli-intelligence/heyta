@@ -26,3 +26,12 @@ export function isProfileAssistantVisible(
 ): boolean {
   return tab === 'profile' && stacks.profile.at(-1)?.key === 'profile:assistant';
 }
+
+/** 底栏隐藏工作区时，返回键仍然落在可见入口。 */
+export function workspaceBackTarget(
+  current: TabKey, pinned: readonly TabKey[], fromProfile: boolean,
+): TabKey | null {
+  if (fromProfile && current !== 'profile') return 'profile';
+  const home = pinned.includes('tasks') ? 'tasks' : pinned[0] ?? 'tasks';
+  return current === home ? null : home;
+}

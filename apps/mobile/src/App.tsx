@@ -167,11 +167,10 @@ function handleMobileBoundaryError(
 function Shell(): React.JSX.Element {
   const t = useTokens();
   const { theme, reducedMotion } = useTheme();
-  const { tab, setTab } = useMobileNavigation();
+  const { tab, setTab, openFromProfile, backToWorkspace } = useMobileNavigation();
   /**
    * 这台设备选中的底栏工作空间（前四格）。读到损坏/缺失时由 `tab-preferences`
-   * 回默认，不抛。这里只读一次：DIY 改完由设置页写盘，下次冷启动生效
-   * （与 `task-sort` / 主题偏好同一条「设备本地偏好」纪律）。
+   * 回默认，不抛。保存成功后通知底栏立即更新。
    */
   const workspaces = useSyncExternalStore(
     subscribeTabBarWorkspaces,
@@ -418,16 +417,16 @@ function Shell(): React.JSX.Element {
           <AssistantScreen
             visible={tab === 'ai'}
             bottomOffset
-            onBack={() => { setTab('tasks'); }}
+            onBack={backToWorkspace}
           />
         </View>
         <View style={{ flex: 1, display: tab === 'habits' ? 'flex' : 'none' }}>
-          <HabitsScreen onBack={() => { setTab('tasks'); }} />
+          <HabitsScreen onBack={backToWorkspace} />
         </View>
         <View style={{ flex: 1, display: tab === 'countdown' ? 'flex' : 'none' }}>
-          <CountdownScreen onBack={() => { setTab('tasks'); }} />
+          <CountdownScreen onBack={backToWorkspace} />
         </View>
-        <View style={{ flex: 1, display: tab === 'profile' ? 'flex' : 'none' }}><ProfileScreen onNavigateTab={(key) => { setTab(key); }} /></View>
+        <View style={{ flex: 1, display: tab === 'profile' ? 'flex' : 'none' }}><ProfileScreen onNavigateTab={openFromProfile} /></View>
       </Animated.View>
       <TabBar
         background={tab === 'profile' ? 'grouped' : 'surface'}

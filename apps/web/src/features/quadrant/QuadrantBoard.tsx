@@ -33,15 +33,12 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { useRowDragSensors } from '../../lib/drag-interaction.js';
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
-  closestCenter,
   pointerWithin,
   useDroppable,
-  useSensor,
-  useSensors,
   type CollisionDetection,
   type DragEndEvent,
 } from '@dnd-kit/core';
@@ -138,8 +135,7 @@ function QuadrantSortableRow({
       position: 'relative' as const,
       // 有 DragOverlay 跟着指针走，原行就隐掉，避免"两个影子"。
       opacity: sortable.isDragging ? 0 : undefined,
-      // 触屏上允许纵向拖动整行（否则会被当成滚动手势）。
-      touchAction: 'none' as const,
+      userSelect: 'none' as const,
     }),
     [sortable.transform, sortable.transition, sortable.isDragging],
   );
@@ -269,7 +265,7 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
   );
 
   // 整行拖拽：距离阈值让"点一下"仍然是点击（勾选/打开），只有拖动才起拖。
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+  const sensors = useRowDragSensors();
 
   /**
    * 碰撞：**行优先**。行本身也是 droppable，格子投放区铺满整格 —— 若一视同仁，
@@ -280,8 +276,7 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
     const hits = pointerWithin(args);
     const rowHits = hits.filter((collision) => !String(collision.id).startsWith('cell:'));
     if (rowHits.length > 0) return rowHits;
-    if (hits.length > 0) return hits;
-    return closestCenter(args);
+    return hits;
   }, []);
 
   const renderCellOverlay = useCallback(
@@ -405,8 +400,9 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
       collisionDetection={collisionDetection}
       onDragStart={(e) => {
         setActiveId(String(e.active.id));
-        const native = e.activatorEvent as PointerEvent | MouseEvent | undefined;
-        startYRef.current = typeof native?.clientY === 'number' ? native.clientY : null;
+        const native = e.activatorEvent;
+        const point = 'touches' in native ? (native as TouchEvent).touches[0] : native as PointerEvent;
+        startYRef.current = point?.clientY ?? null;
         pointerYRef.current = startYRef.current;
         setPointerY(startYRef.current);
       }}

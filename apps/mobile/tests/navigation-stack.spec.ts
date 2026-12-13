@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
+  workspaceBackTarget,
   isProfileAssistantVisible,
   popNavigationEntry,
   pushNavigationEntry,
@@ -11,7 +12,9 @@ const emptyStacks: NavigationStacks = {
   tasks: [],
   calendar: [],
   focus: [],
-  categories: [],
+  habits: [],
+  countdown: [],
+  ai: [],
   profile: [],
 };
 
@@ -80,4 +83,12 @@ describe('移动端二级导航栈', () => {
       'useState<MobileFeatureEntryKey | null>(null)',
     );
   });
+});
+
+it('入口决定返回位置，隐藏任务后不会返回一个没有选中项的首页', () => {
+  expect(workspaceBackTarget('ai', ['tasks', 'focus'], true)).toBe('profile');
+  expect(workspaceBackTarget('tasks', ['calendar', 'focus'], true)).toBe('profile');
+  expect(workspaceBackTarget('profile', ['calendar', 'focus'], false)).toBe('calendar');
+  expect(workspaceBackTarget('calendar', ['calendar', 'focus'], false)).toBeNull();
+  expect(workspaceBackTarget('calendar', ['calendar', 'tasks'], false)).toBe('tasks');
 });

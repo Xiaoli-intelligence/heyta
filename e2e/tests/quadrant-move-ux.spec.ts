@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
-import { openApp, switchView } from './helpers';
+import { openReturningApp, switchView } from './helpers';
 
 /**
  * 四象限的**移动 UX**。
@@ -39,8 +39,8 @@ test('四象限：整行拖拽到别的格，并能撤销回来（1280 / 双列�
   // 三趟拖拽 × 每趟 9s 回执暂停验证 —— 总时长本就接近默认 60s，放宽到 180s。
   test.setTimeout(180_000);
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page, '/?lang=zh-CN');
-  const input = page.locator('input[placeholder^="添加任务"]');
+  await openReturningApp(page, '/?lang=zh-CN');
+  const input = page.getByTestId('capture-input');
   await input.fill('用整行拖拽安排任务');
   await input.press('Enter');
   await switchView(page, '四象限');
@@ -92,8 +92,8 @@ test('四象限：整行拖拽到别的格，并能撤销回来（1280 / 双列�
 
 test('四象限：行上不再有任何移动/拖拽按钮（375 / 单列）', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
-  await openApp(page, '/?lang=zh-CN');
-  const input = page.locator('input[placeholder^="添加任务"]');
+  await openReturningApp(page, '/?lang=zh-CN');
+  const input = page.getByTestId('capture-input');
   await input.fill('单列也不能有移动按钮');
   await input.press('Enter');
   await switchView(page, '四象限');
@@ -106,8 +106,8 @@ test('四象限：行上不再有任何移动/拖拽按钮（375 / 单列）', a
 
 test('四象限：拖拽时整条任务完整跟随指针（DragOverlay）', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page, '/?lang=zh-CN');
-  const input = page.locator('input[placeholder^="添加任务"]');
+  await openReturningApp(page, '/?lang=zh-CN');
+  const input = page.getByTestId('capture-input');
   await input.fill('拖拽预览要完整显示的任务');
   await input.press('Enter');
   await switchView(page, '四象限');
@@ -132,8 +132,8 @@ test('四象限：拖拽时整条任务完整跟随指针（DragOverlay）', asy
 
 test('四象限：拖到两条任务之间会出现插入线', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page, '/?lang=zh-CN');
-  const input = page.locator('input[placeholder^="添加任务"]');
+  await openReturningApp(page, '/?lang=zh-CN');
+  const input = page.getByTestId('capture-input');
   await input.fill('插入线任务甲');
   await input.press('Enter');
   await input.fill('插入线任务乙');

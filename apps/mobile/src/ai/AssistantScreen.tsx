@@ -143,7 +143,7 @@ export function AssistantScreen({
   onOpenPrivacy,
   controller = mobileAssistantController,
 }: {
-  onBack: () => void;
+  onBack: () => void | boolean;
   visible?: boolean;
   /** 作为**底部 tab 根页**时，为浮动标签栏预留高度，否则输入框会被压在栏下。 */
   bottomOffset?: boolean;
@@ -293,8 +293,7 @@ export function AssistantScreen({
     const handler = (): boolean => {
       if (snapshot.phase === 'running') return true;
       if (snapshot.phase === 'disclose') { controller.cancelDisclosure(); return true; }
-      onBack();
-      return true;
+      return onBack() !== false;
     };
     navigation.setBackHandler(handler);
     return () => navigation.setBackHandler(null);

@@ -80,7 +80,7 @@
 
 | 动作 | 作用域 | 应有层级 | 当前入口 | 第二入口 | 类型 | 处置 |
 |---|---|---|---|---|---|---|
-| 新建任务 `create` | 全局 | 视图 | apps/web/src/App.tsx:3424（CaptureComposer destination={） | apps/web/src/features/calendar/CalendarHeaderToolbar.tsx:154（calendar-capture-toggle） | 直接 | 保留 — 视图层：每个视图自己的采集面（探针 A）；全局只该留一个快捷键，而 web 今天只有 ⌘K 一个全局键（探针 A 把"全局新建键位"标为未核实） |
+| 新建任务 `create` | 全局 | 视图 | apps/web/src/App.tsx:3939（<CaptureComposer） | apps/web/src/features/calendar/CalendarHeaderToolbar.tsx:154（calendar-capture-toggle） | 直接 | 保留 — 视图层：每个视图自己的采集面（探针 A）；全局只该留一个快捷键，而 web 今天只有 ⌘K 一个全局键（探针 A 把"全局新建键位"标为未核实） |
 | 切换视图 `switchView` | 全局 | 全局 | apps/web/src/features/shell/RailNavigation.tsx:110（rail-view-${tab.key}） | apps/web/src/App.tsx:2310（onSelect: () => goToView(tab.key)）） · apps/web/src/App.tsx:2525（toLowerCase() !== 'k'） | 直接 | 保留 — rail 是主入口；⌘K 与深链是第二条输入通路（C3 口径：同一入口的不同输入） |
 | 全局搜索 `search` | 全局 | 全局 | apps/web/src/App.tsx:2525（toLowerCase() !== 'k'） | apps/web/src/features/shell/RailNavigation.tsx:110（rail-view-${tab.key}） | 直接 | 保留 — J6 的镜像：⌘K 是 rail「搜索」tab 的键盘镜像，不是第二个落点 |
 | 设日期 `dueDate` | 单值 | 字段 | apps/web/src/features/tasks/TaskDetailCard.tsx:639（&lt;DueField） | apps/web/src/features/quadrant/QuadrantBoard.tsx:342（await store.setQuadrantDrop） · apps/web/src/App.tsx:3691（onScheduleTask） | 直接,隐式 | 收敛 — 两处**隐式**入口（四象限拖放 / 时间线拖放）会顺带写 dueDate —— 用户不觉得自己在改日期，见 `r14-entry-duplication.md` §3 第 3 条 |
@@ -106,7 +106,7 @@
 | 共享清单 `share` | 全局 | 视图 | apps/web/src/App.tsx:3320（testID="share-open-button"） | — | 直接 | 保留 — 条件：只停在自己的清单且同步已配置 |
 | 助手 `assistant` | 全局 | 视图 | apps/web/src/features/shell/RailNavigation.tsx:469（rail-assistant） | apps/web/src/App.tsx:3273（testID="assistant-open"） | 直接 | 保留 — 第二处只在详情列收起时出现（互斥条件成立，B6） |
 | 详情栏开关 `detailPaneToggle` | 全局 | 视图 | apps/web/src/App.tsx:3335（data-testid="detail-pane-toggle"） | — | 直接 | 收敛 — B5 的修法：`⋯` 里那枚「展开详情栏」已删，收起态只剩页头这一枚（见 §5） |
-| 开设置 `settings` | 全局 | 全局 | apps/web/src/features/shell/AccountMenu.tsx:367（web.shell.account.settings） | apps/web/src/App.tsx:2807（onResetTasks={() => useTaskStore.getState()） | 直接 | 保留 — 头像菜单是主入口；AI / 同步 / 帮助 / 深链各自只带锚点跳转（探针 B） |
+| 开设置 `settings` | 全局 | 全局 | apps/web/src/features/shell/AccountMenu.tsx:367（web.shell.account.settings） | apps/web/src/App.tsx:3341（onOpenSettings={() => {） | 直接 | 保留 — 头像菜单是主入口；AI / 同步 / 帮助 / 深链各自只带锚点跳转（探针 B） |
 | 退出登录 `signOut` | 全局 | 全局 | apps/web/src/features/settings/ProfileOverview.tsx:215（data-testid="profile-center-signout"） | — | 直接 | 保留 — **R13a 起主入口在「我的」页底部**；头像菜单那条已删（一个动作一个主入口，代价是退出多一次点击） |
 | 批量完成 `bulkComplete` | 多条 | 对象 | apps/web/src/App.tsx:3042（data-testid="bulk-complete"） | — | 直接 | 保留 — 只完成、不能取消 —— 与单条完成是**不同语义**，登记为债（`r14-entry-duplication.md` §2） |
 | 批量删除 `bulkDelete` | 多条 | 对象 | apps/web/src/App.tsx:3096（data-testid="bulk-delete"） | — | 直接 | 保留 |

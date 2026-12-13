@@ -27,12 +27,12 @@
  * 本文件只回答"指针落在了第几行"（这是 UI 事实）。
  */
 
+import { exactDrop } from '../../lib/drag-interaction.js';
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import {
   DndContext,
   KeyboardSensor,
   PointerSensor,
-  closestCenter,
   useSensor,
   useSensors,
   type DragEndEvent,
@@ -218,7 +218,7 @@ export function ManualSortScope({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={exactDrop}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {

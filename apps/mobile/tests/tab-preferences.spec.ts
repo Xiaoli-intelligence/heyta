@@ -18,6 +18,7 @@ import {
   DEFAULT_TAB_BAR_WORKSPACES,
   TAB_BAR_WORKSPACE_KEYS,
   PREF_KEY_TAB_BAR_WORKSPACES,
+  reorderWorkspace,
   normalizeWorkspaceKeys,
   readTabBarWorkspaces,
   resetTabBarWorkspaces,
@@ -138,5 +139,19 @@ describe('设备本地读写', () => {
     prefsStore.writable = false;
     expect(() => writeTabBarWorkspaces(['tasks', 'focus'])).not.toThrow();
     expect(writeTabBarWorkspaces(['tasks', 'focus'])).toBe(false);
+  });
+});
+
+describe('底栏重排', () => {
+  it('换位保持其他项的相对顺序，不修改输入', () => {
+    const original = ['calendar', 'tasks', 'focus', 'ai'] as const;
+    expect(reorderWorkspace(original, 'tasks', 3)).toEqual(['calendar', 'focus', 'ai', 'tasks']);
+    expect(reorderWorkspace(original, 'focus', 0)).toEqual(['focus', 'calendar', 'tasks', 'ai']);
+    expect(original[1]).toBe('tasks');
+  });
+  it('中断、板外释放、未固定和原位落下都不产生新顺序', () => {
+    for (const target of [null, -1, 1, 4, 1.5])
+      expect(reorderWorkspace(DEFAULT_TAB_BAR_WORKSPACES, 'calendar', target)).toBeNull();
+    expect(reorderWorkspace(DEFAULT_TAB_BAR_WORKSPACES, 'habits', 0)).toBeNull();
   });
 });

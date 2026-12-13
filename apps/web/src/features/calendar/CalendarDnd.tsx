@@ -17,15 +17,13 @@
  */
 
 import { useCallback, useState, type ReactNode } from 'react';
+import { useRowDragSensors } from '../../lib/drag-interaction.js';
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
   pointerWithin,
   useDraggable,
   useDroppable,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragStartEvent,
 } from '@dnd-kit/core';
@@ -74,11 +72,7 @@ export function CalendarDragProvider({
 }): React.JSX.Element {
   const [activeId, setActiveId] = useState<string | null>(null);
 
-  const sensors = useSensors(
-    // 🔴 位移超过 6px 才算"拖"：低于它仍是一次点击 ——
-    //   格子的 `onPress` 是"选中这天 + 开捕获框"，不能被一次轻点吞掉。
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-  );
+  const sensors = useRowDragSensors();
 
   const handleDragStart = useCallback((event: DragStartEvent) => {
     setActiveId(String(event.active.id));

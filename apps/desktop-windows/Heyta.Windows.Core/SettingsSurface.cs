@@ -33,34 +33,27 @@ public static class SettingsSurface
     public const string DefaultSection = "settings-group-appearance";
 
     /// <summary>
-    /// 合法分节 id 的清单。**与 `apps/web/src/App.tsx` 的 `SETTINGS_NAV_ITEMS` 同源**。
-    ///
-    /// ⚠️ 这里是一份抄件，成因是它要跨语言（C# 读不到 TS 常量）。
-    /// 所以它只允许有**一个**消费者：<see cref="BuildRelativeUrl"/> 的校验。
-    /// 判据：`SettingsSurfaceTests` 用逐项相等盯住这张表；
-    /// 网页端新增一节时，那条测试不会红（它读不到 TS），
-    /// 但 `BuildRelativeUrl` 会**响亮拒绝**那个新 id ——
-    /// 这正是要的：宁可窗口报"不认识这一节"，也不要它悄悄打开第一节。
+    /// 分区顺序和旧链接由 Web 端 settings-platform-contract.spec.ts 跨语言比对。
     /// </summary>
     public static readonly string[] KnownSections =
     [
-        // 七组（2026-10-27 IA 迁移后的**新** id）：账号 / 订阅 / 数据与同步 /
-        // 提醒与通知 / 外观与语言 / 功能与 AI / 关于与帮助。
         "settings-group-profile",
         "settings-group-subscription",
+        "settings-group-appearance",
+        "settings-group-notifications",
         "settings-group-feature-modules",
         "settings-group-smart-lists",
         "settings-group-data",
-        "settings-group-notifications",
-        "settings-group-appearance",
         "settings-group-ai",
         "settings-group-integrations",
         "settings-group-help",
-        // 旧 id 仍然收：网页端有一张折叠表把它们落到新组（`settings-deep-link.ts`），
-        // 而窗口这边**不该比网页更早拒绝**——否则同一个深链在两处表现不同。
-        "settings-group-sync",
+        // 旧链接由 Web 映射到对应分区。
         "settings-group-account",
+        "settings-group-security",
+        "settings-group-sync",
         "settings-group-general",
+        "settings-group-features",
+        "settings-group-about",
     ];
 
     /// <summary>

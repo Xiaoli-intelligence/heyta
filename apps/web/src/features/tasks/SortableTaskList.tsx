@@ -5,10 +5,10 @@
  * 拖拽结束 ⇒ 对每条移动的任务调 setOrder(id, index)。
  */
 
+import { exactDrop } from '../../lib/drag-interaction.js';
 import React, { useCallback } from 'react';
 import {
   DndContext,
-  closestCenter,
   KeyboardSensor,
   PointerSensor,
   useSensor,
@@ -86,7 +86,7 @@ export function SortableTaskList({
   }
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+    <DndContext sensors={sensors} collisionDetection={exactDrop} onDragEnd={handleDragEnd}>
       <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <div role="list">
           {items.map((item) => (

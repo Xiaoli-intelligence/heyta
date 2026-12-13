@@ -6,15 +6,8 @@
  * 本屏只负责交互与把结果写回去。保存后由 `subscribeTabBarWorkspaces` 通知外壳实时重排。
  * 「我的」固定在最右，不在此列、不参与排序。
  *
- * 🔴 交互（2026-11-27 产品改版，对标滴答清单的「功能模块」排序）：
- *   · **直接上下拖拽**排序。一整行握在手里、1:1 跟手，越过邻居就换位；
- *     不再用「上移 / 下移」两枚箭头（两个字号相同的下箭头既看不懂也没有必要）。
- *   · **不再用勾选框 / 序号**表达"已选"：是否上底栏是右侧那一枚开关的事，
- *     顺序就是列表从上到下的位置本身。勾 + 序号 + 位置三重表达同一件事，删到只剩位置。
- *   · 拖拽只作用在**已选**那一段（未选的在下面，拨开关才会进来）。
- *
- * 动画走 Apple《Designing Fluid Interfaces》那套：抓起来 1:1 跟手（§2）、
- * 松手从**当前值**弹回（§3，不用固定时长动画）、邻居让位用位移而不是重排（§7）。
+ * 已选行的手柄支持拖动排序、轻点微调和读屏操作。越界或中断时恢复原位。
+ * 行开关负责加入和移出。拖动时只平移相邻行，松手后再提交顺序。
  */
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -27,13 +20,12 @@ import { WORKSPACE_TAB_META } from '../nav/workspaces';
 import {
   DEFAULT_TAB_BAR_WORKSPACES,
   getTabBarWorkspacesSnapshot,
-  resetTabBarWorkspaces,
+  MIN_WORKSPACES,
+  MAX_WORKSPACES,
+  reorderWorkspace,
   writeTabBarWorkspaces,
   type WorkspaceKey,
 } from '../nav/tab-preferences';
-
-const MIN_WORKSPACES = 2;
-const MAX_WORKSPACES = 4;
 
 /** 一行的固定高度（拖拽位移按它换算索引）。取触控下限 + 一格内边距。 */
 function useRowHeight(): number {
@@ -84,7 +76,7 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
    */
   const display = useMemo<WorkspaceKey[]>(() => {
     const selected = draft;
-    const rest = WORKSPACE_TAB_META.map((m) => m.key).filter((key) => !selected.includes(key));
+    const rest = WORKSPACE_TAB_META.map(m => m.key).filter(key => !selected.includes(key));
     return [...selected, ...rest];
   }, [draft]);
 
@@ -104,13 +96,21 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
 
   const dragY = useRef(new Animated.Value(0)).current;
   const dragKeyRef = useRef<WorkspaceKey | null>(null);
+  const track = useRef<View>(null);
+  const bounds = useRef<{ x: number; y: number; width: number } | null>(null);
+  const [adjust, setAdjust] = useState<WorkspaceKey | null>(null);
   const startIndexRef = useRef(0);
   const targetIndexRef = useRef(0);
   const [dragKey, setDragKey] = useState<WorkspaceKey | null>(null);
 
   const commit = (next: WorkspaceKey[]): void => {
+    if (!writeTabBarWorkspaces(next)) {
+      setError(t('mobile.tabbarCustomize.saveFailed'));
+      return;
+    }
+    setError(undefined);
+    setAdjust(null);
     setDraft(next);
-    writeTabBarWorkspaces(next);
   };
 
   const resetDragVisuals = (): void => {
@@ -118,46 +118,34 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
     dragY.setValue(0);
   };
 
-  const finishDrag = (): void => {
+  const finishDrag = (target: number | null): void => {
     const key = dragKeyRef.current;
     if (key === null) return;
-    const from = startIndexRef.current;
-    const to = targetIndexRef.current;
     dragKeyRef.current = null;
     setDragKey(null);
     resetDragVisuals();
-    if (to !== from) {
-      const next = [...draftRef.current];
-      const [moved] = next.splice(from, 1);
-      if (moved !== undefined) {
-        next.splice(to, 0, moved);
-        commit(next);
-      }
-    }
-  };
-
-  /** 松手弹回用**当前手速**接到临界阻尼弹簧上（不写死时长）。 */
-  const settleActive = (): void => {
-    Animated.spring(dragY, {
-      toValue: 0,
-      useNativeDriver: false,
-      speed: 20,
-      bounciness: 0,
-    }).start(finishDrag);
+    const next = reorderWorkspace(draftRef.current, key, target);
+    if (next) commit(next);
   };
 
   const makePanResponder = useMemo(
     () =>
       (key: WorkspaceKey): ReturnType<typeof PanResponder.create> =>
         PanResponder.create({
-          onStartShouldSetPanResponder: () => false,
+          onStartShouldSetPanResponder: () => dragKeyRef.current === null,
+          onPanResponderTerminationRequest: () => false,
           onMoveShouldSetPanResponder: (_e, g) =>
             Math.abs(g.dy) > tokens['space.1'] && Math.abs(g.dy) > Math.abs(g.dx),
           onPanResponderGrant: () => {
+            if (dragKeyRef.current !== null) return;
             const idx = displayRef.current.indexOf(key);
             const maxSelectedIndex = draftRef.current.length - 1;
             if (idx < 0 || idx > maxSelectedIndex) return; // 未选的行不可拖
             dragKeyRef.current = key;
+            bounds.current = null;
+            track.current?.measureInWindow((x, y, width) => {
+              if (dragKeyRef.current === key) bounds.current = { x, y, width };
+            });
             startIndexRef.current = idx;
             targetIndexRef.current = idx;
             dragY.setValue(0);
@@ -165,10 +153,11 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
           },
           onPanResponderMove: (_e, g) => {
             if (dragKeyRef.current !== key) return;
-            dragY.setValue(g.dy);
             const maxSelectedIndex = draftRef.current.length - 1;
             const start = startIndexRef.current;
-            const target = clamp(start + Math.round(g.dy / ROW_H), 0, maxSelectedIndex);
+            const offset = clamp(g.dy, -start * ROW_H, (maxSelectedIndex - start) * ROW_H);
+            dragY.setValue(offset);
+            const target = start + Math.round(offset / ROW_H);
             targetIndexRef.current = target;
             for (let j = 0; j < draftRef.current.length; j += 1) {
               const k = draftRef.current[j]!;
@@ -179,28 +168,48 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
               anims[k].setValue(shift);
             }
           },
-          onPanResponderRelease: () => settleActive(),
-          onPanResponderTerminate: () => settleActive(),
+          onPanResponderRelease: (event, gesture) => {
+            if (dragKeyRef.current !== key) return;
+            const area = bounds.current;
+            const { pageX, pageY } = event.nativeEvent;
+            if (
+              !area ||
+              pageX < area.x ||
+              pageX > area.x + area.width ||
+              pageY < area.y ||
+              pageY >= area.y + draftRef.current.length * ROW_H
+            ) {
+              finishDrag(null);
+              return;
+            }
+            if (Math.hypot(gesture.dx, gesture.dy) <= tokens['space.1']) {
+              setAdjust(current => (current === key ? null : key));
+              finishDrag(null);
+              return;
+            }
+            finishDrag(targetIndexRef.current);
+          },
+          onPanResponderTerminate: () => finishDrag(null),
         }),
     // anims / ROW_H / tokens 都是稳定引用（anims 由 ref 保证）
     [ROW_H, tokens, anims, dragY],
   );
 
-  const panRespondersRef = useRef<Record<WorkspaceKey, ReturnType<typeof PanResponder.create>> | null>(null);
-  if (panRespondersRef.current === null) {
+  const responders = useMemo(() => {
     const map = {} as Record<WorkspaceKey, ReturnType<typeof PanResponder.create>>;
     for (const meta of WORKSPACE_TAB_META) map[meta.key] = makePanResponder(meta.key);
-    panRespondersRef.current = map;
-  }
+    return map;
+  }, [makePanResponder]);
 
   const toggle = (key: WorkspaceKey): void => {
+    if (dragKeyRef.current !== null) return;
     if (draft.includes(key)) {
       if (draft.length <= MIN_WORKSPACES) {
         setError(t('mobile.tabbarCustomize.error.min', { min: MIN_WORKSPACES }));
         return;
       }
       setError(undefined);
-      commit(draft.filter((k) => k !== key));
+      commit(draft.filter(k => k !== key));
       return;
     }
     if (draft.length >= MAX_WORKSPACES) {
@@ -213,20 +222,11 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
 
   /** 无屏读用户的等价操作：把无障碍焦点所在行上移 / 下移一格（配合 accessibilityActions）。 */
   const nudge = (key: WorkspaceKey, dir: -1 | 1): void => {
-    const from = draftRef.current.indexOf(key);
-    const to = from + dir;
-    if (from < 0 || to < 0 || to >= draftRef.current.length) return;
-    const next = [...draftRef.current];
-    next[from] = next[to]!;
-    next[to] = key;
-    commit(next);
+    const next = reorderWorkspace(draftRef.current, key, draftRef.current.indexOf(key) + dir);
+    if (next) commit(next);
   };
 
-  const restore = (): void => {
-    resetTabBarWorkspaces();
-    setDraft([...DEFAULT_TAB_BAR_WORKSPACES]);
-    setError(undefined);
-  };
+  const restore = (): void => commit([...DEFAULT_TAB_BAR_WORKSPACES]);
 
   const styles = useMemo(
     () =>
@@ -279,7 +279,7 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
     <Screen
       title={t('mobile.tabbarCustomize.title')}
       actions={[{ icon: 'action.back', label: t('mobile.growth.back'), onPress: onBack }]}
-      scroll={false}
+      scrollEnabled={dragKey === null}
     >
       <View style={styles.wrap}>
         <Text variant="caption" style={styles.hint} testID="tabbar-customize-hint">
@@ -287,9 +287,9 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
         </Text>
 
         <View style={styles.card} testID="tabbar-customize-list">
-          <View style={[styles.track, { height: display.length * ROW_H }]}>
+          <View ref={track} collapsable={false} style={[styles.track, { height: display.length * ROW_H }]}>
             {display.map((key, index) => {
-              const meta = WORKSPACE_TAB_META.find((m) => m.key === key);
+              const meta = WORKSPACE_TAB_META.find(m => m.key === key);
               if (meta === undefined) return null;
               const selected = draft.includes(key);
               const isDragging = dragKey === key;
@@ -327,28 +327,49 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
                         {t(meta.labelKey)}
                       </Text>
                     </Pressable>
-                    <Switch
-                      value={selected}
-                      onValueChange={() => {
-                        toggle(key);
-                      }}
-                      trackColor={{ false: tokens['color.border'], true: tokens['color.primary'] }}
-                      thumbColor={tokens['color.surface']}
-                      ios_backgroundColor={tokens['color.border']}
-                      testID={`tabbar-switch-${key}`}
-                    />
+                    {adjust === key && selected ? (
+                      <View style={{ flexDirection: 'row' }}>
+                        {index > 0 ? (
+                          <Button
+                            tone="ghost"
+                            label={t('mobile.tabbarCustomize.up')}
+                            onPress={() => nudge(key, -1)}
+                          />
+                        ) : null}
+                        {index < draft.length - 1 ? (
+                          <Button
+                            tone="ghost"
+                            label={t('mobile.tabbarCustomize.down')}
+                            onPress={() => nudge(key, 1)}
+                          />
+                        ) : null}
+                      </View>
+                    ) : (
+                      <View style={{ justifyContent: 'center', height: ROW_H }}>
+                        <Switch
+                          value={selected}
+                          onValueChange={() => {
+                            toggle(key);
+                          }}
+                          trackColor={{ false: tokens['color.border'], true: tokens['color.primary'] }}
+                          thumbColor={tokens['color.surface']}
+                          ios_backgroundColor={tokens['color.border']}
+                          testID={`tabbar-switch-${key}`}
+                        />
+                      </View>
+                    )}
                     {selected ? (
                       <View
                         style={styles.handle}
-                        {...panRespondersRef.current![key].panHandlers}
+                        {...responders[key].panHandlers}
                         accessible
                         accessibilityRole="adjustable"
-                        accessibilityLabel={t('mobile.tabbarCustomize.reorder')}
+                        accessibilityLabel={t(meta.labelKey) + ' ' + t('mobile.tabbarCustomize.reorder')}
                         accessibilityActions={[
                           { name: 'increment', label: t('mobile.tabbarCustomize.up') },
                           { name: 'decrement', label: t('mobile.tabbarCustomize.down') },
                         ]}
-                        onAccessibilityAction={(event) => {
+                        onAccessibilityAction={event => {
                           if (event.nativeEvent.actionName === 'increment') nudge(key, -1);
                           else if (event.nativeEvent.actionName === 'decrement') nudge(key, 1);
                         }}

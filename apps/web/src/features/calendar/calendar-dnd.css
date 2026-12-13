@@ -17,7 +17,7 @@
 /* 一根任务条的外层。抓得住的手感 + 触屏不许被读成页面滚动。 */
 .ht-content__cal-drag {
   cursor: grab;
-  touch-action: none;
+  -webkit-touch-callout: none;
   user-select: none;
 }
 

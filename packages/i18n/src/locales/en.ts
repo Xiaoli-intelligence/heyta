@@ -3744,6 +3744,7 @@ export const en = {
   // Drag-to-reschedule: the entry hint / a11y label, then the announcement after
   // the drop (`{date}` is already localized).
   'mobile.calendar.dragReschedule': 'Drag task onto a day cell to reschedule',
+  'mobile.calendar.undoReschedule': 'Undo',
   'mobile.calendar.rescheduledTo': 'Rescheduled to {date}',
 
   // ── Mobile · date picker ──────────────────────────────────
@@ -4062,6 +4063,7 @@ export const en = {
   'mobile.settings.section.integrations': 'Integrations',
   'mobile.profile.entry.features': 'All features',
   'mobile.profile.entry.stats': 'Stats & review',
+  'mobile.tabbarCustomize.saveFailed': 'Could not save the tab bar. Try again.',
   'mobile.tabbarCustomize.title': 'Bottom bar',
   'mobile.tabbarCustomize.hint': 'Pick {min}–{max}; “Me” stays last',
   'mobile.tabbarCustomize.up': 'Move up',

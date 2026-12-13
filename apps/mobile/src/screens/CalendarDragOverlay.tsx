@@ -5,21 +5,14 @@
  * 手机端「长按任务卡 350ms → 拖动到某一天 → 松手改期」的交互实现。
  * 纯几何判定见 `calendar-drag-hit`；这里负责：
  *  - 用 PanResponder 做长按 + 拖动；
- *  - 用 onLayout + measureInWindow 登记每个日期格在窗口中的坐标；
+ *  - 用 按下时通过 measureInWindow 登记每个日期格在窗口中的坐标；
  *  - 拖动时高亮命中的日期格，松手命中有效日期即调用 onReschedule。
  *
  * 所有尺寸 / 颜色均来自 useTokens()，不写死 hex 与 px。
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated,
-  PanResponder,
-  StyleSheet,
-  View,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { Animated, PanResponder, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { HeytaNativeTokens } from '@heyta/design-system';
 import { Text } from '../ui/kit';
@@ -68,7 +61,7 @@ export interface MobileCalendarDragResult {
 interface DayCellWrapperProps {
   readonly date: string;
   readonly highlighted: boolean;
-  readonly onLayoutRect: (date: string, rect: DayCellRect) => void;
+  readonly registerCell: (date: string, cell: View | null) => void;
   readonly tokens: HeytaNativeTokens;
   readonly children: React.ReactNode;
 }
@@ -77,16 +70,16 @@ interface DayCellWrapperProps {
 function DayCellWrapper({
   date,
   highlighted,
-  onLayoutRect,
+  registerCell,
   tokens,
   children,
 }: DayCellWrapperProps): React.JSX.Element {
   const t = tokens;
-  const viewRef = useRef<View>(null);
+  const attach = useCallback((cell: View | null) => registerCell(date, cell), [date, registerCell]);
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        wrapper: { position: 'relative' },
+        wrapper: { position: 'relative', flex: 1, minWidth: 0 },
         highlight: {
           position: 'absolute',
           top: 0,
@@ -95,21 +88,14 @@ function DayCellWrapper({
           bottom: 0,
           borderWidth: t['border-width.thick'],
           borderColor: t['color.primary'],
-          backgroundColor: t['color.primary-subtle'],
           borderRadius: t['radius.md'],
         },
       }),
     [t],
   );
 
-  const handleLayout = useCallback(() => {
-    viewRef.current?.measureInWindow((x, y, width, height) => {
-      onLayoutRect(date, { date, x, y, width, height });
-    });
-  }, [date, onLayoutRect]);
-
   return (
-    <View ref={viewRef} onLayout={handleLayout} style={styles.wrapper}>
+    <View ref={attach} collapsable={false} style={styles.wrapper}>
       {children}
       {highlighted ? <View pointerEvents="none" style={styles.highlight} /> : null}
     </View>
@@ -136,8 +122,18 @@ export function useMobileCalendarDrag({
   const onTapDayRef = useRef(onTapDay);
   onTapDayRef.current = onTapDay;
 
-  const registerRect = useCallback((date: string, rect: DayCellRect) => {
-    rectsRef.current.set(date, rect);
+  const cells = useRef(new Map<string, View>());
+  useEffect(() => {
+    if (!enabled) {
+      setDraggingTask(null);
+      setHoveredDate(null);
+    }
+  }, [enabled]);
+
+  const registerRect = useCallback((date: string, cell: View | null) => {
+    if (cell) cells.current.set(date, cell);
+    else cells.current.delete(date);
+    rectsRef.current.delete(date);
   }, []);
 
   const renderDayCellWrapper = useCallback(
@@ -146,7 +142,7 @@ export function useMobileCalendarDrag({
         key={date}
         date={date}
         highlighted={hoveredDate === date}
-        onLayoutRect={registerRect}
+        registerCell={registerRect}
         tokens={t}
       >
         {node}
@@ -157,14 +153,9 @@ export function useMobileCalendarDrag({
 
   // DraggableTaskRow 的组件身份保持稳定（依赖稳定），避免拖拽中重挂载。
   const DraggableTaskRow = useMemo(() => {
-    function Row({
-      taskId,
-      title,
-      children,
-      style,
-      testID,
-    }: DraggableTaskRowProps): React.JSX.Element {
+    function Row({ taskId, title, children, style, testID }: DraggableTaskRowProps): React.JSX.Element {
       const activatedRef = useRef(false);
+      const movedRef = useRef(false);
       const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
       const startRef = useRef({ x: 0, y: 0 });
 
@@ -178,6 +169,10 @@ export function useMobileCalendarDrag({
       useEffect(
         () => () => {
           clearTimer();
+          if (activatedRef.current) {
+            setDraggingTask(null);
+            setHoveredDate(null);
+          }
         },
         [clearTimer],
       );
@@ -193,11 +188,21 @@ export function useMobileCalendarDrag({
         () =>
           PanResponder.create({
             onStartShouldSetPanResponder: () => enabled,
-            onMoveShouldSetPanResponder: () => enabled,
+            onMoveShouldSetPanResponder: () => false,
             // 未进入拖拽时允许父级（如滚动容器）夺走响应者；拖拽中拒绝。
             onPanResponderTerminationRequest: () => !activatedRef.current,
-            onPanResponderGrant: (event) => {
+            onPanResponderGrant: event => {
               const { pageX, pageY } = event.nativeEvent;
+              const rects = new Map<string, DayCellRect>();
+              rectsRef.current = rects;
+              for (const [date, cell] of cells.current) {
+                cell.measureInWindow((x, y, width, height) => {
+                  if (cells.current.get(date) === cell && width > 0 && height > 0) {
+                    rects.set(date, { date, x, y, width, height });
+                  }
+                });
+              }
+              movedRef.current = false;
               startRef.current = { x: pageX, y: pageY };
               activatedRef.current = false;
               clearTimer();
@@ -208,21 +213,28 @@ export function useMobileCalendarDrag({
                 setDraggingTask({ taskId, title });
               }, LONG_PRESS_DELAY_MS);
             },
-            onPanResponderMove: (event) => {
+            onPanResponderMove: event => {
               const { pageX, pageY } = event.nativeEvent;
+              if (event.nativeEvent.touches.length > 1) {
+                clearTimer();
+                movedRef.current = true;
+                resetDrag();
+                return;
+              }
               if (!activatedRef.current) {
                 const dx = pageX - startRef.current.x;
                 const dy = pageY - startRef.current.y;
                 if (Math.hypot(dx, dy) > DRAG_MOVE_TOLERANCE_PX) {
+                  movedRef.current = true;
                   clearTimer();
                 }
                 return;
               }
               pan.setValue({ x: pageX, y: pageY });
               const hit = findHitDayCell(rectsRef.current, pageX, pageY);
-              setHoveredDate((prev) => (prev === hit ? prev : hit));
+              setHoveredDate(prev => (prev === hit ? prev : hit));
             },
-            onPanResponderRelease: (event) => {
+            onPanResponderRelease: event => {
               clearTimer();
               const { pageX, pageY } = event.nativeEvent;
               if (activatedRef.current) {
@@ -231,7 +243,10 @@ export function useMobileCalendarDrag({
                 if (target !== null) {
                   onRescheduleRef.current(taskId, target);
                 }
-              } else {
+              } else if (
+                !movedRef.current &&
+                Math.hypot(pageX - startRef.current.x, pageY - startRef.current.y) <= DRAG_MOVE_TOLERANCE_PX
+              ) {
                 const hit = findHitDayCell(rectsRef.current, pageX, pageY);
                 if (hit !== null) {
                   onTapDayRef.current?.(hit);
@@ -268,6 +283,7 @@ export function useMobileCalendarDrag({
               position: 'absolute',
               left: 0,
               top: 0,
+              maxWidth: '50%',
               paddingHorizontal: t['space.3'],
               paddingVertical: t['space.2'],
               backgroundColor: t['color.surface'],
@@ -279,18 +295,31 @@ export function useMobileCalendarDrag({
           }),
         [t],
       );
+      const layer = useRef<View>(null);
       if (draggingTask === null) {
         return null;
       }
       return (
-        <Animated.View
+        <View
+          ref={layer}
+          style={StyleSheet.absoluteFill}
           pointerEvents="none"
-          style={[styles.card, { transform: pan.getTranslateTransform() }]}
+          collapsable={false}
+          onLayout={() =>
+            layer.current?.measureInWindow((x, y) => {
+              pan.setOffset({ x: -x - t['space.8'], y: -y - t['space.8'] - t['space.4'] });
+            })
+          }
         >
-          <Text variant="caption" numberOfLines={1} style={styles.title}>
-            {draggingTask.title ?? ''}
-          </Text>
-        </Animated.View>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.card, { transform: pan.getTranslateTransform() }]}
+          >
+            <Text variant="caption" numberOfLines={1} style={styles.title}>
+              {draggingTask.title ?? ''}
+            </Text>
+          </Animated.View>
+        </View>
       );
     }
     return Card;

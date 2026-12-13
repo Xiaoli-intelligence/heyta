@@ -61,6 +61,9 @@ import {
   type Habit,
   type HabitLog,
   type LocalDate,
+  canRescheduleByCalendarDrag,
+  planCalendarDrop,
+  planCalendarDropUndo,
   type Task,
 } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
@@ -75,6 +78,7 @@ import {
 } from '@heyta/app-host';
 import {
   CalendarBoard,
+  receiptTimingOf,
   CalendarViewTabs,
   CALENDAR_VIEW_LABEL_KEYS,
   CALENDAR_VIEW_LABEL_KEYS_MOBILE,
@@ -122,6 +126,7 @@ import {
   DEFAULT_MOBILE_DISPLAY_OPTIONS,
   type MobileCalendarDisplayOptions,
 } from './calendar-display-model';
+import { useMobileCalendarDrag } from './CalendarDragOverlay';
 import { useTokens } from '../theme';
 
 /**
@@ -802,6 +807,49 @@ export function CalendarScreen({ active = true }: { active?: boolean } = {}): Re
     [displayOptions.showCompleted, scopedTasks],
   );
 
+  const tasksById = useMemo(() => new Map(visibleTasks.map(task => [task.id, task])), [visibleTasks]);
+  const [drop, setDrop] = useState<{
+    before: Task;
+    target: string;
+    plan: NonNullable<ReturnType<typeof planCalendarDrop>>;
+  } | null>(null);
+  useEffect(() => {
+    if (!drop) return;
+    if (!active) {
+      setDrop(null);
+      return;
+    }
+    const timer = setTimeout(() => setDrop(null), receiptTimingOf('undo')?.durationMs);
+    return () => clearTimeout(timer);
+  }, [active, drop]);
+
+  const drag = useMobileCalendarDrag({
+    enabled: active && view === 'month' && !!actions && busyId === null,
+    tokens,
+    onTapDay: pickDay,
+    onReschedule: (id, target) => {
+      const before = tasksById.get(id);
+      if (!before || !actions || busyId !== null) return;
+      const plan = planCalendarDrop(before, target);
+      if (!plan) return;
+      setBusyId(id);
+      setDrop(null);
+      void actions.setDueDate(id, plan.dueDate, plan.dueDateLocal).then(() => {
+        refresh();
+        setDrop({ before, target, plan });
+      }).catch(e => setError(String(e))).finally(() => setBusyId(null));
+    },
+  });
+  const moved = drop && tasksById.get(drop.before.id);
+  const undoDrop = () => {
+    if (!drop || !actions || busyId !== null || !moved) return;
+    const undo = planCalendarDropUndo(drop.before);
+    setDrop(null);
+    setBusyId(moved.id);
+    void actions.setDueDate(moved.id, undo.dueDate ?? undefined, undo.dueDateLocal ?? undefined)
+      .then(refresh).catch(e => setError(String(e))).finally(() => setBusyId(null));
+  };
+
   /** 周条小圆点：这天有没有内容（任务 / 习惯）。日期判断走领域 `isScheduledOn`。 */
   const taskDates = useMemo(() => {
     const set = new Set<string>();
@@ -895,8 +943,7 @@ export function CalendarScreen({ active = true }: { active?: boolean } = {}): Re
        */
       title={rangeTitle}
       chrome="board"
-      /* 月档是整面看板：去掉底部 88dp 的 bottomInset 占位，让月格真正贴到底（对齐滴答）。其它档保留。 */
-      bottomInset={view !== 'month'}
+      scrollEnabled={drag.draggingTask === null}
       header={
         <CalendarCapsuleHeader
           monthLabel={labels.monthTitle(cursor)}
@@ -1084,6 +1131,16 @@ export function CalendarScreen({ active = true }: { active?: boolean } = {}): Re
         />
       ) : (
       <CalendarBoard
+        renderDayCellWrapper={view === 'month' ? drag.renderDayCellWrapper : undefined}
+        renderBarWrapper={(bar, node) => {
+          const task = tasksById.get(bar.id);
+          if (view !== 'month' || bar.event || !task || !canRescheduleByCalendarDrag(task)) return node;
+          return (
+            <drag.DraggableTaskRow taskId={bar.id} title={bar.title} testID={`calendar-drag-${bar.id}`}>
+              {node}
+            </drag.DraggableTaskRow>
+          );
+        }}
         tasks={visibleTasks}
         // 月份已经在顶栏标题里（点它切档）—— 板内不再重复一行。
         hideToolbarTitle
@@ -1156,6 +1213,13 @@ export function CalendarScreen({ active = true }: { active?: boolean } = {}): Re
       />
       )}
       </Animated.View>
+      <drag.DragFloatingCard />
+      {drop && moved && moved.dueDate === drop.plan.dueDate && moved.dueDateLocal === drop.plan.dueDateLocal ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text accessibilityLiveRegion="polite">{t('mobile.calendar.rescheduledTo', { date: drop.target })}</Text>
+          <Button testID="calendar-drop-undo" label={t('mobile.calendar.undoReschedule')} tone="ghost" onPress={undoDrop} />
+        </View>
+      ) : null}
 
       {/*
         捏合过程中的档位预告。只在双指移动且越过"一半阈值"时出现，

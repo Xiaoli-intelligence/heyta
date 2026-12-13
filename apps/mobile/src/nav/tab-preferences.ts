@@ -46,8 +46,21 @@ export function getTabBarWorkspacesSnapshot(): readonly WorkspaceKey[] {
   if (cachedSnapshot === null) cachedSnapshot = readTabBarWorkspaces();
   return cachedSnapshot;
 }
-const MIN_WORKSPACES = 2;
-const MAX_WORKSPACES = 4;
+export const MIN_WORKSPACES = 2;
+export const MAX_WORKSPACES = 4;
+
+/** 拖动与无障碍操作使用同一种重排。取消、越界和原位释放不写盘。 */
+export function reorderWorkspace(
+  current: readonly WorkspaceKey[], key: WorkspaceKey, target: number | null,
+): WorkspaceKey[] | null {
+  const from = current.indexOf(key);
+  if (target === null || !Number.isInteger(target) || target < 0 || target >= current.length ||
+      from < 0 || from === target) return null;
+  const next = [...current];
+  next.splice(from, 1);
+  next.splice(target, 0, key);
+  return next;
+}
 
 function validateWorkspaceKeys(value: unknown): WorkspaceKey[] | undefined {
   if (!Array.isArray(value)) return undefined;

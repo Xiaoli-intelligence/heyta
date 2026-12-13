@@ -3761,10 +3761,10 @@ export const zhCN = {
   'mobile.weekday.sun': '日',
 
   // ── 移动端 · 底部标签栏 ───────────────────────────────────
-  'mobile.tab.tasks': '任务清单',
-  'mobile.tab.calendar': '日历视图',
-  'mobile.tab.focus': '专注计时',
-  'mobile.tab.profile': '个人中心',
+  'mobile.tab.tasks': '任务',
+  'mobile.tab.calendar': '日历',
+  'mobile.tab.focus': '专注',
+  'mobile.tab.profile': '我的',
   'mobile.tab.categories': '统计',
   'mobile.tab.ai': 'AI 助手',
 
@@ -4070,6 +4070,7 @@ export const zhCN = {
   'mobile.calendar.a11y.unmarkDone': '取消完成：{title}',
   // 拖拽改期：前一条是拖拽入口的说明/无障碍名，后一条是落下后的播报（`{date}` 已本地化）。
   'mobile.calendar.dragReschedule': '拖动任务到日期格即可改期',
+  'mobile.calendar.undoReschedule': '撤销',
   'mobile.calendar.rescheduledTo': '已改期至 {date}',
 
   // ── 移动端 · 日期选择器 ───────────────────────────────────
@@ -4476,6 +4477,7 @@ export const zhCN = {
    */
   'mobile.profile.entry.features': '全部功能',
   'mobile.profile.entry.stats': '统计与回顾',
+  'mobile.tabbarCustomize.saveFailed': '底部导航未保存，请重试',
   'mobile.tabbarCustomize.title': '底部导航',
   'mobile.tabbarCustomize.hint': '选 {min}–{max} 个；「我的」固定在最后',
   'mobile.tabbarCustomize.up': '上移',

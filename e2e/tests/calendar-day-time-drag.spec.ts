@@ -13,7 +13,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { openApp, switchView } from './helpers';
+import { openReturningApp, switchView } from './helpers';
 
 const APP_ZH = '/?lang=zh-CN';
 const DAY_BOARD = '[data-testid="calendar-board-day"]';
@@ -47,10 +47,10 @@ async function dragRowToHour(page: Page, fromLocatorCb: () => ReturnType<Page['l
 
 test('🔴 把全天带的任务拖到小时轴某一行 ⇒ 它挂到那一小时（dueDate 的时刻真的改了）', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
 
   // 播一条截止到今天的全天任务。
-  const composer = page.locator('input[placeholder^="添加任务"]');
+  const composer = page.getByTestId('capture-input');
   await composer.fill(`今天 ${TITLE}`);
   await composer.press('Enter');
   await expect(page.getByRole('checkbox', { name: `完成：${TITLE}` })).toBeVisible();

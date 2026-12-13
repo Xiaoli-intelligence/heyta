@@ -364,6 +364,7 @@ export function Screen({
   header,
   children,
   scroll = true,
+  scrollEnabled = true,
   fixedControls,
   bottomInset = true,
   chrome = 'page',
@@ -381,6 +382,7 @@ export function Screen({
   header?: React.ReactNode;
   children: React.ReactNode;
   scroll?: boolean;
+  scrollEnabled?: boolean;
   /** Contextual controls remain reachable while the content scrolls. */
   fixedControls?: React.ReactNode;
   /** 固定输入区由调用方管理底部留白，避免重复预留滚动空间。 */
@@ -592,6 +594,7 @@ export function Screen({
       ) : null}
       {scroll ? (
         <ScrollView
+          scrollEnabled={scrollEnabled}
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingTop: t['space.4'], flexGrow: 1 }}
           onScroll={

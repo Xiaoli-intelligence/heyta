@@ -121,10 +121,12 @@ import {
   type VaultSecureStorageScope,
 } from '../lib/vault-secure-storage';
 import { clearMobileVaultSession } from '../lib/vault-session-cleanup';
+import { WORKSPACE_TAB_META } from '../nav/workspaces';
+import type { WorkspaceKey } from '../nav/tab-preferences';
 import { useMobileNavigation } from '../nav/navigation';
 import { isProfileAssistantVisible } from '../nav/navigation-state';
 
-export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits' | 'countdown') => void } = {}): React.JSX.Element {
+export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: WorkspaceKey) => void } = {}): React.JSX.Element {
   const { status, lastSyncedAt, pendingUpload, busy } = useMobileSync();
   const { t } = useI18n();
   const tokens = useTokens();
@@ -152,7 +154,7 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits
   /** 设置面是当前 tab 的二级栈页面；返回优先 pop 回个人页。 */
   const settingsOpen = navigation.tab === 'profile' && navigation.stack.at(-1)?.key === 'settings';
   const [settingsSection, setSettingsSection] = useState<SettingsSectionKey>();
-  const [tabBarCustomizeOpen, setTabBarCustomizeOpen] = useState(false);
+  const tabBarCustomizeOpen = navigation.tab === 'profile' && navigation.stack.at(-1)?.key === 'profile:tabbar';
 
   // The profile screen stays mounted while tabs switch. Drop a pending
   // shortcut section when leaving the profile tab so returning to a retained
@@ -990,7 +992,7 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits
     label: t('mobile.tabbarCustomize.title'),
     leading: <Icon name="action.settings" size="sm" color={tokens['color.foreground-muted']} />,
     onPress: () => {
-      setTabBarCustomizeOpen(true);
+      navigation.push('profile:tabbar');
     },
   };
 
@@ -1080,7 +1082,7 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits
       //    第一屏就是助手自己，那句话是在用一句解释去替代一次点击 —— 删。
       //    （tooltip 只留给"名字说不出后果"的那几项：注销、反馈、锁屏小组件。）
       leading: <AssistantMark size={tokens['icon.sm']} color={tokens['color.foreground-muted']} />,
-      onPress: () => setAssistantOpen(true),
+      onPress: () => onNavigateTab ? onNavigateTab('ai') : setAssistantOpen(true),
     },
     {
       kind: 'action',
@@ -1140,9 +1142,20 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits
     'profile-entry-share',
     'profile-entry-assistant',
   ] as const;
-  const hubRows: readonly SettingsRowModel[] = entryRows.filter((row) =>
-    (HUB_ROW_TEST_IDS as readonly string[]).includes(row.testID ?? ''),
-  );
+  // 底栏只是快捷入口。所有可固定的工作区始终能从「全部功能」打开。
+  const hubRows: readonly SettingsRowModel[] = [
+    ...WORKSPACE_TAB_META
+      .filter(({ key }) => key === 'tasks' || key === 'calendar' || key === 'focus')
+      .map(({ key, icon, labelKey }): SettingsRowModel => ({
+        kind: 'action',
+        discloses: true,
+        testID: 'profile-entry-' + key,
+        label: t(labelKey),
+        leading: <Icon name={icon} size="sm" color={tokens['color.foreground-muted']} />,
+        onPress: () => (onNavigateTab ?? navigation.setTab)(key),
+      })),
+    ...entryRows.filter((row) => (HUB_ROW_TEST_IDS as readonly string[]).includes(row.testID ?? '')),
+  ];
 
   const QUICK_ENTRY_TEST_IDS = ['profile-entry-habits', 'profile-entry-countdown', 'profile-entry-share'] as const;
   const quickEntryRows = entryRows.filter(
@@ -1218,7 +1231,7 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits
   }
 
   if (tabBarCustomizeOpen) {
-    return <TabBarCustomizeScreen onBack={() => { setTabBarCustomizeOpen(false); }} />;
+    return <TabBarCustomizeScreen onBack={() => { navigation.pop(); }} />;
   }
 
   if (notificationsOpen) {
@@ -1754,13 +1767,13 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: 'habits
             ))}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={t('notes.title')}
-              testID="profile-entry-notes-tile"
-              onPress={() => { navigation.push('profile:notes'); }}
+              accessibilityLabel={featuresHubRow.label}
+              testID={featuresHubRow.testID}
+              onPress={featuresHubRow.onPress}
               style={({ pressed }) => [{ width: '25%', alignItems: 'center', gap: tokens['space.1'], paddingVertical: tokens['space.2'] }, pressed ? { opacity: tokens['state.pressed-opacity'] } : null]}
             >
-              <Icon name="note.sticky" size="sm" color={tokens['color.foreground-muted']} />
-              <Text variant="caption" numberOfLines={1} style={{ textAlign: 'center' }}>{t('notes.title')}</Text>
+              <Icon name="action.more" size="sm" color={tokens['color.foreground-muted']} />
+              <Text variant="caption" numberOfLines={1} style={{ textAlign: 'center' }}>{featuresHubRow.label}</Text>
             </Pressable>
           </View>
         )}

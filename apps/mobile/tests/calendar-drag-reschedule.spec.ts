@@ -41,3 +41,15 @@ describe('findHitDayCell', () => {
     expect(findHitDayCell(new Map<string, DayCellRect>(), 10, 10)).toBeNull();
   });
 });
+
+it('月历将日期格、任务条和撤销入口接入实际看板，并为底栏保留空间', async () => {
+  const { readFileSync } = await import('node:fs');
+  const screen = readFileSync(new URL('../src/screens/CalendarScreen.tsx', import.meta.url), 'utf8');
+  const board = screen.slice(screen.indexOf('<CalendarBoard'), screen.indexOf('testID="calendar-board"'));
+  expect(board).toContain('drag.renderDayCellWrapper');
+  expect(board).toContain('<drag.DraggableTaskRow');
+  expect(board).toContain('canRescheduleByCalendarDrag(task)');
+  expect(screen).toContain('<drag.DragFloatingCard');
+  expect(screen).toContain('testID="calendar-drop-undo"');
+  expect(screen).not.toContain("bottomInset={view !== 'month'}");
+});
