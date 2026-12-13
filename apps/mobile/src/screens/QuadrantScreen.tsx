@@ -35,19 +35,8 @@
  * 而那件事不会有任何测试变红（见 `apps/web/tests/quadrant-row-parity.spec.tsx`）。
  *
  * ─────────────────────────────────────────────────────────────────────────
- * 🔴 移动端**没有拖放**，而且这不是"待办"
+ * 行尾手柄负责拖动和点选。通过共享象限覆盖层测量每格，兼容纵向单列和双列。
  *
- * web 的象限靠 `@dnd-kit` 拖任务改象限；**那是 DOM 库**，且手机没有鼠标。
- * 移动端因此是"读 + 勾选 + 点进详情改"：勾选框切完成、点整行打开
- * `TaskDetailSheet`（在「任务」页，那里改重要性与截止时间）。
- * ⇒ 共享层的 `highlightedQuadrant` / `renderCellOverlay` 这两个**拖放专用**插槽
- * 这里一概不传。它们不是"漏了"，是这一端不存在对应的交互。
- *
- * ⚠️ 由此带来一条**必须让产品负责人知道**的落差：网页上"拖进哪格就归哪类"是
- * 一步手势；移动端要"点进去 → 改重要性 → 改截止时间"两步以上。
- * 这是平台能力的差别，不是这一档的实现选择。
- *
- * ─────────────────────────────────────────────────────────────────────────
  * 🔴 `HeytaUiProvider` 已由整棵树提供
  *
  * `App.tsx` 的 `Root()` → `ThemeProvider`（它**就是** `HeytaUiProvider`，
@@ -58,8 +47,8 @@
 
 import { measureDragTarget } from '../ui/measure-drag-target';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, View, type LayoutChangeEvent } from 'react-native';
-import { Quadrant, type Task } from '@heyta/domain';
+import { PanResponder, View, type LayoutChangeEvent } from 'react-native';
+import { type Quadrant, type Task } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
 import {
   canPairColumns,
@@ -154,27 +143,27 @@ export function QuadrantScreen({
    *
    * 这就是为什么握把不直接用 `IconButton`：它必须是"能被 capture 的容器 + 自己判点击"。
    */
-  const boardRef = useRef<View>(null);
-  const boardRect = useRef({ x: 0, y: 0, width: 0, height: 0 });
+  const cells = useRef(new Map<Quadrant, View>());
+  const bounds = useRef(new Map<Quadrant, { x: number; y: number; width: number; height: number }>());
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [hover, setHover] = useState<Quadrant | null>(null);
 
   const measureBoard = useCallback(() => {
-    measureDragTarget(boardRef.current, (x, y, width, height) => {
-      boardRect.current = { x, y, width, height };
+    // 每次手势独立保存测量结果，迟到的回调不会覆盖下一次拖动。
+    const rects: typeof bounds.current = new Map();
+    bounds.current = rects;
+    cells.current.forEach((cell, key) => {
+      measureDragTarget(cell, (x, y, width, height) => {
+        rects.set(key, { x, y, width, height });
+      });
     });
   }, []);
 
   const quadrantAt = useCallback((px: number, py: number): Quadrant | null => {
-    const r = boardRect.current;
-    if (r.width <= 0 || r.height <= 0) return null;
-    if (px < r.x || px > r.x + r.width || py < r.y || py > r.y + r.height) return null;
-    const right = px > r.x + r.width / 2;
-    const bottom = py > r.y + r.height / 2;
-    if (!right && !bottom) return Quadrant.UrgentImportant;
-    if (right && !bottom) return Quadrant.ImportantNotUrgent;
-    if (!right && bottom) return Quadrant.UrgentNotImportant;
-    return Quadrant.Neither;
+    for (const [key, r] of bounds.current) {
+      if (px >= r.x && px < r.x + r.width && py >= r.y && py < r.y + r.height) return key;
+    }
+    return null;
   }, []);
 
   const handleFor = useCallback(
@@ -190,9 +179,9 @@ export function QuadrantScreen({
           if (Math.abs(g.dx) + Math.abs(g.dy) <= tokens['space.3']) return;
           setHover(quadrantAt(g.moveX, g.moveY));
         },
-        onPanResponderRelease: (_e, g) => {
+        onPanResponderRelease: (event, g) => {
           const moved = Math.abs(g.dx) + Math.abs(g.dy) > tokens['space.3'];
-          const target = quadrantAt(g.moveX, g.moveY);
+          const target = quadrantAt(event.nativeEvent.pageX, event.nativeEvent.pageY);
           if (!moved) onOpenMoveMenu?.(taskId);
           else if (target !== null) onDropTask?.(taskId, target);
           setDraggingTaskId(null);
@@ -211,12 +200,10 @@ export function QuadrantScreen({
 
   return (
     <View
-      ref={boardRef}
       style={{ flex: 1 }}
       onLayout={(e: LayoutChangeEvent) => {
         setAvailableWidth(e.nativeEvent.layout.width);
         setAvailableHeight(e.nativeEvent.layout.height);
-        measureBoard();
       }}
     >
       <QuadrantBoard
@@ -229,7 +216,7 @@ export function QuadrantScreen({
        *
        * 所以这里不写 `twoColumns` 常量，而是报"我这块可用多宽"，
        * 由 `formFactorOf` 推导档位：任何端只要报宽度，就自动拿到对的一档。
-       * 手机上 360dp 落在 `compact`，正好两列；窄窗口 300dp 会退回单列
+       * 手机上 360dp 落在 `compact`，正好两列；窄窗口不足 300dp 会退回单列
        * （宁可不并置，也不让格子挤成 150dp 以下读不出字）。
        */
       twoColumns={twoColumns}
@@ -243,7 +230,17 @@ export function QuadrantScreen({
       selectionMode={selectionMode}
       activeTaskId={activeTaskId}
       taskLabels={labels}
-      renderMeta={renderMeta}
+      {...(canPairColumns(availableWidth / (twoColumns ? 2 : 1)) ? { renderMeta } : {})}
+      renderCellOverlay={card => (
+        <View
+          collapsable={false}
+          ref={node => {
+            if (node) cells.current.set(card.quadrant, node);
+            else cells.current.delete(card.quadrant);
+          }}
+          style={{ flex: 1 }}
+        />
+      )}
       {...(hover === null ? {} : { highlightedQuadrant: hover })}
       renderTrailing={
         onDropTask === undefined || onOpenMoveMenu === undefined
@@ -258,6 +255,8 @@ export function QuadrantScreen({
                   justifyContent: 'center',
                   opacity: draggingTaskId === row.id ? tokens['state.disabled-opacity'] : 1,
                 }}
+                accessible
+                onAccessibilityTap={() => onOpenMoveMenu(row.id)}
                 accessibilityRole="button"
                 accessibilityLabel={t('web.quadrant.moveTask', { title: row.title })}
                 testID={`quadrant-drag-handle-${row.id}`}
