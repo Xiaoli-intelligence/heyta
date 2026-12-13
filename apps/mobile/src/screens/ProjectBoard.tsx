@@ -1,3 +1,4 @@
+import { measureDragTarget } from '../ui/measure-drag-target';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, ScrollView, View } from 'react-native';
 import type { Task, Project } from '@heyta/domain';
@@ -91,7 +92,7 @@ export function ProjectBoard({ tasks, projects, onMove, onCreateList, ...rows }:
       onPanResponderGrant: () => {
         current.current = card;
         moved.current = false;
-        viewport.current?.measureInWindow((x, y, width, height) => {
+        measureDragTarget(viewport.current, (x, y, width, height) => {
           if (current.current === card) area.current = { x, y, width, height };
         });
       },

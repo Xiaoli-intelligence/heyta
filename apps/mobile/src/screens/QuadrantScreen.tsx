@@ -56,6 +56,7 @@
  * 该脚本的 `PROVIDER_DEPENDENT` 里），拆掉根 Provider 会真的红。
  */
 
+import { measureDragTarget } from '../ui/measure-drag-target';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { Quadrant, type Task } from '@heyta/domain';
@@ -159,7 +160,7 @@ export function QuadrantScreen({
   const [hover, setHover] = useState<Quadrant | null>(null);
 
   const measureBoard = useCallback(() => {
-    boardRef.current?.measureInWindow((x, y, width, height) => {
+    measureDragTarget(boardRef.current, (x, y, width, height) => {
       boardRect.current = { x, y, width, height };
     });
   }, []);

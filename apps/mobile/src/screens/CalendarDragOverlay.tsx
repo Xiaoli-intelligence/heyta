@@ -5,12 +5,13 @@
  * 手机端「长按任务卡 350ms → 拖动到某一天 → 松手改期」的交互实现。
  * 纯几何判定见 `calendar-drag-hit`；这里负责：
  *  - 用 PanResponder 做长按 + 拖动；
- *  - 用 按下时通过 measureInWindow 登记每个日期格在窗口中的坐标；
+ *  - 按下时登记每个日期格相对根视图的坐标；
  *  - 拖动时高亮命中的日期格，松手命中有效日期即调用 onReschedule。
  *
  * 所有尺寸 / 颜色均来自 useTokens()，不写死 hex 与 px。
  */
 
+import { measureDragTarget } from '../ui/measure-drag-target';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -196,7 +197,7 @@ export function useMobileCalendarDrag({
               const rects = new Map<string, DayCellRect>();
               rectsRef.current = rects;
               for (const [date, cell] of cells.current) {
-                cell.measureInWindow((x, y, width, height) => {
+                measureDragTarget(cell, (x, y, width, height) => {
                   if (cells.current.get(date) === cell && width > 0 && height > 0) {
                     rects.set(date, { date, x, y, width, height });
                   }
@@ -306,7 +307,7 @@ export function useMobileCalendarDrag({
           pointerEvents="none"
           collapsable={false}
           onLayout={() =>
-            layer.current?.measureInWindow((x, y) => {
+            measureDragTarget(layer.current, (x, y) => {
               pan.setOffset({ x: -x - t['space.8'], y: -y - t['space.8'] - t['space.4'] });
             })
           }

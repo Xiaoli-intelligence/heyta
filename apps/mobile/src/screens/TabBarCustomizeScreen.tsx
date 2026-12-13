@@ -9,6 +9,7 @@
  * 已选行的手柄支持拖动排序、轻点微调和读屏操作。越界或中断时恢复原位。
  * 行开关负责加入和移出。拖动时只平移相邻行，松手后再提交顺序。
  */
+import { measureDragTarget } from '../ui/measure-drag-target';
 import { DragGrip } from '../ui/DragGrip';
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, Switch, View } from 'react-native';
@@ -119,7 +120,7 @@ export function TabBarCustomizeScreen({ onBack }: { onBack: () => void }): React
             if (idx < 0 || idx > maxSelectedIndex) return; // 未选的行不可拖
             dragKeyRef.current = key;
             bounds.current = null;
-            track.current?.measureInWindow((x, y, width) => {
+            measureDragTarget(track.current, (x, y, width) => {
               if (dragKeyRef.current === key) bounds.current = { x, y, width };
             });
             startIndexRef.current = idx;
