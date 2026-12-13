@@ -15,12 +15,22 @@
  * 落在 Provider 外会在运行时抛（`check:ui-provider` 拦的就是这个）。
  * `App.tsx` 里那层 Provider 覆盖不到详情列，所以这一层不能省。
  */
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { useI18n, type I18nValue } from '@heyta/i18n';
 import { HeytaUiProvider, NoteEditor, type NoteEditorLabels } from '@heyta/ui';
 
 import { selection, useSelected } from '../../lib/selection.js';
 import { useNoteStore } from './store.js';
+
+type Draft = { id: string; text: string };
+const DraftContext = createContext<{ current: Draft | undefined } | null>(null);
+
+/** 两种落点共享本次编辑，切换便签或退出编辑时销毁。 */
+export function NoteDraftProvider({ children }: { children: React.ReactNode }) {
+  const id = useSelected('note');
+  const draft = useMemo(() => ({ current: undefined as Draft | undefined }), [id]);
+  return <DraftContext.Provider value={draft}>{children}</DraftContext.Provider>;
+}
 
 /** 构造共享 `NoteEditor` 的全部文案。字段名与 `NoteEditorLabels` 逐项对应，漏了编译不过。 */
 export function noteEditorLabels(t: I18nValue['t']): NoteEditorLabels {
@@ -51,6 +61,7 @@ export function NoteEditorCard({ inset }: { inset: boolean }): React.JSX.Element
    * 正在编辑的那条 = **选中的那一条**（`null` = 没开）。读共享选中态而不是本地 state，
    * ↑↓ 换选中时这一格才会跟着换（工单 W1b 的第 2 条腿）。
    */
+  const draft = useContext(DraftContext);
   const editingId = useSelected('note');
   const editing = editingId === null ? undefined : notes.find((note) => note.id === editingId);
   // 便签在别处被删掉（另一台设备的墓碑）→ 面板自然消失，而不是留一个指向不存在 id 的输入框。
@@ -60,14 +71,15 @@ export function NoteEditorCard({ inset }: { inset: boolean }): React.JSX.Element
     <HeytaUiProvider>
       <NoteEditor
         key={editing.id}
-        initialContent={editing.content}
+        initialContent={draft?.current?.id === editing.id ? draft.current.text : editing.content}
+        onDraftChange={(text) => { if (draft) draft.current = { id: editing.id, text }; }}
         labels={editorLabels}
         error={editError ?? null}
         onSave={(content) => {
           // 只有真落成了才收面板：失败时错误要留在屏幕上，
           // 否则用户看到的是"点了保存，面板自己关了，什么也没改"。
           void updateNote(editing.id, content).then((ok) => {
-            if (ok) selection.select('note', null);
+            if (ok && selection.get('note') === editing.id) selection.select('note', null);
           });
         }}
         onCancel={() => {

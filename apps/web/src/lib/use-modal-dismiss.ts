@@ -11,12 +11,8 @@ import { useEffect, useRef, type RefObject } from 'react';
  * 而那正是"写了 Esc 却按了没反应"的形状。已有的四份 Esc 浮层（搜索、批量工具条、
  * 迷你助手、设置）也都挂捕获，同一理由。
  *
- * ⚠️ **它不 stop 任何东西**。窗口上的捕获监听按注册顺序执行，面板比它下面那些层
- * 后挂载 ⇒ 它排在那几层后面，拦不到它们；真去用 `stopImmediatePropagation()`
- * 会把别人那几层的键盘行为一起摘掉。所以这里的已知边界是：
- * **面板开在设置浮层里时，一次 Esc 会连着关掉两层。**
- * 这不是这一单要改的东西（那一单要先把"谁是顶层"做成有主人的判断），
- * 但也不许把它读成"一次 Esc 只关一层"已经成立。
+ * 捕获到 Esc 时，阻止事件再冒泡到同一拍恢复的下层对话框。
+ * 先注册的捕获监听仍须主动让出键盘。
  *
  * ## 三件事，各挡一种坏
  *
@@ -56,7 +52,9 @@ export function useModalDismiss(
     }
 
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
+      event.preventDefault();
+      event.stopPropagation();
       latest.current();
     };
     window.addEventListener('keydown', onKey, true);

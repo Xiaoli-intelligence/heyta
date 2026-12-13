@@ -43,6 +43,7 @@ import { HELP_SYNC_ANCHOR, siteLink } from '../../lib/site-url.js';
 import { SettingsNotice } from '../settings/SettingsNotice.js';
 import { describeSyncStatus } from './status-copy.js';
 import { FormField } from '../../lib/form/FormField.js';
+import { hasSyncSession } from './session-visible.js';
 import { useSyncStore } from './store.js';
 import { SettingsAccountGate } from '../settings/SettingsAccountGate.js';
 import { VaultSettingsPanel } from './VaultSettingsPanel.js';
@@ -75,7 +76,7 @@ export function SyncSettingsPanel({
   const draft = sync.syncDraft;
   const showSyncDraft = useSyncStore((s) => s.showSyncDraft);
   const hideSyncDraft = useSyncStore((s) => s.hideSyncDraft);
-  const signedIn = sync.baseUrl.trim() !== '' && sync.token?.trim() !== '';
+  const signedIn = hasSyncSession(sync.baseUrl, sync.token);
   const vaultMode = sync.accountId !== undefined && sync.accountId.trim() !== '';
   const [storageInfo, setStorageInfo] = useState<{ used: number; quota: number } | undefined>(undefined);
 

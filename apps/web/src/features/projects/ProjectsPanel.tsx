@@ -80,6 +80,7 @@ import { PROJECT_GLYPHS } from './project-glyphs.js';
 import { JoinSharedListDialog } from '../share/JoinSharedListDialog.js';
 import { extractShareToken, searchWithoutShareToken } from '../share/join-link.js';
 import { useTaskStore, type TaskFilter } from '../tasks/store.js';
+import { hasSyncSession } from '../sync/session-visible.js';
 import { useSyncStore } from '../sync/store.js';
 import { useProjectStore } from './store.js';
 import { tagToneOf } from '../tasks/TaskOrganizer.js';
@@ -144,7 +145,7 @@ export function ProjectsPanel({
   }, []);
   // 共享入口的可见性判据：同步已配置（有地址 + 有令牌）。「判断」在 store 形状上，
   // 不在这里复制 configure 逻辑 —— 两处各判一遍就是两套"已登录"标准。
-  const syncConfigured = useSyncStore((s) => s.baseUrl.trim() !== '' && s.token !== undefined && s.token.trim() !== '');
+  const syncConfigured = useSyncStore((s) => hasSyncSession(s.baseUrl, s.token));
   // 层级与计数口径都在共享层（`toOrganizerTree` / `openTaskCounts`）。
   const archivedCount = useMemo(
     () => archivedProjects(projects.projects).length,

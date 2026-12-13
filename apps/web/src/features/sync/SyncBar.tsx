@@ -39,6 +39,7 @@ import { ICON_SIZE } from '@heyta/design-system';
  */
 
 import { useI18n } from '@heyta/i18n';
+import { hasSyncSession } from './session-visible.js';
 import { useSyncStore } from './store.js';
 import type { HostedAuthSession } from '@heyta/app-host';
 import { syncFailureAction, syncStatusAffordances, syncStatusGlyph, syncStatusSeverity } from '@heyta/ui';
@@ -75,7 +76,7 @@ export function SyncBar({ compactLabel = false }: { compactLabel?: boolean } = {
   const sync = useSyncStore();
   const affordances = syncStatusAffordances(sync.status);
   const shareConflicts = useShareConflicts();
-  const signedIn = sync.baseUrl.trim() !== '' && sync.token?.trim() !== '';
+  const signedIn = hasSyncSession(sync.baseUrl, sync.token);
   const baseSeverity = syncStatusSeverity(sync.status);
   /**
    * 🔴 **第二个"要人来定"的来源**（ADR-0067 裁决三）。

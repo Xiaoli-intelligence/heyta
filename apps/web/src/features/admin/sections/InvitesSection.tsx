@@ -24,8 +24,8 @@ export function InvitesSection({
 }): React.JSX.Element {
   const { t } = useI18n();
   const [view, setView] = useState<'codes' | 'referrals'>('codes');
-  const [codesOffset, setCodesOffset] = useState(0);
-  const [referralsOffset, setReferralsOffset] = useState(0);
+  const [codesOffset, setCodesOffset] = useState(store.invites?.codes.offset ?? 0);
+  const [referralsOffset, setReferralsOffset] = useState(store.invites?.referrals.offset ?? 0);
 
   const invites = store.invites;
   const firstLoad = invites === null && store.errorKey === null;

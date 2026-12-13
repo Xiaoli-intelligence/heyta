@@ -100,6 +100,7 @@ export function HabitsView({ paneInColumn }: { paneInColumn: boolean }): React.J
   const store = useHabitStore();
   // 固定"现在"，避免同一次渲染里跨午夜导致不一致
   const now = readNow();
+  const boardRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState('');
   const [draftIcon, setDraftIcon] = useState<HabitIcon | undefined>();
   const [draftTarget, setDraftTarget] = useState('1');
@@ -668,6 +669,7 @@ export function HabitsView({ paneInColumn }: { paneInColumn: boolean }): React.J
 
   return (
     <div
+      ref={boardRef}
       className="ht-habit"
       data-pane={paneInColumn ? 'column' : 'pane'}
       data-empty={rows.length === 0 ? '' : undefined}
@@ -712,6 +714,11 @@ export function HabitsView({ paneInColumn }: { paneInColumn: boolean }): React.J
             selectedId={selectedId}
             onSelect={(habitId) => {
               selection.select('habit', habitId);
+              if (!paneInColumn) {
+                requestAnimationFrame(() => {
+                  boardRef.current?.querySelector<HTMLElement>('.ht-habit__pane')?.scrollIntoView?.({ block: 'start' });
+                });
+              }
             }}
           />
         )}

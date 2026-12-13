@@ -245,21 +245,6 @@ export function AuthPanel({
     onClose();
   });
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (openLegalDocument !== null) {
-        setOpenLegalDocument(null);
-        return;
-      }
-      onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose, openLegalDocument]);
-
   const [previousBaseUrl, setPreviousBaseUrl] = useState(baseUrl);
   const baseUrlRef = useRef(baseUrl);
   if (previousBaseUrl !== baseUrl) {

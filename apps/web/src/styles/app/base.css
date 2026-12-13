@@ -444,6 +444,15 @@ html.heyta-shell:not(.heyta-shell--active) .ht-rail__top {
   box-sizing: border-box;
 }
 
+/* 记录随内容滚动，不挤压计时器和控制区。 */
+.ht-content:has(> .ht-app__detail-focus) {
+  justify-content: flex-start;
+}
+.ht-content:has(> .ht-app__detail-focus) > .ht-app__focus,
+.ht-content > .ht-app__detail-focus {
+  flex: none;
+}
+
 .ht-app__focus-target-wrap {
   position: relative;
   display: flex;

@@ -821,3 +821,308 @@ test.describe('/admin 这个地址（真浏览器）', () => {
     await page.screenshot({ path: `${EVIDENCE}/admin-route-anonymous-signin-local.png`, fullPage: true });
   });
 });
+
+test('跨分区：慢请求失败不能污染已切回的概览', async ({ page }) => {
+  await openConsole(page, 200);
+  let release!: () => void;
+  const delay = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(ADMIN + '/users?*', async (route) => {
+    await delay;
+    await route.fulfill({ status: 500, json: {} });
+  });
+  const requested = page.waitForRequest(ADMIN + '/users?*');
+  await page.getByRole('button', { name: '用户与风控', exact: true }).click();
+  await requested;
+  await page.locator('.ht-settings__console-navItem').first().click();
+  const response = page.waitForResponse(ADMIN + '/users?*');
+  release();
+  await (await response).finished();
+  await expect(page.getByTestId('admin-overview')).toBeVisible();
+  await expect(page.getByTestId('admin-error')).toHaveCount(0, { timeout: 1500 });
+});
+
+const consoleSections = {
+  overview: ['overview', 'analytics', 'audit'],
+  users: ['users', 'blocklist'],
+  subscriptions: ['subscriptions', 'expiring', 'plans', 'grants'],
+  revenue: ['revenue', 'orders', 'refunds', 'channel'],
+  feedback: ['feedback', 'moderation'],
+  coupons: ['coupons', 'invites', 'marketing', 'auto-discount'],
+  announcements: ['announcements', 'push', 'experiment'],
+  anomalies: ['anomalies', 'ratelimit', 'admin-audit'],
+  'ai-gateway': ['ai-gateway'],
+  holidays: ['holidays', 'export'],
+} as const;
+function sectionFixtures(empty: boolean): Record<string, unknown> {
+  const now = Date.now();
+  const list = (item: unknown) => (empty ? [] : [item]);
+  const paged = (item: unknown) => ({ items: list(item), total: empty ? 0 : 1, offset: 0, limit: 50 });
+  const count = empty ? 0 : 1;
+  const page = { items: [], total: 0, offset: 0, limit: 50 };
+  return {
+    ...Object.fromEntries(
+      [
+        'orders',
+        'blocklist',
+        'subscriptions/expiring',
+        'audit-logs',
+        'rate-limit-hits',
+        'campaigns',
+        'moderation',
+        'export-tasks',
+        'auto-discounts',
+        'push-tasks',
+        'experiments',
+        'retention',
+        'admin-actions',
+        'channel-revenue',
+      ].map((path) => [path, page]),
+    ),
+    refunds: { refunds: [] },
+    invites: { codes: page, referrals: page },
+    'telemetry/funnel': {
+      funnel: { registered: 0, activated: 0, paid: 0, renewed: 0 },
+      topEvents: [],
+      cohorts: [],
+    },
+    skus: GRANT_SKUS,
+    'subscriptions/grants': GRANT_LOG,
+    overview: empty
+      ? {
+          users: { total: 0, verified: 0, admins: 0, locked: 0 },
+          subscriptions: { total: 0, active: 0, byStatus: [], entitledStatuses: [] },
+          orders: { total: 0, byStatus: [], paidByCurrency: [] },
+          coupons: { total: 0, enabled: 0, settledRedemptions: 0 },
+          invites: { codes: 0, codesDisabled: 0, referrals: 0, referralsActivated: 0, referralsRewarded: 0 },
+        }
+      : OVERVIEW,
+    users: paged({
+      id: 1,
+      email: 'ada@example.test',
+      createdAt: now,
+      verified: true,
+      admin: false,
+      lockedUntil: null,
+      failedLoginAttempts: 0,
+      storageQuotaBytes: 100000,
+      storageUsedBytes: 0,
+    }),
+    subscriptions: paged({
+      id: 27,
+      userId: 1,
+      email: 'ada@example.test',
+      provider: 'admin-grant',
+      priceId: 'hosted-monthly',
+      status: 'active',
+      grants: ['hosting'],
+      currentPeriodEnd: now + DAY_MS,
+      createdAt: now,
+    }),
+    revenue: empty ? { ...REVENUE, series: [] } : REVENUE,
+    feedback: paged({
+      id: 77,
+      title: '同步延迟',
+      detail: '没有看到新任务',
+      user: 'ada@example.test',
+      kind: 'bug',
+      status: 'open',
+      platform: 'web',
+      appVersion: '1.4.2',
+      replyNote: null,
+      at: '2026-10-18',
+    }),
+    coupons: paged({
+      id: 1,
+      name: '季末优惠',
+      code: 'TEST',
+      enabled: true,
+      percentOffBp: 1000,
+      validFrom: now,
+      validUntil: now + DAY_MS,
+      maxRedemptions: 20,
+      redemptions: 0,
+    }),
+    announcements: empty ? { now, announcements: [] } : ANNOUNCEMENTS,
+    anomalies: {
+      summary: {
+        clientTotal: count,
+        deadClicks: count,
+        rageClicks: 0,
+        jsErrors: 0,
+        hotspotCount: count,
+        serverTotal: 0,
+        rateLimitTotal: 0,
+        paymentEventTotal: 0,
+      },
+      hotspots: list({
+        route: '/app/calendar',
+        selector: 'button.save',
+        kind: 'dead_click',
+        count: 1,
+        blockingSelector: null,
+        lastSeenAt: now,
+      }),
+      clientEvents: [],
+      serverEvents: [],
+      paymentEvents: [],
+      rateLimitHits: [],
+    },
+    'ai-gateway': {
+      source: 'file',
+      upstreams: list({
+        id: 'u1',
+        label: '本地测试',
+        baseUrl: 'https://example.test',
+        modelId: 'm',
+        enabled: true,
+        priority: 0,
+        weight: 1,
+        hasApiKey: true,
+      }),
+    },
+    'holiday-adjustments': {
+      version: '1.0',
+      years: list({
+        year: 2027,
+        dayCount: 1,
+        papers: [],
+        note: '调休日',
+        updatedAt: now,
+        updatedBy: 1,
+        days: [{ day: '2027-01-02', isOffDay: true }],
+      }),
+    },
+  };
+}
+
+for (const state of ['loaded', 'empty', 'error'] as const) {
+  test('后台分区状态 ' + state, async ({ page }, info) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await openConsole(page, 200);
+    await expect(page.getByTestId('admin-overview')).toBeVisible();
+    const fixtures = sectionFixtures(state === 'empty');
+    let fail = state === 'error';
+    await page.route(ADMIN + '/**', (route) => {
+      const key = new URL(route.request().url()).pathname.slice('/api/admin/'.length);
+      if (fail) return route.fulfill({ status: 500, json: {} });
+      if (!(key in fixtures)) return route.fallback();
+      return route.fulfill({ json: fixtures[key] });
+    });
+    const panel = page.getByTestId('admin-panel');
+    const refresh = panel.locator('.hta-pagehead__refresh');
+    const error = page.getByTestId('admin-error');
+    for (const [section, tabs] of Object.entries(consoleSections)) {
+      fail = state === 'error';
+      const nav = page.getByTestId('admin-nav-' + section);
+      const endpoint = section === 'holidays' ? 'holiday-adjustments' : section;
+      const got = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/admin/' + endpoint, {
+        timeout: 6000,
+      });
+      if (section === 'overview') await refresh.click();
+      else await nav.click();
+      await got;
+      await expect(nav).toHaveAttribute('aria-current', 'page');
+      await expect(panel).toHaveAttribute('data-tab', section);
+      await expect(panel).toHaveAttribute('aria-busy', 'false');
+      await expect(error).toHaveCount(fail ? 1 : 0);
+      await expect(panel.locator('.hta-pagehead__title')).toHaveText((await nav.getAttribute('aria-label'))!);
+      expect(errors).toEqual([]);
+      await page.screenshot({ path: info.outputPath(section + '-' + state + '.png') });
+      if (!fail) continue;
+      fail = false;
+      if (section === 'overview') await refresh.click();
+      else await error.getByRole('button', { name: '重试' }).click();
+      await expect(error).toHaveCount(0);
+      await expect(panel).toHaveAttribute('aria-busy', 'false');
+      fail = true;
+      for (const [index, tab] of tabs.entries()) {
+        if (!index) continue;
+        await panel.locator('.hta-topbar-tabs [role=tab]').nth(index).click();
+        await expect(panel).toHaveAttribute('data-tab', tab);
+        await expect(error).toHaveCount(1);
+        await expect(panel).toHaveAttribute('aria-busy', 'false');
+        const retry = error.getByRole('button', { name: '重试' });
+        await expect(retry).toBeVisible();
+        fail = false;
+        await retry.click();
+        await expect(panel).toHaveAttribute('aria-busy', 'false');
+        await expect(error).toHaveCount(0);
+        await expect(panel).toHaveAttribute('data-tab', tab);
+        await expect(panel.locator('.hta-topbar-tabs [aria-selected=true]')).toHaveCount(1);
+        await page.screenshot({ path: info.outputPath(tab + '-retry.png') });
+        fail = true;
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+test('后台用户筛选：后发请求优先，刷新保留范围', async ({ page }) => {
+  await openConsole(page, 200);
+  await page.getByTestId('admin-nav-users').click();
+  const panel = page.getByTestId('admin-panel');
+  await expect(panel).toContainText('ada@example.test');
+  const queries: string[] = [];
+  let release!: () => void;
+  const delay = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(ADMIN + '/users?*', async (route) => {
+    const q = new URL(route.request().url()).searchParams.get('q') ?? '';
+    queries.push(q);
+    if (q === 'old') await delay;
+    await route.fulfill({
+      json: {
+        items: [
+          {
+            id: 3,
+            email: q + '@example.test',
+            verified: true,
+            admin: false,
+            createdAt: Date.now(),
+            lockedUntil: null,
+            failedLoginAttempts: 0,
+            storageQuotaBytes: 10000,
+            storageUsedBytes: 0,
+          },
+        ],
+        total: 1,
+        offset: 0,
+        limit: 50,
+      },
+    });
+  });
+  const input = panel.getByRole('searchbox');
+  for (const q of ['old', 'new']) {
+    await input.fill(q);
+    await input.press('Enter');
+    await expect.poll(() => queries.at(-1)).toBe(q);
+  }
+  await expect(panel).toContainText('new@example.test');
+  const stale = page.waitForResponse((r) => new URL(r.url()).searchParams.get('q') === 'old');
+  release();
+  await (await stale).finished();
+  await panel.locator('.hta-pagehead__refresh').click();
+  await expect.poll(() => queries.length).toBe(3);
+  expect(queries).toEqual(['old', 'new', 'new']);
+  await expect(input).toHaveValue('new');
+  await expect(panel).toContainText('new@example.test');
+});
+
+test('后台长页面切换分区后回到页头', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 480 });
+  await openConsole(page, 200);
+  await expect(page.getByTestId('admin-overview')).toBeVisible();
+  const content = page.locator('.ht-settings__console-content');
+  expect(await content.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.scrollTop;
+  })).toBeGreaterThan(0);
+  await page.getByTestId('admin-nav-revenue').click();
+  await expect(page.getByTestId('admin-revenue')).toBeVisible();
+  await expect(page.locator('.hta-pagehead')).toBeInViewport();
+  expect(await content.evaluate((el) => el.scrollTop)).toBe(0);
+});

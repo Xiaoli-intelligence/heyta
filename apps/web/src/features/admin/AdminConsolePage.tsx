@@ -7,7 +7,7 @@
  *
  * 三级导航对齐创业OS `AdminLayout` + `AdminSectionTabs`：
  * - 一级：侧栏分组（控制台置顶 + 用户与风控 / 收入与订阅 / 增长与内容 / 系统）
- * - 二级：侧栏菜单项（共 8 项，一屏展示）
+ * - 二级：侧栏菜单项（由 ADMIN_SECTIONS 生成）
  * - 三级：内容区页内 Tab（由 `AdminPanel` 根据 `ADMIN_SECTIONS` 统一渲染）
  */
 
@@ -15,7 +15,7 @@ import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 import { AlertTriangle, ArrowLeft, ChevronsLeft, LogIn, ShieldCheck } from 'lucide-react';
 import { SidebarFrame } from '../shell/SidebarFrame.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Badge } from '../../components/hta/index.js';
 import { AdminPanel } from './AdminPanel.js';
@@ -40,7 +40,13 @@ export function AdminConsolePage(): React.JSX.Element {
   const [loginDismissed, setLoginDismissed] = useState(false);
   const [navCollapsed, setNavCollapsed] = useState(false);
 
+  const collapseLabel = navCollapsed ? t('web.admin.console.expand') : t('web.admin.console.collapse');
   const activeSection = resolveAdminSection(store.activeTab);
+  const contentRef = useRef<HTMLElement>(null);
+  // 切换业务时从页头开始。刷新、翻页和关闭抽屉均保留原滚动位置。
+  useLayoutEffect(() => {
+    if (contentRef.current) contentRef.current.scrollTop = 0;
+  }, [store.activeTab]);
 
   // 🔴 admin 是独立启动壳（ADR-0078），一进来就要 probe（联网），故主动请求隐私决定。
   useEffect(() => {
@@ -111,11 +117,11 @@ export function AdminConsolePage(): React.JSX.Element {
                   onClick={() => {
                     setNavCollapsed((v) => !v);
                   }}
-                  aria-label={t(navCollapsed ? 'web.admin.console.expand' : 'web.admin.console.collapse')}
+                  aria-label={collapseLabel}
                   aria-expanded={!navCollapsed}
                 >
                   <ChevronsLeft size={ICON_SIZE.xs} aria-hidden="true" />
-                  <span className="ht-settings__console-navItem-label">{t(navCollapsed ? 'web.admin.console.expand' : 'web.admin.console.collapse')}</span>
+                  <span className="ht-settings__console-navItem-label">{collapseLabel}</span>
                 </button>
               </div>
             }
@@ -133,6 +139,7 @@ export function AdminConsolePage(): React.JSX.Element {
                     return (
                       <button
                         key={section.id}
+                        data-testid={`admin-nav-${section.id}`}
                         type="button"
                         className={`ht-settings__console-navItem${current ? ' ht-settings__console-navItem--current' : ''}`}
                         aria-current={current ? 'page' : undefined}
@@ -150,7 +157,7 @@ export function AdminConsolePage(): React.JSX.Element {
           </SidebarFrame>
         )}
 
-        <main className="ht-settings__console-content">
+        <main ref={contentRef} className="ht-settings__console-content">
           {access === 'admin' && meta?.env === 'staging' && (
             <div
               className="hta-env-strip"

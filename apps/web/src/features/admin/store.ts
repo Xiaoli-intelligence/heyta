@@ -1147,6 +1147,38 @@ async function reloadAfterUserAction(id: number, openDetail = true): Promise<voi
   }
 }
 
+// 同一资源只接纳最新一次读取。切换分区后旧响应失效，权限撤销仍全局生效。
+// 分析与发放页并行读取多个资源，晚到的成功不能抹掉同屏另一项的失败。
+const reads = new Map<keyof AdminStoreState, symbol>();
+const failures = new Map<keyof AdminStoreState, string>();
+function resetReads(): void {
+  reads.clear();
+  failures.clear();
+}
+
+function beginRead(
+  resource: keyof AdminStoreState,
+  set: (partial: Partial<AdminStoreState>) => void,
+  initial: Partial<AdminStoreState> = {},
+) {
+  const ticket = Symbol(resource);
+  reads.set(resource, ticket);
+  failures.delete(resource);
+  const error = (): string | null => failures.values().next().value ?? null;
+  set({ ...initial, loading: true, errorKey: error() });
+  return (data: Partial<AdminStoreState>, failure?: Extract<AdminResult<unknown>, { ok: false }>) => {
+    if (failure?.reason === 'forbidden') {
+      resetReads();
+      applyFailure(failure, set);
+      return;
+    }
+    if (reads.get(resource) !== ticket) return;
+    reads.delete(resource);
+    if (failure) failures.set(resource, ADMIN_REASON_KEY[failure.reason]);
+    set({ ...data, loading: reads.size > 0, errorKey: error() });
+  };
+}
+
 export const useAdminStore = create<AdminStoreState>((set, get) => ({
   access: 'unknown',
   errorKey: null,
@@ -1236,10 +1268,10 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   loadOverview: async () => {
-    set({ loading: true });
+    const finish = beginRead('overview', set);
     const result = await fetchAdminOverview(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ overview: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ overview: result.data });
   },
 
   loadMeta: async () => {
@@ -1249,10 +1281,10 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   loadAiGateway: async () => {
-    set({ loading: true });
+    const finish = beginRead('aiGateway', set);
     const result = await fetchAdminAiGateway(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ aiGateway: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ aiGateway: result.data });
   },
 
   saveAiGateway: async (upstreams) => {
@@ -1274,21 +1306,21 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
 
   loadUsers: async (params = {}) => {
     const q = params.q ?? get().query;
-    set({ loading: true, query: q });
+    const finish = beginRead('users', set, { query: q });
     const result = await fetchAdminUsers(clientOptions(), {
       q,
       limit: ADMIN_PAGE_SIZE,
       offset: params.offset ?? 0,
     });
-    if (!result.ok) return applyFailure(result, set);
-    set({ users: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ users: result.data });
   },
 
   loadSubscriptions: async (offset = 0, filter) => {
     // 筛选条件是**这一屏的身份**：翻页与动作后重读都从 store 取，传进来的那一份只覆盖
     // 它明确给的键。漏掉这一步的表现是"翻到第二页，筛选悄悄没了"。
     const next = { ...get().subscriptionsFilter, ...(filter ?? {}) };
-    set({ loading: true, subscriptionsFilter: next });
+    const finish = beginRead('subscriptions', set, { subscriptionsFilter: next });
     const result = await fetchAdminSubscriptions(clientOptions(), {
       limit: ADMIN_PAGE_SIZE,
       offset,
@@ -1296,53 +1328,53 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
       status: next.status.trim() === '' ? undefined : next.status.trim(),
       provider: next.provider.trim() === '' ? undefined : next.provider.trim(),
     });
-    if (!result.ok) return applyFailure(result, set);
-    set({ subscriptions: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ subscriptions: result.data });
   },
 
   loadOrders: async (offset = 0, filter) => {
     const next = { ...get().ordersFilter, ...(filter ?? {}) };
-    set({ loading: true, ordersFilter: next });
+    const finish = beginRead('orders', set, { ordersFilter: next });
     const result = await fetchAdminOrders(clientOptions(), {
       limit: ADMIN_PAGE_SIZE,
       offset,
       q: next.q.trim() === '' ? undefined : next.q.trim(),
       status: next.status.trim() === '' ? undefined : next.status.trim(),
     });
-    if (!result.ok) return applyFailure(result, set);
-    set({ orders: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ orders: result.data });
   },
 
   loadCoupons: async (offset = 0) => {
-    set({ loading: true });
+    const finish = beginRead('coupons', set);
     const result = await fetchAdminCoupons(clientOptions(), { limit: ADMIN_PAGE_SIZE, offset });
-    if (!result.ok) return applyFailure(result, set);
-    set({ coupons: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ coupons: result.data });
   },
 
   loadInvites: async (offset = 0) => {
-    set({ loading: true });
+    const finish = beginRead('invites', set);
     const result = await fetchAdminInvites(clientOptions(), { limit: ADMIN_PAGE_SIZE, offset });
-    if (!result.ok) return applyFailure(result, set);
-    set({ invites: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ invites: result.data });
   },
 
   loadRevenue: async (days) => {
     const wanted = days ?? get().revenueDays;
-    set({ loading: true, revenue: null, revenueDays: wanted });
+    const finish = beginRead('revenue', set, { revenue: null, revenueDays: wanted });
     const result = await fetchAdminRevenue(clientOptions(), {
       days: wanted,
       offsetMinutes: -new Date().getTimezoneOffset(),
     });
-    if (!result.ok) return applyFailure(result, set);
-    set({ revenue: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ revenue: result.data });
   },
 
   loadAnnouncements: async () => {
-    set({ loading: true });
+    const finish = beginRead('announcements', set);
     const result = await fetchAdminAnnouncements(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ announcements: result.data.announcements, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ announcements: result.data.announcements });
   },
 
   publishAnnouncement: async (input) => {
@@ -1417,35 +1449,31 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     // `undefined` = 沿用当前筛选；`null` = **明确清掉**筛选（回到全量）。
     // 用 `??` 会把 null 也读成"沿用"，于是运营点了「全部用户」而列表不动。
     const wantedUser = userId === undefined ? get().grantHistoryUserId : userId;
-    set({ loading: true, grantHistoryUserId: wantedUser });
+    const finish = beginRead('grantHistory', set, { grantHistoryUserId: wantedUser });
     const skip = offset ?? get().grantHistoryOffset;
     const history = await fetchAdminSubscriptionGrants(clientOptions(), {
       limit: ADMIN_PAGE_SIZE,
       offset: skip,
       ...(wantedUser === null ? {} : { userId: wantedUser }),
     });
-    if (!history.ok) return applyFailure(history, set);
-    set({
+    if (!history.ok) return finish({}, history);
+    finish({
       grantHistory: history.data.items,
       // 🔴 页坐标取**服务端回显的那一份**（`total` / `offset` 都在响应里）。
       // 界面自己数 `items.length` 当总数，第二页就会永远点不动 —— 它数到的是这一页的条数。
       grantHistoryTotal: history.data.total,
       grantHistoryOffset: history.data.offset,
-      errorKey: null,
-      loading: false,
     });
   },
 
   loadGrantBoard: async () => {
-    set({ loading: true });
+    const finish = beginRead('grantBoard', set);
     // 两把读并发：档位是"能选什么"，历史是"已经动过什么"，同一屏都要显示，
     // 串行会让这一屏多等一个 RTT 而没有任何一侧依赖另一侧。
     const [skus] = await Promise.all([fetchAdminGrantSkus(clientOptions()), get().loadGrantHistory()]);
-    if (!skus.ok) return applyFailure(skus, set);
-    set({
+    if (!skus.ok) return finish({}, skus);
+    finish({
       grantBoard: { skus: skus.data.skus, daysMax: skus.data.grantDaysMax },
-      errorKey: null,
-      loading: false,
     });
   },
 
@@ -1587,108 +1615,108 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   loadHolidayYears: async () => {
-    set({ loading: true });
+    const finish = beginRead('holidayYears', set);
     const result = await fetchAdminHolidayYears(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ holidayYears: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ holidayYears: result.data });
   },
 
   loadBlocklist: async () => {
-    set({ loading: true });
+    const finish = beginRead('blocklist', set);
     const result = await fetchAdminBlocklist(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ blocklist: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ blocklist: result.data });
   },
 
   loadExpiring: async () => {
-    set({ loading: true });
+    const finish = beginRead('expiring', set);
     const result = await fetchAdminExpiring(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ expiring: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ expiring: result.data });
   },
 
   loadAuditLogs: async () => {
-    set({ loading: true });
+    const finish = beginRead('auditLogs', set);
     const result = await fetchAdminAuditLogs(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ auditLogs: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ auditLogs: result.data });
   },
 
   loadFeedbackList: async () => {
-    set({ loading: true });
+    const finish = beginRead('feedbackList', set);
     const result = await fetchAdminFeedback(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ feedbackList: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ feedbackList: result.data });
   },
 
   loadRateLimitHits: async () => {
-    set({ loading: true });
+    const finish = beginRead('rateLimitHits', set);
     const result = await fetchAdminRateLimitHits(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ rateLimitHits: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ rateLimitHits: result.data });
   },
 
   loadCampaigns: async () => {
-    set({ loading: true });
+    const finish = beginRead('campaigns', set);
     const result = await fetchAdminCampaigns(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ campaigns: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ campaigns: result.data });
   },
 
   loadModeration: async () => {
-    set({ loading: true });
+    const finish = beginRead('moderation', set);
     const result = await fetchAdminModeration(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ moderation: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ moderation: result.data });
   },
 
   loadExportTasks: async () => {
-    set({ loading: true });
+    const finish = beginRead('exportTasks', set);
     const result = await fetchAdminExportTasks(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ exportTasks: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ exportTasks: result.data });
   },
 
   loadAutoDiscounts: async () => {
-    set({ loading: true });
+    const finish = beginRead('autoDiscounts', set);
     const result = await fetchAdminAutoDiscounts(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ autoDiscounts: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ autoDiscounts: result.data });
   },
 
   loadPushTasks: async () => {
-    set({ loading: true });
+    const finish = beginRead('pushTasks', set);
     const result = await fetchAdminPushTasks(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ pushTasks: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ pushTasks: result.data });
   },
 
   loadExperiments: async () => {
-    set({ loading: true });
+    const finish = beginRead('experiments', set);
     const result = await fetchAdminExperiments(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ experiments: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ experiments: result.data });
   },
 
   loadRetention: async () => {
-    set({ loading: true });
+    const finish = beginRead('retention', set);
     const result = await fetchAdminRetention(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ retention: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ retention: result.data });
   },
 
   loadAnomalies: async () => {
-    set({ loading: true });
+    const finish = beginRead('anomalies', set);
     const result = await fetchAdminAnomalies(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ anomalies: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ anomalies: result.data });
   },
 
   loadTelemetryFunnel: async () => {
-    set({ loading: true });
+    const finish = beginRead('telemetryFunnel', set);
     const result = await fetchAdminTelemetryFunnel(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ telemetryFunnel: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ telemetryFunnel: result.data });
   },
 
   recomputeRetention: async () => {
@@ -1704,17 +1732,17 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   loadAdminAuditActions: async () => {
-    set({ loading: true });
+    const finish = beginRead('adminAuditActions', set);
     const result = await fetchAdminAuditActions(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ adminAuditActions: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ adminAuditActions: result.data });
   },
 
   loadChannelRevenue: async () => {
-    set({ loading: true });
+    const finish = beginRead('channelRevenue', set);
     const result = await fetchAdminChannelRevenue(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ channelRevenue: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ channelRevenue: result.data });
   },
 
   updateFeedback: (id, status, replyNote) =>
@@ -1841,10 +1869,10 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   loadPlans: async () => {
-    set({ loading: true });
+    const finish = beginRead('plansSkus', set);
     const result = await fetchAdminGrantSkus(clientOptions());
-    if (!result.ok) return applyFailure(result, set);
-    set({ plansSkus: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ plansSkus: result.data });
   },
 
   saveHolidayYear: async (input) => {
@@ -1928,15 +1956,15 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
     // 筛选词**必须跟着重载走**（与 `reloadAfterUserAction` 里那句"翻页与搜索词照原样带着"
     // 同一件事）：动作之后把筛选清掉，运营刚定位到的那一屏会凭空变成全量最新 50 条。
     const filter = params.userId ?? get().refundFilter;
-    set({ loading: true, refundFilter: filter });
+    const finish = beginRead('refunds', set, { refundFilter: filter });
     const result = await fetchAdminRefunds(clientOptions(), {
       // ⚠️ 刻意不做 `Number.isFinite` 守卫：`'2a'` → `NaN` → 查询串里是 `userId=NaN`
       // → 服务端 400 → 界面说"请求参数不合法"。在这里先拦一遍就是两套裁决标准。
       userId: filter.trim() === '' ? undefined : Number(filter),
       limit: ADMIN_PAGE_SIZE,
     });
-    if (!result.ok) return applyFailure(result, set);
-    set({ refunds: result.data.refunds, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ refunds: result.data.refunds });
   },
 
   requestRefund: async (input) => {
@@ -2036,10 +2064,10 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   openUser: async (id) => {
-    set({ loading: true, detail: null, feedback: null });
+    const finish = beginRead('detail', set, { detail: null, feedback: null });
     const result = await fetchAdminUser(clientOptions(), id);
-    if (!result.ok) return applyFailure(result, set);
-    set({ detail: result.data, errorKey: null, loading: false });
+    if (!result.ok) return finish({}, result);
+    finish({ detail: result.data });
   },
 
   closeUser: () => {
@@ -2124,7 +2152,9 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
   },
 
   setActiveTab: (tab) => {
-    set({ activeTab: tab });
+    if (get().activeTab === tab) return;
+    resetReads();
+    set({ activeTab: tab, loading: false, errorKey: null, detail: null });
     // 🔴 复用那三个 clear\*，不在这里手写它们清空的字段。
     // 手写会清**少**：`clearHolidayNotice` 除了 `holidayNotice` 还要清 `holidayEcho`，
     // `clearRefundNotice` 还要清 `refundCode` 与 `refundEcho` —— 那三格是界面
@@ -2141,6 +2171,7 @@ export const useAdminStore = create<AdminStoreState>((set, get) => ({
 
 /** 测试用：把 store 归零（与其它 feature store 同名同形）。 */
 export function __resetAdminForTests(): void {
+  resetReads();
   feedbackSequence = 0;
   useAdminStore.setState({
     access: 'unknown',

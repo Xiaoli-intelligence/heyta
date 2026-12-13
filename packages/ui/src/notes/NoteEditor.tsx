@@ -53,6 +53,8 @@ export interface NoteEditorLabels {
 export interface NoteEditorProps {
   /** 打开编辑器时这条便签的正文 —— 草稿初值。 */
   readonly initialContent: string;
+  /** 允许宿主在编辑器换栏时接续未提交的正文。 */
+  readonly onDraftChange?: (content: string) => void;
   readonly labels: NoteEditorLabels;
   /**
    * 提交正文。**只在草稿非空时被调用**，参数是**原样草稿**（见文件头：不替宿主规范化）。
@@ -142,6 +144,7 @@ function makeStyles(tokens: HeytaNativeTokens) {
 
 export function NoteEditor({
   initialContent,
+  onDraftChange,
   labels,
   onSave,
   onCancel,
@@ -174,7 +177,7 @@ export function NoteEditor({
         placeholder={labels.placeholder}
         placeholderTextColor={tokens['color.foreground-subtle']}
         accessibilityLabel={labels.placeholder}
-        onChangeText={setDraft}
+        onChangeText={(value) => { setDraft(value); onDraftChange?.(value); }}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         multiline

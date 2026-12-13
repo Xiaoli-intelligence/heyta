@@ -35,7 +35,7 @@ export function detailFitsViewport(): boolean {
  * ⚠️ `collapsed` 是用户主动收起，与"放不下"是两件事（`narrow.css` 文件头自己写明
  * "两处的理由不同，不许合成一个布尔"）—— 所以这里收两个输入，而不是把 pref 直接当几何。
  */
-export function useDetailColumnShown(collapsed: boolean): boolean {
+export function useDetailPlacement(collapsed: boolean) {
   const [fits, setFits] = useState(detailFitsViewport);
   useEffect(() => {
     if (!hasMatchMedia()) return undefined;
@@ -45,5 +45,13 @@ export function useDetailColumnShown(collapsed: boolean): boolean {
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
   }, []);
-  return fits && !collapsed;
+  // 空间不足要提供行内落点，主动收起则允许隐藏非编辑型概览。
+  return {
+    column: fits && !collapsed,
+    compact: hasMatchMedia() && !fits,
+  };
+}
+
+export function useDetailColumnShown(collapsed: boolean): boolean {
+  return useDetailPlacement(collapsed).column;
 }

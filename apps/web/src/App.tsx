@@ -209,6 +209,7 @@ import {
 } from './features/shell/modules.js';
 import { DetailColumnResizer } from './features/shell/ColumnResizer.js';
 import { SidebarFrame } from './features/shell/SidebarFrame.js';
+import { hasSyncSession } from './features/sync/session-visible.js';
 import { useSyncStore } from './features/sync/store.js';
 import { SubscriptionNotice } from './features/subscription/SubscriptionNotice.js';
 import { TaskActionError } from './features/tasks/TaskActionError.js';
@@ -223,13 +224,14 @@ import { loadProjectTaskSort, saveProjectTaskSort } from './features/projects/pr
 import { QuadrantBoard } from './features/quadrant/QuadrantBoard.js';
 import { KanbanView } from './features/kanban/KanbanView.js';
 import { HabitDetailCard } from './features/habits/HabitDetailCard.js';
+import { useHabitStore } from './features/habits/store.js';
 import { HabitsView } from './features/habits/HabitsView.js';
 import { GrowthView } from './features/motivation/GrowthView.js';
 import { CountdownView } from './features/countdown/CountdownView.js';
 import { NotesView } from './features/notes/NotesView.js';
-import { NoteEditorCard } from './features/notes/NoteEditorCard.js';
+import { NoteDraftProvider, NoteEditorCard } from './features/notes/NoteEditorCard.js';
 import { TaskDetailCard } from './features/tasks/TaskDetailCard.js';
-import { useDetailColumnShown } from './features/shell/detail-pane-visible.js';
+import { useDetailPlacement } from './features/shell/detail-pane-visible.js';
 import { AnchoredMenu, MenuItem, MenuSection, MenuSeparator } from './lib/menu/AnchoredMenu.js';
 import { ReminderBadge } from './features/reminders/ReminderPanel.js';
 import { TimelinePanel } from './features/timeline/TimelinePanel.js';
@@ -666,11 +668,9 @@ export function App(): React.JSX.Element {
    * "能不能同步"的决定字段，界面状态会撒谎）。它决定账号区要不要渲染
    * 注册/登录的紧凑入口。
    */
-  const syncNeedsSignIn = useSyncStore(useShallow((s) => s.token === undefined));
+  const syncNeedsSignIn = useSyncStore((s) => !hasSyncSession(s.baseUrl, s.token));
   /** 账号组统一门槛：四个账号能力共享一个登录入口，避免未登录时重复渲染四张卡。 */
-  const accountNeedsSignIn = useSyncStore(
-    useShallow((s) => typeof s.token !== 'string' || s.token.trim() === ''),
-  );
+  const accountNeedsSignIn = syncNeedsSignIn;
   /**
    * 同步服务器地址 —— **托管 AI 的端点从它派生**（不落盘，见 `withManagedEndpoint`）。
    * 与上面三条同一条纪律：`useShallow` 只订这一个字段。
@@ -1468,7 +1468,7 @@ export function App(): React.JSX.Element {
   // 三元只写这一次：出口文案因此能写成 `cond ? t('a') : t('b')`，
   // 而 `check:ui-language` 认的正是"键紧跟在 `t(` 后面"那一形。
   const calendarSidebarToggleOn = narrowLayout ? scopeDrawerOpen : calendarSidebarOpen;
-  const withSidebar = view === 'tasks' || (view === 'calendar' && !narrowLayout && calendarSidebarOpen);
+  const withSidebar = contentView === 'tasks' || (contentView === 'calendar' && !narrowLayout && calendarSidebarOpen);
 
   const [settingsFocus, setSettingsFocus] = useState<SettingsTarget | undefined>(undefined);
   /**
@@ -1727,11 +1727,11 @@ export function App(): React.JSX.Element {
    * 真按它放，窄屏/收起态下用户点一条便签会得到一枚藏在 `display:none` 里的编辑器 ——
    * 界面什么都不说，数据却已经进模型。所以看不见时编辑卡回到便签板上方。
    */
-  const detailColumnShown = useDetailColumnShown(detailPane === 'collapsed');
+  const { column: detailColumnShown, compact: focusInline } = useDetailPlacement(detailPane === 'collapsed');
   const [compactAssistantOpen, setCompactAssistantOpen] = useState(false);
   const [assistantExpanded, setAssistantExpanded] = useState(false);
   const assistantWorkspace = assistantExpanded && view === 'tasks';
-  const assistantOverlay = !assistantWorkspace && compactAssistantOpen && !detailColumnShown && contentView === 'tasks' && view !== 'settings';
+  const assistantOverlay = !assistantWorkspace && compactAssistantOpen && !detailColumnShown && view === 'tasks';
   useEffect(() => {
     if (detailColumnShown || contentView !== 'tasks' || view === 'settings') setCompactAssistantOpen(false);
   }, [detailColumnShown, contentView, view]);
@@ -1777,8 +1777,12 @@ export function App(): React.JSX.Element {
    */
   // Only expose a pane control when this destination can actually render a pane.
   // Do not depend on detailColumnShown: a collapsed pane still needs its opener.
+  const selectedNoteId = useSelected('note');
+  const hasHabits = useHabitStore((state) => state.habits.length > 0);
   const canToggleDetailPane = view !== 'settings' && (
-    assistantWorkspace || ['tasks', 'focus', 'notes', 'habits'].includes(contentView) ||
+    ['tasks', 'focus'].includes(contentView) ||
+    (contentView === 'notes' && selectedNoteId !== null) ||
+    (contentView === 'habits' && hasHabits) ||
     (selectedTaskId !== null && ['quadrant', 'timeline'].includes(contentView))
   );
   /**
@@ -2493,6 +2497,7 @@ export function App(): React.JSX.Element {
   );
 
   const title = useMemo(() => {
+    const headerView = view === 'search' ? contentView : view;
     if (view === 'settings' && secondaryAccountSurface === 'profile') {
       return t('web.profile.overview.title');
     }
@@ -2517,14 +2522,14 @@ export function App(): React.JSX.Element {
      * 也算进来，于是侧栏残留的象限筛选（如「不重要不紧急」）会顶掉看板标题，
      * 用户看到"四象限页的标题写着不重要不紧急"。产品负责人当场指出。
      */
-    if (f.kind === 'quadrant' && view === 'tasks') {
+    if (f.kind === 'quadrant' && headerView === 'tasks') {
       // 在任务视图里落在某个象限上就用**更具体的象限名**（「重要不紧急」比「四象限」有用）。
       const entry = QUADRANT_NAV.find(
         (n) => n.filter.kind === 'quadrant' && n.filter.quadrant === f.quadrant,
       );
       return entry === undefined ? t('web.shell.nav.quadrant') : t(entry.labelKey);
     }
-    if (view === 'tasks') {
+    if (headerView === 'tasks') {
       if (f.kind === 'compound') {
         // 组合筛选没有固定名字：命中某条已存视图就用它的名字，否则给一个中性标题。
         return savedFilterNameOf(f) ?? t('web.filter.compoundTitle');
@@ -2554,9 +2559,9 @@ export function App(): React.JSX.Element {
     // 模块级常量里不能有句子（见 `NavEntry.labelKey` 的注释）。
     // `t` 与 `view` 都进依赖：语言变了标题必须跟着变，视图换了标题也得跟着换。
     // `projects.projects` 同理 —— 清单改名后标题不该还是旧名字。
-    const tab = VIEW_TABS.find((v) => v.key === view);
+    const tab = VIEW_TABS.find((v) => v.key === headerView);
     return tab === undefined ? t('web.shell.nav.tasks') : t(tab.labelKey);
-  }, [store.filter, projects.projects, view, secondaryAccountSurface, t]);
+  }, [store.filter, projects.projects, projects.tags, view, contentView, secondaryAccountSurface, t]);
 
   /**
    * 快速捕获的**落点**：筛选真的停在某个清单时，新任务就留在那个清单。
@@ -2609,9 +2614,7 @@ export function App(): React.JSX.Element {
    * L2 那一格实测抓到：实时信号只在"有人新写"时响，加入之前就在清单里的东西没人带）。
    */
   useShareOpenPull(currentProject?.shareId);
-  const syncConfigured = useSyncStore(
-    (s) => s.baseUrl.trim() !== '' && s.token !== undefined && s.token.trim() !== '',
-  );
+  const syncConfigured = !syncNeedsSignIn;
 
   /**
    * rail 上段「去哪看」= **任务 + 已启用的模块**。
@@ -3091,7 +3094,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (view !== 'search' && view !== 'settings') return;
     const onKey = (event: KeyboardEvent) => {
-      if (usePrivacyStore.getState().open || event.isComposing || event.keyCode === 229) return;
+      if (usePrivacyStore.getState().open || useSyncStore.getState().signInOpen || event.isComposing || event.keyCode === 229) return;
       if (event.key === 'Escape') closeSecondarySurface();
     };
     window.addEventListener('keydown', onKey, true);
@@ -3166,7 +3169,10 @@ export function App(): React.JSX.Element {
             /* 接线开关：`?cloudHarness=1` 打开云端 Agent Harness（读/写+可撤销）；默认走既有路径。 */
             useCloudHarness={typeof window === 'undefined' || new URLSearchParams(window.location.search).get('cloudHarness') !== '0'}
             expanded={assistantWorkspace}
-            onToggleExpanded={() => { setCompactAssistantOpen(false); setAssistantExpanded((value) => !value); }}
+            onToggleExpanded={() => {
+              setCompactAssistantOpen(assistantWorkspace && !detailColumnShown);
+              setAssistantExpanded(!assistantWorkspace);
+            }}
             onClose={assistantOverlay ? () => setCompactAssistantOpen(false) : undefined}
             routing={aiRouting}
             consents={aiSettings.consents}
@@ -3233,6 +3239,7 @@ export function App(): React.JSX.Element {
         换挂载点=换子树=重挂载，而它不能让一次未决的出境披露跟着没）。
         挂在 `aiPanels` 那一份 JSX 里等于没有 —— 两份子树会各得一个 Provider 实例。
       */}
+      <NoteDraftProvider>
       <PanelEphemeralProvider>
       <AiSettingsNavigationContext.Provider value={openAiSettings}>
       <div
@@ -3357,7 +3364,7 @@ export function App(): React.JSX.Element {
         `calendar` = 迷你月历 + 显示范围（多选勾选，见 `features/calendar/CalendarSidebar`）。
         其余视图（四象限 / 习惯 / 时间线 / 便签 / 回收站 / 设置…）没有范围，主区吃满。
       */}
-      {view === 'tasks' ? (
+      {contentView === 'tasks' ? (
         <ScopeDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)}>
         <SidebarFrame variant="tasks" label={t('web.shell.nav.scopeAria')}>
             <div className="ht-nav ht-sidebar__primary">
@@ -3438,7 +3445,7 @@ export function App(): React.JSX.Element {
       ) : null}
 
       {/* 日历那一列自己带 `SidebarResizer`（同一份宽度状态，所以两端拖哪边都一样）。 */}
-      {view === 'calendar' && (narrowLayout || calendarSidebarOpen) ? (
+      {contentView === 'calendar' && (narrowLayout || calendarSidebarOpen) ? (
         <ScopeDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)}>
           <CalendarSidebar />
         </ScopeDrawer>
@@ -3460,10 +3467,10 @@ export function App(): React.JSX.Element {
         <AppUpdateNotice />
         <WebTopBar
           title={title}
-          className={view === 'calendar' ? 'ht-header--calendar' : undefined}
+          className={contentView === 'calendar' ? 'ht-header--calendar' : undefined}
           leading={
             <>
-              {view === 'tasks' ? (
+              {contentView === 'tasks' ? (
                 <Button
                   tone="ghost"
                   className="ht-scope-trigger"
@@ -3475,7 +3482,7 @@ export function App(): React.JSX.Element {
                   leadingIcon={<PanelLeft size={ICON_SIZE.md} aria-hidden="true" />}
                 />
               ) : null}
-              {view === 'calendar' ? (
+              {contentView === 'calendar' ? (
                 <Button
                   tone="ghost"
                   className="ht-header__calendar-sidebar-toggle"
@@ -3493,7 +3500,7 @@ export function App(): React.JSX.Element {
               ) : null}
             </>
           }
-          trailing={view === 'habits' ? <div className="ht-header__habits-slot" data-habits-header-slot /> : null}
+          trailing={contentView === 'habits' ? <div className="ht-header__habits-slot" data-habits-header-slot /> : null}
         >
 
           {/*
@@ -3532,7 +3539,7 @@ export function App(): React.JSX.Element {
               于是用户在任何时刻都在看一组自己没在用的控件，而每加一个功能页头就更长一寸。
               现在非模式态这里什么都没有；进入模式的动作在 `⋯` 里（`task-select-open`）。
             */}
-            {view === 'tasks' && bulkSelecting ? (
+            {contentView === 'tasks' && bulkSelecting ? (
               <div className="ht-header__bulk" data-testid="bulk-toolbar" role="group" aria-label={t('web.shell.bulk.select')}>
                 <span className="ht-type-caption" role="status">
                   {t('web.shell.bulk.selected', { count: selectedTaskIds.size })}
@@ -3645,7 +3652,7 @@ export function App(): React.JSX.Element {
               排序仍**不进 op-log**（§3.4：阅读偏好不是用户意图），
               落盘仍走 `features/tasks/sort-pref.ts`。
             */}
-            {view === 'calendar' ? (
+            {contentView === 'calendar' ? (
               <CalendarHeaderToolbar
                 // 🔴 与 `visibleMainTabs` 同一个来源，不是"再问一遍开关"：
                 // 下拉里出现「时间线」而模块是关的 ⇒ 这条下拉就成了
@@ -3703,7 +3710,7 @@ export function App(): React.JSX.Element {
               只有「选择任务」按 `visible.length` 禁用 —— 没有任务时选不出东西，
               禁用态仍然说明"这里有这个能力"。
             */}
-            {view === 'tasks' ? (
+            {contentView === 'tasks' ? (
               <>
                 <Button
                   ref={taskMenuTriggerRef}
@@ -4218,6 +4225,7 @@ export function App(): React.JSX.Element {
           {contentView === 'focus' && (
             <HeytaUiProvider>
               <FocusTimer />
+              {focusInline ? <FocusDetailPane /> : null}
             </HeytaUiProvider>
           )}
           {/**
@@ -4988,7 +4996,7 @@ export function App(): React.JSX.Element {
            `detailHasContent` 冻结在卸载前的值（effect 依赖是 `[]`）。 */
         hidden={view === 'settings'}
       >
-        {assistantWorkspace ? aiPanels : contentView === 'focus' ? (
+        {assistantWorkspace ? aiPanels : contentView === 'focus' && !focusInline ? (
           <FocusDetailPane />
         ) : contentView === 'notes' && detailColumnShown ? (
           /* 那一栏本身没有内边距（`.ht-app__detail` 只有 `border-left`）：每一面自己给 inset。
@@ -5165,6 +5173,7 @@ export function App(): React.JSX.Element {
       ) : null}
       </AiSettingsNavigationContext.Provider>
       </PanelEphemeralProvider>
+      </NoteDraftProvider>
     </HeytaUiProvider>
   );
 }

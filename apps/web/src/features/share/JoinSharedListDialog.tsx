@@ -33,6 +33,7 @@ import {
 import { ShareApiClient, ShareApiError, type SyncPayloadCipher } from '@heyta/sync-client';
 import { parseShareJoinLink, ShareConsentModal, shouldShowConsent, type ShareConsentStore } from '@heyta/ui';
 
+import { hasSyncSession } from '../sync/session-visible.js';
 import { useSyncStore } from '../sync/store.js';
 import { registerShareRosterTarget } from '../../lib/share-signal-sink.js';
 import { useProjectStore } from '../projects/store.js';
@@ -139,6 +140,8 @@ export function JoinSharedListDialog(props: JoinSharedListDialogProps) {
   const baseUrl = useSyncStore((s) => s.baseUrl);
   const token = useSyncStore((s) => s.token);
   const authTransport = useSyncStore((s) => s.authTransport);
+  const signingIn = useSyncStore((s) => s.signInOpen);
+  const needsSignIn = !hasSyncSession(baseUrl, token);
   const accountId = useSyncStore((s) => s.accountId);
 
   // 🔴 2026-11-24：开场先给**凭证表单**，同意闸挪到点「加入」那一下（见 `submit`）。
@@ -316,6 +319,8 @@ export function JoinSharedListDialog(props: JoinSharedListDialogProps) {
    * 画在 `.ht-main` 之前 ⇒ 对话框看得见但**点不到**（命中测试落在主内容上，
    * 2026-10-10 旅程首跑实测）。搬的是**整层**，确认框仍然画在遮罩里面板之前。
    */
+  // 登录期间让出唯一的模态层，邀请和清单名留在本组件；返回后仍由用户确认加入。
+  if (signingIn) return null;
   return (
     <WebModalShell
       overlayStyle={styles.overlay}
@@ -408,9 +413,24 @@ export function JoinSharedListDialog(props: JoinSharedListDialogProps) {
               data-testid="share-join-name"
               style={styles.input}
             />
-            <Button type="submit" tone="primary" data-testid="share-join-submit">
-              {t('web.share.join.submit')}
-            </Button>
+            {needsSignIn ? (
+              <Button
+                type="submit"
+                tone="primary"
+                data-testid="share-join-sign-in"
+                onClick={(event) => {
+                  // 回车和点击均走登录，取消本次表单提交，登录后仍需单独确认加入。
+                  event.preventDefault();
+                  useSyncStore.getState().openSignIn();
+                }}
+              >
+                {t('web.shell.account.signIn')}
+              </Button>
+            ) : (
+              <Button type="submit" tone="primary" data-testid="share-join-submit">
+                {t('web.share.join.submit')}
+              </Button>
+            )}
           </form>
         ) : null}
 

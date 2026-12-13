@@ -37,115 +37,49 @@ import { RevenueSection } from './sections/RevenueSection.js';
 import { SubscriptionsSection } from './sections/SubscriptionsSection.js';
 import { UsersSection } from './sections/UsersSection.js';
 
-/**
- * 统一的「切页按需加载 / 手动刷新」调度表。
- *
- * 🔴 原先 `useEffect` 与 `reloadActive` 各写一套 `switch`，导致后加的 13 个分区
- * 漏写进 `useEffect`——切过去永远不发请求。收口成一份函数，force=false 时仅在
- * 尚未加载时拉取，force=true 时强制重拉。
- */
+/** 首次读取、刷新与错误呈现共享同一份分区依赖。刷新沿用当前分页和已提交的筛选。 */
+type Resource = readonly [data: unknown, load: () => Promise<void>];
+function resourcesFor(s: AdminStoreState, tab: AdminTab): readonly Resource[] {
+  const resources: Record<AdminTab, readonly Resource[]> = {
+    overview: [[s.overview, () => s.loadOverview()]],
+    users: [[s.users, () => s.loadUsers({ offset: s.users?.offset ?? 0 })]],
+    blocklist: [[s.blocklist, () => s.loadBlocklist()]],
+    subscriptions: [[s.subscriptions, () => s.loadSubscriptions(s.subscriptions?.offset ?? 0)]],
+    expiring: [[s.expiring, () => s.loadExpiring()]],
+    plans: [[s.plansSkus, () => s.loadPlans()]],
+    grants: [[s.grantBoard && s.grantHistory, () => s.loadGrantBoard()]],
+    orders: [[s.orders, () => s.loadOrders(s.orders?.offset ?? 0)]],
+    revenue: [[s.revenue, () => s.loadRevenue()]],
+    refunds: [[s.refunds, () => s.loadRefunds()]],
+    coupons: [[s.coupons, () => s.loadCoupons(s.coupons?.offset ?? 0)]],
+    invites: [[s.invites, () => s.loadInvites(s.invites?.codes.offset ?? 0)]],
+    announcements: [[s.announcements, () => s.loadAnnouncements()]],
+    holidays: [[s.holidayYears, () => s.loadHolidayYears()]],
+    'ai-gateway': [[s.aiGateway, () => s.loadAiGateway()]],
+    audit: [[s.auditLogs, () => s.loadAuditLogs()]],
+    marketing: [[s.campaigns, () => s.loadCampaigns()]],
+    feedback: [[s.feedbackList, () => s.loadFeedbackList()]],
+    push: [[s.pushTasks, () => s.loadPushTasks()]],
+    moderation: [[s.moderation, () => s.loadModeration()]],
+    ratelimit: [[s.rateLimitHits, () => s.loadRateLimitHits()]],
+    analytics: [
+      [s.overview, () => s.loadOverview()],
+      [s.retention, () => s.loadRetention()],
+      [s.telemetryFunnel, () => s.loadTelemetryFunnel()],
+    ],
+    'auto-discount': [[s.autoDiscounts, () => s.loadAutoDiscounts()]],
+    export: [[s.exportTasks, () => s.loadExportTasks()]],
+    experiment: [[s.experiments, () => s.loadExperiments()]],
+    channel: [[s.channelRevenue, () => s.loadChannelRevenue()]],
+    anomalies: [[s.anomalies, () => s.loadAnomalies()]],
+    'admin-audit': [[s.adminAuditActions, () => s.loadAdminAuditActions()]],
+  };
+  return resources[tab];
+}
+
 function ensureTabLoaded(store: AdminStoreState, tab: AdminTab, force: boolean): void {
-  switch (tab) {
-    case 'overview':
-      if (force || store.overview === null) void store.loadOverview();
-      break;
-    case 'users':
-      if (force) void store.loadUsers({ q: '', offset: 0 });
-      else if (store.users === null) void store.loadUsers();
-      break;
-    case 'blocklist':
-      if (force || store.blocklist === null) void store.loadBlocklist();
-      break;
-    case 'subscriptions':
-      if (force) void store.loadSubscriptions(0);
-      else if (store.subscriptions === null) void store.loadSubscriptions();
-      break;
-    case 'expiring':
-      if (force || store.expiring === null) void store.loadExpiring();
-      break;
-    case 'plans':
-      if (force || store.plansSkus === null) void store.loadPlans();
-      break;
-    case 'grants':
-      if (force) {
-        void store.loadGrantHistory(0);
-        void store.loadGrantBoard();
-      } else if (store.grantHistory === null) {
-        void store.loadGrantBoard();
-      }
-      break;
-    case 'orders':
-      if (force) void store.loadOrders(0);
-      else if (store.orders === null) void store.loadOrders();
-      break;
-    case 'revenue':
-      if (force || store.revenue === null) void store.loadRevenue();
-      break;
-    case 'refunds':
-      if (force || store.refunds === null) void store.loadRefunds();
-      break;
-    case 'coupons':
-      if (force) void store.loadCoupons(0);
-      else if (store.coupons === null) void store.loadCoupons();
-      break;
-    case 'invites':
-      if (force) void store.loadInvites(0);
-      else if (store.invites === null) void store.loadInvites();
-      break;
-    case 'announcements':
-      if (force || store.announcements === null) void store.loadAnnouncements();
-      break;
-    case 'holidays':
-      if (force || store.holidayYears === null) void store.loadHolidayYears();
-      break;
-    case 'ai-gateway':
-      if (force || store.aiGateway === null) void store.loadAiGateway();
-      break;
-    case 'audit':
-      if (force || store.auditLogs === null) void store.loadAuditLogs();
-      break;
-    case 'marketing':
-      if (force || store.campaigns === null) void store.loadCampaigns();
-      break;
-    case 'feedback':
-      if (force || store.feedbackList === null) void store.loadFeedbackList();
-      break;
-    case 'push':
-      if (force || store.pushTasks === null) void store.loadPushTasks();
-      break;
-    case 'moderation':
-      if (force || store.moderation === null) void store.loadModeration();
-      break;
-    case 'ratelimit':
-      if (force || store.rateLimitHits === null) void store.loadRateLimitHits();
-      break;
-    case 'analytics':
-      if (force || store.overview === null) void store.loadOverview();
-      if (force || store.retention === null) void store.loadRetention();
-      if (force || store.telemetryFunnel === null) void store.loadTelemetryFunnel();
-      break;
-    case 'auto-discount':
-      if (force || store.autoDiscounts === null) void store.loadAutoDiscounts();
-      break;
-    case 'export':
-      if (force || store.exportTasks === null) void store.loadExportTasks();
-      break;
-    case 'experiment':
-      if (force || store.experiments === null) void store.loadExperiments();
-      break;
-    case 'channel':
-      if (force || store.channelRevenue === null) void store.loadChannelRevenue();
-      break;
-    case 'anomalies':
-      if (force || store.anomalies === null) void store.loadAnomalies();
-      break;
-    case 'admin-audit':
-      if (force || store.adminAuditActions === null) void store.loadAdminAuditActions();
-      break;
-    default: {
-      const _exhaustive: never = tab;
-      void _exhaustive;
-    }
+  for (const [data, load] of resourcesFor(store, tab)) {
+    if (force || data === null) void load();
   }
 }
 
@@ -159,7 +93,7 @@ export function AdminPanel({
   const { t } = useI18n();
   const store = useAdminStore();
   const tab = store.activeTab;
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(store.query);
   const [quotaMiB, setQuotaMiB] = useState('');
 
   // 挂载时探测一次。未登录的话 store 内部一个请求都不发（见 store.probe）。
@@ -181,6 +115,9 @@ export function AdminPanel({
 
   const bareChrome = chrome === 'console';
   const activeSection = resolveAdminSection(tab);
+  const missing = resourcesFor(store, tab).some(([data]) => data === null);
+  const loadFailed = missing && store.errorKey !== null;
+  const waitingForConfiguration = missing && (tab === 'holidays' || tab === 'ai-gateway');
   const ActiveIcon = activeSection.icon;
   const hasSubTabs = bareChrome && activeSection.tabs.length > 1;
 
@@ -189,6 +126,8 @@ export function AdminPanel({
       <div
         className={bareChrome ? 'ht-settings__console-body' : 'ht-settings__section'}
         data-testid="admin-panel"
+        data-tab={tab}
+        aria-busy={store.loading}
       >
         {!bareChrome && (
           <>
@@ -216,7 +155,6 @@ export function AdminPanel({
                 aria-label={t('web.admin.retry')}
                 onClick={() => {
                   if (!active) return;
-                  void store.probe();
                   ensureTabLoaded(store, tab, true);
                 }}
               >
@@ -264,51 +202,63 @@ export function AdminPanel({
         )}
 
         {store.errorKey !== null && (
-          <p className="ht-settings__danger" data-testid="admin-error">
+          <div role="alert" className="ht-settings__danger" data-testid="admin-error">
             {t(store.errorKey as MessageKey)}
-          </p>
+            {loadFailed && (
+              <button
+                type="button"
+                className="ht-settings__console-action"
+                onClick={() => ensureTabLoaded(store, tab, false)}
+              >
+                {t('web.admin.retry')}
+              </button>
+            )}
+          </div>
         )}
-        {store.loading && <Skeleton rows={6} testID="admin-loading" />}
+        {waitingForConfiguration && !loadFailed && <Skeleton rows={6} testID="admin-loading" />}
+        {!loadFailed && !waitingForConfiguration && (
+          <>
+            {tab === 'overview' && <OverviewSection store={store} />}
 
-        {tab === 'overview' && <OverviewSection store={store} />}
+            {tab === 'users' && (
+              <UsersSection
+                store={store}
+                active={active}
+                search={search}
+                onSearchChange={setSearch}
+                quotaMiB={quotaMiB}
+                onQuotaChange={setQuotaMiB}
+              />
+            )}
 
-        {tab === 'users' && (
-          <UsersSection
-            store={store}
-            active={active}
-            search={search}
-            onSearchChange={setSearch}
-            quotaMiB={quotaMiB}
-            onQuotaChange={setQuotaMiB}
-          />
+            {tab === 'subscriptions' && <SubscriptionsSection store={store} />}
+            {tab === 'grants' && <GrantsSection store={store} />}
+            {tab === 'orders' && <OrdersSection store={store} />}
+            {tab === 'coupons' && <CouponsSection store={store} />}
+            {tab === 'invites' && <InvitesSection store={store} />}
+            {tab === 'revenue' && <RevenueSection store={store} />}
+            {tab === 'announcements' && <AnnouncementsSection store={store} />}
+            {tab === 'holidays' && <HolidaysSection store={store} />}
+            {tab === 'refunds' && <RefundsSection store={store} />}
+            {tab === 'ai-gateway' && <AiGatewaySection store={store} />}
+            {tab === 'audit' && <AuditLogSection store={store} />}
+            {tab === 'blocklist' && <BlocklistSection store={store} />}
+            {tab === 'plans' && <PlansSection store={store} />}
+            {tab === 'expiring' && <ExpiringSection store={store} />}
+            {tab === 'analytics' && <AnalyticsSection store={store} />}
+            {tab === 'anomalies' && <AnomalySection store={store} />}
+            {tab === 'admin-audit' && <AdminAuditSection store={store} />}
+            {tab === 'channel' && <ChannelRevenueSection store={store} />}
+            {tab === 'feedback' && <FeedbackSection store={store} />}
+            {tab === 'moderation' && <ModerationSection store={store} />}
+            {tab === 'marketing' && <MarketingSection store={store} />}
+            {tab === 'auto-discount' && <AutoDiscountSection store={store} />}
+            {tab === 'push' && <PushSection store={store} />}
+            {tab === 'experiment' && <ExperimentSection store={store} />}
+            {tab === 'ratelimit' && <RateLimitSection store={store} />}
+            {tab === 'export' && <ExportSection store={store} />}
+          </>
         )}
-
-        {tab === 'subscriptions' && <SubscriptionsSection store={store} />}
-        {tab === 'grants' && <GrantsSection store={store} />}
-        {tab === 'orders' && <OrdersSection store={store} />}
-        {tab === 'coupons' && <CouponsSection store={store} />}
-        {tab === 'invites' && <InvitesSection store={store} />}
-        {tab === 'revenue' && <RevenueSection store={store} />}
-        {tab === 'announcements' && <AnnouncementsSection store={store} />}
-        {tab === 'holidays' && <HolidaysSection store={store} />}
-        {tab === 'refunds' && <RefundsSection store={store} />}
-        {tab === 'ai-gateway' && <AiGatewaySection store={store} />}
-        {tab === 'audit' && <AuditLogSection store={store} />}
-        {tab === 'blocklist' && <BlocklistSection store={store} />}
-        {tab === 'plans' && <PlansSection store={store} />}
-        {tab === 'expiring' && <ExpiringSection store={store} />}
-        {tab === 'analytics' && <AnalyticsSection store={store} />}
-        {tab === 'anomalies' && <AnomalySection store={store} />}
-        {tab === 'admin-audit' && <AdminAuditSection store={store} />}
-        {tab === 'channel' && <ChannelRevenueSection store={store} />}
-        {tab === 'feedback' && <FeedbackSection store={store} />}
-        {tab === 'moderation' && <ModerationSection store={store} />}
-        {tab === 'marketing' && <MarketingSection store={store} />}
-        {tab === 'auto-discount' && <AutoDiscountSection store={store} />}
-        {tab === 'push' && <PushSection store={store} />}
-        {tab === 'experiment' && <ExperimentSection store={store} />}
-        {tab === 'ratelimit' && <RateLimitSection store={store} />}
-        {tab === 'export' && <ExportSection store={store} />}
       </div>
     </HeytaUiProvider>
   );

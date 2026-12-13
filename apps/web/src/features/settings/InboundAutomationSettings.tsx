@@ -19,6 +19,7 @@ import { Button } from '../../components/hta/index.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { SettingsAccountGate } from './SettingsAccountGate.js';
 import { SettingsInfoTip } from './SettingsInfoTip.js';
+import { hasSyncSession } from '../sync/session-visible.js';
 import { useSyncStore } from '../sync/store.js';
 
 /**
@@ -105,7 +106,7 @@ export function InboundAutomationSettings({ active = true, routing, consents, se
   const baseUrl = useSyncStore((s) => s.baseUrl);
   const token = useSyncStore((s) => s.token);
   const accountId = useSyncStore((s) => s.accountId);
-  const signedIn = baseUrl.trim() !== '' && token?.trim() !== '';
+  const signedIn = hasSyncSession(baseUrl, token);
   const [rules, setRules] = useState<readonly InboundAutomationRule[]>([]);
   const [credentials, setCredentials] = useState<Record<string, readonly InboundSenderCredential[]>>({});
   const [oneTimeSecret, setOneTimeSecret] = useState<{ ruleId: string; keyId: string; secret: string } | undefined>();
