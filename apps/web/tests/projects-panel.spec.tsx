@@ -280,33 +280,33 @@ describe('E 标签：与清单同一棵骨架，计数口径也是同一套', ()
   });
 });
 
-/**
- * E2 空态卡：一条清单/标签都没有时，**这两块不许是空白**。
- *
- * 共享层 `OrganizerList` 早就支持 `labels.empty/emptyHint`，但 web 侧栏
- * 过去只传了 `removeLabel` —— 于是"还没有清单"这个状态在界面上表现为
- * 一块什么都没有的空白，而移动端同一状态有一句说明。参照图（滴答 macOS 端）
- * 明确给了一张占位说明卡，所以这一条按**渲染结果**钉，而不是按源码里
- * 有没有那几个字（源码级断言在 `apps/mobile/tests/projects-sections.spec.ts`）。
- */
-describe('E2 空态：一块空白不算空态', () => {
-  it('零清单零标签时，两块各给一句标题 + 一句说明', () => {
+describe('侧栏导航', () => {
+  it('折叠文件夹只收起子清单，不切换筛选；展开后仍能选择子清单', () => {
+    seed();
+    const view = render();
+    const toggle = byTestId(view, 'project-p1-toggle');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(byTestId(view, 'project-p2-toggle')).toBeNull();
+    expect(byTestId(view, 'project-p1-select')?.querySelector('[data-kind="folder"]')).toBeTruthy();
+    expect(byTestId(view, 'project-p2-select')?.querySelector('[data-kind="list"]')).toBeTruthy();
+    expect(byTestId(view, 'project-p1a-select')?.querySelector('[data-kind="list"]')).toBeTruthy();
+    click(toggle);
+    expect(byTestId(view, 'project-p1a-row')).toBeNull();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(selected).toEqual([]);
+    click(toggle);
+    click(byTestId(view, 'project-p1a-select'));
+    expect(selected).toEqual([{ kind: 'project', projectId: 'p1a' }]);
+  });
+
+  it('空分组保留标题和创建入口', () => {
     projectsState.projects = [];
     projectsState.tags = [];
     const view = render();
-    const text = view.textContent ?? '';
-    // 标题 + hint 都要在：只有标题的话，用户仍然不知道"没清单"意味着什么。
-    /*
-      ⚠️ 2026-11-16：说明文案跟着**新建入口**换过一次。
-
-      从前入口是"右侧那颗 +"，所以 hint 写的是「点右侧 + 新建清单。」；
-      如果再照旧写"点右侧 +"，用户会去找一颗不存在的按钮。
-
-      这条测试守的东西没变：标题 + hint **两句都要在**（只有标题的话，
-      用户仍然不知道"没清单"意味着什么）。
-    */
-    expect(text).toContain('还没有清单');
-    expect(text).toContain('还没有标签');
+    for (const name of ['新建清单', '新建标签']) {
+      expect(view.querySelector(`button[aria-label="${name}"]`)).toBeTruthy();
+    }
+    expect(view.textContent).not.toMatch(/还没有清单|还没有标签/);
   });
 
   it('有数据时空态不许留着（否则"删光了"和"还有东西"长得一样）', () => {
@@ -331,12 +331,12 @@ describe('D3 分组说明已移除', () => {
     expect(view.querySelector('[data-testid="tags-heading-hint"]')).toBeNull();
   });
 
-  it('空列表时也没有说明文字，只留空态事实', () => {
+  it('空列表只保留分组入口', () => {
     projectsState.projects = [];
     projectsState.tags = [];
     const view = render();
     expect(view.querySelector('[data-testid="projects-heading-hint"]')).toBeNull();
     expect(view.querySelector('[data-testid="tags-heading-hint"]')).toBeNull();
-    expect(view.textContent ?? '').toContain('还没有清单');
+    expect(view.textContent ?? '').not.toContain('还没有清单');
   });
 });

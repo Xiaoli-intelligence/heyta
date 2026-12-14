@@ -1953,6 +1953,8 @@ export const en = {
 
   // ── Web · lists and tags ──────────────────────────────────
   'web.projects.ariaLabel': 'Lists and tags',
+  'web.projects.expandGroup': 'Expand {name}',
+  'web.projects.collapseGroup': 'Collapse {name}',
   'web.projects.heading': 'Lists',
   'web.projects.newPlaceholder': 'New list',
   'web.projects.newLabel': 'New list name',

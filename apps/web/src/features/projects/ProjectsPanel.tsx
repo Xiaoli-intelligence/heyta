@@ -48,7 +48,6 @@ import { ICON_SIZE } from '@heyta/design-system';
  */
 
 import { useEffect, useMemo, useState } from 'react';
-import { cssVar } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 import {
   folderTargetsFor,
@@ -57,7 +56,7 @@ import {
   tagTargetsFor,
   parseProjectIcon,
 } from '@heyta/domain';
-import { Archive, Folder, MoreHorizontal, Plus, Tag as TagIcon, UserPlus } from 'lucide-react';
+import { Archive, ChevronRight, Folder, List, MoreHorizontal, Plus, UserPlus } from 'lucide-react';
 import {
   archivedProjects,
   directChildCountsByProject,
@@ -111,6 +110,33 @@ export function ProjectsPanel({
   );
   const projects = useProjectStore();
   const tasks = useTaskStore();
+  const [folded, setFolded] = useState<Record<'project' | 'tag', ReadonlySet<string>>>(
+    () => ({ project: new Set(), tag: new Set() }),
+  );
+  const navigation = (kind: 'project' | 'tag', currentId: string | undefined) => ({
+    currentId,
+    collapsed: folded[kind],
+    renderCount: (count: number, testId: string) => (
+      <span className="ht-nav__count" data-testid={testId}>{count}</span>
+    ),
+    renderToggle: (item: { id: string; name: string }, expanded: boolean) => (
+      <button
+        type="button"
+        className="ht-sidebar__branch"
+        data-testid={`${kind}-${item.id}-toggle`}
+        aria-expanded={expanded}
+        aria-label={t(expanded ? 'web.projects.collapseGroup' : 'web.projects.expandGroup', { name: item.name })}
+        onClick={() => setFolded(previous => {
+          const next = new Set(previous[kind]);
+          if (next.has(item.id)) next.delete(item.id);
+          else next.add(item.id);
+          return { ...previous, [kind]: next };
+        })}
+      >
+        <ChevronRight size={ICON_SIZE.xs} aria-hidden="true" />
+      </button>
+    ),
+  });
   const [createKind, setCreateKind] = useState<CategoryCreateKind | null>(null);
   /**
    * 「移入文件夹」被领域层拒绝时那一句人话（候选集本来就按同一条规则筛过，
@@ -293,7 +319,7 @@ export function ProjectsPanel({
 
   return (
     <HeytaUiProvider>
-      <aside aria-label={t('web.projects.ariaLabel')} style={asideStyle}>
+      <aside aria-label={t('web.projects.ariaLabel')} className="ht-sidebar__library">
         {undo === undefined ? null : (
           <UndoReceipt
             label={undo.label}
@@ -320,17 +346,6 @@ export function ProjectsPanel({
                 <Archive size={ICON_SIZE.sm} aria-hidden="true" />
               </button>
             )}
-            <button
-              type="button"
-              className="ht-sidebar__organizer-add"
-              aria-label={t('web.projects.addNew')}
-              aria-expanded={createKind === 'project'}
-              onClick={() => {
-                setCreateKind((current) => (current === 'project' ? null : 'project'));
-              }}
-            >
-              <Plus size={ICON_SIZE.sm} aria-hidden="true" />
-            </button>
             {/*
               被邀请者的入口（共享清单 W4）：与「新建」并排 —— 清单的两个来源，
               自己建的 / 别人分享来的。只在配好同步时显示：没登录的话这个入口
@@ -347,12 +362,24 @@ export function ProjectsPanel({
                 <UserPlus size={ICON_SIZE.sm} aria-hidden="true" />
               </button>
             ) : null}
+            <button
+              type="button"
+              className="ht-sidebar__organizer-add"
+              aria-label={t('web.projects.addNew')}
+              aria-expanded={createKind === 'project'}
+              onClick={() => {
+                setCreateKind((current) => (current === 'project' ? null : 'project'));
+              }}
+            >
+              <Plus size={ICON_SIZE.sm} aria-hidden="true" />
+            </button>
           </div>
 
           <OrganizerList
             kind="project"
-            nameTextStyle="body-sm"
+            nameTextStyle="row-title"
             items={tree}
+            navigation={navigation('project', tasks.filter?.kind === 'project' ? tasks.filter.projectId : undefined)}
             counts={counts}
             removeImpact={projectRemoveImpact}
             childRemoveImpact={projectChildImpact}
@@ -397,10 +424,6 @@ export function ProjectsPanel({
                 confirm: t('common.organizer.confirm.archive'),
                 cancel: t('common.organizer.confirm.notArchive'),
               },
-              // 空态此前**根本没接线**（共享层注释写着"宿主不传就什么都不渲染"），
-              // 于是侧栏里一块空白被当成"这个功能没东西"。词条与移动端同一套
-              // （`common.organizer.*`）—— 同一句话不许有两个端各写一份。
-              empty: t('common.organizer.lists.empty'),
             }}
             onFilterWith={(item) => {
               onFilterWith({ kind: 'project', projectId: item.id });
@@ -426,16 +449,14 @@ export function ProjectsPanel({
                 });
               });
             }}
-            // 顶层画文件夹、子级不画 —— "层级"的一部分，与缩进一起。
-            // 清单设过图标就用图标，没设过仍是文件夹（读缺省只走 `parseProjectIcon`）。
-            renderLeading={(leadingItem, context) => {
-              if (context.isChild) return null;
-              const iconKey = parseProjectIcon(projectById(leadingItem.id)?.icon);
-              if (iconKey !== undefined) {
-                const Glyph = PROJECT_GLYPHS[iconKey];
-                return <Glyph size={ICON_SIZE.xs} aria-hidden="true" />;
-              }
-              return <Folder size={ICON_SIZE.xs} aria-hidden="true" />;
+            renderLeading={(item, context) => {
+              const iconKey = parseProjectIcon(projectById(item.id)?.icon);
+              const Glyph = iconKey ? PROJECT_GLYPHS[iconKey] : context.hasChildren ? Folder : List;
+              return (
+                <span className="ht-nav__lead" data-kind={context.hasChildren ? 'folder' : 'list'}>
+                  <Glyph size={ICON_SIZE.sm} aria-hidden="true" />
+                </span>
+              );
             }}
             renderActions={renderActions}
             renderItemExtra={(item) => (
@@ -518,8 +539,9 @@ export function ProjectsPanel({
           */}
           <OrganizerList
             kind="tag"
-            nameTextStyle="body-sm"
+            nameTextStyle="row-title"
             items={tagNodes}
+            navigation={navigation('tag', tasks.filter?.kind === 'tag' ? tasks.filter.tagId : undefined)}
             counts={tagCounts}
             removeImpact={tagRemoveImpact}
             labels={{
@@ -540,7 +562,6 @@ export function ProjectsPanel({
                 confirm: t('common.organizer.confirm.delete'),
                 cancel: t('common.organizer.confirm.cancel'),
               },
-              empty: t('common.organizer.tags.empty'),
             }}
             onFilterWith={(item) => {
               onFilterWith({ kind: 'tag', tagId: item.id });
@@ -558,11 +579,11 @@ export function ProjectsPanel({
               const domainTag = projects.tags.find((tag) => tag.id === leadingItem.id);
               const tone = tagToneOf({ name: leadingItem.name, color: domainTag?.color });
               return (
-                <TagIcon
-                  size={ICON_SIZE.xs}
-                  className={`ht-row__tag-icon--${String(tone)}`}
-                  aria-hidden="true"
-                />
+                <span className="ht-nav__lead" data-kind="tag" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" className={`ht-row__tag-icon--${String(tone)}`}>
+                    <circle cx="8" cy="8" r="4.5" fill="currentColor" />
+                  </svg>
+                </span>
               );
             }}
             renderActions={renderActions}
@@ -639,18 +660,3 @@ export function ProjectsPanel({
     </HeytaUiProvider>
   );
 }
-
-const asideStyle: React.CSSProperties = {
-  padding: cssVar('space.3'),
-  /*
-    🔴 这里**不许**再写 `minWidth: cssVar('layout.sidebar-width')`。
-    那一行把这一列钉死在 15rem —— 2026-09-30 侧栏改成可拖宽之后，它就是
-    "拖不动"的直接原因（子元素的 min-width 会把网格列撑回去）。
-    宽度由列决定，内容只负责填满它（`minWidth: 0` 让长清单名能省略号而不是撑列）。
-  */
-  width: '100%',
-  minWidth: 0,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: cssVar('space.4'),
-};

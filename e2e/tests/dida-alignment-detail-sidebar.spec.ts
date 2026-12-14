@@ -169,12 +169,14 @@ test.describe('滴答对齐：逾期色 / 工具条 / 分组说明', () => {
   });
 
   test('③ 分组头下不再有说明文字（AGENTS §0.2）', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('heyta.onboarded', '1'));
     await openApp(page);
     await createCategory(page, '新建清单', LIST, '创建清单');
     const sidebar = page.locator('nav.ht-sidebar');
     await expect(sidebar.getByTestId('projects-heading-hint')).toHaveCount(0);
     await expect(sidebar.getByTestId('tags-heading-hint')).toHaveCount(0);
-    await expect(sidebar.getByText('还没有标签')).toBeVisible();
+    await expect(sidebar.getByText('还没有标签')).toHaveCount(0);
+    await expect(sidebar.getByRole('button', { name: '新建标签' })).toBeVisible();
     await page.screenshot({ path: 'test-results/dida-sidebar-hints.png' });
   });
 

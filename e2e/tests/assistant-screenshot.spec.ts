@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { openApp, waitForBootSplashGone } from './helpers';
+import { openApp, switchTheme, waitForBootSplashGone } from './helpers';
 
 const path = process.env.HEYTA_SCREEN_INPUT;
 const ocr = process.env.HEYTA_SCREEN_OCR;
@@ -154,7 +154,34 @@ test('原图经系统识别与匿名规划，导入后再次发送不重复', as
       text.nodeValue = text.nodeValue?.replace(/\d{11}/g, '•••••••••••') ?? '';
     }
   });
+  await page.mouse.move(0, 0);
   await page.screenshot({ path: info.outputPath('today.png'), animations: 'disabled' });
+  const sidebar = page.locator('nav.ht-sidebar');
+  await sidebar.screenshot({ path: info.outputPath('sidebar-light.png'), animations: 'disabled' });
+  const projects = byId('projects-list');
+  const toggle = projects.getByRole('button', { name: /收起「/ }).first();
+  const counts = sidebar.locator('.ht-nav__count, [data-testid$="-count"]');
+  const rightEdges = await counts.evaluateAll(nodes => nodes.filter(n => n.textContent?.trim()).map(n => n.getBoundingClientRect().right));
+  expect(rightEdges.length).toBeGreaterThan(4);
+  expect(Math.max(...rightEdges) - Math.min(...rightEdges)).toBeLessThan(2);
+  await toggle.click({ timeout: 3500 });
+  await expect(projects.locator('[data-kind="list"]')).toHaveCount(2);
+  await projects.getByRole('button', { name: /展开「/ }).first().click();
+  await expect(projects.locator('[data-kind="list"]')).toHaveCount(4);
+  const child = projects.locator('[role="button"]:has([data-kind="list"])').first();
+  await child.click();
+  await expect(child).toHaveAttribute('aria-current', 'page');
+  await switchTheme(page, 'dark');
+  await page.mouse.move(0, 0);
+  await sidebar.screenshot({ path: info.outputPath('sidebar-dark.png'), animations: 'disabled' });
+  const handle = sidebar.locator('.ht-sidebar__resizer');
+  const original = (await sidebar.boundingBox())!.width;
+  for (let i = 0; i < 6; i++) await handle.press('ArrowLeft');
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBeLessThan(original);
+  const body = sidebar.locator('.ht-sidebar__body');
+  await expect.poll(() => body.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await handle.blur();
+  await sidebar.screenshot({ path: info.outputPath('sidebar-narrow.png'), animations: 'disabled' });
   await page.reload();
   await waitForBootSplashGone(page);
   await expect(receipt.locator('dd')).toHaveText(['11', '2', '3']);

@@ -165,6 +165,7 @@ export interface OrganizerListLabels {
 export interface OrganizerRowContext {
   /** 这一行是不是某个顶层清单的子清单（宿主据此决定要不要画前导图标）。 */
   readonly isChild: boolean;
+  readonly hasChildren?: boolean;
 }
 
 export interface OrganizerListProps {
@@ -242,6 +243,13 @@ export interface OrganizerListProps {
    * 否则归档是一扇**单向门**：点得进去，出不来。
    */
   readonly onArchive?: (item: OrganizerItem, archived: boolean) => void;
+  /** 导航形态共享选中状态和折叠逻辑。编辑型列表仍使用原有分隔线和行内操作。 */
+  readonly navigation?: {
+    readonly currentId: string | undefined;
+    readonly collapsed: ReadonlySet<string>;
+    readonly renderCount: (count: number, testId: string) => React.ReactNode;
+    readonly renderToggle: (item: OrganizerItem, expanded: boolean) => React.ReactNode;
+  };
   /** 行首插槽（web 是文件夹 / 标签图标）。不传就不渲染。 */
   readonly renderLeading?: (
     item: OrganizerItem,
@@ -257,14 +265,14 @@ export interface OrganizerListProps {
 }
 
 /** 取一份 token 表，建出这套样式。**一个裸尺度值都没有**（`check:design` 会拦）。 */
-function makeStyles(tokens: HeytaNativeTokens) {
+function makeStyles(tokens: HeytaNativeTokens, navigation: boolean) {
   return StyleSheet.create({
     list: {
       flexDirection: 'column',
     },
     /** 子级缩进：一层，与迁移前 web 的 `paddingLeft: space.4` 同值。 */
     children: {
-      paddingLeft: tokens['space.4'],
+      paddingLeft: navigation ? tokens['space.5'] : tokens['space.4'],
     },
     row: {
       flexDirection: 'row',
@@ -273,10 +281,10 @@ function makeStyles(tokens: HeytaNativeTokens) {
       // shrinking the name down to a zero-width flex item.
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: tokens['space.2'],
+      gap: navigation ? 0 : tokens['space.2'],
       // 「这一行是一个可点目标」的最小高度。删除按钮是行内唯一的紧凑元素，
       // 触控目标下限靠它保证。
-      minHeight: tokens['touch-target.min'],
+      minHeight: navigation ? undefined : tokens['touch-target.min'],
     },
     /** 可点的那部分（图标 + 名字）吃掉剩余宽度。 */
     main: {
@@ -288,10 +296,11 @@ function makeStyles(tokens: HeytaNativeTokens) {
       // enclosing row wraps the action group below it when the sidebar is
       // narrow, so this is a layout floor rather than a truncation hack.
       minWidth: tokens['touch-target.min'],
-      minHeight: tokens['touch-target.min'],
+      minHeight: navigation ? undefined : tokens['touch-target.min'],
     },
     name: {
       flexShrink: 1,
+      flexGrow: navigation ? 1 : 0,
     },
     /** 计数：等宽数字，否则同一个清单在两次渲染里宽度会跳。 */
     count: {
@@ -399,6 +408,7 @@ function OrganizerRow({
   impact,
   childImpact,
   askOnlyWhenImpact,
+  navigation,
   renderLeading,
   renderItemExtra,
   renderActions,
@@ -439,6 +449,7 @@ function OrganizerRow({
    *   把两个条件合成一条会让那一下点击变成直删。
    */
   readonly askOnlyWhenImpact: boolean | undefined;
+  readonly navigation: OrganizerListProps['navigation'];
   readonly renderLeading: OrganizerListProps['renderLeading'];
   readonly renderActions: OrganizerListProps['renderActions'];
   readonly renderItemExtra: OrganizerListProps['renderItemExtra'];
@@ -538,11 +549,16 @@ function OrganizerRow({
   const body = (
     <>
       {renderLeading === undefined ? null : renderLeading(item, context)}
-      <Text style={[text[nameTextStyle], styles.name]} numberOfLines={1}>
+      <Text
+        style={[text[nameTextStyle], styles.name, navigation?.currentId === item.id && { color: tokens['color.primary'] }]}
+        numberOfLines={1}
+      >
         {item.name}
       </Text>
       {/* 计数位只在非零时出现（见文件头）。 */}
-      {count === undefined || count <= 0 ? null : (
+      {count === undefined || count <= 0 ? null : navigation ? (
+        navigation.renderCount(count, `${key}-count`)
+      ) : (
         <Text style={[text.caption, styles.count]} testID={`${key}-count`}>
           {count}
         </Text>
@@ -553,12 +569,16 @@ function OrganizerRow({
   const wrapActions = (node: React.ReactNode) => renderActions ? renderActions(item, node) : node;
   return (
     <View style={styles.row} testID={`${key}-row`}>
+      {context.hasChildren && navigation
+        ? navigation.renderToggle(item, !navigation.collapsed.has(item.id))
+        : null}
       {onFilterWith === undefined ? (
         <View style={styles.main}>{body}</View>
       ) : (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={item.name}
+          aria-current={navigation?.currentId === item.id ? 'page' : undefined}
           onPress={() => {
             onFilterWith(item, context);
           }}
@@ -804,6 +824,7 @@ export function OrganizerList({
   onRemove,
   onRename,
   onArchive,
+  navigation,
   renderLeading,
   renderItemExtra,
   renderActions,
@@ -812,7 +833,8 @@ export function OrganizerList({
 }: OrganizerListProps): React.JSX.Element {
   const tokens = useHeytaTokens();
   const text = useHeytaText();
-  const styles = useMemo(() => makeStyles(tokens), [tokens]);
+  const isNavigation = navigation !== undefined;
+  const styles = useMemo(() => makeStyles(tokens, isNavigation), [tokens, isNavigation]);
   // 同时只有一行在改名。这不是优化：两行同时开着时"保存"落在哪一行
   // 只能靠点击顺序猜，而移动端屏幕小、行又窄。
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -863,11 +885,11 @@ export function OrganizerList({
     <View style={styles.list} testID={testID}>
       {items.map((node, index) => (
         <React.Fragment key={organizerRowKey(kind, node.id)}>
-          {index > 0 ? <View style={styles.divider} /> : null}
+          {!navigation && index > 0 ? <View style={styles.divider} /> : null}
           <OrganizerRow
             kind={kind}
             item={node}
-            context={{ isChild: false }}
+            context={{ isChild: false, hasChildren: node.children.length > 0 }}
             count={counts?.[node.id]}
             labels={labels}
             onFilterWith={onFilterWith}
@@ -884,6 +906,7 @@ export function OrganizerList({
             childImpact={childRemoveImpact?.[node.id]}
             askOnlyWhenImpact={askOnlyWhenImpact}
             nameTextStyle={nameTextStyle}
+            navigation={navigation}
             renderLeading={renderLeading}
             renderItemExtra={renderItemExtra}
             renderActions={renderActions}
@@ -892,7 +915,7 @@ export function OrganizerList({
             tokens={tokens}
             text={text}
           />
-          {node.children.length === 0 ? null : (
+          {node.children.length === 0 || navigation?.collapsed.has(node.id) ? null : (
             <View style={styles.children}>
               {node.children.map((child) => (
                 <OrganizerRow
@@ -916,6 +939,7 @@ export function OrganizerList({
                   childImpact={childRemoveImpact?.[child.id]}
                   askOnlyWhenImpact={askOnlyWhenImpact}
                   nameTextStyle={nameTextStyle}
+                  navigation={navigation}
                   renderLeading={renderLeading}
                   renderItemExtra={renderItemExtra}
                   renderActions={renderActions}

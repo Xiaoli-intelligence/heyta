@@ -2137,6 +2137,8 @@ export const zhCN = {
 
   // ── Web · 清单与标签 ──────────────────────────────────────
   'web.projects.ariaLabel': '清单与标签',
+  'web.projects.expandGroup': '展开「{name}」',
+  'web.projects.collapseGroup': '收起「{name}」',
   'web.projects.heading': '清单',
   'web.projects.newPlaceholder': '新清单',
   'web.projects.newLabel': '新清单名称',

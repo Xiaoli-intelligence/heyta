@@ -22,6 +22,9 @@ import { openApp } from './helpers';
 test.use({ viewport: { width: 1280, height: 900 } });
 
 test.describe('侧栏底部：回收站', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('heyta.onboarded', '1'));
+  });
   test('宽屏：这一行在侧栏最下方、点它进回收站，而 rail 上没有第二枚', async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {

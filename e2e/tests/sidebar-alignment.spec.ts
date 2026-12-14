@@ -22,11 +22,8 @@ import { openApp } from './helpers';
 test.use({ viewport: { width: 1280, height: 900 } });
 
 test('侧栏：左脊线（图标/标题）与右脊线（+/×）各自对齐', async ({ page }) => {
-  try {
-    await openApp(page);
-  } catch {
-    /* 只关心侧栏：composer 未及时出现不影响本判据 */
-  }
+  await page.addInitScript(() => localStorage.setItem('heyta.onboarded', '1'));
+  await openApp(page);
   await page.waitForSelector('nav.ht-sidebar', { timeout: 30_000 });
 
   // 造一条已存视图，让行尾的 × 出现
@@ -50,7 +47,7 @@ test('侧栏：左脊线（图标/标题）与右脊线（+/×）各自对齐', 
       filterAddIcon: rect('[data-testid="filter-add"] > svg'),
       removeBtn: rect('[aria-label="删除视图"]'),
       removeIcon: rect('[aria-label="删除视图"] > svg'),
-      organizerAddRights: [...document.querySelectorAll('.ht-sidebar__organizer-add')].map(
+      organizerAddRights: [...document.querySelectorAll('.ht-sidebar__organizer-heading > .ht-sidebar__organizer-add:last-child')].map(
         (el) => el.getBoundingClientRect().right,
       ),
     };
@@ -74,4 +71,37 @@ test('侧栏：左脊线（图标/标题）与右脊线（+/×）各自对齐', 
   for (const r of rights) {
     expect(Math.abs(r - m.filterAdd!.right), '每个 + 的右缘都应在同一条脊线上').toBeLessThanOrEqual(1);
   }
+});
+
+test('窄侧栏的长清单名省略，悬停和键盘操作不改变名称位置', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('heyta.onboarded', '1'));
+  await openApp(page);
+  const sidebar = page.locator('nav.ht-sidebar');
+  const name = '春季产品发布准备和客户访谈安排与后续跟进';
+  await sidebar.getByRole('button', { name: '新建清单' }).click();
+  await page.locator('#ht-category-create-name').fill(name);
+  await page.getByRole('button', { name: '创建清单' }).click();
+  const handle = sidebar.locator('.ht-sidebar__resizer');
+  for (let i = 0; i < 6; i++) await handle.press('ArrowLeft');
+  await handle.blur();
+  const select = sidebar.getByRole('button', { name, exact: true });
+  const label = select.getByText(name, { exact: true });
+  await expect(label).toBeVisible();
+  const before = (await label.boundingBox())!;
+  expect(await label.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  const more = sidebar.getByTestId('projects-list').locator('summary').first();
+  await select.hover();
+  await expect(more.locator('..')).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await more.focus();
+  await expect(more.locator('..')).toHaveCSS('opacity', '1');
+  const after = (await label.boundingBox())!;
+  expect(after.x).toBe(before.x);
+  expect(after.width).toBe(before.width);
+  expect(after.x + after.width).toBeLessThanOrEqual((await more.boundingBox())!.x);
+  await more.press('Enter');
+  await expect(more.locator('..')).toHaveAttribute('open', '');
+  expect(await sidebar.locator('.ht-sidebar__body').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await more.press('Enter');
+  await expect(more.locator('..')).not.toHaveAttribute('open', '');
 });
