@@ -663,9 +663,10 @@ describe('提醒这一字段此刻归谁（§8.145）', () => {
       box.querySelector<HTMLButtonElement>('[data-testid="task-detail-reminder-trigger"]')?.click();
     });
     expect(box.querySelectorAll(`[data-testid="reminder-list-${id}"]`).length, '栏里的提醒列表不是一份').toBe(1);
-    // 无截止时间 ⇒ 只有绝对时刻那一颗按钮，且它必须说清"为什么没有提前量预设"。
+    // 无截止时间 ⇒ 可选一小时后或自定义时间。
     expect(box.querySelector('[data-testid="reminder-add-absolute"]'), '栏里没有绝对时刻入口').not.toBeNull();
-    expect(box.textContent ?? '', '栏里没解释为什么没有提前量预设').toContain(zhCN['reminder.hint.noDueDate']);
+    expect(box.querySelector('[data-testid="reminder-custom"]')).not.toBeNull();
+    expect(box.textContent ?? '').not.toContain(zhCN['reminder.hint.noDueDate']);
     // ⚠️ "栏里不许有行尾的两层外壳"住在 pane 级那一条，不在这一格重复（理由写在那里）。
   });
 

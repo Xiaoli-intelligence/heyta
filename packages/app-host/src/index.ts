@@ -163,7 +163,7 @@ export {
   type TaskActivityOpSource,
   type TaskActivityRead,
 } from './task-activity.js';
-export { planNativeReminders, type NativeReminderPlan } from './reminder-scheduler.js';
+export { canNotifyTask, planNativeReminders, type NativeReminderPlan } from './reminder-scheduler.js';
 export {
   createVaultKeyMigrationRemote,
   createVaultMigrationInventorySource,

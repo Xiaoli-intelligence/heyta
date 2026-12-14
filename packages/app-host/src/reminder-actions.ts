@@ -38,6 +38,7 @@
  * ─────────────────────────────────────────────────────────────────────────
  */
 
+import { canNotifyTask } from './reminder-scheduler.js';
 import {
   MAX_REMINDERS_PER_TASK,
   aliveReminders,
@@ -305,6 +306,22 @@ export function createReminderActions(
     return true;
   }
 
+  async function undoDismissReminder(entityId: string) {
+    const reminder = reminderOf(entityId);
+    if (reminder === undefined) throw new Error(`找不到提醒「${entityId}」`);
+    if (reminder.dismissedAt === undefined) return false;
+
+    await ctx.dispatch({
+      entityType: 'REMINDER' as EntityType,
+      entityId,
+      opType: OpType.Update,
+      // 清字段写 `null`：`undefined` 会被 JSON 丢掉，对端既不清除也不设置
+      // （同 `actions.ts` 文件头第 2 条）。
+      payload: { dismissedAt: null },
+    });
+    return true;
+  }
+
   async function writeNew(
     taskId: string,
     triggerAt: number,
@@ -316,9 +333,18 @@ export function createReminderActions(
       // a delayed request cannot create a reminder for a tombstoned task.
       // （🔴 放在 serialize 里面：排队等锁期间任务被删，这里才是最后能挡住它的点。）
       if (taskOf(taskId) === undefined) throw new Error(`找不到任务「${taskId}」`);
-      const entityId = reminderId(taskId, triggerAt);
-      // 幂等：同任务同刻已经有一条存活提醒 → 直接返回它（见文件头第 1 条）。
-      if (reminderOf(entityId) !== undefined) return entityId;
+      // Rescheduling preserves the entity id, so identity alone cannot tell
+      // whether the requested time is already occupied.
+      const sameTime = aliveOfTask(taskId).find(r => reminderEffectiveAt(r) === triggerAt);
+      if (sameTime) {
+        if (sameTime.dismissedAt !== undefined) await undoDismissReminder(sameTime.id);
+        return sameTime.id;
+      }
+      const base = reminderId(taskId, triggerAt);
+      let entityId = base;
+      for (let version = 2; ctx.getState().reminders[entityId]; ++version) {
+        entityId = base + '~' + String(version);
+      }
 
       // 见文件头第 3 条：封顶只数**存活**提醒，墓碑不占名额。
       // 🔴 这一段必须在 `serialize` 里面 —— 检查在旧快照上跑就等于没有上限。
@@ -365,24 +391,33 @@ export function createReminderActions(
     },
 
     async rescheduleReminder(entityId, triggerAt) {
-      const reminder = reminderOf(entityId);
-      if (reminder === undefined) throw new Error(`找不到提醒「${entityId}」`);
-      assertTrigger(triggerAt);
-      const legacyFiredForTriggerAt = reminder.firedAt !== undefined && reminder.firedForTriggerAt === undefined
-        ? reminderEffectiveAt(reminder)
-        : undefined;
-      await ctx.dispatch({
-        entityType: 'REMINDER' as EntityType,
-        entityId,
-        opType: OpType.Update,
-        // 改期会**清掉 snooze**：用户重新挑了个时间，上一次的"稍后"已经没有意义，
-        // 留着它会让 `reminderEffectiveAt` 继续返回旧的 snooze 时刻
-        // （症状：改完时间却没生效）。
-        payload: {
-          triggerAt,
-          snoozedUntil: null,
-          ...(legacyFiredForTriggerAt === undefined ? {} : { firedForTriggerAt: legacyFiredForTriggerAt }),
-        },
+      const owner = reminderOf(entityId)?.taskId;
+      if (!owner) throw new Error(`找不到提醒「${entityId}」`);
+      return serialize(owner, async () => {
+        const reminder = reminderOf(entityId);
+        if (reminder === undefined) throw new Error(`找不到提醒「${entityId}」`);
+        assertTrigger(triggerAt);
+        if (aliveOfTask(reminder.taskId).some(other =>
+          other.id !== entityId && reminderEffectiveAt(other) === triggerAt)) {
+          throw new Error('reminder-time-in-use');
+        }
+        const legacyFiredForTriggerAt = reminder.firedAt !== undefined && reminder.firedForTriggerAt === undefined
+          ? reminderEffectiveAt(reminder)
+          : undefined;
+        await ctx.dispatch({
+          entityType: 'REMINDER' as EntityType,
+          entityId,
+          opType: OpType.Update,
+          // 改期会**清掉 snooze**：用户重新挑了个时间，上一次的"稍后"已经没有意义，
+          // 留着它会让 `reminderEffectiveAt` 继续返回旧的 snooze 时刻
+          // （症状：改完时间却没生效）。
+          payload: {
+            triggerAt,
+            snoozedUntil: null,
+            dismissedAt: null,
+            ...(legacyFiredForTriggerAt === undefined ? {} : { firedForTriggerAt: legacyFiredForTriggerAt }),
+          },
+        });
       });
     },
 
@@ -441,21 +476,7 @@ export function createReminderActions(
       return true;
     },
 
-    async undoDismissReminder(entityId) {
-      const reminder = reminderOf(entityId);
-      if (reminder === undefined) throw new Error(`找不到提醒「${entityId}」`);
-      if (reminder.dismissedAt === undefined) return false;
-
-      await ctx.dispatch({
-        entityType: 'REMINDER' as EntityType,
-        entityId,
-        opType: OpType.Update,
-        // 清字段写 `null`：`undefined` 会被 JSON 丢掉，对端既不清除也不设置
-        // （同 `actions.ts` 文件头第 2 条）。
-        payload: { dismissedAt: null },
-      });
-      return true;
-    },
+    undoDismissReminder,
 
     async removeReminder(entityId) {
       if (reminderOf(entityId) === undefined) throw new Error(`找不到提醒「${entityId}」`);
@@ -497,10 +518,8 @@ export function createReminderActions(
      * `task === undefined` 才跳过的 —— 两道门现在口径一致。
      */
     due() {
-      const reminders = Object.values(ctx.getState().reminders).filter(
-        (reminder) => taskOf(reminder.taskId) !== undefined,
-      );
-      return dueOf(reminders, now());
+      const { tasks, reminders } = ctx.getState();
+      return dueOf(Object.values(reminders).filter(r => canNotifyTask(tasks[r.taskId])), now());
     },
 
     async rescheduleForRepeat(taskId, nextDueDate) {

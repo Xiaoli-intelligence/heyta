@@ -173,6 +173,7 @@ public final class ReminderPort: NSObject, ReminderPortExports, @unchecked Senda
         content.title = (obj["title"] as? String) ?? ""
         content.body = (obj["body"] as? String) ?? ""
         content.userInfo = ["occurrenceId": occurrenceId]
+        content.sound = .default
         // 🔴 `trigger: nil` ⇒ **立即投递**（前台模型）。不许换成
         // `UNCalendarNotificationTrigger` —— 排程归操作系统那条路是 iOS 的形态，
         // 这里"什么时候醒"由 JS 的 `nextReminderWakeDelay()` 说了算。

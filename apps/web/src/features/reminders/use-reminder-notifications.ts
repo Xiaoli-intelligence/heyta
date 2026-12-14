@@ -28,6 +28,7 @@
  * 那需要 Service Worker + 一个不泄露内容的唤醒协议，见 `notify.ts` 文件头。
  */
 
+import { reminderEffectiveAt } from '@heyta/domain';
 import { useEffect, useRef } from 'react';
 
 import { useI18n } from '@heyta/i18n';
@@ -90,7 +91,8 @@ export function useReminderNotifications(): { last: DeliveryOutcome | undefined 
        * 而失败已经由 store 落进 `error` 并在面板上渲染（`attempt` 的既有纪律）。
        */
       if (outcome.deliveredIds.length > 0) {
-        void useReminderStore.getState().markDelivered(outcome.deliveredIds);
+        const observed = new Map(due.map(r => [r.id, reminderEffectiveAt(r)]));
+        void useReminderStore.getState().markDelivered(outcome.deliveredIds, observed);
       }
     });
   }, [due, tasks, t]);

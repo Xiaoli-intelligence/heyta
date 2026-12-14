@@ -150,6 +150,8 @@ export interface ReminderListProps {
    * 不传 = 不渲染这个入口（只有说明文字）。**不渲染一个按下去会抛错的按钮。**
    */
   readonly onAddAbsolute?: () => void;
+  readonly customAction?: React.ReactNode;
+  readonly editTime?: { label: (when: string) => string; open: (id: string, at: number) => void };
   /**
    * 稍后提醒。收**提醒自己的 id**（`ReminderRow.entityId`，即 `Reminder.id`）。
    *
@@ -307,6 +309,8 @@ export function ReminderList({
   hasDueDate,
   onAdd,
   onAddAbsolute,
+  customAction,
+  editTime,
   onSnooze,
   onDismiss,
   onRemove,
@@ -356,11 +360,22 @@ export function ReminderList({
           {rows.map((row) => (
             <View key={row.id} style={styles.row} testID={`reminder-row-${row.id}`}>
               <View style={styles.main}>
-                <Text
-                  style={[text['row-meta'], styles.when, { color: tokens['color.foreground'] }]}
-                >
-                  {formatWhen(row.when)}
-                </Text>
+                {editTime ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={editTime.label(formatWhen(row.when))}
+                    testID={`reminder-edit-${row.id}`}
+                    onPress={() => editTime.open(row.entityId, row.when)}
+                  >
+                    <Text style={[text['row-meta'], styles.when, { color: tokens['color.primary'] }]}>
+                      {formatWhen(row.when)}
+                    </Text>
+                  </Pressable>
+                ) : (
+                  <Text style={[text['row-meta'], styles.when, { color: tokens['color.foreground'] }]}>
+                    {formatWhen(row.when)}
+                  </Text>
+                )}
                 {/*
                   状态徽标：文字来自 `labels.phase`，颜色来自 `./model.ts` 的
                   `reminderPhaseToken` —— 组件里没有 `phase === …` 的分支。
@@ -516,12 +531,10 @@ export function ReminderList({
             <Text style={[text.caption, styles.addText]}>{labels.absolute}</Text>
           </Pressable>
         )}
+        {customAction}
       </View>
 
-      {/*
-        没有截止时间时**必须解释**，否则用户只看到"预设少了一半"（见文件头）。
-      */}
-      {hasDueDate ? null : (
+      {hasDueDate || customAction !== undefined ? null : (
         <Text style={[text.caption, { color: tokens['color.foreground-muted'] }]} testID="reminder-no-due-date">
           {labels.noDueDate}
         </Text>

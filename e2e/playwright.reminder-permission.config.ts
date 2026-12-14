@@ -29,10 +29,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      // Chromium headless forces Notification.permission to denied even after
-      // Browser.setPermission. A visible browser is required for real prompt
-      // semantics and is available on this macOS QA host.
-      use: { ...devices['Desktop Chrome'], locale: 'zh-CN', headless: false },
+      // 使用完整 Chromium 的无头模式，避免 headless shell 的固定拒绝和测试窗口抢焦点。
+      use: { ...devices['Desktop Chrome'], locale: 'zh-CN', channel: 'chromium', headless: true },
     },
   ],
   webServer: {

@@ -152,7 +152,7 @@ export function buildScreenshotCreates(state: MaterializedState, group: ScreenGr
       ...(projectId ? { projectId } : {}), ...(row.note ? { note: row.note } : {}),
     });
     if (row.alarm && start !== undefined && dueDate !== undefined) {
-      create('REMINDER', reminderId(id, dueDate), { taskId: id, triggerAt: dueDate });
+      create('REMINDER', reminderId(id, dueDate), { taskId: id, triggerAt: dueDate, offsetMs: 0 });
     }
   }
   return intents;

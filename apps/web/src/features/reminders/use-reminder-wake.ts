@@ -134,11 +134,15 @@ export function useReminderWakeTimer(): void {
       arm();
     };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    window.addEventListener('heyta:notifications-granted', onVisible);
 
     return () => {
       stopped = true;
       if (timer !== undefined) window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      window.removeEventListener('heyta:notifications-granted', onVisible);
     };
   }, [byTask]);
 }

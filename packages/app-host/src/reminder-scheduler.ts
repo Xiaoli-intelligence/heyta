@@ -1,5 +1,10 @@
 import { reminderEffectiveAt, reminderIsFired, type Reminder, type Task } from '@heyta/domain';
 
+export function canNotifyTask(task: Task | undefined): task is Task {
+  return task !== undefined && task.deletedAt === undefined && task.completedAt === undefined &&
+    task.abandonedAt === undefined && task.purgedAt === undefined;
+}
+
 export interface NativeReminderPlan {
   readonly id: string;
   readonly occurrenceId: string;
@@ -14,7 +19,7 @@ export function planNativeReminders(
 ): NativeReminderPlan[] {
   const plans = reminders.filter((reminder) => {
     const task = tasks[reminder.taskId];
-    return task !== undefined && task.deletedAt === undefined && reminder.deletedAt === undefined
+    return canNotifyTask(task) && reminder.deletedAt === undefined
       && reminder.dismissedAt === undefined && !reminderIsFired(reminder);
   }).map((reminder) => {
     const effectiveAt = reminderEffectiveAt(reminder);

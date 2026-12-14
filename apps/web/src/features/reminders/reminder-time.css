@@ -1,0 +1,28 @@
+.ht-detail__reminder-time {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ht-space-2);
+  padding-block: var(--ht-space-2);
+}
+
+.ht-detail__reminder-time input {
+  box-sizing: border-box;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+  width: 100%;
+  border: none;
+  border-radius: var(--ht-radius-md);
+  background: var(--ht-color-surface-sunken);
+  color: var(--ht-color-foreground);
+  padding: var(--ht-space-2);
+  font: inherit;
+}
+
+.ht-detail__reminder-time [role="alert"] {
+  flex-basis: 100%;
+  color: var(--ht-color-danger);
+  font-size: var(--ht-font-size-sm);
+}

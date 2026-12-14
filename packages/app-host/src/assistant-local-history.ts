@@ -316,6 +316,14 @@ function reviveAttachments(raw: unknown): readonly ChatAttachment[] | undefined 
   return out.length === 0 ? undefined : out;
 }
 
+function reviveImport(value: unknown) {
+  if (value === null || typeof value !== 'object') return {};
+  const { tasks, meetings, reminders, truncated } = value as Record<string, unknown>;
+  const count = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  if (!count(tasks) || !count(meetings) || !count(reminders) || typeof truncated !== 'boolean') return {};
+  return { imported: { tasks, meetings, reminders, truncated } };
+}
+
 function reviveItem(entry: unknown, id: number): ChatItem | undefined {
   if (entry === null || typeof entry !== 'object') return undefined;
   const raw = entry as Record<string, unknown>;
@@ -335,6 +343,7 @@ function reviveItem(entry: unknown, id: number): ChatItem | undefined {
             id,
             role,
             text,
+            ...reviveImport(raw['imported']),
             steps: Array.isArray(raw['steps']) ? (raw['steps'] as never[]) : [],
             // 🔴 结果卡随记录落盘（`ChatItem.cards`），恢复时必须读回——
             // 漏了这一句，刷新后「读了什么」的卡片会整块消失，而正文照常显示。

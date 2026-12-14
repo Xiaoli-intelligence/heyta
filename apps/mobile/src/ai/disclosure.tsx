@@ -16,7 +16,7 @@
  */
 
 import React from 'react';
-import { AI_DISCLOSURE_FIELD_GROUPS, AiDisclosure, type AiDisclosureLabels } from '@heyta/ui';
+import { AI_DISCLOSURE_FIELD_GROUPS, AiDisclosure, HeytaUiProvider, type AiDisclosureLabels } from '@heyta/ui';
 import type { RetentionDisclosure } from '@heyta/ai';
 import type { AiRouteTarget } from '@heyta/app-host';
 import { useI18n } from '@heyta/i18n';
@@ -72,21 +72,23 @@ export function AiDisclosureBlock({
   };
 
   return (
-    <AiDisclosure
-      testIdPrefix={testIdPrefix}
-      labels={labels}
-      target={{
-        label: target.label,
-        endpoint: target.endpoint,
-        model: target.model,
-        isLocal: target.isLocal,
-        fallbacks: target.fallbacks,
-      }}
-      fields={fields}
-      retentionText={retention === undefined ? undefined : t(retention.key, retention.vars)}
-      separator={LIST_SEPARATOR[locale] ?? LIST_SEPARATOR['zh-CN']}
-    >
-      {children}
-    </AiDisclosure>
+    <HeytaUiProvider>
+      <AiDisclosure
+        testIdPrefix={testIdPrefix}
+        labels={labels}
+        target={{
+          label: target.label,
+          endpoint: target.endpoint,
+          model: target.model,
+          isLocal: target.isLocal,
+          fallbacks: target.fallbacks,
+        }}
+        fields={fields}
+        retentionText={retention === undefined ? undefined : t(retention.key, retention.vars)}
+        separator={LIST_SEPARATOR[locale] ?? LIST_SEPARATOR['zh-CN']}
+      >
+        {children}
+      </AiDisclosure>
+    </HeytaUiProvider>
   );
 }

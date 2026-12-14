@@ -121,6 +121,7 @@ async function capture(page: Page, label: string): Promise<PermissionSnapshot> {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('heyta.onboarded', '1'));
   await mkdir(EVIDENCE, { recursive: true });
   await mkdir('/tmp/heyta-reminder-permission-final', { recursive: true });
   // Every case starts with a real Chromium permission state selected explicitly.

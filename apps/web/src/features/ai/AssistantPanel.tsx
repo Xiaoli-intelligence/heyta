@@ -12,6 +12,10 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   AlertTriangle,
   AtSign,
+  Undo2,
+  CalendarDays,
+  ListChecks,
+  Bell,
   Braces,
   Check,
   ChevronDown,
@@ -171,6 +175,8 @@ interface AssistantEphemeralShape {
   draft: string;
   pending: string | undefined;
   attachments: readonly Attachment[];
+  /** 最近一批图片只在当前会话的内存中预览，记录只持有元数据。 */
+  previews: WeakMap<ChatAttachment, string>;
   approved?: readonly EgressConsent[];
   phase: AssistantPhase;
   confirmationErrors: Readonly<Record<number, string>>;
@@ -214,6 +220,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     draft: '',
     pending: undefined,
     attachments: [],
+    previews: new WeakMap(),
     phase: 'idle',
     confirmationErrors: {},
     items: session.history?.items ?? [],
@@ -532,6 +539,32 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
   // conversation surface mounted so disclosure/waiting remains visible.
   const hasConversation = items.length > 0 || phase !== 'idle';
 
+  const undoButton = harnessUndo !== null && phase === 'idle' ? (
+    <button
+      type="button"
+      className="ht-ai__undo"
+      aria-label={t('web.ai.chat.undoAiTurn')}
+      data-testid="ai-assistant-undo-ai"
+      onClick={() => {
+        void (async () => {
+          const undo = harnessUndo;
+          try {
+            const outcome = (await undo()) as { status?: string };
+            // 只有真正 applied 才报“已撤销”；stale/partial/empty 如实说明，绝不谎报。
+            const ok = outcome?.status === 'applied';
+            setHarnessUndo(() => ok ? null : harnessUndo);
+            append({ role: 'assistant', text: ok ? t('web.ai.chat.undoAiTurnDone') : t('web.ai.chat.undoAiTurn') + '：' + (outcome?.status ?? 'failed'), steps: [], stoppedAt: undefined });
+          } catch (error: unknown) {
+            append({ role: 'assistant', text: `出错：${error instanceof Error ? error.message : '撤销失败'}`, steps: [], stoppedAt: undefined });
+          }
+        })();
+      }}
+    >
+      <Undo2 size={ICON_SIZE.xs} aria-hidden="true" />{t('web.ai.chat.undo')}
+    </button>
+  ) : null;
+
+
   // 🔴 每一段可见的会话变化都要落一次本机盘；空会话则**删掉**那份记录。
   // 为什么在这儿写而不是在 `append` 里写：`append` 有两处会改状态却不改历史
   // （提案被确认、用户点忽略），漏一处就是"存的那份与看见的那份不一样"。
@@ -554,6 +587,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
   }
 
   async function turn(text: string, consents: readonly EgressConsent[], local = false): Promise<void> {
+    setHarnessUndo(null);
     const epoch = controls.epoch;
     if (!ephemeral.isCurrent() || epoch !== controls.epoch) return;
     // 把"随附文件的文本"并进这一轮真正发给模型的那一段（界面气泡只显示用户敲的字）。
@@ -608,7 +642,9 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
             const receipt = result.opIds.length === 0 ? t('web.ai.chat.screenDuplicate')
               : t('web.ai.chat.screenImported', { tasks: result.tasks, meetings: result.meetings, reminders: result.reminders }) +
                 (result.truncated ? t('web.ai.chat.screenClipped') : '');
-            append({ role: 'assistant', text: receipt, steps: [], stoppedAt: undefined });
+            const { tasks, meetings, reminders, truncated } = result;
+            append({ role: 'assistant', text: receipt, steps: [], stoppedAt: undefined,
+              ...(result.opIds.length ? { imported: { tasks, meetings, reminders, truncated } } : {}) });
             return;
           }
         } catch {
@@ -817,20 +853,14 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       return;
     }
     setIssue(undefined);
-    // 用户气泡显示"用户敲的字 + 附件 chip"，不显示文件原文（否则像用户打了几万字）。
-    append({
-      role: 'user',
-      text,
-      ...(attachments.length === 0
-        ? {}
-        : {
-            attachments: attachments.map((item): ChatAttachment => ({
-              kind: item.kind,
-              name: item.name,
-              bytes: item.bytes,
-            })),
-          }),
+    const previews = new WeakMap<ChatAttachment, string>();
+    const metadata = attachments.map((item): ChatAttachment => {
+      const file = { kind: item.kind, name: item.name, bytes: item.bytes };
+      if (item.kind === 'image') previews.set(file, `data:${item.mediaType};base64,${item.base64}`);
+      return file;
     });
+    if (images.length) ephemeral.write(session.account, { previews });
+    append({ role: 'user', text, ...(metadata.length ? { attachments: metadata } : {}) });
     setDraft('');
     if (local) {
       void turn(text, [], true);
@@ -893,6 +923,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     setHistoryOpen(false);
     requestAnimationFrame(() => composerRef.current?.focus());
     setItems([]);
+    ephemeral.write(session.account, { previews: new WeakMap() });
     setConfirmationErrors({});
     setHarnessUndo(null);
     setDisclosed(false);
@@ -1201,6 +1232,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
           {items.map((item, index) => {
             // 同一轮对话里，助手正文紧跟着待确认提案卡时，只在末尾收口处挂一次法定标识，
             // 避免连续两块各自铺一条「AI 生成合成内容」把界面打碎。
+            const undo = index === items.length - 1 ? undoButton : null;
             const suppressMiddleLabel = item.role === 'assistant' && items[index + 1]?.role === 'proposal';
             return (
             <li
@@ -1222,14 +1254,18 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                             className="ht-ai__user-attachment"
                             data-kind={attachment.kind}
                           >
-                            {attachment.kind === 'image' ? (
-                              <ImageIcon size={ICON_SIZE.xs} aria-hidden="true" />
+                            {ephemeral.value.previews.has(attachment) ? (
+                              <img className="ht-ai__sent-image" src={ephemeral.value.previews.get(attachment)}
+                                alt={t('web.ai.attach.imageName')} />
                             ) : (
-                              <FileKindIcon name={attachment.name} />
+                              <>
+                                {attachment.kind === 'image' ? <ImageIcon size={ICON_SIZE.sm} aria-hidden="true" />
+                                  : <FileKindIcon name={attachment.name} />}
+                                <span className="ht-ai__user-attachment-name" title={attachment.name}>
+                                  {attachment.kind === 'image' ? t('web.ai.attach.imageName') : attachment.name}
+                                </span>
+                              </>
                             )}
-                            <span className="ht-ai__user-attachment-name" title={attachment.name}>
-                              {attachment.kind === 'image' ? t('web.ai.attach.imageName') : attachment.name}
-                            </span>
                           </li>
                         ))}
                       </ul>
@@ -1248,11 +1284,34 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                       而它们恰恰是用户判断"这个结论可不可信"的依据。
                     */}
                     <ChatSteps steps={item.steps} durationMs={item.durationMs} t={t} locale={locale} />
-                    <MarkdownMessage
-                      text={item.text}
-                      className="ht-ai__assistant-text"
-                      testId="ai-chat-assistant-text"
-                    />
+                    {item.imported ? (
+                      <section className="ht-ai__receipt" data-testid="ai-chat-import" aria-label={item.text}>
+                        <div className="ht-ai__receipt-head">
+                          <Check size={ICON_SIZE.sm} aria-hidden="true" />
+                          <strong>{t('web.ai.chat.importDone')}</strong>
+                          {undo}
+                        </div>
+                        <dl>
+                          {([
+                            ['task', ListChecks, item.imported.tasks],
+                            ['event', CalendarDays, item.imported.meetings],
+                            ['reminder', Bell, item.imported.reminders],
+                          ] as const).map(([kind, Icon, count]) => count > 0 && (
+                            <div key={kind}>
+                              <dt><Icon size={ICON_SIZE.sm} aria-hidden="true" />{t(`web.ai.toolNoun.${kind}`)}</dt>
+                              <dd>{count}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        {item.imported.truncated && <p>{t('web.ai.chat.screenClipped')}</p>}
+                      </section>
+                    ) : (
+                      <MarkdownMessage
+                        text={item.text}
+                        className="ht-ai__assistant-text"
+                        testId="ai-chat-assistant-text"
+                      />
+                    )}
                     {item.cards !== undefined && item.cards.length > 0 && (
                       <div className="ht-ai__cards" data-testid="ai-chat-cards">
                         {item.cards.map((card, cardIndex) => (
@@ -1261,10 +1320,13 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                       </div>
                     )}
                     {!suppressMiddleLabel && (
-                      <AiGeneratedLabel
-                        label={t('common.ai.generatedLabel')}
-                        testID={`ai-chat-generated-${String(item.id)}`}
-                      />
+                      <div className="ht-ai__message-meta">
+                        <AiGeneratedLabel
+                          label={t('common.ai.generatedLabel')}
+                          testID={`ai-chat-generated-${String(item.id)}`}
+                        />
+                        {!item.imported && undo}
+                      </div>
                     )}
                     {item.stoppedAt !== undefined && (
                       <p className="ht-ai__note" data-testid="ai-chat-stopped">
@@ -1299,10 +1361,13 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                   />
                   {/* 🔴 标识在提案卡**下方**：备案材料写的是"七类 AI 产出文本的下方"，
                       2026-10-21 自核时发现这一处原来在上面（材料没错，代码错了）。 */}
-                  <AiGeneratedLabel
-                    label={t('common.ai.generatedLabel')}
-                    testID={`ai-chat-generated-${String(item.id)}`}
-                  />
+                  <div className="ht-ai__message-meta">
+                    <AiGeneratedLabel
+                      label={t('common.ai.generatedLabel')}
+                      testID={`ai-chat-generated-${String(item.id)}`}
+                    />
+                    {undo}
+                  </div>
                 </>
               )}
 
@@ -1387,30 +1452,6 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
             </li>
           )}
         </ul>
-
-      {harnessUndo !== null && phase === 'idle' ? (
-        <button
-          type="button"
-          className="ht-ai__note"
-          data-testid="ai-assistant-undo-ai"
-          onClick={() => {
-            void (async () => {
-              const undo = harnessUndo;
-              try {
-                const outcome = (await undo()) as { status?: string };
-                // 只有真正 applied 才报“已撤销”；stale/partial/empty 如实说明，绝不谎报。
-                const ok = outcome?.status === 'applied';
-                setHarnessUndo(() => ok ? null : harnessUndo);
-                append({ role: 'assistant', text: ok ? t('web.ai.chat.undoAiTurnDone') : t('web.ai.chat.undoAiTurn') + '：' + (outcome?.status ?? 'failed'), steps: [], stoppedAt: undefined });
-              } catch (error: unknown) {
-                append({ role: 'assistant', text: `出错：${error instanceof Error ? error.message : '撤销失败'}`, steps: [], stoppedAt: undefined });
-              }
-            })();
-          }}
-        >
-          {t('web.ai.chat.undoAiTurn')}
-        </button>
-      ) : null}
 
       {phase === 'disclose' && (
         <section className="ht-ai__approval" role="dialog" aria-label={t('web.ai.chat.disclosureHeading')} data-testid="ai-assistant-disclosure">

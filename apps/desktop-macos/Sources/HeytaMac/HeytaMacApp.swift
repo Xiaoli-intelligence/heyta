@@ -18,6 +18,7 @@ import AppKit
 import HeytaShellCore
 import ScreenCaptureKit
 import SwiftUI
+@preconcurrency import UserNotifications
 import WebKit
 
 @main
@@ -197,7 +198,14 @@ struct SettingsWindowView: View {
 /// `AGENTS.md §6.2` 规定二本来就写着"不得抢走用户的输入焦点"）：
 /// 设 `HEYTA_NO_FOCUS=1`（与 Electron 壳的 `HEYTA_DESKTOP_NO_FOCUS` 同名同义）
 /// 就**只建窗口、不激活** —— 取证/冒烟的脚本启动一律带上它。
-final class ActivationDelegate: NSObject, NSApplicationDelegate {
+final class ActivationDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+
+
     /// 🔴 单实例守卫（2026-11-27，根治「无法初始化本地存储」）。
     ///
     /// 根因：同 bundle 的第二个 HeytaMac 进程会各自打开**同一份**本地库
@@ -209,6 +217,9 @@ final class ActivationDelegate: NSObject, NSApplicationDelegate {
     /// 逃生门 `HEYTA_ALLOW_SECOND_INSTANCE=1`：打包/安装自检需要**再起一份进程**，
     /// 但它用 `HEYTA_SHELL_DB_DIR` 指向隔离库、不碰真库 —— 那两处启动必须带这个开关。
     func applicationWillFinishLaunching(_ notification: Notification) {
+        if Bundle.main.bundleURL.pathExtension == "app" {
+            UNUserNotificationCenter.current().delegate = self
+        }
         if ProcessInfo.processInfo.environment["HEYTA_ALLOW_SECOND_INSTANCE"] == "1" { return }
         let me = ProcessInfo.processInfo.processIdentifier
         if let bid = Bundle.main.bundleIdentifier,
@@ -222,6 +233,12 @@ final class ActivationDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        if ProcessInfo.processInfo.environment["HEYTA_REMINDER_STATUS"] == "1" {
+            DispatchQueue.global(qos: .userInitiated).async {
+                let status = ReminderPort().authorizationStatus()
+                FileHandle.standardError.write(Data("REMINDER_STATUS=\(status)\n".utf8))
+            }
+        }
         NSApp.setActivationPolicy(.regular)
         /**
          🔴 取证开关 `HEYTA_OPEN_SETTINGS=1`：启动即打开设置窗口。
@@ -607,6 +624,8 @@ struct SharedWebView: NSViewRepresentable {
 
          ⚠️ 默认**不开**：它是取证用的开关，不是产品行为。
          */
+        // Keep the task timer running in a minimized main window.
+        if query == nil { config.preferences.inactiveSchedulingPolicy = .none }
         if ProcessInfo.processInfo.environment["HEYTA_WEBKIT_EPHEMERAL"] == "1" {
             config.websiteDataStore = .nonPersistent()
         }

@@ -2657,6 +2657,8 @@ export const en = {
   'web.ai.chat.agree': 'Agree and continue',
   'web.ai.chat.imageUnavailable': 'Xiaohei can’t read images right now.',
   'web.ai.chat.disabled': 'AI is off.',
+  'web.ai.chat.importDone': 'Imported',
+  'web.ai.chat.undo': 'Undo',
   'web.ai.chat.screenImported': 'Imported {tasks} tasks and {meetings} events with {reminders} reminders.',
   'web.ai.chat.screenClipped': ' Only the visible part of clipped text was imported.',
   'web.ai.chat.screenDuplicate': 'This screenshot was already imported.',
@@ -3361,6 +3363,14 @@ export const en = {
   // ONLY search entry - the header's in-list filter box was removed.
   // Shape and boundaries: packages/ui/src/search/SearchPanel.tsx.
   // Reminder notifications (#2)
+  'web.reminder.custom': 'Custom time',
+  'web.reminder.editTime': 'Change reminder at {when}',
+  'web.reminder.time': 'Reminder time',
+  'web.reminder.save': 'Save',
+  'web.reminder.cancel': 'Cancel',
+  'web.reminder.invalidTime': 'Choose a future time within a year',
+  'web.reminder.conflict': 'A reminder already exists at that time',
+  'web.reminder.systemOff': 'System notifications are off',
   'web.reminder.notify.title': 'Reminder notifications',
   'web.reminder.notify.intro': 'When on, a reminder shows a system notification when it comes due.',
   'web.reminder.notify.request': 'Turn on notifications',

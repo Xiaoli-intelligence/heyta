@@ -2860,8 +2860,10 @@ export const zhCN = {
   'web.ai.chat.agree': '同意并继续',
   'web.ai.chat.imageUnavailable': '小黑暂时无法识别图片。',
   'web.ai.chat.disabled': 'AI 已关闭。',
+  'web.ai.chat.importDone': '已导入',
+  'web.ai.chat.undo': '撤销',
   'web.ai.chat.screenImported': '已导入 {tasks} 条任务、{meetings} 场日程，设置了 {reminders} 个提醒。',
-  'web.ai.chat.screenClipped': '截断的内容只保留了可见部分。',
+  'web.ai.chat.screenClipped': '部分文字被截断，已保留可见内容。',
   'web.ai.chat.screenDuplicate': '这张图已经导入过了。',
   'web.ai.chat.screenFailed': '未能完整识别清单，未导入。',
   'web.ai.chat.unavailable': '小黑暂时不可用，请稍后重试。',
@@ -3650,6 +3652,14 @@ export const zhCN = {
   //    （顶栏那个"当前列表筛选"输入框已删），形态与边界见
   //    packages/ui/src/search/SearchPanel.tsx 文件头。
   // ── 提醒通知（#2）──
+  'web.reminder.custom': '自定义时间',
+  'web.reminder.editTime': '修改 {when} 的提醒',
+  'web.reminder.time': '提醒时间',
+  'web.reminder.save': '保存',
+  'web.reminder.cancel': '取消',
+  'web.reminder.invalidTime': '请选择一年内的未来时间',
+  'web.reminder.conflict': '该时刻已有提醒',
+  'web.reminder.systemOff': '系统通知已关闭',
   'web.reminder.notify.title': '提醒通知',
   'web.reminder.notify.intro': '开启后，提醒到点时会发一条系统通知。',
   'web.reminder.notify.request': '开启通知',

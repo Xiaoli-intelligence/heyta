@@ -754,3 +754,49 @@ describe('🔴 提醒读侧一次遍历归组（P0-7）', () => {
     expect(counted.listForTask(emptyTask), '逐任务读仍然回空数组').toEqual([]);
   });
 });
+
+
+describe('手工调整提醒时刻', () => {
+  it('再次添加已关闭的同刻提醒会重新开启，只响一次', async () => {
+    const taskId = await makeTask();
+    const trigger = clock + HOUR;
+    const id = await actions.createReminder(taskId, trigger);
+    await actions.dismissReminder(id);
+    expect(await actions.createReminder(taskId, trigger)).toBe(id);
+    clock = trigger;
+    expect(actions.due().map(r => r.id)).toEqual([id]);
+    await actions.markReminderFired(id, trigger);
+    expect(actions.due()).toEqual([]);
+  });
+
+  it('改到新时间后按当前时间去重，旧时间可以重新添加', async () => {
+    const taskId = await makeTask();
+    const old = clock + HOUR, next = clock + 2 * HOUR;
+    const id = await actions.createReminder(taskId, old);
+    await actions.rescheduleReminder(id, next);
+    expect(await actions.createReminder(taskId, next)).toBe(id);
+    expect(await actions.createReminder(taskId, old)).not.toBe(id);
+    expect(actions.listForTask(taskId).map(r => r.triggerAt).sort()).toEqual([old, next]);
+    await expect(actions.rescheduleReminder(id, old)).rejects.toThrow();
+    expect(state().reminders[id]?.triggerAt).toBe(next);
+  });
+
+  it('关闭后可明确改到新时刻，旧回执不能标记新一轮', async () => {
+    const taskId = await makeTask();
+    const old = clock + MINUTE, next = clock + HOUR;
+    const id = await actions.createReminder(taskId, old);
+    await actions.dismissReminder(id);
+    await actions.rescheduleReminder(id, next);
+    expect(await actions.markReminderFired(id, old)).toBe(false);
+    clock = next;
+    expect(actions.due().map(r => r.id)).toEqual([id]);
+  });
+
+  it('任务完成后即使达到时间也不会通知', async () => {
+    const taskId = await makeTask();
+    await actions.createReminder(taskId, clock + MINUTE);
+    await engine.dispatch({ entityType: 'TASK', entityId: taskId, opType: OpType.Update, payload: { completedAt: clock } });
+    clock += HOUR;
+    expect(actions.due()).toEqual([]);
+  });
+});

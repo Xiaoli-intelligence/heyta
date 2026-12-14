@@ -163,10 +163,10 @@
   max-inline-size: 100%;
   min-inline-size: 0;
   padding: var(--ht-space-1) var(--ht-space-2);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
-  border-radius: var(--ht-radius-sm);
+  border: none;
+  border-radius: var(--ht-radius-lg);
   color: var(--ht-color-foreground-muted);
-  font-size: var(--ht-font-size-2xs);
+  font-size: var(--ht-font-size-sm);
 }
 
 /* 已发送气泡里的文件图标小一号，避免比旁边的 12px 图片图标大一截。 */
@@ -179,4 +179,41 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 图片本身就是气泡。文字与图片分层，文件名仅用于历史回看。 */
+.ht-ai__user-msg:has(.ht-ai__sent-image) {
+  padding: 0;
+  background: transparent;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--ht-space-2);
+}
+
+.ht-ai__user-msg:has(.ht-ai__sent-image) > span {
+  padding: var(--ht-space-2) var(--ht-space-3);
+  border-radius: var(--ht-radius-xl);
+  background: color-mix(in srgb, var(--ht-color-foreground) 6%, var(--ht-color-surface));
+}
+
+.ht-ai__user-attachments:has(.ht-ai__sent-image) {
+  max-inline-size: 100%;
+  justify-content: flex-end;
+  gap: var(--ht-space-2);
+}
+
+.ht-ai__user-attachment:has(.ht-ai__sent-image) {
+  max-inline-size: min(100%, calc(var(--ht-space-12) * 4));
+  justify-content: flex-end;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: var(--ht-shadow-sm);
+}
+
+.ht-ai__sent-image {
+  display: block;
+  inline-size: auto;
+  max-inline-size: 100%;
+  max-block-size: min(22dvh, calc(var(--ht-space-12) * 3));
+  object-fit: contain;
 }

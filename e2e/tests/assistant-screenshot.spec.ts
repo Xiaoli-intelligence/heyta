@@ -126,7 +126,11 @@ test('原图经系统识别与匿名规划，导入后再次发送不重复', as
   await expect(byId('ai-assistant-disclosure')).toBeVisible();
   expect(received).toHaveLength(0);
   await byId('ai-assistant-send').click();
-  await expect(byId('ai-chat-assistant').last()).toContainText('已导入 11 条任务、2 场日程', { timeout: 35000 });
+  const receipt = byId('ai-chat-import');
+  await expect(receipt).toHaveAccessibleName(/已导入 11 条任务、2 场日程.*3 个提醒/, { timeout: 35000 });
+  await expect(receipt.locator('dd')).toHaveText(['11', '2', '3']);
+  await expect(receipt.getByTestId('ai-assistant-undo-ai')).toBeVisible();
+  await expect(byId('ai-chat-user-attachments').locator('img')).toBeVisible();
   expect(received).toEqual([readFileSync(prompt!, 'utf8').trim()]);
   const state = await snapshot(page);
   expect({ ...state, titles: undefined }).toMatchObject({
@@ -143,10 +147,18 @@ test('原图经系统识别与匿名规划，导入后再次发送不重复', as
   await expect(actions.locator('..')).toHaveAttribute('open', '');
   await actions.press('Enter');
   await actions.blur();
-  await page.screenshot({ path: info.outputPath('today.png'), animations: 'disabled',
-    maskColor: 'lightgray', mask: [page.getByText(/\d{11}/)] });
+  // 仅在取图时替换号码，不遮蔽整段备注，也不改动任务数据。
+  await page.getByText(/\d{11}/).first().evaluate(node => {
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let text = walker.nextNode(); text; text = walker.nextNode()) {
+      text.nodeValue = text.nodeValue?.replace(/\d{11}/g, '•••••••••••') ?? '';
+    }
+  });
+  await page.screenshot({ path: info.outputPath('today.png'), animations: 'disabled' });
   await page.reload();
   await waitForBootSplashGone(page);
+  await expect(receipt.locator('dd')).toHaveText(['11', '2', '3']);
+  await expect(byId('ai-chat-user-attachments').locator('img')).toHaveCount(0);
   await send();
   await expect(byId('ai-chat-assistant').last()).toContainText('已经导入过', { timeout: 35000 });
   expect(await snapshot(page)).toEqual(state);

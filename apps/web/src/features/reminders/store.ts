@@ -54,6 +54,7 @@ interface ReminderState {
   addBeforeDue: (taskId: string, offsetMs: number) => Promise<void>;
   /** 绝对时刻（没有截止时间时那唯一入口）。时刻由宿主算好传进来。 */
   addAbsolute: (taskId: string, triggerAt: number) => Promise<void>;
+  reschedule: (entityId: string, triggerAt: number) => Promise<void>;
   /**
    * 稍后提醒。**收提醒自己的 id**（`Reminder.id`，形如 `taskId:triggerAt`），
    * 不是 taskId —— 动作层按它在 `state.reminders` 里找提醒。
@@ -73,7 +74,7 @@ interface ReminderState {
    * 出现同一批的交错；`markReminderFired` 自己是幂等的（已投过返回 `false`、
    * 不写 op），所以重复调用不会堆出第二条 `UPD`。
    */
-  markDelivered: (entityIds: readonly string[]) => Promise<void>;
+  markDelivered: (entityIds: readonly string[], observed?: ReadonlyMap<string, number>) => Promise<void>;
   /**
    * **只看钟、重算一次"到点了没"**（W9 ②）。不产生 op、不改任何数据。
    *
@@ -126,6 +127,10 @@ export const useReminderStore = create<ReminderState>((set) => ({
     await attempt(set, taskId, () => reminderActions.createReminder(taskId, triggerAt));
   },
 
+  reschedule: async (entityId, triggerAt) => {
+    await attempt(set, taskIdOf(entityId), () => reminderActions.rescheduleReminder(entityId, triggerAt));
+  },
+
   snooze: async (entityId) => {
     // 🔴 推迟量走动作层的 `snoozeByMinutes`（它把分钟数交给领域层 `snoozeDeadline`，
     // 并以**这一行此刻的时刻**为基准 —— 基准不在这里算，见 app-host 那条注释）。
@@ -143,9 +148,9 @@ export const useReminderStore = create<ReminderState>((set) => ({
     await attempt(set, taskIdOf(entityId), () => reminderActions.removeReminder(entityId));
   },
 
-  markDelivered: async (entityIds) => {
+  markDelivered: async (entityIds, observed) => {
     for (const entityId of entityIds) {
-      await attempt(set, taskIdOf(entityId), () => reminderActions.markReminderFired(entityId));
+      await attempt(set, taskIdOf(entityId), () => reminderActions.markReminderFired(entityId, observed?.get(entityId)));
     }
   },
 

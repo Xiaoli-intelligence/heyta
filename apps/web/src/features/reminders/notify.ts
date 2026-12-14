@@ -34,7 +34,8 @@
  * 而"投递失败"必须能被察觉（返回 `{delivered, reason}`），不能静默。
  */
 
-import type { Reminder, Task } from '@heyta/domain';
+import { reminderEffectiveAt, type Reminder, type Task } from '@heyta/domain';
+import { canNotifyTask } from '@heyta/app-host';
 
 /** 浏览器通知的最小接口（可注入，便于测试）。 */
 export interface NotificationCtor {
@@ -186,7 +187,7 @@ function isCenter(candidate: ReminderNotificationCenter | NotificationCtor | und
  *
  * ## 去重
  *
- * `shown` 是调用方持有的"已经投过"集合，键是 `Reminder.id`（形如 `taskId:triggerAt`）。
+ * `shown` 是调用方持有的"已经投过"集合，键由提醒 id 与当前有效时刻组成。
  * 🔴 **必须去重**：投递是由 store 变化驱动的，而 store 在每次 op 之后都会
  * 重新落一次 `due` —— 一个 10 分钟前到点的提醒会在用户接下来的每一次操作里
  * 被重新投一遍，表现成"通知栏被同一条刷屏"。
@@ -227,7 +228,8 @@ export async function deliverDueReminders(
 
   const deliveredIds: string[] = [];
   for (const reminder of due) {
-    if (shown.has(reminder.id)) continue;
+    const occurrence = reminder.id + '|' + String(reminderEffectiveAt(reminder));
+    if (shown.has(reminder.id) || shown.has(occurrence)) continue;
     const task = tasks[reminder.taskId];
     // 🔴 **两道门，缺一不可。**
     // `task === undefined` 只挡"任务从来不在这张表里"；而**已软删除的任务在表里
@@ -235,8 +237,8 @@ export async function deliverDueReminders(
     // "这种情况不投"，而代码照投（缺陷 D1 的投递面那一半）。
     // 主修在动作层 `due()`（那里连"该不该算到点"一起判），这一道是**同一层内的
     // 第二道**：`tasks` 由调用方递进来，本函数不该假设递进来的表已经滤过。
-    if (task === undefined || task.deletedAt !== undefined) continue;
-    shown.add(reminder.id);
+    if (!canNotifyTask(task)) continue;
+    shown.add(occurrence);
     let delivered = false;
     try {
       delivered = await backend.show({
@@ -250,7 +252,7 @@ export async function deliverDueReminders(
     }
     if (delivered) deliveredIds.push(reminder.id);
     // 🔴 没投出去就释放认领：这条提醒还得在下一拍被再试一次。
-    else shown.delete(reminder.id);
+    else shown.delete(occurrence);
   }
   return deliveredIds.length > 0
     ? { delivered: deliveredIds.length, deliveredIds }

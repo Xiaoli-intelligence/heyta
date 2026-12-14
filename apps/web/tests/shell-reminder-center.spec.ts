@@ -260,7 +260,8 @@ describe('壳这条腿接进 `deliverDueReminders`：回执只记真投出去的
     );
     const outcome = await deliverDueReminders(due, tasks, shown, LABELS, shellNotificationCenter(channel));
     expect(outcome).toEqual({ delivered: 1, deliveredIds: ['r1:t1'] });
-    expect(shown.has('r1:t1')).toBe(true);
+    expect(shown.has('r1:t1|1000')).toBe(true);
+    expect(shown.has('r1:t1|2000')).toBe(false);
     expect(requests.filter((r) => r.method === 'show')).toHaveLength(1);
   });
 

@@ -69,6 +69,9 @@ test('默认助手接收截图，直接创建任务，只在删除前确认', as
   await expect(byId('ai-assistant-disclosure')).toBeVisible();
   await expect(byId('ai-assistant')).not.toContainText(/端点|路由|多步循环|不同步|AI 可能出错/);
   expect(requests).toHaveLength(0);
+  const sentImage = await byId('ai-chat-user-attachments').locator('img').boundingBox();
+  const sentText = await byId('ai-chat-user').getByText('帮我导入图上的任务').boundingBox();
+  expect(Math.abs(sentImage!.x + sentImage!.width - sentText!.x - sentText!.width)).toBeLessThan(2);
   await page.screenshot({ animations: 'disabled', path: info.outputPath('consent.png') });
   await byId('ai-assistant-disclosure-close').click();
   await expect(input).toHaveValue('帮我导入图上的任务');

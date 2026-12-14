@@ -20,7 +20,7 @@
  * 用户会把它当成系统级闹钟，然后在某次没响时认为应用坏了。
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { useI18n } from '@heyta/i18n';
 
@@ -30,24 +30,26 @@ import { SettingsInfoTip } from '../settings/SettingsInfoTip.js';
 import { SettingsNotice } from '../settings/SettingsNotice.js';
 import { Button } from '../../components/hta/index.js';
 
-export function ReminderNotifyPanel(): React.JSX.Element {
+export function ReminderNotifyPanel({ compact = false }: { compact?: boolean } = {}): React.JSX.Element | null {
   const { t } = useI18n();
-  /**
-   * 初值是 `default`（"还不知道"）而不是同步读一次：壳那条腿
-   *（`heytaReminder` 消息通道）一问一答是**异步**的，渲染期拿不到同步答案。
-   * 第一拍交给下面那个 effect —— 它本来就是干这件事的。
-   */
-  const [permission, setPermission] = useState<NotificationRequestResult>('default');
-
-  // 权限可能在系统设置里被改掉；用户切回 heyta 时要读一次真实状态。
+  const [permission, setPermission] = useState<NotificationRequestResult>();
+  const version = useRef(0);
   useEffect(() => {
     const refresh = (): void => {
       if (document.visibilityState !== 'visible') return;
-      void Promise.resolve(resolveReminderCenter().permission()).then(setPermission);
+      const request = ++version.current;
+      void Promise.resolve(resolveReminderCenter().permission()).then(value => {
+        if (version.current === request) setPermission(value);
+      });
     };
     refresh();
     document.addEventListener('visibilitychange', refresh);
-    return () => document.removeEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      version.current++;
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
   }, []);
 
   /**
@@ -60,8 +62,33 @@ export function ReminderNotifyPanel(): React.JSX.Element {
   const ask = (): void => {
     const center = resolveReminderCenter();
     const pending = center.request ? center.request() : Promise.resolve(center.permission());
-    void Promise.resolve(pending).then(setPermission);
+    void Promise.resolve(pending).then(value => {
+      version.current++;
+      setPermission(value);
+      if (value === 'granted') window.dispatchEvent(new Event('heyta:notifications-granted'));
+    });
   };
+
+  const center = resolveReminderCenter();
+  const settings = center.openSettings;
+  const open = settings && (
+    <Button tone="ghost" size="sm" data-testid="reminder-system-settings" onClick={() => void settings()}>
+      {t('reminder.delivery.openSettings')}
+    </Button>
+  );
+  if (compact) {
+    if (!permission || permission === 'granted') return null;
+    if (permission === 'denied' && open) return open;
+    if (permission === 'denied' || permission === 'unsupported') {
+      return <span className="ht-type-caption">{t(permission === 'denied'
+        ? 'web.reminder.notify.denied' : 'web.reminder.notify.unsupported')}</span>;
+    }
+    return (
+      <Button tone="ghost" size="sm" data-testid="reminder-enable" onClick={ask}>
+        {t('web.reminder.notify.request')}
+      </Button>
+    );
+  }
 
   return (
     <section className="ht-settings" data-testid="reminder-notify-panel">
@@ -83,7 +110,8 @@ export function ReminderNotifyPanel(): React.JSX.Element {
       ) : permission === 'denied' ? (
         <SettingsNotice
           tone="danger"
-          title={t('web.reminder.notify.denied')}
+          title={t(settings ? 'web.reminder.systemOff' : 'web.reminder.notify.denied')}
+          actions={open}
           testId="reminder-notify-denied"
         />
       ) : permission === 'unsupported' ? (

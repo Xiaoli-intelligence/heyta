@@ -2,7 +2,7 @@ import { reminderEffectiveAt, reminderIsFired, type Reminder, type Task } from '
 
 import type { AppHost } from './host.js';
 import { createReminderActions } from './reminder-actions.js';
-import { planNativeReminders } from './reminder-scheduler.js';
+import { canNotifyTask, planNativeReminders } from './reminder-scheduler.js';
 
 export type ReminderAuthorization = 'granted' | 'denied' | 'default' | 'unsupported';
 
@@ -81,7 +81,7 @@ export async function reconcileReminderDelivery(
   const keepIds = reminders
     .filter((reminder) => {
       const task = tasks[reminder.taskId];
-      return task !== undefined && task.deletedAt === undefined && reminder.deletedAt === undefined && reminder.dismissedAt === undefined;
+      return canNotifyTask(task) && reminder.deletedAt === undefined && reminder.dismissedAt === undefined;
     })
     .map((reminder) => `${reminder.id}|${reminderEffectiveAt(reminder)}`);
   if (!await delivery.cancelStale(keepIds, pending.map((reminder) => reminder.occurrenceId))) {

@@ -40,9 +40,12 @@
  * 是一个点了没反应的按钮，而没有任何地方会告诉他为什么。
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useI18n, type I18nValue, type Locale } from '@heyta/i18n';
-import type { Task } from '@heyta/domain';
+import { localDateTimeToEpoch, reminderRejection, toLocalDate, type Task } from '@heyta/domain';
+import { Button } from '../../components/hta/index.js';
+import { ReminderNotifyPanel } from './ReminderNotifyPanel.js';
+import './reminder-time.css';
 import { HeytaUiProvider, ReminderList, type ReminderListLabels } from '@heyta/ui';
 import { Bell } from 'lucide-react';
 
@@ -143,6 +146,14 @@ export function ReminderField({ task }: { task: Task }): React.JSX.Element {
   // ⚠️ 取整个 `byTask` 对象，**不要**在 selector 里现算数组：
   // zustand v5 用 `useSyncExternalStore`，selector 每次返回新引用会被判成
   // "快照一直在变" → `Maximum update depth exceeded`（`App.tsx` 记过同类崩溃）。
+  const [editor, setEditor] = useState<{ taskId: string; id?: string; value: string }>();
+  const [saving, setSaving] = useState(false);
+  const editing = editor?.taskId === task.id ? editor : undefined;
+  const openTime = (at: number, id?: string) => {
+    const d = new Date(at);
+    const time = [d.getHours(), d.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+    setEditor({ taskId: task.id, ...(id ? { id } : {}), value: toLocalDate(at) + 'T' + time });
+  };
   const byTask = useReminderStore((s) => s.byTask);
   const error = useReminderStore((s) => s.error);
   const addBeforeDue = useReminderStore((s) => s.addBeforeDue);
@@ -158,7 +169,21 @@ export function ReminderField({ task }: { task: Task }): React.JSX.Element {
 
   const reminders = byTask[task.id] ?? NO_REMINDERS;
   const labels = useMemo(() => reminderListLabels(t, locale), [t, locale]);
-  const message = error !== undefined && error.taskId === task.id ? error.message : undefined;
+  const failure = error?.taskId === task.id ? error.message : undefined;
+  const message = failure === 'reminder-time-in-use' ? t('web.reminder.conflict') : failure;
+  const selected = editing && localDateTimeToEpoch(editing.value);
+  const invalid = editing && (selected === undefined || selected <= now || reminderRejection(selected, now) !== undefined);
+  const save = async () => {
+    if (!editing || saving || selected === undefined || invalid) return;
+    setSaving(true);
+    try {
+      if (editing.id) await useReminderStore.getState().reschedule(editing.id, selected);
+      else await addAbsolute(task.id, selected);
+      if (!useReminderStore.getState().error) setEditor(undefined);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     /**
@@ -171,9 +196,18 @@ export function ReminderField({ task }: { task: Task }): React.JSX.Element {
      */
     <HeytaUiProvider>
       <ReminderList
+        customAction={editing ? null : (
+          <Button tone="ghost" size="sm" data-testid="reminder-custom" onClick={() => openTime(Date.now() + ABSOLUTE_LEAD_MS)}>
+            {t('web.reminder.custom')}
+          </Button>
+        )}
         reminders={reminders}
         now={now}
         hasDueDate={task.dueDate !== undefined}
+        editTime={{
+          label: when => t('web.reminder.editTime', { when }),
+          open: (id, at) => openTime(at, id),
+        }}
         onAdd={(offsetMs) => {
           void addBeforeDue(task.id, offsetMs);
         }}
@@ -207,7 +241,35 @@ export function ReminderField({ task }: { task: Task }): React.JSX.Element {
       */}
       <LongOffsetTiers taskId={task.id} hasDueDate={task.dueDate !== undefined} />
 
-      {message !== undefined && (
+      {editing ? (
+        <div className="ht-detail__reminder-time">
+          <input
+            type="datetime-local"
+            data-testid="reminder-time"
+            aria-label={t('web.reminder.time')}
+            value={editing.value}
+            disabled={saving}
+            onChange={event => setEditor({ ...editing, value: event.target.value })}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                if (event.key === 'Enter') void save();
+                else setEditor(undefined);
+              }
+            }}
+          />
+          <Button tone="ghost" size="sm" disabled={saving} onClick={() => setEditor(undefined)}>
+            {t('web.reminder.cancel')}
+          </Button>
+          <Button tone="primary" size="sm" disabled={saving || invalid} data-testid="reminder-save" onClick={() => void save()}>
+            {t('web.reminder.save')}
+          </Button>
+          {invalid && <span role="alert">{t('web.reminder.invalidTime')}</span>}
+        </div>
+      ) : null}
+      {reminders.length > 0 && <ReminderNotifyPanel compact />}
+      {message !== undefined && !invalid && (
         <p className="ht-settings__hint" role="alert">
           {message}
         </p>

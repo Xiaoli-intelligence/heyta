@@ -30,8 +30,8 @@
 }
 
 .ht-ai__chat-body {
-  padding-block: 0 var(--ht-space-3);
-  gap: var(--ht-space-2);
+  padding-block: 0 var(--ht-space-5);
+  gap: var(--ht-space-3);
 }
 
 .ht-ai__org {
@@ -50,7 +50,7 @@
 }
 
 .ht-ai__items--chat {
-  gap: var(--ht-space-4);
+  gap: var(--ht-space-6);
   max-inline-size: var(--ht-layout-prose-max);
   inline-size: 100%;
   margin: 0 auto;
@@ -68,16 +68,19 @@
   padding: 0;
   border-radius: 0;
   background: transparent;
-  font-size: var(--ht-font-size-sm);
+  font-size: var(--ht-font-size-base);
   line-height: var(--ht-line-height-relaxed);
   color: var(--ht-color-foreground);
 }
 
 .ht-ai__user-msg {
   max-inline-size: 88%;
-  padding: var(--ht-space-2) var(--ht-space-3);
-  border-radius: var(--ht-radius-lg) var(--ht-radius-lg) var(--ht-radius-sm) var(--ht-radius-lg);
-  background: var(--ht-color-primary-subtle);
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--ht-space-2);
+  padding: var(--ht-space-3) var(--ht-space-4);
+  border-radius: var(--ht-radius-xl);
+  background: color-mix(in srgb, var(--ht-color-foreground) 6%, var(--ht-color-surface));
   overflow-wrap: break-word;
   word-break: normal;
 }
@@ -91,7 +94,7 @@
   inline-size: 100%;
   background: transparent;
   padding: 0;
-  font-size: var(--ht-font-size-sm);
+  font-size: var(--ht-font-size-base);
   line-height: var(--ht-line-height-relaxed);
   color: var(--ht-color-foreground);
 }
@@ -111,6 +114,71 @@
   overflow-wrap: break-word;
   word-break: normal;
   white-space: pre-wrap;
+}
+
+/* 回执和对话共用正文基线。计数来自已写入的数据，撤销跟随该轮。 */
+.ht-ai__message-meta,
+.ht-ai__receipt-head,
+.ht-ai__receipt dt,
+.ht-ai__receipt dl > div,
+.ht-ai__undo {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+}
+
+.ht-ai__message-meta {
+  inline-size: 100%;
+}
+
+.ht-ai__receipt {
+  inline-size: min(100%, var(--ht-layout-detail-max-width));
+  box-sizing: border-box;
+  border-radius: var(--ht-radius-xl);
+  background: color-mix(in srgb, var(--ht-color-foreground) 4%, var(--ht-color-surface));
+  padding: var(--ht-space-4);
+}
+
+.ht-ai__receipt-head > svg {
+  color: var(--ht-color-success-strong);
+}
+
+.ht-ai__receipt dl {
+  display: grid;
+  gap: var(--ht-space-2);
+  margin: var(--ht-space-3) 0 0;
+}
+
+.ht-ai__receipt dt {
+  color: var(--ht-color-foreground-muted);
+}
+
+.ht-ai__receipt dd {
+  margin: 0 0 0 auto;
+  font-weight: var(--ht-font-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.ht-ai__receipt p {
+  margin: var(--ht-space-3) 0 0;
+  color: var(--ht-color-foreground-muted);
+  font-size: var(--ht-font-size-sm);
+  line-height: var(--ht-line-height-normal);
+}
+
+.ht-ai__undo {
+  gap: var(--ht-space-1);
+  padding: var(--ht-space-1) var(--ht-space-2);
+  margin-inline-start: auto;
+  min-block-size: var(--ht-size-chip-height);
+  border-radius: var(--ht-radius-md);
+  color: var(--ht-color-foreground-muted);
+  font-size: var(--ht-font-size-sm);
+}
+
+.ht-ai__undo:hover {
+  background: var(--ht-color-hover);
+  color: var(--ht-color-foreground);
 }
 
 .ht-ai__item--proposal {
@@ -452,6 +520,7 @@
 /* ── 结构化提案 / 确认卡（对齐 WeKnora 卡片行）──────────────────── */
 
 .ht-ai__proposal {
+  font-size: var(--ht-font-size-base);
   width: 100%;
   min-inline-size: 0;
   box-sizing: border-box;
@@ -480,6 +549,22 @@
 .ht-ai__proposal-actions {
   justify-content: flex-end;
   margin-top: var(--ht-space-3);
+}
+
+.ht-ai__proposal-actions .ht-btn,
+.ht-ai__approval .ht-btn {
+  min-inline-size: var(--ht-space-12);
+  padding-inline: var(--ht-space-4);
+  font-size: var(--ht-font-size-sm);
+  border-radius: var(--ht-radius-lg);
+}
+
+@media (pointer: fine) {
+  .ht-ai__proposal-actions .ht-btn,
+  .ht-ai__approval .ht-btn {
+    min-block-size: var(--ht-space-8);
+    block-size: var(--ht-space-8);
+  }
 }
 
 .ht-ai__proposal-actions > :first-child {
@@ -523,7 +608,7 @@
   inline-size: min(100%, var(--ht-layout-prose-max));
   box-sizing: border-box;
   margin-inline: auto;
-  padding: var(--ht-space-4) var(--ht-space-4) var(--ht-space-2);
+  padding: var(--ht-space-4) var(--ht-space-5) var(--ht-space-3);
   border-radius: var(--ht-radius-dialog);
   background: color-mix(in srgb, var(--ht-color-foreground) 6%, var(--ht-color-surface));
   text-align: start;
@@ -547,7 +632,7 @@
   border: none;
   background: transparent;
   font: inherit;
-  font-size: var(--ht-font-size-sm);
+  font-size: var(--ht-font-size-base);
   line-height: var(--ht-line-height-normal);
   color: var(--ht-color-foreground);
   caret-color: var(--ht-color-primary);

@@ -237,8 +237,8 @@ describe('B. 没有截止时间时只有绝对时刻入口', () => {
     const absolute = byTestId(view, 'reminder-add-absolute');
     expect(absolute, '无截止时间时缺少绝对时刻入口').not.toBeNull();
     expect(absolute?.textContent ?? '').toContain(zhCN['reminder.absolute.1h']);
-    // 必须解释"为什么没有提前量预设"，而不是让按钮静默消失。
-    expect(view.textContent ?? '').toContain(zhCN['reminder.hint.noDueDate']);
+    expect(byTestId(view, 'reminder-custom')?.textContent).toContain(zhCN['web.reminder.custom']);
+    expect(view.textContent ?? '').not.toContain(zhCN['reminder.hint.noDueDate']);
   });
 
   it('🔴 点绝对时刻按钮建的是 `now + 1 小时` 的提醒', async () => {

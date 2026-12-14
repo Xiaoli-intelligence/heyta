@@ -280,3 +280,14 @@ describe('deliverDueReminders', () => {
     expect(calls[0]?.options?.tag).toBe('r-xyz');
   });
 });
+
+
+it('同一次加载中，改期后新时刻可投递，每个时刻只投一次', async () => {
+  const { ctor, calls } = fakeCtor();
+  const tasks = { t: task('t', '计划') };
+  const shown = new Set<string>();
+  for (const at of [1000, 1000, 2000, 2000]) {
+    await deliverDueReminders([reminder('r', 't', at)], tasks, shown, LABELS, ctor);
+  }
+  expect(calls).toHaveLength(2);
+});
