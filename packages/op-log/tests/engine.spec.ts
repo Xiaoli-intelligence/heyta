@@ -186,6 +186,24 @@ describe('OpLogEngine', () => {
     idSeq = 0;
   });
 
+  it('多实体导入先整体校验，再一次追加，重放与精确撤销不影响其它操作', async () => {
+    const engine = makeEngine();
+    const create = { entityType: 'TASK', entityId: 'a', opType: OpType.Create, payload: { title: 'A' } } as const;
+    await expect(engine.dispatchNewEntities(() => [create, create])).rejects.toThrow('Invalid import target');
+    expect(await store.getLastLocalSeq()).toBe(0);
+    expect(engine.getState().tasks).toEqual({});
+    const result = await engine.dispatchNewEntities(() => [
+      { entityType: 'PROJECT', entityId: 'p', opType: OpType.Create, payload: { name: 'P' } }, create,
+    ]);
+    expect(result.seqs).toEqual([1, 2]);
+    expect(replayOperations(emptyState(), result.ops)).toEqual(engine.getState());
+    await engine.dispatch({ ...create, entityId: 'manual' });
+    expect((await engine.undoOperations(result.ops.map(op => op.id))).status).toBe('applied');
+    expect(engine.getState().tasks['a']?.deletedAt).toBeDefined();
+    expect(engine.getState().tasks['manual']?.title).toBe('A');
+    expect(engine.getState().tasks['manual']?.deletedAt).toBeUndefined();
+  });
+
   it('dispatch 落盘并更新状态（唯一写入口）', async () => {
     const engine = makeEngine();
     await engine.dispatch({

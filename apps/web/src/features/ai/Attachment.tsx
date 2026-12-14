@@ -47,6 +47,7 @@ import {
   type AttachmentFileError,
   type ImageAttachment,
 } from './attachments.js';
+import { originalImages } from './screen-reader.js';
 import { FileKindIcon } from './FileKindIcon.js';
 import { Button } from '../../components/hta/index.js';
 import './image-attach.css';
@@ -176,6 +177,7 @@ export function useAttachment({
               name: attachmentDisplayName(file, t('web.ai.attach.imageName')),
               ...result.image,
             };
+            originalImages.set(attachment, file);
             accepted.push(attachment);
             imageCount += 1;
             continue;

@@ -655,6 +655,9 @@ struct SharedWebView: NSViewRepresentable {
         }
 
         config.userContentController.addScriptMessageHandler(
+            ShellTextRecognitionBridge(), contentWorld: .page, name: "heytaRecognizeText"
+        )
+        config.userContentController.addScriptMessageHandler(
             context.coordinator.widgetBridge, contentWorld: .page, name: "heytaWidget"
         )
         config.userContentController.addUserScript(WKUserScript(

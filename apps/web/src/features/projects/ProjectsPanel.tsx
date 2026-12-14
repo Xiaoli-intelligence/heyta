@@ -57,7 +57,7 @@ import {
   tagTargetsFor,
   parseProjectIcon,
 } from '@heyta/domain';
-import { Archive, Folder, Plus, Tag as TagIcon, UserPlus } from 'lucide-react';
+import { Archive, Folder, MoreHorizontal, Plus, Tag as TagIcon, UserPlus } from 'lucide-react';
 import {
   archivedProjects,
   directChildCountsByProject,
@@ -101,6 +101,14 @@ export function ProjectsPanel({
   showTagsSection?: boolean;
 }) {
   const { t } = useI18n();
+  const renderActions = (item: { name: string }, actions: React.ReactNode) => (
+    <details className="ht-sidebar__row-actions" name="organizer-actions">
+      <summary aria-label={t('web.shell.tasks.more', { title: item.name })}>
+        <MoreHorizontal size={ICON_SIZE.sm} aria-hidden="true" />
+      </summary>
+      {actions}
+    </details>
+  );
   const projects = useProjectStore();
   const tasks = useTaskStore();
   const [createKind, setCreateKind] = useState<CategoryCreateKind | null>(null);
@@ -429,6 +437,7 @@ export function ProjectsPanel({
               }
               return <Folder size={ICON_SIZE.xs} aria-hidden="true" />;
             }}
+            renderActions={renderActions}
             renderItemExtra={(item) => (
               <>
                 <ColorSlotPicker
@@ -556,6 +565,7 @@ export function ProjectsPanel({
                 />
               );
             }}
+            renderActions={renderActions}
             renderItemExtra={(item) => (
               <FolderPicker
                 item={item}

@@ -163,3 +163,10 @@ describe('sortTasks —— 输入不变性', () => {
     expect(ids(sortTasks([mkTask('only')], 'addedAt'))).toEqual(['only']);
   });
 });
+
+it('默认排序将同日有时刻的任务排在仅有日期的任务前，保留全天任务原序', () => {
+  const day = new Date(2027, 0, 2).getTime();
+  const allDay = { dueDate: day, dueDateLocal: '2027-01-02' as const };
+  const tasks = [mkTask('a', allDay), mkTask('b', { dueDate: day + 3600000 }), mkTask('c', allDay)];
+  expect(ids(sortTasks(tasks))).toEqual(['b', 'a', 'c']);
+});

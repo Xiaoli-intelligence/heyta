@@ -849,3 +849,19 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.ht-content__agenda-entry {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  padding: var(--ht-space-3) var(--ht-space-2);
+  border-block-end: var(--ht-border-width-thin) solid var(--ht-shell-divider);
+}
+.ht-content__agenda-entry svg { flex: none; color: var(--ht-color-foreground-muted); }
+.ht-content__agenda-entry .ht-type-row-title { overflow-wrap: anywhere; }
+.ht-content__agenda-entry .ht-type-caption {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  color: var(--ht-color-primary);
+  font-variant-numeric: tabular-nums;
+}

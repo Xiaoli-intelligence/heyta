@@ -1,3 +1,4 @@
+import { importedAgenda, placeAgenda } from '@heyta/app-host';
 import { AssistantIcon } from './features/ai/AssistantIcon.js';
 import { ICON_SIZE } from '@heyta/design-system';
 /**
@@ -18,6 +19,7 @@ import {
   ListChecks,
   ListFilter,
   MoreHorizontal,
+  CalendarClock,
   PanelLeft,
   Monitor,
   Moon,
@@ -683,6 +685,14 @@ export function App(): React.JSX.Element {
    * 🔴 计数判据 = 领域的 `filterTasks`（与列表渲染同一条代码路径）——
    * 这里**不重写一个"大概数"**，否则计数和点进去看到的条数会对不上。
    */
+  const agenda = useMemo(() => importedAgenda(store.entities.calendarEvents, store.now),
+    [store.entities.calendarEvents, store.now]);
+  const schedule = useMemo(() => {
+    const kind = store.filter.kind;
+    if (kind === 'next7Days') return agenda.days;
+    const day = kind === 'today' ? agenda.today : kind === 'tomorrow' ? agenda.tomorrow : undefined;
+    return new Map([...agenda.days].filter(([date]) => date === day));
+  }, [agenda, store.filter.kind]);
   const navCounts = useMemo(() => {
     const tasks = Object.values(store.entities.tasks);
     const count = (filter: TaskFilter): number =>
@@ -695,14 +705,14 @@ export function App(): React.JSX.Element {
       }).length;
     return {
       all: count({ kind: 'all' }),
-      today: count({ kind: 'today' }),
-      tomorrow: count({ kind: 'tomorrow' }),
-      next7Days: count({ kind: 'next7Days' }),
+      today: count({ kind: 'today' }) + (agenda.days.get(agenda.today)?.length ?? 0),
+      tomorrow: count({ kind: 'tomorrow' }) + (agenda.days.get(agenda.tomorrow)?.length ?? 0),
+      next7Days: count({ kind: 'next7Days' }) + agenda.next7Days,
       assignedToMe: count({ kind: 'assignedToMe' }),
       completed: count({ kind: 'completed' }),
       abandoned: count({ kind: 'abandoned' }),
     };
-  }, [store.entities.tasks, store.entities.tags, store.now, syncAccountId]);
+  }, [store.entities.tasks, store.entities.tags, store.now, syncAccountId, agenda]);
 
   const smartListCounts = useMemo<Partial<Readonly<Record<SmartListKey, number>>>>(() => {
     const liveTagsCount = Object.values(store.entities.tags).filter(
@@ -766,13 +776,15 @@ export function App(): React.JSX.Element {
    * 「已完成」与「已放弃」筛选**不分组**（滴答的已完成/已放弃也是平铺）：完成/放弃时间不是截止时间，
    * 且 `groupTasksByDate` 会先走 `visibleTasks` 滤除已放弃项。
    */
-  const dateGroups: readonly TaskDateGroup[] | undefined = useMemo(
-    () =>
-      store.filter.kind === 'completed' || store.filter.kind === 'abandoned'
-        ? undefined
-        : groupTasksByDate(visible, { now: store.now }),
-    [visible, store.now, store.filter.kind],
-  );
+  const dateGroups: readonly TaskDateGroup[] | undefined = useMemo(() => {
+    if (store.filter.kind === 'completed' || store.filter.kind === 'abandoned') return undefined;
+    const groups = [...groupTasksByDate(visible, { now: store.now })];
+    for (const date of schedule.keys()) {
+      if (!groups.some(group => group.date === date)) groups.push({ kind: 'date', date, tasks: [] });
+    }
+    if (schedule.size) groups.sort((a, b) => (a.date ?? '').localeCompare(b.date ?? ''));
+    return groups;
+  }, [visible, store.now, store.filter.kind, schedule]);
 
   /**
    * 清单内分组（C，ADR-0091）：看某清单且该清单有分组时，按 `SECTION` 分节（取代日期分组）。
@@ -3987,7 +3999,7 @@ export function App(): React.JSX.Element {
             Playwright 的 strict mode 打红。
           */}
           {contentView === 'tasks' &&
-            (visible.length === 0 ? (
+            (visible.length === 0 && !schedule.size ? (
             /*
               🔴 空态**包在 `task-list` 这个锚点里**，而不是另起一个名字。
               这个 testID 判的是"任务视图渲染出了自己的那块面"，而空 inbox
@@ -4060,6 +4072,16 @@ export function App(): React.JSX.Element {
             <div data-testid="task-list">
               {dateGroups.map((group) => {
                 const key = taskGroupKey(group);
+                const events = group.date ? schedule.get(group.date) ?? [] : [];
+                const clock = (n: number) => new Date(n).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+                const { before, after } = placeAgenda(group.tasks, events, effectiveTaskSort);
+                const eventRow = (event: (typeof events)[number]) => (
+                  <div key={event.id} className="ht-content__agenda-entry" data-testid="task-agenda-event">
+                    <CalendarClock size={ICON_SIZE.md} aria-hidden="true" />
+                    <span className="ht-type-row-title">{event.summary}</span>
+                    <span className="ht-type-caption">{clock(event.start!)} – {clock(event.end!)}</span>
+                  </div>
+                );
                 return (
                   /*
                     🔴 组头是共享层 `TaskGroupHead`（页7 做的时候曾手写
@@ -4080,7 +4102,7 @@ export function App(): React.JSX.Element {
                     <HeytaUiProvider>
                       <TaskGroupHead
                         title={taskGroupTitle(group, store.now, t)}
-                        count={group.tasks.length}
+                        count={group.tasks.length + events.length}
                         collapse={{
                           collapsed: collapsedGroups.has(key),
                           onToggle: () => {
@@ -4106,7 +4128,8 @@ export function App(): React.JSX.Element {
                         }
                         testID={`task-group-${key}-head`}
                       />
-                      {!collapsedGroups.has(key) && (
+                      {!collapsedGroups.has(key) && before.map(eventRow)}
+                      {!collapsedGroups.has(key) && group.tasks.length > 0 && (
                         <ManualSortWrapper
                           manual={manualSortActive}
                           tasks={group.tasks}
@@ -4116,7 +4139,9 @@ export function App(): React.JSX.Element {
                           tasks={group.tasks}
                           sort={effectiveTaskSort}
                           density="dense"
-                          {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })}
+                          {...(after.size ? {
+                            renderRowWrapper: (row, node) => <>{node}{after.get(row.id)?.map(eventRow)}</>,
+                          } : manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })}
                           onOpenTask={openTask}
                           activeTaskId={selectedTaskId}
                           selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined}

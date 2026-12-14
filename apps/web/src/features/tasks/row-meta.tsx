@@ -25,7 +25,7 @@
  */
 
 import React from 'react';
-import { computeCountdown } from '@heyta/domain';
+import { computeCountdown, localTimeOf, toLocalDate } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
 import {
   TaskBadges,
@@ -56,7 +56,10 @@ export function TaskRowMeta({
   const projects = useProjectStore((s) => s.projects);
   const task = row.source;
 
-  const due = dueText(task, mode, now, t);
+  const date = dueText(task, mode, now, t);
+  const time = task.dueDate !== undefined && task.dueDateLocal === undefined && mode === 'date'
+    ? localTimeOf(task.dueDate) : undefined;
+  const due = time && task.dueDate !== undefined && toLocalDate(task.dueDate) === toLocalDate(now) ? time : date;
   const priority = priorityBadgeText(task.priority, t);
 
   return (

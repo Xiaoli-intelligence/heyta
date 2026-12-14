@@ -248,6 +248,8 @@ export interface OrganizerListProps {
     context: OrganizerRowContext,
   ) => React.ReactNode;
   /** 行尾（删除按钮之前）插槽：web 的取色入口。不传就不渲染。 */
+  /** Host-specific disclosure for secondary actions. Native rows keep their inline controls. */
+  readonly renderActions?: (item: OrganizerItem, actions: React.ReactNode) => React.ReactNode;
   readonly renderItemExtra?: (item: OrganizerItem) => React.ReactNode;
   /** 正在落盘 —— 置灰删除按钮，防连点发出两条 op。 */
   readonly busy?: boolean;
@@ -399,6 +401,7 @@ function OrganizerRow({
   askOnlyWhenImpact,
   renderLeading,
   renderItemExtra,
+  renderActions,
   busy,
   styles,
   tokens,
@@ -437,6 +440,7 @@ function OrganizerRow({
    */
   readonly askOnlyWhenImpact: boolean | undefined;
   readonly renderLeading: OrganizerListProps['renderLeading'];
+  readonly renderActions: OrganizerListProps['renderActions'];
   readonly renderItemExtra: OrganizerListProps['renderItemExtra'];
   readonly busy: boolean;
   readonly styles: ReturnType<typeof makeStyles>;
@@ -546,6 +550,7 @@ function OrganizerRow({
     </>
   );
 
+  const wrapActions = (node: React.ReactNode) => renderActions ? renderActions(item, node) : node;
   return (
     <View style={styles.row} testID={`${key}-row`}>
       {onFilterWith === undefined ? (
@@ -564,6 +569,7 @@ function OrganizerRow({
         </Pressable>
       )}
 
+      {wrapActions(
       <View style={styles.actions}>
         {renderItemExtra === undefined ? null : renderItemExtra(item)}
 
@@ -679,6 +685,7 @@ function OrganizerRow({
           </Pressable>
         ) : null}
       </View>
+      )}
 
       {confirmLabels === undefined || !pendingRemove ? null : (
         // 确认那一行。**只有把这一行删掉这一步走到一半时**才出现在 DOM 里 ——
@@ -799,6 +806,7 @@ export function OrganizerList({
   onArchive,
   renderLeading,
   renderItemExtra,
+  renderActions,
   busy = false,
   testID,
 }: OrganizerListProps): React.JSX.Element {
@@ -878,6 +886,7 @@ export function OrganizerList({
             nameTextStyle={nameTextStyle}
             renderLeading={renderLeading}
             renderItemExtra={renderItemExtra}
+            renderActions={renderActions}
             busy={busy}
             styles={styles}
             tokens={tokens}
@@ -909,6 +918,7 @@ export function OrganizerList({
                   nameTextStyle={nameTextStyle}
                   renderLeading={renderLeading}
                   renderItemExtra={renderItemExtra}
+                  renderActions={renderActions}
                   busy={busy}
                   styles={styles}
                   tokens={tokens}

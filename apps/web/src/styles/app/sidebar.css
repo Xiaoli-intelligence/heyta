@@ -973,3 +973,33 @@
   color: var(--ht-color-foreground-subtle);
   font-size: var(--ht-font-size-xs);
 }
+
+/* Keep secondary actions out of the reading column until explicitly opened. */
+.ht-sidebar__row-actions > summary {
+  display: grid;
+  place-items: center;
+  width: var(--ht-touch-target-min);
+  height: var(--ht-touch-target-min);
+  margin-inline-start: auto;
+  border-radius: var(--ht-radius-sm);
+  color: var(--ht-color-foreground-muted);
+  cursor: pointer;
+  list-style: none;
+}
+.ht-sidebar__row-actions > summary::-webkit-details-marker {
+  display: none;
+}
+.ht-sidebar__row-actions > summary:hover {
+  background: var(--ht-color-hover);
+}
+.ht-sidebar__row-actions[open] {
+  flex-basis: 100%;
+}
+.ht-sidebar__row-actions[open] > summary {
+  margin-block-start: calc(-1 * (var(--ht-touch-target-min) + var(--ht-space-2)));
+}
+@media (hover: hover) and (pointer: fine) {
+  .ht-sidebar :not(:hover) > .ht-sidebar__row-actions:not([open]):not(:focus-within) > summary {
+    opacity: 0;
+  }
+}

@@ -121,7 +121,10 @@ function compareBySortKey(key: TaskSortKey, a: Task, b: Task): number {
       if (aDay === undefined) return bDay === undefined ? 0 : 1;
       if (bDay === undefined) return -1;
       if (aDay !== bDay) return aDay < bDay ? -1 : 1;
-      // Preserve the old within-day ordering for timed tasks.
+      // Within a day show scheduled work before floating, date-only tasks.
+      if ((a.dueDateLocal === undefined) !== (b.dueDateLocal === undefined)) {
+        return a.dueDateLocal === undefined ? -1 : 1;
+      }
       return (a.dueDate ?? 0) - (b.dueDate ?? 0);
     }
     case 'addedAt':

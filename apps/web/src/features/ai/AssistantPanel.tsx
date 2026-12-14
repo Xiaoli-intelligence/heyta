@@ -50,6 +50,8 @@ import {
 import {
   EMPTY_LIVE,
   assistantAccess,
+  importScreenshot,
+  screenshotIntent,
   assistantChange,
   type AssistantAccess,
   assistantNeedsEgressDisclosure,
@@ -66,6 +68,8 @@ import {
   type LiveTurn,
 } from '@heyta/app-host';
 import { startAssistantJournal, type AssistantJournal, type AssistantDataCard } from '@heyta/app-host';
+import { canReadScreen, readScreen } from './screen-reader.js';
+import { emitEngineChange, requireEngine } from '../../lib/oplog.js';
 import { webManagedTransport } from './managed-transport.js';
 import { createWebJournalTransport } from './server-journal.js';
 import type { LocalApiHost } from '@heyta/local-api';
@@ -508,11 +512,13 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
     });
   }
   const health = fromHealthSnapshot(props.healthSnapshot ?? {}, Date.now());
+  const screen = attachments.length === 1 && images[0] && canReadScreen(images[0]) &&
+    screenshotIntent(phase === 'disclose' ? pending ?? '' : draft) ? images[0] : undefined;
   const access = assistantAccess({
     routing: props.routing,
     consents: props.onConsent === undefined ? ephemeral.value.approved ?? props.consents : props.consents,
     account: session.account,
-    hasImages: images.length > 0,
+    hasImages: images.length > 0 && !screen,
     health,
   });
 
@@ -575,6 +581,51 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
       }, { once: true });
       setHarnessPreparing(false);
       ephemeral.write(session.account, { live: EMPTY_LIVE });
+      const routed = { secretStore: props.secrets, managedTransport: webManagedTransport, healthSeed: health,
+        ...(props.fetchImpl === undefined ? {} : { fetchImpl: props.fetchImpl }) };
+      if (screen) {
+        const day = Date.now();
+        const engine = requireEngine();
+        const active = () => isCurrent() && engine === requireEngine();
+        let handled = true;
+        try {
+          const input = await readScreen(screen);
+          if (!active()) return;
+          const result = await importScreenshot(input, engine, { routing: props.routing, consents, deps: routed }, active, day);
+          if (!active()) return;
+          if (result === undefined && text === '') {
+            // A non-list picture keeps the general image conversation path.
+            handled = false;
+          } else {
+            if (!result || result === 'incomplete') throw new Error('Incomplete screenshot');
+            emitEngineChange();
+            setHarnessUndo(() => result.opIds.length ? async () => {
+              if (requireEngine() !== engine) return { status: 'stale-engine' };
+              const outcome = await engine.undoOperations(result.opIds);
+              emitEngineChange();
+              return outcome;
+            } : null);
+            const receipt = result.opIds.length === 0 ? t('web.ai.chat.screenDuplicate')
+              : t('web.ai.chat.screenImported', { tasks: result.tasks, meetings: result.meetings, reminders: result.reminders }) +
+                (result.truncated ? t('web.ai.chat.screenClipped') : '');
+            append({ role: 'assistant', text: receipt, steps: [], stoppedAt: undefined });
+            return;
+          }
+        } catch {
+          if (isCurrent()) {
+            setAttachments(attachments);
+            setDraft(text);
+            append({ role: 'assistant', text: t('web.ai.chat.screenFailed'), steps: [], stoppedAt: undefined });
+          }
+          return;
+        } finally {
+          if (handled && isCurrent()) {
+            abortRef.current = null;
+            setPhase('idle');
+            ephemeral.write(session.account, { live: undefined });
+          }
+        }
+      }
       // 托管档：把本轮挂成服务端 run（best-effort —— journal 失败不影响 AI 本身）。
       let journal: AssistantJournal | undefined;
       try {
@@ -599,8 +650,7 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
           history: prior,
           images,
           consents,
-          routed: { secretStore: props.secrets, managedTransport: webManagedTransport, healthSeed: health,
-            ...(props.fetchImpl === undefined ? {} : { fetchImpl: props.fetchImpl }) },
+          routed,
           grants: assistantGrants(),
           onToolCall: () => {
             journalRecord('tool', {});
@@ -1177,7 +1227,9 @@ function AssistantSessionPanel(props: AssistantPanelProps & { account: string | 
                             ) : (
                               <FileKindIcon name={attachment.name} />
                             )}
-                            <span className="ht-ai__user-attachment-name">{attachment.name}</span>
+                            <span className="ht-ai__user-attachment-name" title={attachment.name}>
+                              {attachment.kind === 'image' ? t('web.ai.attach.imageName') : attachment.name}
+                            </span>
                           </li>
                         ))}
                       </ul>

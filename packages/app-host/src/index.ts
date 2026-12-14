@@ -1538,3 +1538,5 @@ export {
 } from './telemetry-client.js';
 
 export { assistantChange } from './ai-confirmation.js';
+
+export * from './screenshot-import.js';

@@ -488,6 +488,62 @@ export class OpLogEngine {
     return this.serialize(() => this.dispatchLocked(snapshot));
   }
 
+  private trackLocalCreateOrEdit(historyEntry: HistoryEntry): void {
+    this.undoStack.push(historyEntry);
+    this.historyByOpId.set(historyEntry.opId, historyEntry);
+    if (this.undoStack.length > HISTORY_LIMIT) {
+      const dropped = this.undoStack.shift();
+      if (dropped !== undefined) this.historyByOpId.delete(dropped.opId);
+    }
+    this.redoStack = [];
+  }
+
+  /**
+   * A personal import may create several types of entity. Validate the whole
+   * set in the mutation queue, then append once using ordinary replayable CRTs.
+   * Updates, shared targets and special batch payloads use their own contracts.
+   */
+  dispatchNewEntities(build: (state: MaterializedState) => readonly OpIntent[]): Promise<DispatchResult> {
+    return this.serialize(async () => {
+      const intents = build(this.state);
+      if (!intents.length) return { ops: [], seqs: [] };
+      if (intents.length > HISTORY_LIMIT) throw new Error('Import exceeds undo capacity');
+      let next = this.state;
+      let clock = this.clock;
+      const ops: Operation<string>[] = [];
+      const history: HistoryEntry[] = [];
+      const ids = new Set<string>();
+      for (const raw of intents) {
+        const intent = cloneIntent(raw);
+        const bucket = bucketFor(next, intent.entityType);
+        if (!bucket || !intent.entityId || Object.hasOwn(bucket, intent.entityId) ||
+            intent.opType !== OpType.Create || intent.entityIds !== undefined ||
+            hasTaskBatchMarker(intent.payload) || hasTaskPriorityBatchMarker(intent.payload) ||
+            hasTaskRepeatCompletionMarker(intent.payload)) throw new Error('Invalid import target');
+        validateReminderOwnerOperation(intent);
+        const client = this.options.clientId;
+        clock = this.trimClock({ ...clock, [client]: (clock[client] ?? 0) + 1 });
+        const op = this.buildOp(intent, clock);
+        if (ids.has(op.id) || this.appliedOpIds.has(op.id)) throw new Error('Duplicate operation id');
+        ids.add(op.id);
+        history.push(buildHistoryEntry(next, intent, op));
+        next = applyOperation(next, cloneOperation(op));
+        ops.push(op);
+      }
+      const seqs = await this.options.store.appendLocal(ops.map(cloneOperation));
+      if (seqs.length !== ops.length) throw new Error('Incomplete local import');
+      this.state = next;
+      this.clock = mergeVectorClocks(this.clock, clock);
+      this.appliedSeq = seqs[seqs.length - 1]!;
+      for (const entry of history) {
+        this.appliedOpIds.add(entry.opId);
+        this.trackLocalCreateOrEdit(entry);
+      }
+      await this.maybeCheckpoint(this.appliedSeq);
+      return { ops, seqs };
+    });
+  }
+
   /** Host-owned local preconditions run under the same serialization as writes.
    * Recovery of an already committed intent does not rerun creation preconditions.
    */
@@ -789,15 +845,7 @@ export class OpLogEngine {
      * 写入失败时栈里留了一条"你以为你能撤"的记录，而它对应的 op 不存在。
      * 新动作发生时**清空 redo** —— 这是撤销栈的常规语义：分叉之后旧的重做路径失效。
      */
-    if (historyEntry !== undefined) {
-      this.undoStack.push(historyEntry);
-      this.historyByOpId.set(historyEntry.opId, historyEntry);
-      if (this.undoStack.length > HISTORY_LIMIT) {
-        const dropped = this.undoStack.shift();
-        if (dropped !== undefined) this.historyByOpId.delete(dropped.opId);
-      }
-      this.redoStack = [];
-    }
+    if (historyEntry) this.trackLocalCreateOrEdit(historyEntry);
 
     return { ops: [cloneOperation(op)], seqs };
   }
