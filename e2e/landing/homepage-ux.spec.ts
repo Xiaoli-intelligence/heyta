@@ -217,3 +217,30 @@ test('Hero 首屏自行横滑，暂停后可以反向拖动，继续播放能跨
   await expect(active.locator('.mk-tasklist')).toBeVisible({ timeout: 6500 });
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
+
+test('快速进入视口时，同批可见性变化按最后一次决定是否播放', async ({ page }) => {
+  await page.addInitScript(() => {
+    const Observer = window.IntersectionObserver;
+    window.IntersectionObserver = class extends Observer {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        super((entries, observer) => {
+          const latest = entries[entries.length - 1];
+          if (latest?.target.matches('.lp-hero__player, .lp-sync__stage') && latest.isIntersecting) {
+            // 首次布局和滚动可能在同一帧，较早的离屏记录先到。
+            const stale = {
+              target: latest.target, boundingClientRect: latest.boundingClientRect,
+              intersectionRect: new DOMRect(), rootBounds: latest.rootBounds,
+              intersectionRatio: 0, isIntersecting: false, time: latest.time - 1,
+            };
+            callback([stale, ...entries], observer);
+          } else callback(entries, observer);
+        }, options);
+      }
+    };
+  });
+  await page.goto('/');
+  for (const [area, meter] of [['#top', '.lp-hero__chapters'], ['#sync', '.lp-sync__legend']] as const) {
+    await page.locator(area).scrollIntoViewIfNeeded();
+    await expect(page.locator(meter)).toHaveAttribute('style', /--lp-played:/, { timeout: 5000 });
+  }
+});

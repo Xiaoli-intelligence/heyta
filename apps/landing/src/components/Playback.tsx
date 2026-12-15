@@ -43,8 +43,9 @@ export function usePlayback<T extends HTMLElement>(
       if (visible && !document.hidden) frame = requestAnimationFrame(tick);
     };
     const observer = typeof IntersectionObserver !== 'undefined'
-      ? new IntersectionObserver(([entry]) => {
-          visible = (entry?.intersectionRatio ?? 0) >= 0.35;
+      ? new IntersectionObserver(entries => {
+          // 一帧内可能先离屏再进入。这里只观察一个元素，取它的最后一条记录。
+          visible = (entries[entries.length - 1]?.intersectionRatio ?? 0) >= 0.35;
           refresh();
         }, { threshold: 0.35 })
       : null;
