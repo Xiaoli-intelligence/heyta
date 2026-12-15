@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-15 17:51:53",
+ "generated_at": "2026-12-15 18:00:02",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "d23b374cacaa89c0702c580f0ad6d97e1032a4edbd682cec61128abfe53ba810",
- "file_count": 4134,
- "total_bytes": 55305993,
+ "tree_hash": "c95ab51863728f0b8f8e262e950e023c723894a4d0a3f070389c2605a0753e61",
+ "file_count": 4145,
+ "total_bytes": 55359057,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2307,
+  "TS": 2312,
   "TSX": 625,
-  "JS": 592,
+  "JS": 598,
   "C": 20,
   "Swift": 71,
   "Python": 196,
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1532,
-   "bytes": 16751428,
+   "files": 1543,
+   "bytes": 16797357,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1054,
-   "bytes": 15467901,
+   "bytes": 15472559,
    "can_edit": "查项目约定"
   },
   {
@@ -40,7 +40,7 @@
   {
    "dir": "scripts",
    "files": 387,
-   "bytes": 7437713,
+   "bytes": 7438053,
    "can_edit": "查项目约定"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 246,
-   "bytes": 2812900,
+   "bytes": 2815037,
    "can_edit": "查项目约定"
   },
   {
@@ -105,6 +105,7 @@
   "apps/mobile/index.js",
   "apps/mobile/src/App.tsx",
   "apps/node-host/src/index.ts",
+  "apps/web/dist-types/main.js",
   "apps/web/src/App.tsx",
   "apps/web/src/components/hta/index.ts",
   "packages/ai/src/index.ts",
@@ -122,13 +123,12 @@
   "packages/shared-schema/src/migrations/index.ts",
   "packages/storage/src/index.ts",
   "packages/storage/src/indexeddb/index.ts",
-  "packages/storage/src/sqlite/index.ts",
-  "packages/sync-client/src/index.ts"
+  "packages/storage/src/sqlite/index.ts"
  ],
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 558
+   "imported_by": 559
   },
   {
    "file": "packages/domain/src/index.ts",
@@ -136,15 +136,15 @@
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 320
+   "imported_by": 321
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 278
+   "imported_by": 288
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 269
+   "imported_by": 270
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -164,7 +164,7 @@
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 141
+   "imported_by": 142
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
@@ -288,6 +288,10 @@
    "Root"
   ],
   "apps/node-host/src/index.ts": [],
+  "apps/web/dist-types/main.js": [
+   "reportWebErrorBoundary",
+   "renderFatal"
+  ],
   "apps/web/src/App.tsx": [
    "isSettingsSectionId",
    "resolveSettingsSection",
@@ -306,15 +310,6 @@
    "clock"
   ],
   "packages/app-host/src/connectors/index.ts": [],
-  "packages/inbound-core/src/index.ts": [],
-  "packages/legal/src/index.ts": [
-   "OPERATOR",
-   "LEGAL_DOCUMENTS",
-   "LegalDocumentId",
-   "legalDocumentById",
-   "legalTitle",
-   "legalSetVersion",
-   "draftDocumentIds"
-  ]
+  "packages/inbound-core/src/index.ts": []
  }
 }

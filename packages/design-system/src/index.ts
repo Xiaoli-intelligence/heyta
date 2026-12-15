@@ -155,3 +155,5 @@ export { CHOICE_ROW_SHAPE, CHOICE_ROW_TEXT } from './choice-row-shape.js';
  * （move / sheet / rotation）是 RN 侧的消费约定，不在此处。
  */
 export { toSpringPhysics, type SpringPhysics } from './spring-physics.js';
+
+export * from './appearance.js';

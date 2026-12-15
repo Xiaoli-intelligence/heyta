@@ -52,13 +52,14 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 |---|---|---|---|
 | `heyta.theme` | `apps/web/src/lib/theme.ts` | `App.tsx` 的 `data-theme` | **显式**明暗选择（`light` / `dark`）。R13b 起三态：**「跟随系统」= 删掉这个键**（与"从没选过"同形），不存 `system` |
 | `heyta.rowColor` | `apps/web/src/features/tasks/row-color-pref.ts` | `App.tsx` 的 `iconColorOf` | 行着色三态（`project` / `tag` / `off`）。产品拍板：**只有清单图标着色**（不做色条、不做淡底）；`off` = **不渲染那枚节点**（不是 opacity:0）。**零 op**：改它只写本机 |
-| `heyta.themePreset` | `apps/web/src/lib/theme.ts` | `App.tsx` 的 `data-theme-preset` | R13b 表面色系预设（`warm` / `mist`）。`default` 不存键、也不写属性 —— 基准那套 token 一个像素都不变 |
+| `heyta.themePreset` | `apps/web/src/lib/theme.ts` | 根元素的 `data-theme-preset` | 表面配色取自设计系统的 `SURFACES`。选择默认配色时移除属性 |
+| `heyta.appearance` | `apps/web/src/lib/appearance.ts` | 个性化设置与首屏 | 保存命名方案、当前选中的方案名，以及当前字体族、行距、任务行密度和控件圆角。当前配色、强调色和字号沿用各自的键 |
 | `heyta.locale` | `apps/web/src/lib/locale.ts:30` | i18n provider | 界面语言 |
 | `heyta.dueDisplay` | `apps/web/src/features/tasks/due-display-pref.ts:18` | 任务行 / 面单的截止显示 | 截止时间的**显示格式**（不是日期值） |
 | `heyta.detailPane` | `apps/web/src/features/shell/detail-pane-pref.ts:24` | 详情栏开合 | 布局状态 |
-| `heyta.fontScale` | `apps/web/src/lib/font-scale.ts:13` | 全站字号 | 三档字号比例（`compact` / `standard` / `comfortable`）。默认 `compact`（基准 ×0.88）。**零 op**：改它只写本机 |
+| `heyta.fontScale` | `apps/web/src/lib/font-scale.ts` | 全站字号 | `compact`、`standard`、`comfortable`、`large`。默认 `standard`，保留旧版显式选择 |
 | `heyta.shell.rail` | `apps/web/src/features/shell/rail-pref.ts:16` | `splitRailTabs` 的主段/更多 | rail 编排 |
-| `heyta.accent` | `apps/web/src/lib/accent.ts:23` | `App.tsx` 的 `<html>` inline `--ht-color-primary*` | 强调色（`default` / `emerald` / `sky` / `amber`）。`default` = **清空覆盖**、回到基准蓝白。**零 op**：改它只写本机 |
+| `heyta.accent` | `apps/web/src/lib/accent.ts` | 设计系统的 `appearanceOverrides` | 内置强调色或六位十六进制色值。实际主色根据明暗和表面对比度生成 |
 | `heyta.appIcon` | `apps/web/src/lib/app-icon.ts:35` | `App.tsx` 的 `<link rel="icon">` | Web 标签页图标变体（`default` / `emerald` / `sky` / `amber`）。**零 op**：改它只写本机 |
 | `heyta.calendarDisplay` | `apps/web/src/features/calendar/calendar-display-pref.ts:85` | `CalendarView` | 日历显示偏好（`showCompleted` / `showCountdown` / `colorBy`）。**零 op**：改它只写本机 |
 | `heyta.calendarLayout` | `apps/web/src/features/calendar/calendar-display-pref.ts:35` | `CalendarView` | 日历视图与侧栏布局开合（`view` / `calendarSidebarOpen`）。**零 op**：改它只写本机 |

@@ -361,16 +361,146 @@ input[type="radio"] {
   border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
 }
 
-.ht-settings__preset-swatch--default {
+.ht-settings__appearance-options,
+.ht-settings__theme-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--ht-space-1);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+.ht-settings__preference-row > input.ht-settings__theme-toggle,
+.ht-settings__theme-actions > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  white-space: normal;
+}
+
+.ht-settings__theme-actions button:disabled {
+  opacity: var(--ht-state-disabled-opacity);
+  cursor: default;
+}
+
+.ht-settings__appearance-option {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  position: relative;
+  min-block-size: var(--ht-touch-target-min);
+  padding-inline: var(--ht-space-3);
+  border-radius: var(--ht-radius-md);
+  color: var(--ht-color-foreground-muted);
+  cursor: pointer;
+}
+
+.ht-settings__appearance-option:hover {
+  background: var(--ht-color-hover);
+}
+
+.ht-settings__appearance-option:has(:checked) {
+  color: var(--ht-color-foreground);
+  background: var(--ht-color-primary-subtle);
+}
+
+.ht-settings__appearance-option:has(:checked)::after {
+  content: '';
+  position: absolute;
+  inset-inline: var(--ht-space-3);
+  inset-block-end: var(--ht-space-1);
+  block-size: var(--ht-focus-ring-width);
   background: var(--ht-color-primary);
+  border-radius: var(--ht-radius-full);
 }
 
-.ht-settings__preset-swatch--warm {
-  background: var(--ht-color-warning-strong);
+.ht-settings__appearance-option:has(:focus-visible) {
+  outline: var(--ht-focus-ring-width) solid var(--ht-color-ring);
 }
 
-.ht-settings__preset-swatch--mist {
-  background: var(--ht-color-foreground-subtle);
+.ht-settings__appearance-option input[type='radio'] {
+  position: absolute;
+  opacity: 0;
+  margin: 0;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: pointer;
+}
+
+.ht-settings__appearance-option input[type='color'] {
+  position: relative;
+  inline-size: var(--ht-space-6);
+  block-size: var(--ht-space-6);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ht-settings__appearance-options:has(.ht-settings__palette) {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  inline-size: 100%;
+}
+
+.ht-settings__preference-row:has(.ht-settings__palette) {
+  container: appearance / inline-size;
+}
+
+@container appearance (min-width: 40rem) {
+  .ht-settings__appearance-options:has(.ht-settings__palette) {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+
+@container appearance (max-width: 17rem) {
+  .ht-settings__appearance-options:has(.ht-settings__palette) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.ht-settings__appearance-option:has(.ht-settings__palette) {
+  flex-direction: column;
+  padding: var(--ht-space-2);
+  gap: var(--ht-space-1);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.ht-settings__palette {
+  display: flex;
+  justify-content: end;
+  align-items: end;
+  inline-size: 100%;
+  block-size: var(--ht-touch-target-min);
+  border: var(--ht-border-width-thin) solid;
+  border-radius: var(--ht-radius-control);
+  overflow: hidden;
+}
+
+.ht-settings__palette > span {
+  display: grid;
+  inline-size: 72%;
+  block-size: 80%;
+  align-content: center;
+  gap: var(--ht-space-1);
+  padding-inline: var(--ht-space-2);
+  border-start-start-radius: var(--ht-radius-sm);
+}
+
+.ht-settings__palette > span::before,
+.ht-settings__palette > span::after {
+  content: '';
+  block-size: var(--ht-focus-ring-width);
+  border-radius: var(--ht-radius-full);
+  background: currentColor;
+}
+
+.ht-settings__palette > span::after {
+  inline-size: 64%;
+  opacity: var(--ht-state-disabled-opacity);
 }
 
 .ht-settings__title {
@@ -509,18 +639,6 @@ input[type="radio"] {
 .ht-settings__hint {
   margin: 0;
   color: var(--ht-color-foreground-muted);
-  /*
-   * 🔴 2026-11-09：`sm`(14) → `md`(13)。这是 13px 的**第二个角色**
-   * （第一个是 `group-label` 分组标题）：设置页的**说明句/读数行**。
-   *
-   * 为什么是它：§3.1 说得很清楚 —— 缺的不是档位，是**角色**。
-   * 这一档句子是"次级正文"（比元信息 `row-meta`/`caption` 的 12 更该读，
-   * 比正文 16 更该退），之前只能借 14（偏大），于是设置页一屏读起来像说明书。
-   *
-   * 腾出这一档的代价：同文件的 `.ht-settings__cardTitle`（`base` 16/medium）
-   * **全仓零消费者**（`grep -rl ht-settings__cardTitle apps/web/src --include=*.tsx` = 0），
-   * 删掉那条死规则后本文件仍是 5 档（2xs/xs/sm/md/lg），全局 6 档不变（xl 未动）。
-   */
-  font-size: var(--ht-font-size-md);
+  font-size: var(--ht-font-size-sm);
   line-height: var(--ht-line-height-normal);
 }

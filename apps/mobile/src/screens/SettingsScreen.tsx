@@ -63,6 +63,7 @@ import {
   TextField,
 } from '../ui/kit';
 import { Icon } from '../ui/icons';
+import { AppearanceSettings } from './AppearanceSettings';
 import { useThemePreference } from '../prefs/theme-preference';
 import { useLocalePreference } from '../i18n/locale-preference';
 import { useTokens } from '../theme';
@@ -786,6 +787,7 @@ export function SettingsScreen({
           testID="settings-theme-choice"
         />
       </SettingsSection>
+      <AppearanceSettings />
       <SectionHeader title={t('mobile.profile.section.language')} />
       <SettingsSection variant="card" testID="profile-language">
         <ChoiceRows

@@ -225,15 +225,11 @@ hex 值。插画、Landing mock、空态图形同样只能消费已注册的语�
 
 ## 4. 排版
 
-- **字体**：Plus Jakarta Sans（标题与正文同一族，用的不同字重）。CJK 回退已在
-  `--ht-font-sans` 里显式给出（PingFang SC / 微软雅黑 / Noto Sans SC）——
-  **不给 CJK 回退的话中文会落到系统默认值，与英文排版割裂**。
-- **基准 16px**，`--ht-font-size-base`。正文最小 14px（`--ht-font-size-sm`）；
-  12px 仅用于辅助标签，11px 是极限下限。
-- **可点文字与字段标签 ≥ 14px**：链接、次级动作、字段标签走 14px（语义样式 `body-sm`）；
-  12px 只用于注记 / 元信息，不用于可点动作或字段标签（登录页 2026-11-17 收口）。
-- **行高**：正文 1.5（`--ht-line-height-normal`），长文 1.75，标题 1.25。
-- **字重表达层次**：标题 600，正文 400，标签 500。
+- **字体族**由设备和用户选择决定。Web 默认使用 `--ht-font-sans` 的本机字体栈，中文保留苹方、微软雅黑和 Noto Sans SC 回退。Android 默认用随包的鸿蒙黑体，iOS 默认使用系统字体。衬线和等宽模式使用平台可用字体，缺字由系统回退。Web 可按名称指定本机字体，优先匹配这一族，缺失时继续使用默认栈。代码和专用等宽数字保留原语义。
+- **正文基准**为 `1rem`，浏览器默认设置下为 16px。次级正文和可操作标签用 `body-sm`。12px 用于注记和元信息，11px 限底栏标签、角标等紧凑位置。
+- **字号偏好**由 [appearance.ts](../../packages/design-system/src/appearance.ts) 的 `fontSizeOverrides` 统一处理，包括导航标题与底栏标签。选择小字号时，原本不超过次级正文的文字保留原尺寸。Web 使用相对单位，保留浏览器字号与缩放。
+- **行高**采用无单位倍数。标题、正文和任务标题分别使用 `tight`、`normal`、`relaxed`。宽松行距增加后两档的倍数。原生端用调整后的字号计算行高和字距。
+- **可读性验收**检查普通文字与背景的 [4.5∶1 对比度](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)，以及 [200% 缩放](https://www.w3.org/WAI/WCAG22/Understanding/resize-text.html) 和 [用户覆盖文字间距](https://www.w3.org/WAI/WCAG22/Understanding/text-spacing.html) 后的内容与操作可达性。16px 是产品基准。
 - **数字用等宽**：任务计数、番茄钟计时、统计数字必须加 `.tabular-nums`，
   否则数值变化时宽度跳动。
 
@@ -401,17 +397,9 @@ UIX Pro Max 的 150–300ms 管的是**过渡动画**；按压反馈超过 ~100m
 **做法**：像 Apple 的 semantic text styles 那样，把**字号 + 字重 + 行高 + 字距**
 作为一个不可分割的整体命名。组件只说"这是 `row-title`"，不说四个数字。
 
-| 样式 | 字号 / 字重 / 行高 / 字距 |
-|---|---|
-| `screen-title` | 30 / 700 / 38 / −0.66 |
-| `section-title` | 18 / 600 / 23 / −0.342 |
-| `headline` | 16 / 600 / 20 / −0.176 |
-| `row-title` | 16 / 500 / 28 / −0.176 |
-| `row-meta` | 14 / 400 / 21 / −0.154 |
-| `caption` | 12 / 500 / 18 / +0.072 |
-| `tab-label` | 11 / 500 / 14 / +0.066 |
-| `numeric-display` | 36 / 700 / 45 / −0.792 ⚠️等宽 |
-| `numeric-body` | 16 / 500 / 24 / −0.176 ⚠️等宽 |
+各角色的字号、字重、行高与字距由 [TEXT_STYLES](../../packages/design-system/src/typography.ts) 组合。
+Web 使用[生成的语义样式](../../packages/design-system/generated/typography.css)，原生组件使用 `resolveAllTextStyles`。
+修改后运行 `pnpm --filter @heyta/design-system generate` 和 `pnpm check:tokens`。
 
 🔴 **三条不可妥协的约束**（`tests/typography.spec.ts` 逐条钉住）：
 

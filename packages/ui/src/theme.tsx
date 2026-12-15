@@ -45,6 +45,9 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { AccessibilityInfo, useColorScheme } from 'react-native';
 import {
+  appearanceOverrides,
+  fontSizeOverrides,
+  type Appearance,
   parseCssShadow,
   parseCubicBezier,
   resolveAllTextStyles,
@@ -101,6 +104,7 @@ export interface HeytaUiTheme {
    * 所以这里没有第二份表面色表 —— 那会被 `check:theme` 判红。
    */
   readonly preset: PresetName | undefined;
+  readonly rowDensity?: Appearance['density'];
   readonly reducedMotion: boolean;
   /**
    * 系统是否开了「减少透明度」（ADR-0042 §4：材质要能退让）。
@@ -246,17 +250,6 @@ function readReducedTransparencyOnce(): boolean {
 }
 
 /** 从系统配色方案解析出一套完整主题。`value` 省略时由 Provider 调用。 */
-/** 按比例缩放 `font-size.*` 数值 token（只影响文字，不动间距/图标/触控目标）。 */
-function scaleFontSizeTokens(tokens: HeytaNativeTokens, scale: number): HeytaNativeTokens {
-  const out: Record<string, unknown> = { ...tokens };
-  for (const key of Object.keys(out)) {
-    if (key.startsWith('font-size.') && typeof out[key] === 'number') {
-      out[key] = (out[key] as number) * scale;
-    }
-  }
-  return out as unknown as HeytaNativeTokens;
-}
-
 export function resolveHeytaUiTheme(options?: {
   scheme?: ReturnType<typeof useColorScheme>;
   reducedMotion?: boolean;
@@ -270,7 +263,7 @@ export function resolveHeytaUiTheme(options?: {
   /** 宿主已打包的字体名清单。省略 = 全用系统字体。 */
   packagedFonts?: readonly string[];
   /**
-   * 表面预设（`warm` / `mist`）。省略 = 基准表面色。
+   * 表面预设。省略 = 基准表面色。
    * 与 `scheme` 正交：同一个预设亮暗各一套覆盖（生成时已分别解析）。
    */
   preset?: PresetName;
@@ -286,9 +279,12 @@ export function resolveHeytaUiTheme(options?: {
   screenWidth?: number;
   /**
    * 用户字号比例（1 = 设计基准；0.88 = 紧凑，1.12 = 宽松）。
-   * 只缩放 `font-size.*` token —— 间距、图标、触控目标不受影响。
+   * 同时缩放导航文字，间距、图标、触控目标不受影响。
    */
   fontScale?: number;
+  appearance?: Appearance;
+  /** 原生宿主已确认可用的系统字体。Web 使用 CSS 字体栈。 */
+  systemFont?: string;
 }): HeytaUiTheme {
   // 🔴 `resolveThemeName` 负责把 `null` / `'unspecified'` 归一成 `'light'`。
   // 直接拿 scheme 当索引会得到 undefined，而 RN 拿到 undefined 颜色
@@ -296,7 +292,9 @@ export function resolveHeytaUiTheme(options?: {
   const theme = resolveThemeName(options?.scheme ?? null);
   const reducedMotion = options?.reducedMotion ?? false;
   const reducedTransparency = options?.reducedTransparency ?? readReducedTransparencyOnce();
-  const baseTokens = resolveNativeTokens({ theme, preset: options?.preset, reducedMotion, reducedTransparency });
+  const appearance = options?.appearance;
+  const preset = appearance ? (appearance.preset === 'default' ? undefined : appearance.preset) : options?.preset;
+  const baseTokens = resolveNativeTokens({ theme, preset, reducedMotion, reducedTransparency });
   /**
    * 页面留白按窗口宽度解析**一次**，注入 token 表。
    *
@@ -306,12 +304,15 @@ export function resolveHeytaUiTheme(options?: {
    * 注入之后，"共享层 + 各屏"照旧读 `tokens['screen.gutter']` 就自动正确，
    * 连拿不到 `react-native` 的共享组件也跟着对了。
    */
-  const tokens = withResolvedScreenGutter(baseTokens, options?.screenWidth);
-  const scaledTokens =
-    options?.fontScale !== undefined && options.fontScale !== 1
-      ? scaleFontSizeTokens(tokens, options.fontScale)
-      : tokens;
-  const native = resolveNativeAccessors(tokens, options?.packagedFonts ?? DEFAULT_PACKAGED_FONTS);
+  const layout = withResolvedScreenGutter(baseTokens, options?.screenWidth);
+  const scaledTokens = {
+    ...layout,
+    ...(appearance ? appearanceOverrides(appearance, theme) : fontSizeOverrides(layout, options?.fontScale ?? 1)),
+  };
+  const accessors = resolveNativeAccessors(scaledTokens, options?.packagedFonts ?? DEFAULT_PACKAGED_FONTS);
+  const native = appearance && appearance.family !== 'default'
+    ? { ...accessors, fontSans: options?.systemFont }
+    : accessors;
   const baseText = resolveAllTextStyles(scaledTokens);
   /**
    * 🔴 2026-11-27：把 `fontSans` 写进**每一档文字样式**。
@@ -334,11 +335,11 @@ export function resolveHeytaUiTheme(options?: {
         );
   return {
     theme,
-    preset: options?.preset,
+    preset,
+    rowDensity: appearance?.density,
     reducedMotion,
     reducedTransparency,
     tokens: scaledTokens,
-    // 排版与主题无关 —— 换主题只该换颜色，不该让版面重排。
     text,
     native,
   };
@@ -365,6 +366,8 @@ export interface HeytaUiProviderProps {
    * web 有自己的 `data-theme` 开关，不传这个 prop。
    */
   readonly schemeOverride?: 'light' | 'dark' | null | undefined;
+  readonly appearance?: Appearance;
+  readonly systemFont?: string;
   /** 宿主自己解析好的主题值（有应用级主题开关的端才需要传）。省略则自动解析。 */
   readonly value?: HeytaUiTheme;
   /** 宿主已打包的字体名清单，透传给 `native.fontSans` / `native.fontMono`。 */
@@ -385,6 +388,8 @@ export function HeytaUiProvider({
   value,
   packagedFonts,
   schemeOverride,
+  appearance,
+  systemFont,
   screenWidth,
   children,
 }: HeytaUiProviderProps): React.JSX.Element {
@@ -414,9 +419,11 @@ export function HeytaUiProvider({
         reducedMotion,
         reducedTransparency,
         packagedFonts,
+        appearance,
+        systemFont,
         ...(screenWidth === undefined ? {} : { screenWidth }),
       }),
-    [scheme, reducedMotion, reducedTransparency, packagedFonts, screenWidth],
+    [scheme, reducedMotion, reducedTransparency, packagedFonts, screenWidth, appearance, systemFont],
   );
   const resolved =
     value ?? (packagedFonts === undefined && inherited !== null ? inherited : fallback);

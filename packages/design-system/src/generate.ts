@@ -362,7 +362,7 @@ export function buildNativeTokens(css: string): NativeToken[] {
  * 预设名。**必须与 `tokens.css` 里 `[data-theme-preset='…']` 的选择器一字对应** ——
  * 对不上时 `buildPresetTokens()` 会生成空表，下面那条约等判据会当场红。
  */
-export const PRESET_NAMES = ['warm', 'mist'] as const;
+export const PRESET_NAMES = ['warm', 'mist', 'mint', 'iris', 'petal', 'dune', 'graphite'] as const;
 export type PresetName = (typeof PRESET_NAMES)[number];
 
 export interface PresetTokenTables {

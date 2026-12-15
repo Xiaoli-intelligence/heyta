@@ -477,7 +477,15 @@ function LocaleHost(): React.JSX.Element {
    * 状态放在这一层（而不是设置页里）：换主题要重绘**整棵树**，
    * 状态在屏幕里的话，切走再切回来就丢了。
    */
-  const { scheme, setScheme } = useThemeSchemeState();
+  const preferences = useThemeSchemeState();
+  const { scheme, library: { current } } = preferences;
+  const systemFont = {
+    default: undefined,
+    local: undefined,
+    system: undefined,
+    serif: Platform.OS === 'ios' ? 'Songti SC' : 'serif',
+    mono: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  }[current.family];
   /**
    * 🔴 页面留白随窗口宽度解析**一次**，从这里注入（2026-11-16）。
    *
@@ -498,8 +506,10 @@ function LocaleHost(): React.JSX.Element {
         schemeOverride={scheme === 'system' ? null : scheme}
         screenWidth={windowWidth}
         packagedFonts={PLATFORM_PACKAGED_FONTS}
+        appearance={current}
+        systemFont={systemFont}
       >
-      <ThemePreferenceProvider scheme={scheme} setScheme={setScheme}>
+      <ThemePreferenceProvider {...preferences}>
       <LocalePreferenceProvider locale={locale} setLocale={setLocale}>
         <App />
       </LocalePreferenceProvider>

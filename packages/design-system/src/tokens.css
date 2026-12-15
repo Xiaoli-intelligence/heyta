@@ -17,6 +17,43 @@
    只给设计系统内部用。组件**不要**直接引用这一层 —— 它们会锁死色系。
    ──────────────────────────────────────────────────────────── */
 :root {
+  /* 主题背景、分组、分隔线和暗色层次。 */
+  --ht-mint-50: #f4fcf8;
+  --ht-mint-100: #e4f4ec;
+  --ht-mint-200: #c4dfd3;
+  --ht-mint-600: #304f45;
+  --ht-mint-800: #18332c;
+  --ht-mint-900: #122720;
+  --ht-mint-950: #0c1d18;
+  --ht-iris-50: #f9f7ff;
+  --ht-iris-100: #eeeafb;
+  --ht-iris-200: #d8cfef;
+  --ht-iris-600: #504669;
+  --ht-iris-800: #302944;
+  --ht-iris-900: #231e34;
+  --ht-iris-950: #191628;
+  --ht-petal-50: #fff7f8;
+  --ht-petal-100: #fbeaec;
+  --ht-petal-200: #eeced6;
+  --ht-petal-600: #644653;
+  --ht-petal-800: #402933;
+  --ht-petal-900: #311f28;
+  --ht-petal-950: #22151c;
+  --ht-dune-50: #fff9ee;
+  --ht-dune-100: #f9eed9;
+  --ht-dune-200: #ebd7b8;
+  --ht-dune-600: #58472e;
+  --ht-dune-800: #3b3020;
+  --ht-dune-900: #2a2319;
+  --ht-dune-950: #1c1811;
+  --ht-graphite-50: #fafafa;
+  --ht-graphite-100: #eceef0;
+  --ht-graphite-200: #d2d5d9;
+  --ht-graphite-600: #45484d;
+  --ht-graphite-800: #2d3034;
+  --ht-graphite-900: #202225;
+  --ht-graphite-950: #151618;
+
   /* 主蓝：heyta 的品牌色 */
   --ht-blue-50: #eff6ff;
   --ht-blue-100: #dbeafe;
@@ -1197,6 +1234,146 @@
   --ht-color-grouped-background: #000000;
   --ht-color-border: var(--ht-teal-600);
   --ht-color-border-strong: var(--ht-slate-400);
+}
+
+[data-theme-preset='mint'] {
+  --ht-color-background: var(--ht-mint-100);
+  --ht-color-surface: var(--ht-mint-50);
+  --ht-color-surface-raised: var(--ht-white);
+  --ht-color-surface-subtle: var(--ht-mint-100);
+  --ht-color-surface-sunken: var(--ht-mint-100);
+  --ht-color-grouped-background: var(--ht-mint-100);
+  --ht-color-border: var(--ht-mint-200);
+  --ht-color-border-strong: var(--ht-mint-600);
+  --ht-color-foreground: var(--ht-mint-950);
+  --ht-color-foreground-muted: var(--ht-mint-600);
+  --ht-color-foreground-subtle: var(--ht-slate-550);
+}
+
+[data-theme='dark'][data-theme-preset='mint'] {
+  --ht-color-background: var(--ht-mint-950);
+  --ht-color-surface: var(--ht-mint-900);
+  --ht-color-surface-raised: var(--ht-mint-800);
+  --ht-color-surface-subtle: var(--ht-mint-800);
+  --ht-color-surface-sunken: var(--ht-mint-950);
+  --ht-color-grouped-background: var(--ht-mint-950);
+  --ht-color-border: var(--ht-mint-600);
+  --ht-color-border-strong: var(--ht-mint-200);
+  --ht-color-foreground: var(--ht-mint-50);
+  --ht-color-foreground-muted: var(--ht-mint-200);
+  --ht-color-foreground-subtle: var(--ht-mint-200);
+}
+
+[data-theme-preset='iris'] {
+  --ht-color-background: var(--ht-iris-100);
+  --ht-color-surface: var(--ht-iris-50);
+  --ht-color-surface-raised: var(--ht-white);
+  --ht-color-surface-subtle: var(--ht-iris-100);
+  --ht-color-surface-sunken: var(--ht-iris-100);
+  --ht-color-grouped-background: var(--ht-iris-100);
+  --ht-color-border: var(--ht-iris-200);
+  --ht-color-border-strong: var(--ht-iris-600);
+  --ht-color-foreground: var(--ht-iris-950);
+  --ht-color-foreground-muted: var(--ht-iris-600);
+  --ht-color-foreground-subtle: var(--ht-slate-550);
+}
+
+[data-theme='dark'][data-theme-preset='iris'] {
+  --ht-color-background: var(--ht-iris-950);
+  --ht-color-surface: var(--ht-iris-900);
+  --ht-color-surface-raised: var(--ht-iris-800);
+  --ht-color-surface-subtle: var(--ht-iris-800);
+  --ht-color-surface-sunken: var(--ht-iris-950);
+  --ht-color-grouped-background: var(--ht-iris-950);
+  --ht-color-border: var(--ht-iris-600);
+  --ht-color-border-strong: var(--ht-iris-200);
+  --ht-color-foreground: var(--ht-iris-50);
+  --ht-color-foreground-muted: var(--ht-iris-200);
+  --ht-color-foreground-subtle: var(--ht-iris-200);
+}
+
+[data-theme-preset='petal'] {
+  --ht-color-background: var(--ht-petal-100);
+  --ht-color-surface: var(--ht-petal-50);
+  --ht-color-surface-raised: var(--ht-white);
+  --ht-color-surface-subtle: var(--ht-petal-100);
+  --ht-color-surface-sunken: var(--ht-petal-100);
+  --ht-color-grouped-background: var(--ht-petal-100);
+  --ht-color-border: var(--ht-petal-200);
+  --ht-color-border-strong: var(--ht-petal-600);
+  --ht-color-foreground: var(--ht-petal-950);
+  --ht-color-foreground-muted: var(--ht-petal-600);
+  --ht-color-foreground-subtle: var(--ht-slate-550);
+}
+
+[data-theme='dark'][data-theme-preset='petal'] {
+  --ht-color-background: var(--ht-petal-950);
+  --ht-color-surface: var(--ht-petal-900);
+  --ht-color-surface-raised: var(--ht-petal-800);
+  --ht-color-surface-subtle: var(--ht-petal-800);
+  --ht-color-surface-sunken: var(--ht-petal-950);
+  --ht-color-grouped-background: var(--ht-petal-950);
+  --ht-color-border: var(--ht-petal-600);
+  --ht-color-border-strong: var(--ht-petal-200);
+  --ht-color-foreground: var(--ht-petal-50);
+  --ht-color-foreground-muted: var(--ht-petal-200);
+  --ht-color-foreground-subtle: var(--ht-petal-200);
+}
+
+[data-theme-preset='dune'] {
+  --ht-color-background: var(--ht-dune-100);
+  --ht-color-surface: var(--ht-dune-50);
+  --ht-color-surface-raised: var(--ht-white);
+  --ht-color-surface-subtle: var(--ht-dune-100);
+  --ht-color-surface-sunken: var(--ht-dune-100);
+  --ht-color-grouped-background: var(--ht-dune-100);
+  --ht-color-border: var(--ht-dune-200);
+  --ht-color-border-strong: var(--ht-dune-600);
+  --ht-color-foreground: var(--ht-dune-950);
+  --ht-color-foreground-muted: var(--ht-dune-600);
+  --ht-color-foreground-subtle: var(--ht-slate-550);
+}
+
+[data-theme='dark'][data-theme-preset='dune'] {
+  --ht-color-background: var(--ht-dune-950);
+  --ht-color-surface: var(--ht-dune-900);
+  --ht-color-surface-raised: var(--ht-dune-800);
+  --ht-color-surface-subtle: var(--ht-dune-800);
+  --ht-color-surface-sunken: var(--ht-dune-950);
+  --ht-color-grouped-background: var(--ht-dune-950);
+  --ht-color-border: var(--ht-dune-600);
+  --ht-color-border-strong: var(--ht-dune-200);
+  --ht-color-foreground: var(--ht-dune-50);
+  --ht-color-foreground-muted: var(--ht-dune-200);
+  --ht-color-foreground-subtle: var(--ht-dune-200);
+}
+
+[data-theme-preset='graphite'] {
+  --ht-color-background: var(--ht-graphite-100);
+  --ht-color-surface: var(--ht-graphite-50);
+  --ht-color-surface-raised: var(--ht-white);
+  --ht-color-surface-subtle: var(--ht-graphite-100);
+  --ht-color-surface-sunken: var(--ht-graphite-100);
+  --ht-color-grouped-background: var(--ht-graphite-100);
+  --ht-color-border: var(--ht-graphite-200);
+  --ht-color-border-strong: var(--ht-graphite-600);
+  --ht-color-foreground: var(--ht-graphite-950);
+  --ht-color-foreground-muted: var(--ht-graphite-600);
+  --ht-color-foreground-subtle: var(--ht-slate-550);
+}
+
+[data-theme='dark'][data-theme-preset='graphite'] {
+  --ht-color-background: var(--ht-graphite-950);
+  --ht-color-surface: var(--ht-graphite-900);
+  --ht-color-surface-raised: var(--ht-graphite-800);
+  --ht-color-surface-subtle: var(--ht-graphite-800);
+  --ht-color-surface-sunken: var(--ht-graphite-950);
+  --ht-color-grouped-background: var(--ht-graphite-950);
+  --ht-color-border: var(--ht-graphite-600);
+  --ht-color-border-strong: var(--ht-graphite-200);
+  --ht-color-foreground: var(--ht-graphite-50);
+  --ht-color-foreground-muted: var(--ht-graphite-200);
+  --ht-color-foreground-subtle: var(--ht-graphite-200);
 }
 
 /* ────────────────────────────────────────────────────────────

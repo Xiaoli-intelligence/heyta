@@ -295,27 +295,9 @@ import {
   type RowColorMode,
 } from './features/tasks/row-color-pref.js';
 import { rowIconColorToken } from './features/tasks/row-color.js';
-import {
-  applyTheme,
-  applyThemePreset,
-  rememberThemeMode,
-  rememberThemePreset,
-  resolveInitialThemeMode,
-  resolveInitialThemePreset,
-  resolvedThemeOf,
-  THEME_PRESETS,
-  type ThemeMode,
-  type ThemePreset,
-} from './lib/theme.js';
-import {
-  applyFontScale,
-  FONT_SCALES,
-  FONT_SCALE_RATIO,
-  loadFontScale,
-  saveFontScale,
-  type FontScale,
-} from './lib/font-scale.js';
-import { ACCENTS, applyAccent, loadAccent, saveAccent, type Accent } from './lib/accent.js';
+import { rememberThemeMode, resolveInitialThemeMode, resolvedThemeOf, type ThemeMode } from './lib/theme.js';
+import { applyAppearance, loadAppearance, persistAppearance } from './lib/appearance.js';
+import { AppearanceSettings } from './AppearanceSettings.js';
 import { APP_ICONS, applyAppIcon, loadAppIcon, saveAppIcon, type AppIcon } from './lib/app-icon.js';
 import { isAppLockEnabled } from './lib/app-lock.js';
 
@@ -492,11 +474,8 @@ function SettingsSectionNav({ active, onSelect }: {
  */
 const SHEET_EXIT_SLACK_MS = 120;
 
-/**
- * 强调色选项的色块取哪个原色阶（与 `lib/accent.ts` 的 `ACCENT_TOKENS` 同源）。
- * 🔴 只在这里画"选择器长什么样"；真正写进 `<html>` 的覆盖值由 `applyAccent` 负责。
- */
-const ACCENT_SWATCH: Record<Accent, string> = {
+/** 应用图标色样独立于界面主色。 */
+const ACCENT_SWATCH: Record<AppIcon, string> = {
   default: 'var(--ht-blue-600)',
   emerald: 'var(--ht-emerald-600)',
   sky: 'var(--ht-sky-600)',
@@ -510,26 +489,9 @@ export function App(): React.JSX.Element {
    * 两者都是设备属性（ADR-0085）：写本机、零 op。
    */
   const [themeMode, setThemeMode] = useState<ThemeMode>(resolveInitialThemeMode);
-  const [themePreset, setThemePreset] = useState<ThemePreset>(resolveInitialThemePreset);
-  /**
-   * 用户字号（设备属性，ADR-0085：写本机、零 op）。默认「紧凑」= 设计基准 ×0.88。
-   * 两处同时生效：`applyFontScale` 覆盖 CSS 字号变量，`uiTheme` 缩放共享组件数值 token。
-   */
-  const [fontScale, setFontScaleState] = useState<FontScale>(loadFontScale);
-  const setFontScale = useCallback((value: FontScale) => {
-    setFontScaleState(value);
-    saveFontScale(value);
-    applyFontScale(value);
-  }, []);
-  /**
-   * 强调色（设备属性，ADR-0085：写本机、零 op）。只改 `--ht-color-primary*` 一族，
-   * 组件仍只消费语义变量；`default` = 不覆盖（基准蓝白）。
-   */
-  const [accent, setAccentState] = useState<Accent>(loadAccent);
-  const setAccent = useCallback((value: Accent) => {
-    setAccentState(value);
-    saveAccent(value);
-  }, []);
+  const [library, setLibrary] = useState(loadAppearance);
+  const [appearanceError, setAppearanceError] = useState(false);
+  const appearance = library.current;
   /**
    * 应用图标（设备属性，ADR-0085：写本机、零 op）。Web 的等价物是动态换 favicon
    * （见 `lib/app-icon.ts` 文件头：装进系统的图标 Web 改不了，只有标签页图标能换）。
@@ -2072,24 +2034,9 @@ export function App(): React.JSX.Element {
     [themeMode, systemPrefersDark],
   );
 
-  // 主题应用到 <html data-theme>，tokens.css 的暗色覆盖挂在那里
-  useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  // 预设应用到 <html data-theme-preset>，tokens.css 的预设块挂在那里（只换表面色系）
-  useEffect(() => {
-    applyThemePreset(themePreset);
-  }, [themePreset]);
-
-  /**
-   * 强调色写成 `<html>` 的 inline `--ht-color-primary*` 变量（设备属性、零 op）。
-   * 🔴 依赖里**必须带 `theme`**：暗版的派生色（hover 往浅走、subtle 用深底）与亮版不同，
-   *    换明暗时要按新主题重算一次，否则暗色下会留一套按亮色算出来的 hover。
-   */
-  useEffect(() => {
-    applyAccent(accent, theme);
-  }, [accent, theme]);
+  useLayoutEffect(() => {
+    applyAppearance(appearance, theme);
+  }, [appearance, theme]);
 
   /**
    * 应用图标 → 动态换 `<link rel="icon">`（设备属性、零 op）。
@@ -2161,9 +2108,9 @@ export function App(): React.JSX.Element {
       resolveHeytaUiTheme({
         scheme: theme,
         reducedMotion: systemPrefersReducedMotion,
-        fontScale: FONT_SCALE_RATIO[fontScale],
+        appearance,
       }),
-    [theme, systemPrefersReducedMotion, fontScale],
+    [theme, systemPrefersReducedMotion, appearance],
   );
 
   // 「今天」视图需要 now 保持新鲜，否则跨过午夜后它不会更新
@@ -4029,7 +3976,7 @@ export function App(): React.JSX.Element {
                         />
                         {!collapsedGroups.has(skey) && (
                           <ManualSortWrapper manual={manualSortActive} tasks={group.tasks} onSetOrder={(id, order) => useTaskStore.getState().setOrder(id, order)}>
-                            <TaskList tasks={group.tasks} sort={effectiveTaskSort} density="dense" {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })} onOpenTask={openTask} activeTaskId={selectedTaskId} selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined} selectionMode={bulkSelecting} onToggleTask={(taskId) => { if (bulkSelecting) { toggleBulkSelection(taskId); } else { void store.toggleComplete(taskId); } }} labels={taskRowLabels} renderTitle={renderTaskTitle} renderMeta={renderTaskMeta} renderTrailing={renderTaskTrailing} renderSubline={renderTaskSubline} {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })} rowDividers testID={`task-list-section-${skey}`} />
+                            <TaskList tasks={group.tasks} sort={effectiveTaskSort} density={appearance.density} {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })} onOpenTask={openTask} activeTaskId={selectedTaskId} selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined} selectionMode={bulkSelecting} onToggleTask={(taskId) => { if (bulkSelecting) { toggleBulkSelection(taskId); } else { void store.toggleComplete(taskId); } }} labels={taskRowLabels} renderTitle={renderTaskTitle} renderMeta={renderTaskMeta} renderTrailing={renderTaskTrailing} renderSubline={renderTaskSubline} {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })} rowDividers testID={`task-list-section-${skey}`} />
                           </ManualSortWrapper>
                         )}
                       </HeytaUiProvider>
@@ -4047,7 +3994,7 @@ export function App(): React.JSX.Element {
               <TaskList
                 tasks={visible}
                 sort={effectiveTaskSort}
-                density="dense"
+                density={appearance.density}
                 {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })}
                 onOpenTask={openTask}
                 activeTaskId={selectedTaskId}
@@ -4141,7 +4088,7 @@ export function App(): React.JSX.Element {
                         <TaskList
                           tasks={group.tasks}
                           sort={effectiveTaskSort}
-                          density="dense"
+                          density={appearance.density}
                           {...(after.size ? {
                             renderRowWrapper: (row, node) => <>{node}{after.get(row.id)?.map(eventRow)}</>,
                           } : manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })}
@@ -4686,28 +4633,6 @@ export function App(): React.JSX.Element {
                 <LanguageSwitcher />
               </div>
               <div className="ht-settings__preference-row">
-                <h3 className="ht-settings__h3 ht-type-row-title">{t('web.settings.display.fontSizeTitle')}</h3>
-                <div
-                  className="ht-settings__preset-grid"
-                  role="radiogroup"
-                  aria-label={t('web.settings.display.fontSizeTitle')}
-                >
-                  {FONT_SCALES.map((scale) => (
-                    <button
-                      key={scale}
-                      type="button"
-                      role="radio"
-                      aria-checked={fontScale === scale}
-                      className="ht-settings__preset-option"
-                      data-testid={`font-scale-${scale}`}
-                      onClick={() => { setFontScale(scale); }}
-                    >
-                      <span>{t(`web.settings.display.fontSize.${scale}` as const)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="ht-settings__preference-row">
                 <h3 className="ht-settings__h3 ht-type-row-title">{t('web.settings.display.themeTitle')}</h3>
               <button
                 type="button"
@@ -4757,70 +4682,15 @@ export function App(): React.JSX.Element {
                   </span>
                 </button>
               </div>
-              {/*
-                表面色系预设（R13b）：只换表面，不动语义色。
-                选项来自 `THEME_PRESETS`（`lib/theme.ts`）—— 加一个预设要同时改
-                tokens.css 两组块、那个数组、`tokens.spec.ts` 的 PRESETS、这里的文案。
-              */}
-              <div className="ht-settings__preference-row">
-                <h3 className="ht-settings__h3 ht-type-row-title">
-                  {t('web.settings.display.themePresetTitle')}
-                </h3>
-                <div className="ht-settings__preset-grid" role="radiogroup" aria-label={t('web.settings.display.themePresetTitle')}>
-                  {THEME_PRESETS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      role="radio"
-                      aria-checked={themePreset === preset}
-                      className="ht-settings__preset-option"
-                      data-testid={`theme-preset-${preset}`}
-                      onClick={() => {
-                        rememberThemePreset(preset);
-                        setThemePreset(preset);
-                      }}
-                    >
-                      <span className={`ht-settings__preset-swatch ht-settings__preset-swatch--${preset}`} aria-hidden="true" />
-                      <span>{t(`web.settings.display.themePreset.${preset}` as const)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {/*
-                强调色（#56）：设备属性（ADR-0085），只覆盖 `--ht-color-primary*` 一族。
-                选项来自 `ACCENTS`（`lib/accent.ts`）；`default` = 清空覆盖、回到基准蓝白。
-              */}
-              <div className="ht-settings__preference-row">
-                <h3 className="ht-settings__h3 ht-type-row-title">
-                  {t('web.settings.display.accentTitle')}
-                </h3>
-                <div
-                  className="ht-settings__preset-grid"
-                  role="radiogroup"
-                  aria-label={t('web.settings.display.accentTitle')}
-                >
-                  {ACCENTS.map((option) => (
-                    <button
-                      key={option}
-                      type="button"
-                      role="radio"
-                      aria-checked={accent === option}
-                      className="ht-settings__preset-option"
-                      data-testid={`accent-${option}`}
-                      onClick={() => {
-                        setAccent(option);
-                      }}
-                    >
-                      <span
-                        className="ht-settings__preset-swatch"
-                        style={{ background: ACCENT_SWATCH[option] }}
-                        aria-hidden="true"
-                      />
-                      <span>{t(`web.settings.display.accent.${option}` as const)}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <AppearanceSettings
+                library={library}
+                theme={theme}
+                failed={appearanceError}
+                onChange={(next) => {
+                  setLibrary(next);
+                  setAppearanceError(!persistAppearance(next));
+                }}
+              />
               {/*
                 应用图标（#56）：Web 的等价物是动态换 favicon（`lib/app-icon.ts`）。
                 装进系统的应用图标由各平台决定、Web 运行期改不了 —— 这条**边界**如实写进 `?`，
