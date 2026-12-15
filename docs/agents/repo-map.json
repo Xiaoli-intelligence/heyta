@@ -1,34 +1,34 @@
 {
- "generated_at": "2026-12-15 16:37:09",
+ "generated_at": "2026-12-15 18:06:47",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "d0933bc77b5328cdaba21edf71b96a4deaeed476043218b51c7778ae97af8c20",
- "file_count": 4122,
- "total_bytes": 55251185,
+ "tree_hash": "b0b0107ffc19cc4bfc1b107529d665043575a927b531b0d06b63021c1e7f21d5",
+ "file_count": 4625,
+ "total_bytes": 53188906,
  "lang_counts": {
-  "Shell": 228,
-  "TS": 2301,
-  "TSX": 622,
-  "JS": 589,
+  "TS": 2655,
+  "TSX": 620,
+  "Shell": 196,
   "C": 20,
-  "Swift": 71,
-  "Python": 196,
-  "C#": 41,
+  "Swift": 70,
+  "JS": 883,
+  "Python": 105,
+  "C#": 22,
   "Kotlin": 53,
   "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 1523,
-   "bytes": 16717680,
+   "files": 2125,
+   "bytes": 17431204,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1051,
-   "bytes": 15450508,
+   "files": 1050,
+   "bytes": 13678384,
    "can_edit": "查项目约定"
   },
   {
@@ -45,44 +45,20 @@
   },
   {
    "dir": "research",
-   "files": 376,
-   "bytes": 4974887,
+   "files": 372,
+   "bytes": 4972458,
    "can_edit": "查项目约定"
   },
   {
    "dir": "e2e",
-   "files": 246,
-   "bytes": 2809233,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "品牌资料",
-   "files": 42,
-   "bytes": 483785,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "tmp",
-   "files": 22,
-   "bytes": 138422,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "docs",
-   "files": 16,
-   "bytes": 310135,
+   "files": 232,
+   "bytes": 2762239,
    "can_edit": "查项目约定"
   },
   {
    "dir": "design-system",
    "files": 2,
    "bytes": 36810,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "(root)",
-   "files": 1,
-   "bytes": 22268,
    "can_edit": "查项目约定"
   },
   {
@@ -96,6 +72,12 @@
    "files": 1,
    "bytes": 832,
    "can_edit": "查项目约定"
+  },
+  {
+   "dir": "docs",
+   "files": 1,
+   "bytes": 354,
+   "can_edit": "查项目约定"
   }
  ],
  "entry_points": [
@@ -105,6 +87,8 @@
   "apps/mobile/index.js",
   "apps/mobile/src/App.tsx",
   "apps/node-host/src/index.ts",
+  "apps/web/dist-types/components/hta/index.js",
+  "apps/web/dist-types/main.js",
   "apps/web/src/App.tsx",
   "apps/web/src/components/hta/index.ts",
   "packages/ai/src/index.ts",
@@ -121,50 +105,52 @@
   "packages/shared-schema/src/index.ts",
   "packages/shared-schema/src/migrations/index.ts",
   "packages/storage/src/index.ts",
-  "packages/storage/src/indexeddb/index.ts",
-  "packages/storage/src/sqlite/index.ts",
-  "packages/sync-client/src/index.ts"
+  "packages/storage/src/indexeddb/index.ts"
  ],
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 552
+   "imported_by": 717
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 516
+   "imported_by": 653
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 320
+   "imported_by": 438
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 266
+   "imported_by": 376
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 265
+   "imported_by": 342
   },
   {
    "file": "packages/sync-core/src/index.ts",
-   "imported_by": 203
+   "imported_by": 206
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 167
-  },
-  {
-   "file": "e2e/tests/helpers.ts",
-   "imported_by": 155
+   "imported_by": 180
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 148
+   "imported_by": 156
+  },
+  {
+   "file": "e2e/tests/helpers.ts",
+   "imported_by": 154
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 141
+   "imported_by": 154
+  },
+  {
+   "file": "packages/ai/src/index.ts",
+   "imported_by": 108
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
@@ -175,16 +161,12 @@
    "imported_by": 103
   },
   {
+   "file": "apps/web/dist-types/components/hta/index.js",
+   "imported_by": 96
+  },
+  {
    "file": "apps/web/src/components/hta/index.ts",
-   "imported_by": 94
-  },
-  {
-   "file": "apps/web/src/lib/oplog.ts",
-   "imported_by": 93
-  },
-  {
-   "file": "packages/ai/src/index.ts",
-   "imported_by": 92
+   "imported_by": 96
   }
  ],
  "key_file_symbols": {
@@ -195,9 +177,10 @@
   "packages/design-system/src/index.ts": [],
   "packages/sync-core/src/index.ts": [],
   "packages/shared-schema/src/index.ts": [],
-  "e2e/tests/helpers.ts": [],
   "packages/op-log/src/index.ts": [],
+  "e2e/tests/helpers.ts": [],
   "packages/storage/src/index.ts": [],
+  "packages/ai/src/index.ts": [],
   "apps/web/src/features/sync/store.ts": [
    "SyncStoreState",
    "writeEncryptionModeFor",
@@ -211,44 +194,8 @@
    "prisma",
    "disconnectDb"
   ],
+  "apps/web/dist-types/components/hta/index.js": [],
   "apps/web/src/components/hta/index.ts": [],
-  "apps/web/src/lib/oplog.ts": [
-   "StorageBackend",
-   "hostWindow",
-   "resolveStorageBackend",
-   "onEngineChange",
-   "notify",
-   "openStorage",
-   "releaseStorageWorker",
-   "destroyLiveStorage",
-   "migrateLegacyIndexedDb",
-   "migrateLegacyOpfsSqlite",
-   "importIntoEmptyTarget",
-   "awaitWorkerReady",
-   "initOpLog",
-   "hasEngine",
-   "requireEngine",
-   "requireStore",
-   "currentState",
-   "emitEngineChange",
-   "ShareWiring",
-   "attachShareWiring",
-   "MEMORY_OP_WINDOW",
-   "readRecentOps",
-   "dispatchIntent",
-   "dispatchChecked",
-   "applyRemoteOps",
-   "readSnapshot",
-   "persistHistory",
-   "restoreHistoryFromSession",
-   "clearPersistedHistory",
-   "undoLast",
-   "redoLast",
-   "currentHistoryState",
-   "restoreFromExport",
-   "__resetOpLogForTests"
-  ],
-  "packages/ai/src/index.ts": [],
   "apps/desktop/src/index.ts": [],
   "apps/desktop/src/main.ts": [
    "reportFatal",
@@ -288,6 +235,10 @@
    "Root"
   ],
   "apps/node-host/src/index.ts": [],
+  "apps/web/dist-types/main.js": [
+   "reportWebErrorBoundary",
+   "renderFatal"
+  ],
   "apps/web/src/App.tsx": [
    "isSettingsSectionId",
    "resolveSettingsSection",
@@ -306,15 +257,6 @@
    "clock"
   ],
   "packages/app-host/src/connectors/index.ts": [],
-  "packages/inbound-core/src/index.ts": [],
-  "packages/legal/src/index.ts": [
-   "OPERATOR",
-   "LEGAL_DOCUMENTS",
-   "LegalDocumentId",
-   "legalDocumentById",
-   "legalTitle",
-   "legalSetVersion",
-   "draftDocumentIds"
-  ]
+  "packages/inbound-core/src/index.ts": []
  }
 }

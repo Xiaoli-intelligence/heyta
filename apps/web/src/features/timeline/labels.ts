@@ -25,7 +25,7 @@ export interface TimelineLabels {
   readonly plan: ChecklistPlanLabels;
 }
 
-export function useTimelineLabels(): TimelineLabels {
+export function useTimelineLabels(explicitDurations?: ReadonlySet<string>): TimelineLabels {
   const { t } = useI18n();
 
   const gantt: GanttLabels = {
@@ -92,10 +92,17 @@ export function useTimelineLabels(): TimelineLabels {
     ],
     todayWord: t('web.board.today'),
     unscheduledLane: (count) => t('web.board.unscheduledLane', { count }),
-    aiBadge: (minutes) => t('web.board.aiBadge', { duration: formatDuration(minutes, gantt) }),
+    aiBadge: (minutes, taskId) => {
+      const duration = formatDuration(minutes, gantt);
+      return taskId && explicitDurations?.has(taskId) ? duration : t('web.board.aiBadge', { duration });
+    },
     overdue: t('web.board.overdue'),
     untitledTask: t('web.board.untitledTask'),
     createAt: t('web.board.createTask'),
+    schedule: t('web.board.schedule'),
+    dragHint: t('web.board.drag'),
+    axisAction: t('web.board.axisAction'),
+    axisDrop: t('web.board.axisDrop'),
     editSchedule: (title) => t('web.board.editSchedule', { title }),
   };
 

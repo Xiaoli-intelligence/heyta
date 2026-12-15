@@ -58,6 +58,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.detailPane` | `apps/web/src/features/shell/detail-pane-pref.ts:24` | 详情栏开合 | 布局状态 |
 | `heyta.fontScale` | `apps/web/src/lib/font-scale.ts:13` | 全站字号 | 三档字号比例（`compact` / `standard` / `comfortable`）。默认 `compact`（基准 ×0.88）。**零 op**：改它只写本机 |
 | `heyta.shell.rail` | `apps/web/src/features/shell/rail-pref.ts:16` | `splitRailTabs` 的主段/更多 | rail 编排 |
+| `heyta.quadrant.display` | `apps/web/src/features/quadrant/QuadrantHeader.tsx` | Web 四象限 | 本机的象限名称与排序，不影响任务分类 |
 | `heyta.accent` | `apps/web/src/lib/accent.ts:23` | `App.tsx` 的 `<html>` inline `--ht-color-primary*` | 强调色（`default` / `emerald` / `sky` / `amber`）。`default` = **清空覆盖**、回到基准蓝白。**零 op**：改它只写本机 |
 | `heyta.appIcon` | `apps/web/src/lib/app-icon.ts:35` | `App.tsx` 的 `<link rel="icon">` | Web 标签页图标变体（`default` / `emerald` / `sky` / `amber`）。**零 op**：改它只写本机 |
 | `heyta.calendarDisplay` | `apps/web/src/features/calendar/calendar-display-pref.ts:85` | `CalendarView` | 日历显示偏好（`showCompleted` / `showCountdown` / `colorBy`）。**零 op**：改它只写本机 |
@@ -103,7 +104,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.auth.remembered.v1` | `apps/web/src/features/auth/remembered-credentials.ts:17` | 凭据（加密后） |
 | `heyta.sync.credentials` | `apps/web/src/features/sync/credential-storage.ts:32` | 同步凭据 |
 | `heyta.update.deviceId` | `apps/web/src/features/app-update/detect.ts` | 更新检查的设备标识（随机、非用户数据） |
-| `heyta.update.lastPromptedVersion` | `apps/web/src/features/app-update/detect.ts` | 上次已提示过的版本（避免重复弹更新） |
+| `heyta.update.dismissed` | `apps/web/src/features/app-update/detect.ts` | 已忽略的可选更新标识 |
 | `heyta.gtk.css` | `packages/design-system/src/generate-cli.ts:48` | 生成产物名 |
 | `heyta.waytofuture.cn` | `packages/ai/src/managed-endpoints.ts:90` | 托管端点常量（不是存储键，但同前缀，登记以免下次被当成漏登记） |
 | `heyta.telemetry.outbox.v1` | `packages/app-host/src/telemetry-client.ts:18` | 客户端遥测与异常上报的离线发件箱（TTL 7 天、上限 200 条） |

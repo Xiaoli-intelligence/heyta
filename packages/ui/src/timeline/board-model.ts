@@ -63,7 +63,13 @@ export interface BoardWindow {
 /** Fit labels to the measured track, retaining today before secondary dates. */
 export function fitBoardTicks(ticks: readonly BoardTick[], window: BoardWindow, width: number, labelWidth: number): readonly { tick: BoardTick; left: number }[] {
   const span = Math.max(labelWidth, width);
-  const bounds = (tick: BoardTick) => Math.min(span - labelWidth, Math.max(0, percentAt(tick.atMs, window) * span / 100 - labelWidth / 2));
+  const bounds = (tick: BoardTick) => {
+    // Center daily labels in their clickable date column, including short/long DST days.
+    const at = tick.granularity === 'day'
+      ? (tick.atMs + Math.min(window.endMs, parseLocalDate(addDays(toLocalDate(tick.atMs), 1)).getTime())) / 2
+      : tick.atMs;
+    return Math.min(span - labelWidth, Math.max(0, percentAt(at, window) * span / 100 - labelWidth / 2));
+  };
   const priority = [...ticks.filter((tick) => tick.isToday), ...ticks];
   const chosen: { tick: BoardTick; left: number }[] = [];
   for (const tick of priority) {
@@ -89,13 +95,17 @@ export interface TimelineBoardLabels {
   /** 泳道标题：「未排期（N）」。 */
   readonly unscheduledLane: (count: number) => string;
   /** 行头的 AI 估时 badge：「AI 估 90 分钟」。参数是**原始分钟数**，措辞全在宿主。 */
-  readonly aiBadge: (minutes: number) => string;
+  readonly aiBadge: (minutes: number, taskId?: string) => string;
   /** 逾期标记（文字，不是只有颜色）。 */
   readonly overdue: string;
   /** 「点空白建任务」的默认标题（数据来自产品 ⇒ 仍走词条表，由宿主装配）。 */
   readonly untitledTask: string;
   /** 空白轴的可访问名称；未提供时宿主可回退到 untitledTask。 */
   readonly createAt?: string;
+  readonly schedule?: string;
+  readonly dragHint?: string;
+  readonly axisAction?: string;
+  readonly axisDrop?: string;
   /** 时间条末端手柄的可访问名称；点按打开详情编辑排期，拖拽仍调整时长。 */
   readonly editSchedule?: (title: string) => string;
 }

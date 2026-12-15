@@ -34,7 +34,7 @@ const ENTRIES = [
   { path: '/pricing', label: 'web.about.pricing.label', icon: Tag },
 ] satisfies readonly { path: string; label: MessageKey; icon: typeof BookOpen }[];
 
-export function HelpPanel({ active = true }: { active?: boolean } = {}): React.JSX.Element {
+export function HelpPanel({ active = true, replay }: { active?: boolean; replay?: () => void } = {}): React.JSX.Element {
   const { t } = useI18n();
   const serverUrl = useSyncStore((s) => s.baseUrl);
   const [check, setCheck] = useState<'idle' | 'checking' | 'current' | 'failed'>('idle');
@@ -121,6 +121,10 @@ export function HelpPanel({ active = true }: { active?: boolean } = {}): React.J
   return (
     <div className="ht-settings__help" data-testid="about-panel">
       <div className="ht-settings__help-links" data-testid="about-links">
+        {replay && <button type="button" className="ht-settings__help-link" data-testid="replay-tour" onClick={replay}>
+          <span className="ht-settings__help-icon"><BookOpen size={ICON_SIZE.md} aria-hidden="true" /></span>
+          <span className="ht-type-row-title">{t('web.welcome.replay')}</span>
+        </button>}
         {links.map(({ testId, href, label, icon: Icon, site }) => (
           <a
             key={testId}

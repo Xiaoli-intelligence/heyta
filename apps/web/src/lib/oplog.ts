@@ -254,6 +254,7 @@ async function openStorage(
   } catch (error) {
     // worker 已经不可用：terminate 掉，别留一个半死的线程。
     worker.terminate();
+    storageWorker = undefined;
     throw error;
   }
 

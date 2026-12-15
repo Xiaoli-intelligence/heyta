@@ -30,6 +30,7 @@ async function openApp(page: Page): Promise<void> {
     await later.click();
     await page.waitForTimeout(500);
   }
+  if (await page.getByTestId('welcome-skip').isVisible()) await page.getByTestId('welcome-skip').click();
   await page.waitForSelector('[data-testid="task-list"]', { timeout: 30_000 });
 }
 
@@ -79,7 +80,11 @@ test.describe('时间线 P2 · 排期手势（桌面载荷）', () => {
     const axis = await page.locator('[data-testid="timeline-axis"]').boundingBox();
     expect(axis, '轴在场').toBeTruthy();
     await page.mouse.click(axis!.x + axis!.width * 0.3, axis!.y + axis!.height / 2);
-    await page.waitForTimeout(900);
+    await expect(page.locator('#board-name')).toBeFocused();
+    await expect(page.locator('[data-testid^="timeline-point-"]')).toHaveCount(pointsBefore);
+    await page.locator('#board-name').fill('轴上创建');
+    await page.getByTestId('board-save').click();
+    await expect(page.locator('[data-testid^="timeline-point-"]')).toHaveCount(pointsBefore + 1);
     const pointsAfter = await page.locator('[data-testid^="timeline-point-"]').count();
     expect(pointsAfter, '点空白建出了新任务（新点落在点击时刻）').toBe(pointsBefore + 1);
 
@@ -151,6 +156,9 @@ test.describe('时间线 P2 · 排期手势（桌面载荷）', () => {
     // 轴左侧的可见按钮支持键盘创建任务。
     const pointsBefore = await page.locator('[data-testid^="timeline-point-"]').count();
     await page.getByTestId('timeline-create-task').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#board-name')).toBeFocused();
+    await page.locator('#board-name').fill('键盘创建');
     await page.keyboard.press('Enter');
     await expect.poll(() => page.locator('[data-testid^="timeline-point-"]').count()).toBe(pointsBefore + 1);
   });

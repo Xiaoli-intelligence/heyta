@@ -158,7 +158,7 @@ import { useProjectStore } from './features/projects/store.js';
 import { ConflictDialog } from './features/sync/ConflictDialog.js';
 import { PrivacyConsentSheet } from './features/privacy/PrivacyConsentSheet.js';
 import { LegalReconfirmSheet } from './features/legal-recheck/LegalReconfirmSheet.js';
-import { WelcomeTour } from './features/onboarding/WelcomeTour.js';
+import { WelcomeTour, type TourView } from './features/onboarding/WelcomeTour.js';
 import { requireNetworkConsent, usePrivacyStore } from './features/privacy/store.js';
 import { armFirstLaunchConsent } from './features/privacy/first-launch.js';
 import { CalendarSidebar } from './features/calendar/CalendarSidebar.js';
@@ -1458,7 +1458,9 @@ export function App(): React.JSX.Element {
    * 内容区按它渲染：开着次级表面（设置/搜索）时仍是**下层那个视图**
    * （浮层之下"下层可见"，§11.5）。
    */
-  const contentView = view === 'settings' || view === 'search' ? settingsBaseView : view;
+  const [tourView, setTourView] = useState<TourView>();
+  const [replayTour, setReplayTour] = useState(false);
+  const contentView = tourView ?? (view === 'settings' || view === 'search' ? settingsBaseView : view);
   /**
    * 🔴 键盘光标绑的是**这一行的值**，不是 `view`：设置与搜索都是浮层/面板，
    * 底下那一栏还挂着（`settingsBaseView` 存在的理由）。绑 `view` 的话，
@@ -2517,7 +2519,7 @@ export function App(): React.JSX.Element {
   );
 
   const title = useMemo(() => {
-    const headerView = view === 'search' ? contentView : view;
+    const headerView = view === 'settings' ? view : contentView;
     if (view === 'settings' && secondaryAccountSurface === 'profile') {
       return t('web.profile.overview.title');
     }
@@ -3343,7 +3345,7 @@ export function App(): React.JSX.Element {
           全部 rail 按钮（视图 tab、工具、铃铛、帮助），不必给每个按钮加 props。
           见 `RailNavigation` 中的 `anchorLabel()`：它只写 CSS 自定义属性，不产生 state。 */}
       <RailNavigation
-        view={view}
+        view={tourView ?? view}
         visibleMainTabs={visibleMainTabs}
         syncEmail={syncEmail}
         syncNeedsSignIn={syncNeedsSignIn}
@@ -4251,7 +4253,7 @@ export function App(): React.JSX.Element {
            * 那一条要还是高亮的那一条 —— 各投影各留一份选中，就是各答一遍回落规则。
            */}
           {contentView === 'quadrant' && (
-            <QuadrantBoard onOpenTask={openTask} activeTaskId={selectedTaskId} />
+            <QuadrantBoard renderMeta={renderTaskMeta} onOpenTask={openTask} activeTaskId={selectedTaskId} />
           )}
           {contentView === 'kanban' && (
             <KanbanView
@@ -4277,7 +4279,7 @@ export function App(): React.JSX.Element {
             </HeytaUiProvider>
           )}
           {/**
-           * 时间线。排的是**当前视图里的任务**，每个任务一块。
+           * 时间线有独立入口，展示全部待办，不继承隐藏的清单筛选。
            *
            * 🔴 `today` 取 `store.now` 推出的同一个本地日历日：窗口的周锚点与
            * 今天线都从它来。它只是**展示参数**，不落任何持久化字段。
@@ -4285,22 +4287,11 @@ export function App(): React.JSX.Element {
            */}
           {contentView === 'timeline' && (
             <TimelinePanel
-              tasks={visible}
+              tasks={selectVisibleTasks({ ...store, filter: { kind: 'all' } }, syncAccountId)}
               today={toLocalDate(store.now)}
               now={store.now}
-              // 排期拖拽出口（P2）：板只算几何，写 op 在 store.setSchedule →
-              // `TaskActions.setSchedule` → `dispatch()`（一次拖放 = 一条 op）。
-              onScheduleTask={(taskId, change) => {
-                void useTaskStore.getState().setSchedule(taskId, change);
-              }}
-              // 「点空白建任务带日期」：既有建任务 op **带上日期字段**，
-              // 一次 CRT 完成、不 fan-out（goal §3.2 手势 4）。
-              onCreateAt={(atMs) => {
-                useTaskStore
-                  .getState()
-                  .addTask(t('web.board.untitledTask'), { startDate: atMs })
-                  .catch((e) => console.error('DBG onCreateAt failed:', e));
-              }}
+              onScheduleTask={(taskId, change) => store.setSchedule(taskId, change)}
+              editable
               // 点行 = 选中，与列表/四象限同一个值（同一批任务的第三种投影）。
               // 触屏端早就接了，web 这边此前行体不可点 ⇒ 两端同一个界面两种能力。
               onOpenTask={openTask}
@@ -4971,7 +4962,11 @@ export function App(): React.JSX.Element {
             </section>
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-help'} id="settings-group-help" aria-label={t('mobile.settings.section.about')}>
               <div id="settings-help">
-                <HelpPanel active={activeSettingsSection === 'settings-group-help'} />
+                <HelpPanel active={activeSettingsSection === 'settings-group-help'}
+                  replay={initialSettingsSection !== null ? undefined : () => {
+                    finishSheetExit();
+                    setReplayTour(true);
+                  }} />
               </div>
             </section>
               </div>
@@ -5210,7 +5205,16 @@ export function App(): React.JSX.Element {
       <LegalReconfirmSheet />
       {/* Web 首启导览（#69）：每次冷启动只在"这台设备从没看过"时出现一次。 */}
       {/* 直达设置的窗口不消费首次导览，留给常规启动。 */}
-      {initialSettingsSection === null && <WelcomeTour />}
+      {initialSettingsSection === null && !(appLockEnabled && locked) && (
+        <WelcomeTour key={String(replayTour)} replay={replayTour} onPreview={setTourView}
+          onFinish={() => {
+            if (replayTour) {
+              setReplayTour(false);
+              setView('settings');
+              requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid="replay-tour"]')?.focus());
+            }
+          }} />
+      )}
       {/* 本地应用锁（#61）：开启后冷启动先挡这一层，输对 PIN 才摘掉（纯客户端 gate）。 */}
       {appLockEnabled && locked ? <LockScreen onUnlocked={() => setLocked(false)} /> : null}
       {shareDialog !== undefined ? (

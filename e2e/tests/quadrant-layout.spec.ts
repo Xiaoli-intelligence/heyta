@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openApp, switchView } from './helpers';
+import { openReturningApp, switchView } from './helpers';
 
 /**
  * 四象限的**排版几何**（goal-layout-audit.md 页 1）
@@ -27,7 +27,7 @@ const WIDE = { width: 1280, height: 800 };
 const NARROW = { width: 660, height: 800 };
 
 async function openQuadrant(page: import('@playwright/test').Page): Promise<void> {
-  await openApp(page);
+  await openReturningApp(page);
   // 四象限是任务的派生数据投影，但在 Web IA 中仍是 rail 的一级视图入口。
   // 直接走真实的视图切换路径，避免把“侧栏四象限筛选”误当成 2×2 看板入口。
   await switchView(page, '四象限');
@@ -87,7 +87,7 @@ test('窄窗：低于断点优雅降级单列（窗口变化不塌）', async ({
 
 test('hover 到一条任务：只有那一条变灰，整格不变灰', async ({ page }) => {
   await page.setViewportSize(WIDE);
-  await openApp(page);
+  await openReturningApp(page);
   const input = page.locator('input[placeholder^="添加任务"]');
   await input.fill('悬停高亮测试任务');
   await input.press('Enter');
@@ -102,12 +102,14 @@ test('hover 到一条任务：只有那一条变灰，整格不变灰', async ({
       return el === null ? '' : getComputedStyle(el).backgroundColor;
     }, sel);
 
+  const original = await bgOf('[data-testid="quadrant-cell-4"]');
+  expect(original).not.toBe('rgb(241, 245, 249)');
   await row.hover();
   // 🔴 变灰的是**那一条任务**。
   await expect
     .poll(() => bgOf('[data-testid^="quadrant-row-"]'))
     .toBe('rgb(241, 245, 249)');
   // 整格**不变灰**（产品负责人：「不是整个象限变灰」）。
-  expect(await bgOf('[data-testid="quadrant-cell-4"]'), '整格不该变灰').toBe('rgba(0, 0, 0, 0)');
+  expect(await bgOf('[data-testid="quadrant-cell-4"]'), '整格不该变灰').toBe(original);
   await page.screenshot({ path: 'test-results/quadrant-hover.png', fullPage: false });
 });

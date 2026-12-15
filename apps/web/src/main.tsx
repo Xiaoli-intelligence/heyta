@@ -42,6 +42,8 @@ import { bootstrapDesktopChrome } from './features/shell/desktop-chrome.js';
 import { startPublicFacts } from './features/calendar/public-facts.js';
 import { startAppUpdate } from './features/app-update/detect.js';
 import { armWebShareSession } from './features/share/share-session.js';
+import { resolveStorageBackend } from './lib/oplog.js';
+import { startExclusiveStorage } from './lib/storage-startup.js';
 import { initOpLog } from './features/tasks/store.js';
 import { LocaleHost } from './lib/locale-host.js';
 import { ErrorBoundary } from './lib/error-boundary.js';
@@ -368,7 +370,21 @@ if (mode === 'shell') {
    * 而那些待重放的 op 会与新的写入竞争同一个 seq 区间。
    * 且 recover() 必须早于任何同步，否则"已落盘未应用"的 op 永不生效。
    */
-  initOpLog()
+  const start = resolveStorageBackend() === 'sqlite'
+    ? startExclusiveStorage(initOpLog, () => {
+        root.render(
+          <LocaleHost>
+            <ErrorScreen
+              titleKey="web.error.storage.waiting"
+              hintKey="web.error.storage.resume"
+              message=""
+              onRetry={() => window.location.reload()}
+            />
+          </LocaleHost>,
+        );
+      }, navigator.locks)
+    : initOpLog();
+  start
     .then(() => {
       /**
        * A 包（R1/R7）的启动读数：本机库归属 + 上次同步 + 待上传。
@@ -509,6 +525,7 @@ if (mode === 'shell') {
               titleKey="web.error.storage.title"
               message={message}
               hintKey={storageHintKey(failure, error)}
+              onRetry={() => window.location.reload()}
             />
           </LocaleHost>
         </StrictMode>,
