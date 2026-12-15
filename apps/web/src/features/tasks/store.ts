@@ -36,6 +36,8 @@ import {
   bucketByQuadrant,
   trashedIn,
   filterTasks,
+  INBOX_FILTER,
+  ALL_TASKS_FILTER,
   type QuadrantTaskPatch,
   type Task,
   type TaskFilter,
@@ -82,6 +84,8 @@ interface TaskState {
   /** 物化状态快照。**由 op-log 引擎提供，不是自建的真相。** */
   entities: MaterializedState;
   filter: TaskFilter;
+  /** 离开范围行去查看清单时，仍保留同一个返回入口。 */
+  primaryScope: Extract<TaskFilter, { kind: 'all' }>;
   /** 当前时间，供象限归类。显式存下来避免渲染间漂移。 */
   now: number;
   ready: boolean;
@@ -401,9 +405,22 @@ onEngineChange(() => {
   useTaskStore.setState({ entities: currentState() });
 });
 
+// 旧版列表和看板都包含已归类任务，升级后保留原范围。新设备从未归类任务开始。
+function initialTaskScope(): TaskState['primaryScope'] {
+  try {
+    const saved = localStorage.getItem('heyta.tasks.scope');
+    if (saved === 'all' || (saved === null && (localStorage.getItem('heyta.tasks.board') !== null ||
+      localStorage.getItem('heyta.lastView') === 'kanban'))) return ALL_TASKS_FILTER;
+  } catch { /* 无持久化权限时仍可本地操作。 */ }
+  return INBOX_FILTER;
+}
+
+const primaryScope = initialTaskScope();
+
 export const useTaskStore = create<TaskState>((set) => ({
   entities: emptyState(),
-  filter: { kind: 'all' },
+  filter: primaryScope,
+  primaryScope,
   now: Date.now(),
   ready: false,
 
@@ -604,7 +621,7 @@ export const useTaskStore = create<TaskState>((set) => ({
     await templateActions.removeTemplate(templateId);
   },
 
-  setFilter: (filter) => set({ filter }),
+  setFilter: (filter) => set(filter.kind === 'all' ? { filter, primaryScope: filter } : { filter }),
   refreshNow: () => set({ now: Date.now() }),
 }));
 

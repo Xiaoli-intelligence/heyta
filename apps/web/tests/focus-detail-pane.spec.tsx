@@ -89,11 +89,12 @@ function countOf(el: HTMLElement, testId: string): number {
 
 beforeEach(async () => {
   localStorage.clear();
+  (await import('./returning-device.js')).prepareReturningDevice();
   // #50：详情面新挂了统计图表（读引擎现取序列），挂载前必须有引擎；
   // 这里只补测试前置，不改本文件任何断言。
   __resetOpLogForTests();
   await initOpLog();
-  // 这组接线判据覆盖桌面三栏：任务无选中时，详情列由单一 AI Agent 占位。
+  // 这组接线判据覆盖桌面三栏：任务无选中时，详情列预留宽度。
   // 直接挂 FocusDetailPane 的单元测试不依赖这个媒体查询。
   window.matchMedia = ((query: string) => ({
     matches: query === DETAIL_FITS_QUERY,
@@ -336,19 +337,12 @@ describe('C 详情列按视图交给对应面板；任务面默认显示单一 A
     localStorage.setItem('heyta.shell.modules', JSON.stringify({ focus: true }));
   });
 
-  it('默认那一面（任务）里详情列显示 Chatbot，而不是空栏', async () => {
+  it('任务页保留详情列，无选中时不主动打开助手', async () => {
     const el = await mountApp(false);
     const column = el.querySelector<HTMLElement>('[data-testid="detail-column"]');
     expect(column, '详情列没渲染出来（W2 那格被弄坏了？）').not.toBeNull();
-    expect(
-      column?.querySelector('[data-testid="ai-agent-surface"]'),
-      '任务面无选中态时应由同一格显示 AI Agent',
-    ).not.toBeNull();
-    expect(
-      column?.querySelector('[data-testid="ai-assistant"]'),
-      '任务面详情列应显示统一 Chatbot 面板',
-    ).not.toBeNull();
-    expect(column?.querySelector('[data-testid="focus-detail-pane"]')).toBeNull();
+    expect(column?.querySelector('[data-testid="ai-agent-surface"]')).toBeNull();
+    expect(column?.querySelector('[data-testid="ai-assistant"]')).toBeNull();
   });
 
   it('切到专注面之后，概览与记录出现在**同一格里**', async () => {

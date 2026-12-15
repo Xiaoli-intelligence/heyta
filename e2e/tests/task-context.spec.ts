@@ -1,0 +1,87 @@
+import { expect, test } from '@playwright/test';
+import { openReturningApp } from './helpers';
+
+test('工作区按范围去重，统一收集箱计数，助手只按需打开', async ({ page }) => {
+  await page.setViewportSize({ width: 1278, height: 774 });
+  await openReturningApp(page);
+  const id = (name: string) => page.getByTestId(name);
+  const enter = async (title: string) => {
+    await id('capture-input').fill(title);
+    await id('capture-input').press('Enter');
+  };
+  const list = id('task-list');
+  await expect(id('ai-agent-surface')).toHaveCount(0);
+  await enter('待归类事项');
+  await expect(id('nav-scope-all-count')).toHaveText('1');
+  await page.getByRole('button', { name: '新建清单', exact: true }).click();
+  await page.locator('#ht-category-create-name').fill('设计评审');
+  await page.locator('#ht-category-create-name').press('Enter');
+  await expect(page.getByRole('heading', { name: '设计评审', exact: true })).toBeVisible();
+  await enter('明天 16:30 讨论原型');
+  await expect(list).toContainText('讨论原型');
+  await expect(list).not.toContainText('设计评审');
+  await expect(list.getByTestId('task-meta')).toHaveText('16:30');
+  await expect(id('nav-scope-all-count')).toHaveText('1');
+  const before = await list.boundingBox();
+  await page.getByText('讨论原型', { exact: true }).first().click();
+  await expect(id('task-note-input')).toBeVisible();
+  expect((await list.boundingBox())?.width).toBe(before?.width);
+  await id('task-note-input').fill('## **先看** [原型](https://example.org)\n下一行仅留在详情');
+  await id('task-note-input').blur();
+  await expect(list).toContainText('先看 原型');
+  await expect(list).not.toContainText('下一行仅留在详情');
+  await id('nav-scope-all').click();
+  await expect(id('task-note-input')).toHaveCount(0);
+  await expect(list).toContainText('待归类事项');
+  await expect(list).not.toContainText('讨论原型');
+  await id('sidebar-inbox-options').click();
+  await id('sidebar-change-scope').click();
+  await expect(page.getByRole('heading', { name: '全部任务', exact: true })).toBeVisible();
+  await expect(id('nav-scope-all-count')).toHaveText('2');
+  await expect(list).toContainText('设计评审');
+  await expect(list).toContainText('待归类事项');
+  await id('nav-scope-today').click();
+  await expect(id('nav-scope-all')).toContainText('全部任务');
+  await id('nav-scope-all').click();
+  await expect(list).toContainText('讨论原型');
+  await page.reload();
+  await expect(list).toContainText('讨论原型');
+  await expect(list).toContainText('先看 原型');
+  await id('rail-assistant').click();
+  await expect(id('ai-agent-surface')).toBeVisible();
+  await id('ai-assistant-expand').click();
+  await expect(list).toBeVisible();
+  await expect(id('ai-agent-surface')).toBeVisible();
+  await id('ai-assistant-close').click();
+  await expect(id('ai-agent-surface')).toHaveCount(0);
+  await id('sidebar-inbox-options').click();
+  await id('sidebar-change-scope').click();
+  await expect(list).not.toContainText('讨论原型');
+});
+
+test('工作区窄屏在详情退出后保留清单，不叠加助手', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openReturningApp(page);
+  const id = (name: string) => page.getByTestId(name);
+  await id('capture-input').fill('明天 09:15 确认计划');
+  await id('capture-input').press('Enter');
+  await expect(id('task-list')).toContainText('09:15');
+  await page.getByText('确认计划', { exact: true }).first().click();
+  await expect(id('task-note-input')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(id('task-note-input')).toBeHidden();
+  await expect(id('task-list')).toContainText('确认计划');
+  await expect(id('ai-agent-surface')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('工作区升级保留原有的跨清单列表，用户切回收集箱后记住选择', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('heyta.tasks.board', '0'));
+  await openReturningApp(page);
+  await expect(page.getByRole('heading', { name: '全部任务', exact: true })).toBeVisible();
+  await page.getByTestId('sidebar-inbox-options').click();
+  await page.getByTestId('sidebar-change-scope').click();
+  await expect(page.getByRole('heading', { name: '收集箱', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '收集箱', exact: true })).toBeVisible();
+});

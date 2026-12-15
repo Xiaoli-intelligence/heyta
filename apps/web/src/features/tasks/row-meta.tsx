@@ -19,13 +19,13 @@
  *
  * ## 分工照旧：共享层管字形与顺序，宿主管文案与颜色取值
  *
- * 截止文案仍由 `lib/due-display.ts` 算（那份"说法"是刻意各端各写的，
- * 理由写在它的文件头），这里只把 `{text, overdue}` 交给共享层；
+ * 日程摘要与时间线共用起止规则，倒计时沿用本地化文案。
  * 逾期变红、字形换成警告三角**不在这里做**（`TaskBadges` 负责）。
  */
 
 import React from 'react';
-import { computeCountdown, localTimeOf, toLocalDate } from '@heyta/domain';
+import { computeCountdown, type TaskFilter } from '@heyta/domain';
+import { rowShowsProject, rowScheduleText } from '@heyta/app-host';
 import { useI18n } from '@heyta/i18n';
 import {
   TaskBadges,
@@ -44,7 +44,11 @@ export function TaskRowMeta({
   mode,
   now,
   groupedBy,
+  filter,
+  day,
 }: {
+  filter?: TaskFilter;
+  day?: string;
   groupedBy?: 'priority' | 'project';
   row: SharedTaskRow;
   mode: DueDisplayMode;
@@ -58,19 +62,18 @@ export function TaskRowMeta({
   const projects = useProjectStore((s) => s.projects);
   const task = row.source;
 
-  const date = dueText(task, mode, now, t);
-  const time = task.dueDate !== undefined && task.dueDateLocal === undefined && mode === 'date'
-    ? localTimeOf(task.dueDate) : undefined;
-  const due = time && task.dueDate !== undefined && toLocalDate(task.dueDate) === toLocalDate(now) ? time : date;
+  const due = mode === 'countdown' ? dueText(task, mode, now, t) : rowScheduleText(task, now, day);
+  const overdue = computeCountdown(task, { now }).overdue;
   const priority = groupedBy === 'priority' ? null : priorityBadgeText(task.priority, t);
 
   return (
     <TaskBadges
       testID="task-meta"
-      list={groupedBy === 'project' ? null : listNameFor(projects, task.projectId, t('web.organize.inbox'))}
+      list={rowShowsProject(task, { filter, column: groupedBy }) ? listNameFor(projects, task.projectId, t('web.organize.inbox')) : null}
       due={
-        due === null ? null : { text: due, overdue: computeCountdown(task, { now }).overdue }
+        due === null && !overdue ? null : { text: due ?? '', textOnly: day !== undefined && mode === 'date', overdue }
       }
+      iconLabel={overdue && !due ? t('web.tasks.group.overdue') : undefined}
       priority={
         priority === null
           ? null

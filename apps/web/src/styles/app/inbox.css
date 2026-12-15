@@ -392,7 +392,7 @@
   gap: var(--ht-space-3);
   padding: var(--ht-space-3) var(--ht-space-2);
   border-right: var(--ht-border-width-thin) solid var(--ht-shell-divider);
-  background: var(--ht-color-surface-sunken);
+  background: var(--ht-color-background);
   /*
    * 🔴 2026-10-06（工单 H9）：rail 现在**自己就是视口那一高**，滚动区是 `.ht-rail__tabs`。
    *

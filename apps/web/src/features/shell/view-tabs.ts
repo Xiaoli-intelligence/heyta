@@ -29,7 +29,7 @@ import {
   XSquare,
   type LucideIcon,
 } from 'lucide-react';
-import { Quadrant, type TaskSortKey } from '@heyta/domain';
+import { INBOX_FILTER, Quadrant, type TaskSortKey } from '@heyta/domain';
 import type { MessageKey } from '@heyta/i18n';
 import type { TaskFilter } from '../tasks/store.js';
 import type { RailPreference } from './rail-pref.js';
@@ -83,7 +83,7 @@ export const QUADRANT_NAV: NavEntry[] = [
 export const PRIMARY_NAV: NavEntry[] = [
   { filter: { kind: 'today' }, labelKey: 'web.shell.nav.today', icon: Sun },
   { filter: { kind: 'next7Days' }, labelKey: 'web.shell.nav.next7Days', icon: CalendarRange },
-  { filter: { kind: 'all' }, labelKey: 'web.shell.nav.inbox', icon: Inbox },
+  { filter: INBOX_FILTER, labelKey: 'web.shell.nav.inbox', icon: Inbox },
 ];
 
 /**

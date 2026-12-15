@@ -251,8 +251,10 @@ describe('W2：设置浮层遮蔽详情列', () => {
 });
 
 describe('W3：任务视图只有一个 AI Agent / Chatbot 入口', () => {
-  it('🔴 任务视图首屏：显示单一 Chatbot，工具调用不作为并列入口出现', async () => {
+  it('首屏留给任务，从侧栏打开唯一的助手面板', async () => {
     mount();
+    expect(container!.querySelector('[data-testid="ai-agent-surface"]')).toBeNull();
+    await act(async () => container!.querySelector<HTMLButtonElement>('[data-testid="rail-assistant"]')!.click());
     const agentSurface = container!.querySelector<HTMLElement>('[data-testid="ai-agent-surface"]');
     expect(agentSurface, '任务视图里应有单一 AI Agent surface').not.toBeNull();
     expect(

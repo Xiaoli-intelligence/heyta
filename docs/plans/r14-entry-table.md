@@ -104,7 +104,7 @@
 | 进入多选 `select` | 全局 | 视图 | apps/web/src/App.tsx:3259（testID="task-select-open"） | — | 直接 | 保留 — web 的多选是**视图层**的一档（页头 `⋯` 里进入、批量条接管），所以行菜单里不重复一枚 |
 | 排序 `sort` | 全局 | 视图 | apps/web/src/App.tsx:3234（task-sort-${key}） | — | 直接 | 保留 — 视图属性，与选中无关（J3）；空列表也在 |
 | 共享清单 `share` | 全局 | 视图 | apps/web/src/App.tsx:3320（testID="share-open-button"） | — | 直接 | 保留 — 条件：只停在自己的清单且同步已配置 |
-| 助手 `assistant` | 全局 | 视图 | apps/web/src/features/shell/RailNavigation.tsx:469（rail-assistant） | apps/web/src/App.tsx:3273（testID="assistant-open"） | 直接 | 保留 — 第二处只在详情列收起时出现（互斥条件成立，B6） |
+| 助手 `assistant` | 全局 | 视图 | apps/web/src/features/shell/RailNavigation.tsx:466（rail-assistant） | apps/web/src/features/shell/CompactRailNavigation.tsx:70（rail-assistant） | 直接 | 保留 — 同一侧栏入口，常规和紧凑尺寸互斥。 |
 | 详情栏开关 `detailPaneToggle` | 全局 | 视图 | apps/web/src/App.tsx:3335（data-testid="detail-pane-toggle"） | — | 直接 | 收敛 — B5 的修法：`⋯` 里那枚「展开详情栏」已删，收起态只剩页头这一枚（见 §5） |
 | 开设置 `settings` | 全局 | 全局 | apps/web/src/features/shell/AccountMenu.tsx:367（web.shell.account.settings） | apps/web/src/App.tsx:3341（onOpenSettings={() => {） | 直接 | 保留 — 头像菜单是主入口；AI / 同步 / 帮助 / 深链各自只带锚点跳转（探针 B） |
 | 退出登录 `signOut` | 全局 | 全局 | apps/web/src/features/settings/ProfileOverview.tsx:215（data-testid="profile-center-signout"） | — | 直接 | 保留 — **R13a 起主入口在「我的」页底部**；头像菜单那条已删（一个动作一个主入口，代价是退出多一次点击） |

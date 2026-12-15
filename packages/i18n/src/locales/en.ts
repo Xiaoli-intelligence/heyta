@@ -457,6 +457,8 @@ export const en = {
   'web.shell.nav.aria': 'Main navigation',
   'web.shell.nav.quadrantSection': 'Quadrants',
   'web.shell.nav.scopeAria': 'Scope of the current view',
+  'web.shell.nav.allTasks': 'All tasks',
+  'web.shell.nav.allByProject': 'All tasks by list',
   'web.shell.nav.inbox': 'Inbox',
   'web.shell.nav.today': 'Today',
   'web.shell.nav.tomorrow': 'Tomorrow',
@@ -1015,7 +1017,7 @@ export const en = {
   'web.trash.confirm.cancel': 'Cancel',
   // The action layer refuses some operations (e.g. restoring a purged item). Saying nothing is the "button does nothing" bug.
   'web.trash.error': 'That did not work: {reason}',
-  'web.filter.sidebar': 'Saved views',
+  'web.filter.sidebar': 'Filters',
   'web.filter.new': 'New view',
   'web.filter.nameLabel': 'View name',
   'web.filter.namePlaceholder': 'e.g. This week',
@@ -1056,7 +1058,8 @@ export const en = {
   'web.shell.empty.compound.title': 'No tasks match',
   // Empty states: every list needs one, and it must say what to do next -
   // a blank screen makes users think the app is broken.
-  'web.shell.empty.all.title': 'Your inbox is empty',
+  'web.shell.empty.inbox.title': 'Your inbox is empty',
+  'web.shell.empty.all.title': 'No open tasks',
   'web.shell.empty.today.title': 'Nothing is due today',
   'web.shell.empty.next7Days.title': 'Nothing in the next 7 days',
   // ⚠️ 一行一条是 `check:ui-language` 解析器的形状要求，且这里**不写数字**：
@@ -3859,7 +3862,7 @@ export const en = {
   'mobile.calendar.scope.cancel': 'Cancel',
   'mobile.calendar.scope.confirm': 'Confirm',
   'mobile.tasks.group.overdue': 'Overdue',
-  'mobile.tasks.group.inbox': 'Inbox',
+  'mobile.tasks.group.inbox': 'Other tasks',
   'mobile.tasks.group.completed': 'Completed',
   // The sort control. **The option names reuse `web.shell.sort.*`** - the four ends
   // mean the same thing, so adding a mobile-only synonym would be a second word

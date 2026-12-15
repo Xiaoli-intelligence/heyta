@@ -15,6 +15,7 @@ import {
   type StateIllustrationVariant,
 } from '@heyta/ui';
 import { useI18n, type MessageKey } from '@heyta/i18n';
+import { isInboxFilter } from '@heyta/domain';
 import type { TaskFilter } from '../tasks/store.js';
 
 /**
@@ -62,7 +63,7 @@ export function EmptyState({ filter }: { filter: TaskFilter }): React.JSX.Elemen
    * 空态事实标题。`all` 同时是兜底：出现新的 `filter.kind` 时不能留一片空白。
    */
   const titles: Record<string, MessageKey> = {
-    all: 'web.shell.empty.all.title',
+    all: isInboxFilter(filter) ? 'web.shell.empty.inbox.title' : 'web.shell.empty.all.title',
     today: 'web.shell.empty.today.title',
     next7Days: 'web.shell.empty.next7Days.title',
     assignedToMe: 'web.shell.empty.assignedToMe.title',
@@ -71,7 +72,7 @@ export function EmptyState({ filter }: { filter: TaskFilter }): React.JSX.Elemen
     quadrant: 'web.shell.empty.quadrant.title',
     compound: 'web.shell.empty.compound.title',
   };
-  const titleKey = titles[filter.kind] ?? titles['all']!;
+  const titleKey = titles[filter.kind] ?? 'web.shell.empty.all.title';
 
   /**
    * 🔴 **判断走共享模型，markup 归本端**（R11 的 (B) 方案）。见 `r11-states-audit-2026-11.md` §7.1。
@@ -113,6 +114,7 @@ export function isActive(current: TaskFilter, target: TaskFilter): boolean {
     case 'tag':
       return target.kind === 'tag' && current.tagId === target.tagId;
     case 'all':
+      return isInboxFilter(current) === isInboxFilter(target);
     case 'today':
     case 'tomorrow':
     case 'next7Days':

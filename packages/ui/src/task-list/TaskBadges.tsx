@@ -56,7 +56,7 @@ const GLYPHS = {
 
 export interface TaskBadgesProps {
   /** 截止：已本地化的文案，以及是否逾期。逾期由共享层决定用危险色。 */
-  readonly due?: { readonly text: string; readonly overdue: boolean } | null;
+  readonly due?: { readonly text: string; readonly overdue: boolean; readonly textOnly?: boolean } | null;
   /** 优先级：已本地化的文案 + 颜色（色槽由业务决定，见文件头注释）。 */
   readonly priority?: { readonly text: string; readonly color: string } | null;
   /** 旗标：任务被标记为"重要"（`Task.important`）。为真时画一枚旗标。 */
@@ -148,12 +148,12 @@ export function TaskBadges({
 
       {hasDue ? (
         <View style={styles.item}>
-          <HeytaIcon
+          {(!due.textOnly || due.overdue || !due.text) && <HeytaIcon
             data={due.overdue ? GLYPHS.overdue : GLYPHS.due}
             size={tokens['icon.sm']}
             color={dueColor}
             {...(due.text === '' && iconLabel !== undefined ? { label: iconLabel } : {})}
-          />
+          />}
           <Text
             style={[
               text['row-meta'],

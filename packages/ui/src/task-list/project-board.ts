@@ -1,4 +1,4 @@
-import { Priority, type Project, type Task } from '@heyta/domain';
+import { Priority, isInboxTask, type Project, type Task } from '@heyta/domain';
 import type { TaskBoardColumn } from './TaskBoard.js';
 
 export const BOARD_INBOX = 'inbox';
@@ -13,7 +13,7 @@ export function projectBoardColumns(
     ...projects.map(({ id, name }) => ({ id, title: name })),
   ];
   const groups = new Map(columns.map(({ id }) => [id, [] as Task[]]));
-  for (const task of tasks) groups.get(task.projectId ?? BOARD_INBOX)?.push(task);
+  for (const task of tasks) groups.get(isInboxTask(task) ? BOARD_INBOX : task.projectId!)?.push(task);
   return columns.map((column) => ({ ...column, tasks: groups.get(column.id) ?? [] }));
 }
 

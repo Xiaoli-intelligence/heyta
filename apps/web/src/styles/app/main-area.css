@@ -261,6 +261,10 @@
   font-size: var(--ht-font-size-xs);
 }
 
+.ht-main:has([data-testid="capture-input"]) .ht-content {
+  padding-block-start: var(--ht-space-2);
+}
+
 .ht-content {
   flex: 1;
   /* 🔴 **必须是 flex 列，不能是块容器** —— 这是 R2（"组件没铺满高"）的宿主那一刀。

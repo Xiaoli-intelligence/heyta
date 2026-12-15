@@ -5,12 +5,7 @@
   flex-direction: column;
   gap: var(--ht-space-3);
   padding: var(--ht-space-4);
-  /*
-    2026-11-16：侧栏改**浅灰**，内容列改白（对齐滴答清单的分区方式）。
-    反转之前是"侧栏白 + 内容灰"，于是同屏两种白/灰的差值只有 7/255，谁都不清楚。
-    现在：内容白 → 承载；侧栏灰 → 分区。差值 7/255 依然小，但它只用于**两个结构区之间**，
-    不再用于"内容 vs 卡片"，所以不再有"半吊子"的问题。
-  */
+  /* 功能栏与范围栏共用背景，当前项只用一层选中色。 */
   background: var(--ht-color-background);
   /* 侧栏与主列表之间用 1px 边框明确分栏；悬停边缘时拖拽条以主色加粗覆盖。 */
   border-right: 0;
@@ -220,13 +215,14 @@
   min-block-size: var(--ht-sidebar-row);
   padding-inline: var(--ht-sidebar-inset) var(--ht-sidebar-end);
   font-size: var(--ht-font-size-base);
+  color: var(--ht-color-foreground);
   gap: var(--ht-space-2);
 }
 
 .ht-sidebar__library {
   display: flex;
   flex-direction: column;
-  gap: var(--ht-space-4);
+  gap: var(--ht-space-3);
   min-inline-size: 0;
   padding-block: var(--ht-space-2);
 }
@@ -442,7 +438,7 @@
   color: var(--ht-color-foreground);
 }
 
-.ht-nav__item[aria-current='true'] {
+.ht-sidebar__body .ht-nav__item[aria-current='true'] {
   background: var(--ht-color-primary-subtle);
   color: var(--ht-color-primary);
 }
@@ -1054,6 +1050,10 @@
   justify-content: flex-start;
   min-inline-size: 0;
   font-size: var(--ht-font-size-sm);
+}
+
+.ht-sidebar__layouts > button:not([aria-pressed]):has(+ button[aria-pressed]) {
+  margin-block-end: var(--ht-space-2);
 }
 
 .ht-sidebar__layouts > button[aria-pressed="true"] {

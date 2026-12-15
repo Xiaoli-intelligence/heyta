@@ -1,5 +1,4 @@
 import { importedAgenda, placeAgenda } from '@heyta/app-host';
-import { AssistantIcon } from './features/ai/AssistantIcon.js';
 import { ICON_SIZE } from '@heyta/design-system';
 /**
  * 应用外壳。
@@ -52,6 +51,9 @@ import {
   emptyFeedbackPreferenceSet,
   emptyPreferenceSet,
   groupTasksByDate,
+  ALL_TASKS_FILTER,
+  INBOX_FILTER,
+  isInboxFilter,
   groupTasksBySection,
   indexTags,
   inferFeedbackPreferences,
@@ -661,6 +663,11 @@ export function App(): React.JSX.Element {
     const day = kind === 'today' ? agenda.today : kind === 'tomorrow' ? agenda.tomorrow : undefined;
     return new Map([...agenda.days].filter(([date]) => date === day));
   }, [agenda, store.filter.kind]);
+  const showAllTasks = !isInboxFilter(store.primaryScope);
+  useEffect(() => {
+    try { localStorage.setItem('heyta.tasks.scope', showAllTasks ? 'all' : 'inbox'); } catch { /* 仅本次会话 */ }
+  }, [showAllTasks]);
+
   const navCounts = useMemo(() => {
     const tasks = Object.values(store.entities.tasks);
     const count = (filter: TaskFilter): number =>
@@ -672,7 +679,8 @@ export function App(): React.JSX.Element {
         currentUserId: syncAccountId,
       }).length;
     return {
-      all: count({ kind: 'all' }),
+      all: count(ALL_TASKS_FILTER),
+      inbox: count(INBOX_FILTER),
       today: count({ kind: 'today' }) + (agenda.days.get(agenda.today)?.length ?? 0),
       tomorrow: count({ kind: 'tomorrow' }) + (agenda.days.get(agenda.tomorrow)?.length ?? 0),
       next7Days: count({ kind: 'next7Days' }) + agenda.next7Days,
@@ -697,7 +705,7 @@ export function App(): React.JSX.Element {
       tomorrow: navCounts.tomorrow,
       next7Days: navCounts.next7Days,
       assignedToMe: navCounts.assignedToMe,
-      all: navCounts.all,
+      all: showAllTasks ? navCounts.all : navCounts.inbox,
       tags: liveTagsCount,
       filters: savedFiltersCount,
       completed: navCounts.completed,
@@ -706,6 +714,7 @@ export function App(): React.JSX.Element {
     };
   }, [
     navCounts,
+    showAllTasks,
     savedFiltersCount,
     store.entities.habits,
     store.entities.notes,
@@ -730,10 +739,11 @@ export function App(): React.JSX.Element {
     const ordered: (typeof PRIMARY_NAV)[number][] = [];
     for (const key of visibleSmartListKeys(smartListConfig, smartListCounts)) {
       const entry = byKey.get(key);
-      if (entry !== undefined) ordered.push(entry);
+      if (entry !== undefined) ordered.push(key === 'all' && showAllTasks
+        ? { ...entry, filter: ALL_TASKS_FILTER, labelKey: 'web.shell.nav.allTasks' } : entry);
     }
     return ordered;
-  }, [smartListConfig, smartListCounts]);
+  }, [smartListConfig, smartListCounts, showAllTasks]);
 
   /**
    * 任务列表的**日期分组头**（滴答同款：`已过期 / 今天, 周一 / 9月30日, 周三 / 无截止时间`）。
@@ -1563,6 +1573,9 @@ export function App(): React.JSX.Element {
       setScopeDrawerOpen(false);
       setSettingsFocus(undefined);
       setView('tasks');
+      setAssistantExpanded(false);
+      setAssistantPanelOpen(false);
+      if (!isActive(useTaskStore.getState().filter, filter)) selection.clear('task');
       useTaskStore.getState().setFilter(filter);
     },
     [],
@@ -1718,13 +1731,17 @@ export function App(): React.JSX.Element {
    * 界面什么都不说，数据却已经进模型。所以看不见时编辑卡回到便签板上方。
    */
   const { column: detailColumnShown, compact: focusInline } = useDetailPlacement(detailPane === 'collapsed');
-  const [compactAssistantOpen, setCompactAssistantOpen] = useState(false);
+  const [assistantPanelOpen, setAssistantPanelOpen] = useState(false);
   const [assistantExpanded, setAssistantExpanded] = useState(false);
-  const assistantWorkspace = assistantExpanded && view === 'tasks';
-  const assistantOverlay = !assistantWorkspace && compactAssistantOpen && !detailColumnShown && view === 'tasks';
+  const assistantWorkspace = assistantExpanded && contentView === 'tasks';
+  const assistantPanel = assistantPanelOpen && contentView === 'tasks' && !assistantWorkspace;
+  const assistantOverlay = assistantPanel && view === 'tasks' && !detailColumnShown;
   useEffect(() => {
-    if (detailColumnShown || contentView !== 'tasks' || view === 'settings') setCompactAssistantOpen(false);
-  }, [detailColumnShown, contentView, view]);
+    if (contentView !== 'tasks') {
+      setAssistantPanelOpen(false);
+      setAssistantExpanded(false);
+    }
+  }, [contentView]);
   useEffect(() => {
     if (!assistantOverlay) return;
     const pane = detailRef.current;
@@ -1733,7 +1750,7 @@ export function App(): React.JSX.Element {
     pane?.querySelector<HTMLTextAreaElement>('textarea')?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (usePrivacyStore.getState().open) return;
-      if (event.key === 'Escape') { event.preventDefault(); setCompactAssistantOpen(false); }
+      if (event.key === 'Escape') { event.preventDefault(); setAssistantPanelOpen(false); }
       if (event.key !== 'Tab') return;
       const items = focusable();
       const first = items[0]; const last = items[items.length - 1];
@@ -1743,7 +1760,11 @@ export function App(): React.JSX.Element {
     window.addEventListener('keydown', onKey, true);
     return () => {
       window.removeEventListener('keydown', onKey, true);
-      if (previous instanceof HTMLElement && previous.isConnected) previous.focus();
+      if (previous instanceof HTMLElement && previous.isConnected && !pane?.contains(previous) && previous !== document.body) {
+        previous.focus();
+      } else if (!pane?.isConnected || !pane.getClientRects().length) {
+        document.querySelector<HTMLElement>('[data-testid="rail-assistant"]')?.focus();
+      }
     };
   }, [assistantOverlay]);
 
@@ -1805,6 +1826,7 @@ export function App(): React.JSX.Element {
    */
   const openTask = useCallback(
     (taskId: string, inColumn = taskPaneWillShow) => {
+      setAssistantPanelOpen(false);
       selection.select('task', taskId);
       setDetailDialogOpen(!inColumn);
     },
@@ -1818,7 +1840,7 @@ export function App(): React.JSX.Element {
     if (!task) return;
     clearBulkSelection();
     setAssistantExpanded(false);
-    setCompactAssistantOpen(false);
+    setAssistantPanelOpen(false);
     goToFilter(taskSearchDestination(task, store.filter, visible));
     openTask(taskId, detailColumnShown);
     setRevealTaskId(taskId);
@@ -2144,9 +2166,10 @@ export function App(): React.JSX.Element {
    */
   const renderTaskMeta = useCallback(
     (row: SharedTaskRow): React.ReactNode => (
-      <TaskRowMeta row={row} mode={dueDisplay} now={store.now} />
+      <TaskRowMeta row={row} mode={dueDisplay} now={store.now}
+        filter={contentView === 'tasks' ? store.filter : undefined} />
     ),
-    [dueDisplay, store.now],
+    [dueDisplay, store.now, contentView, store.filter],
   );
 
   /**
@@ -2509,7 +2532,7 @@ export function App(): React.JSX.Element {
         // 组合筛选没有固定名字：命中某条已存视图就用它的名字，否则给一个中性标题。
         return savedFilterNameOf(f) ?? t('web.filter.compoundTitle');
       }
-      if (f.kind === 'all') return t('web.shell.nav.inbox');
+      if (f.kind === 'all') return isInboxFilter(f) ? t('web.shell.nav.inbox') : t('web.shell.nav.allTasks');
       if (f.kind === 'today') return t('web.shell.nav.today');
       if (f.kind === 'tomorrow') return t('web.shell.nav.tomorrow');
       // 「最近 7 天」的标题就是那一行侧栏的名字 —— 它是**一条智能清单**，
@@ -2595,15 +2618,21 @@ export function App(): React.JSX.Element {
     (currentProject ? projectViewModeOf(currentProject) === 'board' : allBoard);
   const [allGroup, chooseGroup] = useBoardGroup(projects.projects.length > 0);
   const [createdColumn, setCreatedColumn] = useState<string>();
-  const group = currentProject ? 'priority' : allGroup;
-  const layoutActions = canUseBoard && !bulkSelecting ? (
+  const inbox = isInboxFilter(store.filter);
+  const group = currentProject || inbox ? 'priority' : allGroup;
+  const layoutActions = !tourView && !bulkSelecting && (canUseBoard || store.filter.kind === 'all') ? (
     <TaskLayoutChoices value={showBoard ? group : 'list'} inProject={!!currentProject}
+      enabled={canUseBoard} inbox={inbox}
+      onChangeScope={() => {
+        goToFilter(inbox ? ALL_TASKS_FILTER : INBOX_FILTER);
+      }}
       onChoose={(next) => {
         if (currentProject) {
           if (showBoard !== (next !== 'list')) {
             void projects.setProjectViewMode(currentProject.id, next === 'list' ? 'list' : 'board');
           }
         } else {
+          if (inbox && next === 'project') goToFilter(ALL_TASKS_FILTER);
           if (next !== 'list') chooseGroup(next);
           setAllBoard(next !== 'list');
         }
@@ -3170,10 +3199,14 @@ export function App(): React.JSX.Element {
             useCloudHarness={typeof window === 'undefined' || new URLSearchParams(window.location.search).get('cloudHarness') !== '0'}
             expanded={assistantWorkspace}
             onToggleExpanded={() => {
-              setCompactAssistantOpen(assistantWorkspace && !detailColumnShown);
+              setAssistantPanelOpen(assistantWorkspace);
               setAssistantExpanded(!assistantWorkspace);
             }}
-            onClose={assistantOverlay ? () => setCompactAssistantOpen(false) : undefined}
+            onClose={() => {
+              setAssistantExpanded(false);
+              setAssistantPanelOpen(false);
+              document.querySelector<HTMLElement>('[data-testid="rail-assistant"]')?.focus();
+            }}
             routing={aiRouting}
             onSignIn={() => useSyncStore.getState().openSignIn()}
             onConsent={(consents) => {
@@ -3260,10 +3293,9 @@ export function App(): React.JSX.Element {
         //    而它带着未决的订阅/授权状态（与上面那段 Provider 理由同源）。
         data-settings-standalone={settingsStandalone ? '' : undefined}
         data-assistant-workspace={assistantWorkspace ? '' : undefined}
-        data-detail-agent={contentView === 'tasks' && !showBoard && selectedTaskId === null ? '' : undefined}
-        // 🔴 而这一条管的是"这一栏此刻有没有要画的东西"（与"用户收没收"是两回事，
-        // 理由与算法见上面 `detailHasContent` 那段）。零内容的列不许占位。
-        data-detail-empty={detailHasContent ? undefined : ''}
+        data-detail-agent={assistantPanel ? '' : undefined}
+        // 列表保留详情列，切换任务不改变阅读宽度。看板、时间线等在空闲时铺满。
+        data-detail-empty={detailHasContent || (contentView === 'tasks' && !showBoard && detailColumnShown) ? undefined : ''}
         // 🔴 W2（审计 §4.2）：设置浮层是独占注意力的主表面，不能跟详情列同屏抢空间
         // （`evidence/detail-pane-overlay/settings-sheet.png` 那张"设置 ~60% + 任务面单
         // ~30% 并排、无遮罩无主次"的实测图）。浮层开着 ⇒ 这一栏整根退场
@@ -3326,11 +3358,11 @@ export function App(): React.JSX.Element {
         syncNeedsSignIn={syncNeedsSignIn}
         growthEnabled={enabledModules.has('growth')}
         assistantActive={assistantWorkspace}
-        onOpenAssistant={() => { setSettingsFocus(undefined); setView('tasks'); setCompactAssistantOpen(false); setAssistantExpanded(true); }}
+        onOpenAssistant={() => { setSettingsFocus(undefined); setView('tasks'); setAssistantPanelOpen(false); setAssistantExpanded(true); }}
         onNavigate={(key) => {
           // 全屏助手沿用任务视图。只有在任务列表里重选任务才清空范围。
           if (key === 'tasks' && view === 'tasks' && !assistantWorkspace) {
-            useTaskStore.getState().setFilter({ kind: 'all' });
+            goToFilter(store.primaryScope);
             return;
           }
           setAssistantExpanded(false);
@@ -3386,7 +3418,7 @@ export function App(): React.JSX.Element {
                   entry={entry}
                   count={
                     entry.filter.kind === 'all'
-                      ? navCounts.all
+                      ? (showAllTasks ? navCounts.all : navCounts.inbox)
                       : entry.filter.kind === 'today'
                         ? navCounts.today
                         : entry.filter.kind === 'tomorrow'
@@ -3694,17 +3726,6 @@ export function App(): React.JSX.Element {
               读屏用户不需要看见图标就能知道自己刚按下会收还是会展。
             */}
             {/*
-              🔴 助手入口**不再是页头的一枚图标**（2026-11-02 第三刀）。
-
-              它原来是「详情列收起时」出现在页头的回退按钮 —— 于是宽档把详情列收起之后，
-              页头上会同时有「助手」「⋯」「详情开关」三枚，而那正是这一轮要消灭的形状。
-
-              现在它住在 `⋯` 里（`assistant-open` 这个 testid 跟着搬过去，判据不用改语义）。
-              **没有丢可达性**：rail 底部那枚「助手」tab 仍在，`⋯` 里也有一项。
-              焦点归还也仍然成立 —— 选中时先把焦点交回 `⋯` 触发者，
-              浮层关掉时它回到的是**一个还挂在树上的元素**（菜单项在选完那一刻就没了）。
-            */}
-            {/*
               列表和看板共用当前范围，布局入口归侧栏的当前行。
 
               ⚠️ 排序那三项在**空列表时也渲染**（原来 gate 在 `visible.length > 0`）：
@@ -3768,23 +3789,6 @@ export function App(): React.JSX.Element {
                   >
                     {t('web.shell.bulk.select')}
                   </MenuItem>
-                  {/*
-                    助手入口（详情列收起时）。选中后**先把焦点交回 `⋯`** 再开浮层：
-                    菜单项在下一次提交时会被卸载，而浮层关闭时要把焦点还给
-                    "打开它的那个元素"（否则焦点落到 `body`）。
-                  */}
-                  {!detailColumnShown ? (
-                    <MenuItem
-                      testID="assistant-open"
-                      icon={<AssistantIcon size={ICON_SIZE.sm} aria-hidden="true" />}
-                      onSelect={() => {
-                        taskMenuTriggerRef.current?.focus();
-                        setCompactAssistantOpen(true);
-                      }}
-                    >
-                      {t('web.ai.assistant.title')}
-                    </MenuItem>
-                  ) : null}
                   {/*
                     🔴 详情列的开关**只有页头那一枚**（2026-11-06，R14 · B5）。
 
@@ -4125,7 +4129,8 @@ export function App(): React.JSX.Element {
                           }}
                           labels={taskRowLabels}
                           renderTitle={renderTaskTitle}
-                          renderMeta={renderTaskMeta}
+                          renderMeta={(row) => <TaskRowMeta row={row} mode={dueDisplay} now={store.now}
+                            filter={store.filter} day={group.date} />}
                           renderTrailing={renderTaskTrailing}
                           renderSubline={renderTaskSubline}
                           {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })}
@@ -4224,6 +4229,7 @@ export function App(): React.JSX.Element {
             <KanbanView
               key={JSON.stringify([currentProject?.id, group])}
               projectId={currentProject?.id}
+              filter={store.filter}
               group={group}
               createdColumn={group === 'project' ? createdColumn : undefined}
               onReveal={() => setCreatedColumn(undefined)}
@@ -4892,34 +4898,10 @@ export function App(): React.JSX.Element {
        * "中间一坨里再分两栏"。这条是 W2 的承重判据（`boundingBox` 右边缘相等），
        * 变异臂就是把这一列搬回 `.ht-content` 里面 —— 搬回去它必须转红。
        *
-       * 这一栏按**视图**分派，一格一个所有者（自上而下）：
-       *   · 专注 = **常驻**的"概览 + 记录"（工单 W7，与选中了哪条无关）
-       *   · 便签 = 选中一条便签 ⇒ 同一格出编辑面（工单 §8.130）
-       *   · 习惯 = 选中一条习惯 ⇒ 同一格出板子（§8.133；板子始终一枚是 `motivation.spec`
-       *     白屏检测的前提，未选中时它说的是"选一条习惯…"，见 `HabitDetailCard` 文件头）
-       *   · 任务 / 四象限 / 时间线 = 选中一条任务 ⇒ 同一格出面单（§8.138 起字段逐格搬进来）
-       *   · 其余（含上述各面的未选中态）= AI Agent 面 `aiPanels`
-       *
-       * ⚠️ 它**曾经**是空的，而且那是设计不是半成品：产品负责人当时的原话是
-       * "即使没东西也空在那里，一旦选中任何东西右边就出详细的面单"，被主计划 §5.4
-       * 否决的是"没有选中态时往槽里塞装饰"。🔴 2026-10-04 那句被同一个人推翻
-       * （「右边那一栏……无状态的时候就可以默认显示 AI Chatbot」），2026-10-05 起
-       * 便签/习惯/任务三面按的是**正条**：选中才换面单，不另开第三处。
-       *
-       * ⚠️ 窄屏（≤1023px）这一列不出现，规则与算过的账在 `styles/app/narrow.css`。
-       * AI Agent 在那几档**退回中间列**（`{detailColumnShown ? null : aiPanels}`，见上面任务列末尾），
-       * 不跟着这一栏一起消失。
-       * 🔴 落点只看"栏在不在画"（几何 + 用户选择），**不看**"栏里有没有东西"：
-       * 栏里有没有东西恰恰取决于 AI 挂哪。2026-10-06 第一刀那版写成
-       * `detailColumnShown && detailHasContent`，于是任务视图里那一栏先被判成空、
-       * AI 永远进不去 —— 2026-10-04 那句拍板就是这样"落地了但从来没生效"的。
-       * ⚠️ `detailRef` 仍然承重（它是"画没画出孩子"的取样点），不要摘掉。
-       * 其余四面走 `detailColumnShown`（收起态/无位置时生产者自己不出）。
-       *
-       * ⚠️ 这一栏仍然**没有无障碍名**。"因为里面没内容"那句理由已经不成立（五面都在住），
-       * 留着的是另一条：定名字就要新词条、中英必须成对，不在合流这一笔里顺手定。
+       * 任务列表保留用户开启的详情宽度，点任务时不会挤动标题与时间。
+       * 助手从侧栏主动打开，收起全屏时可停靠在此；选择任务即交还详情列。
        */}
-      {assistantOverlay ? <div className="ht-app__assistant-backdrop" onClick={() => setCompactAssistantOpen(false)} /> : null}
+      {assistantOverlay ? <div className="ht-app__assistant-backdrop" onClick={() => setAssistantPanelOpen(false)} /> : null}
       <aside
         id="assistant-detail"
         role={assistantOverlay ? 'dialog' : undefined}
@@ -4934,7 +4916,7 @@ export function App(): React.JSX.Element {
            `detailHasContent` 冻结在卸载前的值（effect 依赖是 `[]`）。 */
         hidden={view === 'settings'}
       >
-        {assistantWorkspace ? aiPanels : contentView === 'focus' && !focusInline ? (
+        {assistantWorkspace || assistantPanel ? aiPanels : contentView === 'focus' && !focusInline ? (
           <FocusDetailPane />
         ) : contentView === 'notes' && detailColumnShown ? (
           /* 那一栏本身没有内边距（`.ht-app__detail` 只有 `border-left`）：每一面自己给 inset。
@@ -4959,13 +4941,6 @@ export function App(): React.JSX.Element {
               openRowMenuAt(taskId, anchor.x, anchor.y);
             }}
           />
-        ) : contentView === 'tasks' && !showBoard ? (
-          /* 兜底那一格是 AI 面（2026-10-04 拍板：无选中时默认显示 Chatbot；
-             2026-10-06 第二刀才真的兑现它，判据 = `ai-row-layout.spec.ts` 的落点那一支）。
-             🔴 它排在**最后**：上面四面任一成立时这一栏已被占，AI 面不叠第二处。
-             ⚠️ 它自己只在任务视图里画东西（`aiPanels` 里两支都 gated 到 `'tasks'`），
-             所以四象限/时间线/日历等档的"未选中"仍然是一格没孩子 ⇒ 轨道归零、不占位。 */
-          aiPanels
         ) : null}
       </aside>
       </div>

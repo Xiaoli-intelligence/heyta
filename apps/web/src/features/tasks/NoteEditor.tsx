@@ -43,10 +43,8 @@ import { ICON_SIZE } from '@heyta/design-system';
 import { cssVar } from '@heyta/design-system';
 import { useI18n } from '@heyta/i18n';
 import type { Task } from '@heyta/domain';
+import { taskNotePreview as preview } from '@heyta/app-host';
 import { NotebookPen } from 'lucide-react';
-
-/** 摘要单行预览字数上限（配合单行省略号与固定行高）。 */
-const PREVIEW_CHARS = 48;
 
 const noteTextareaStyle: React.CSSProperties = {
   padding: cssVar('space.2'),
@@ -56,18 +54,6 @@ const noteTextareaStyle: React.CSSProperties = {
 const noteSummaryStyle: React.CSSProperties = {
   listStyle: 'none',
 };
-
-/**
- * 备注的**第一行**，超长截断。
- *
- * 取第一行而不是整段：备注里最常见的内容是 AI 拆出的 `- [ ]` 清单，
- * 整段塞进 chip 会把任务行挤爆。
- */
-function preview(note: string): string {
-  const firstLine = note.split('\n')[0]?.trim() ?? '';
-  const body = firstLine === '' ? note.trim() : firstLine;
-  return body.length > PREVIEW_CHARS ? `${body.slice(0, PREVIEW_CHARS)}…` : body;
-}
 
 /**
  * 备注的**正文输入框**（不含展开机关）。
@@ -128,11 +114,11 @@ export function NoteField({
  * （有记录才出现），与栏里那个常驻的区块头（`affordance`）不冲突。
  */
 export function NoteBadge({ task }: { task: Task }): React.JSX.Element | null {
-  const hasNote = task.note !== undefined && task.note.trim() !== '';
-  if (!hasNote) return null;
+  const summary = preview(task.note ?? '');
+  if (!summary) return null;
   return (
     <span className="ht-row__note-preview" data-testid={`task-note-badge-${task.id}`}>
-      {preview(task.note!)}
+      {summary}
     </span>
   );
 }
@@ -170,7 +156,7 @@ export function NoteEditor({
         {/*
           chip 上显示的是**用户自己的字**（备注预览），原样呈现、不翻译。
           没有备注时才用词条表里那句「备注」。
-          `preview()` 已把长度截到 24 字，所以这里不再需要 ellipsis 约束。
+          摘要长度由共享的 taskNotePreview 控制。
         */}
         <span>{hasNote ? preview(task.note!) : t('web.note.toggle')}</span>
       </summary>

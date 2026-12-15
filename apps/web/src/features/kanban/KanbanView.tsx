@@ -13,7 +13,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Flag, Folder, GripVertical, Inbox, List, Plus } from 'lucide-react';
+import { Flag, Folder, GripVertical, Inbox, Layers, List, Plus } from 'lucide-react';
 import {
   BOARD_INBOX as INBOX,
   priorityBoardColumns,
@@ -57,9 +57,12 @@ export function useBoardGroup(hasLists: boolean) {
   }] as const;
 }
 
-export function TaskLayoutChoices({ value, inProject, onChoose }: {
+export function TaskLayoutChoices({ value, inProject, onChoose, inbox, onChangeScope, enabled }: {
   value: Group | 'list';
   inProject: boolean;
+  inbox: boolean;
+  enabled: boolean;
+  onChangeScope: () => void;
   onChoose: (next: Group | 'list') => void;
 }) {
   const { t } = useI18n();
@@ -72,7 +75,14 @@ export function TaskLayoutChoices({ value, inProject, onChoose }: {
   };
   return (
     <div role="group" className="ht-sidebar__layouts" aria-label={t('web.projects.settings.viewMode')}>
-      {(['list', 'priority', 'project'] as const).map((key) => {
+      {!inProject && (
+        <Button tone="ghost" size="sm" data-testid="sidebar-change-scope"
+          leadingIcon={inbox ? <Layers size={ICON_SIZE.sm} /> : <Inbox size={ICON_SIZE.sm} />}
+          onClick={(event) => { close(event.currentTarget); onChangeScope(); }}>
+          {inbox ? t('web.shell.nav.allTasks') : t('web.shell.nav.inbox')}
+        </Button>
+      )}
+      {enabled && (['list', 'priority', 'project'] as const).map((key) => {
         if (inProject && key === 'project') return null;
         const Icon = key === 'list' ? List : key === 'priority' ? Flag : Folder;
         return (
@@ -80,6 +90,7 @@ export function TaskLayoutChoices({ value, inProject, onChoose }: {
             aria-pressed={value === key} leadingIcon={<Icon size={ICON_SIZE.sm} aria-hidden="true" />}
             onClick={(event) => { close(event.currentTarget); onChoose(key); }}>
             {key === 'list' ? t('web.projects.settings.view.list') :
+              key === 'project' && inbox ? t('web.shell.nav.allByProject') :
               [t('web.projects.settings.view.board'), t(`web.kanban.${key}`)].join(' · ')}
           </Button>
         );
@@ -92,6 +103,7 @@ interface KanbanViewProps {
   tasks: readonly Task[];
   projects: readonly Project[];
   projectId?: string;
+  filter?: import('@heyta/domain').TaskFilter;
   group?: Group;
   createdColumn?: string;
   onReveal?: () => void;
@@ -248,7 +260,7 @@ function MoveIllustration() {
   );
 }
 
-export function KanbanView({ tasks, projects, projectId, group = initialGroup(projects.length > 0), createdColumn, onReveal, dueDisplay = 'date', onOpenTask, onMoveTask }: KanbanViewProps) {
+export function KanbanView({ tasks, projects, projectId, filter, group = initialGroup(projects.length > 0), createdColumn, onReveal, dueDisplay = 'date', onOpenTask, onMoveTask }: KanbanViewProps) {
   const { t } = useI18n();
   const store = useTaskStore();
   const selectedTaskId = useSelected('task');
@@ -356,7 +368,7 @@ export function KanbanView({ tasks, projects, projectId, group = initialGroup(pr
                   aria-label={t('web.kanban.to', { name: column.title })} data-testid={'kanban-add-' + column.id}
                   onClick={() => setDraft(column)}>{t('web.board.createTask')}</Button>
               )}
-              renderSubline={(row) => <TaskRowMeta row={row} mode={dueDisplay} now={store.now} groupedBy={group} />}
+              renderSubline={(row) => <TaskRowMeta row={row} mode={dueDisplay} now={store.now} groupedBy={group} filter={filter} />}
               renderTrailing={(row) => <KanbanDragHandle row={row} from={owners.get(row.id)!} columns={columns} move={move} />}
               renderRowWrapper={renderRowWrapper}
               renderColumnWrapper={renderColumnWrapper}

@@ -2,22 +2,22 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-15 19:12:15` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`59acdcc5cf93778800eeaefb4a5711648431f6c1c4e7c0876f969de75e17c9f0`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-15 19:42:38` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`096cc77350cb6889cff6020e11bf8056b1dbaa06a12c6e8be07534ad2283aaa8`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4648** 个 · 约 **50.8 MB**
-- 语言分布：TS 2670、JS 887、TSX 624、Shell 196、Python 105、Swift 70、Kotlin 53、C# 22、C 20、Ruby 1
+- 源码文件：**4651** 个 · 约 **50.8 MB**
+- 语言分布：TS 2673、JS 887、TSX 624、Shell 196、Python 105、Swift 70、Kotlin 53、C# 22、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
 | `apps/` | 2142 | 17054 KB | 查项目约定 |
-| `packages/` | 1056 | 13412 KB | 查项目约定 |
+| `packages/` | 1058 | 13419 KB | 查项目约定 |
 | `server/` | 454 | 6708 KB | 查项目约定 |
 | `scripts/` | 387 | 7265 KB | 查项目约定 |
 | `research/` | 372 | 4856 KB | 查项目约定 |
-| `e2e/` | 232 | 2706 KB | 查项目约定 |
+| `e2e/` | 233 | 2710 KB | 查项目约定 |
 | `design-system/` | 2 | 36 KB | 查项目约定 |
 | `assets/` | 1 | 2 KB | 查项目约定 |
 | `design-demos/` | 1 | 1 KB | 查项目约定 |
@@ -58,14 +58,14 @@
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
 | `packages/i18n/src/index.ts` | 723 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
-| `packages/domain/src/index.ts` | 659 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/app-host/src/index.ts` | 443 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/domain/src/index.ts` | 664 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
+| `packages/app-host/src/index.ts` | 447 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 383 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
 | `packages/design-system/src/index.ts` | 365 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/sync-core/src/index.ts` | 207 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 180 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `packages/op-log/src/index.ts` | 156 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
-| `e2e/tests/helpers.ts` | 154 | e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts, e2e/lang-shots/language-switcher.spec.ts, e2e/legal-links/legal-links.spec.ts … |
+| `e2e/tests/helpers.ts` | 155 | e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts, e2e/lang-shots/language-switcher.spec.ts, e2e/legal-links/legal-links.spec.ts … |
 | `packages/storage/src/index.ts` | 154 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `packages/ai/src/index.ts` | 108 | apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-composer.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `apps/web/src/features/sync/store.ts` | 107 | apps/web/src/App.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/store.ts, apps/web/src/features/ai/managed-transport.ts … |

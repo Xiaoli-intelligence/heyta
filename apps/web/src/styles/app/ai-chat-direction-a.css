@@ -615,6 +615,7 @@
 }
 
 .ht-ai__composer:has(.ht-ai__input:focus) {
+  box-shadow: 0 0 0 var(--ht-border-width-thick) var(--ht-color-ring);
   background: color-mix(in srgb, var(--ht-color-foreground) 9%, var(--ht-color-surface));
 }
 

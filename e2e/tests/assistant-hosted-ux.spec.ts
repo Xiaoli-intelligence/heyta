@@ -1,22 +1,16 @@
 import { mkdir } from 'node:fs/promises';
 
-import { expect, test, type Page } from '@playwright/test';
-import { openApp, openSettingsSheet, selectSettingsSection, closeSettingsSheet, switchTheme } from './helpers';
-
-/** 打开页头那枚 `⋯` —— 助手入口在 2026-11-02 第三刀搬进了它里面。 */
-async function openTaskMenu(page: Page): Promise<void> {
-  const trigger = page.getByTestId('task-menu-open');
-  await expect(trigger, '任务视图页头必须有一枚 ⋯（助手入口住在里面）').toBeVisible();
-  await trigger.click();
-  await expect(page.getByTestId('task-menu')).toBeVisible();
-}
+import { expect, test } from '@playwright/test';
+import { openReturningApp, openSettingsSheet, selectSettingsSection, closeSettingsSheet, switchTheme } from './helpers';
 
 const evidence = '../apps/web/evidence/goal-settings-final';
 test('Chatbot keeps an unclipped empty prompt, a bottom conversation composer and one persistent draft', async ({ page }) => {
   await mkdir(evidence, { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page, '/?lang=zh-CN');
+  await openReturningApp(page, '/?lang=zh-CN');
   const assistant = page.getByTestId('ai-assistant');
+  await page.getByTestId('rail-assistant').click();
+  await page.getByTestId('ai-assistant-expand').click();
   const input = page.getByTestId('ai-assistant-input');
   await expect(assistant).toHaveCount(1);
   await input.fill('整理明天的待办');
@@ -25,9 +19,9 @@ test('Chatbot keeps an unclipped empty prompt, a bottom conversation composer an
     for (const viewport of [{ width: 1280, height: 800 }, { width: 1078, height: 640 }, { width: 375, height: 720 }, { width: 900, height: 400 }]) {
       await page.setViewportSize(viewport);
       const compact = viewport.width < 1024 || viewport.height < 480;
-      if (compact) {
-        await openTaskMenu(page);
-        await page.getByTestId('assistant-open').click();
+      if (await input.count() === 0) {
+        await page.getByTestId('rail-assistant').click();
+        await page.getByTestId('ai-assistant-expand').click();
       }
       await expect(input).toBeVisible();
       await expect(input).toHaveValue('整理明天的待办');
@@ -44,13 +38,15 @@ test('Chatbot keeps an unclipped empty prompt, a bottom conversation composer an
       await page.screenshot({ path: `${evidence}/assistant-${viewport.width}-${viewport.height}-${theme}.png` });
       if (compact) {
         await page.keyboard.press('Escape');
-        // 焦点回到**打开它的那个元素**。入口在 `⋯` 里，所以回到 `⋯` ——
-        // 菜单项在选中那一刻就卸载了，绝不能把焦点还给一个不在树上的节点。
-        await expect(page.getByTestId('task-menu-open')).toBeFocused();
+        await expect(page.getByTestId('rail-assistant')).toBeFocused();
         await expect(assistant).not.toBeVisible();
       }
     }
     await page.setViewportSize({width:1280,height:800});
+    if (await input.count() === 0) {
+      await page.getByTestId('rail-assistant').click();
+      await page.getByTestId('ai-assistant-expand').click();
+    }
   }
   // 用真实本地规则生成会话，不配置或调用外部模型。
   await input.fill('今天有什么任务');
@@ -68,9 +64,9 @@ test('Chatbot keeps an unclipped empty prompt, a bottom conversation composer an
     for (const viewport of [{ width: 1280, height: 800 }, { width: 1078, height: 640 }, { width: 375, height: 720 }, { width: 900, height: 400 }]) {
       await page.setViewportSize(viewport);
       const compact = viewport.width < 1024 || viewport.height < 480;
-      if (compact) {
-        await openTaskMenu(page);
-        await page.getByTestId('assistant-open').click();
+      if (await input.count() === 0) {
+        await page.getByTestId('rail-assistant').click();
+        await page.getByTestId('ai-assistant-expand').click();
       }
       await expect(input).toBeVisible();
       await expect(input).toHaveValue('继续编辑这段草稿');
@@ -94,12 +90,16 @@ test('Chatbot keeps an unclipped empty prompt, a bottom conversation composer an
       if (compact) await page.keyboard.press('Escape');
     }
     await page.setViewportSize({width:1280,height:800});
+    if (await input.count() === 0) {
+      await page.getByTestId('rail-assistant').click();
+      await page.getByTestId('ai-assistant-expand').click();
+    }
   }
 });
 
 test('Signed-out sync and Profile have a login path, advanced connection stays collapsed', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await openApp(page, '/?lang=zh-CN');
+  await openReturningApp(page, '/?lang=zh-CN');
   await openSettingsSheet(page);
   await selectSettingsSection(page, 'sync');
   await expect(page.getByTestId('sync-signin-required-action')).toBeVisible();

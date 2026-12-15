@@ -51,7 +51,7 @@ import { expandTagIdsWithDescendants } from './tag-hierarchy.js';
  * 而宽形状会让"忘了处理新分支"表现为**运行时静默返回空列表**。
  */
 export type SimpleTaskFilter =
-  | { kind: 'all' }
+  | { kind: 'all'; unassignedOnly?: boolean }
   | { kind: 'today' }
   /**
    * 「明天」（R10，2026-11-07）。
@@ -232,6 +232,18 @@ function matchesCondition(
   }
 }
 
+// 复用现有智能清单槽位。未显式限制归属的 all 保持跨清单语义（搜索、时间线等）。
+export const INBOX_FILTER = { kind: 'all', unassignedOnly: true } as const;
+export const ALL_TASKS_FILTER = { kind: 'all' } as const;
+
+export function isInboxFilter(filter: TaskFilter): boolean {
+  return filter.kind === 'all' && filter.unassignedOnly === true;
+}
+
+export function isInboxTask(task: Pick<Task, 'projectId'>): boolean {
+  return task.projectId === undefined;
+}
+
 export function filterTasks(
   tasks: readonly Task[],
   filter: TaskFilter,
@@ -241,7 +253,7 @@ export function filterTasks(
 
   switch (filter.kind) {
     case 'all':
-      return visible.filter((t) => !isCompleted(t));
+      return visible.filter((t) => !isCompleted(t) && (!filter.unassignedOnly || isInboxTask(t)));
     case 'completed':
       return visible.filter(isCompleted);
     case 'abandoned':

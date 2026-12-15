@@ -520,6 +520,8 @@ export const zhCN = {
   'web.shell.nav.aria': '主导航',
   'web.shell.nav.quadrantSection': '四象限',
   'web.shell.nav.scopeAria': '当前视图的范围',
+  'web.shell.nav.allTasks': '全部任务',
+  'web.shell.nav.allByProject': '全部任务 · 按清单分列',
   'web.shell.nav.inbox': '收集箱',
   'web.shell.nav.today': '今天',
   'web.shell.nav.tomorrow': '明天',
@@ -1127,7 +1129,7 @@ export const zhCN = {
   // 动作层拒绝时必须说出来（例如"已被彻底删除，无法恢复"）—— 咽掉它就是"点了没反应"。
   'web.trash.error': '这次操作没有成功：{reason}',
   // ── D1 已存视图 ─────────────────────────────────────────────
-  'web.filter.sidebar': '已存视图',
+  'web.filter.sidebar': '筛选器',
   'web.filter.new': '新建视图',
   'web.filter.nameLabel': '视图名称',
   'web.filter.namePlaceholder': '例如：本周重点',
@@ -1169,7 +1171,8 @@ export const zhCN = {
   'web.shell.empty.compound.title': '没有符合条件的任务',
   // 空状态：任何列表都必须有空状态，而且要说**下一步做什么** ——
   // 留白屏会让用户以为应用坏了。`all` 同时是兜底（新的 filter.kind 不留白）。
-  'web.shell.empty.all.title': '收集箱是空的',
+  'web.shell.empty.inbox.title': '收集箱是空的',
+  'web.shell.empty.all.title': '暂无待办任务',
   'web.shell.empty.today.title': '今天没有到期任务',
   'web.shell.empty.next7Days.title': '未来 7 天没有安排',
   'web.shell.empty.completed.title': '还没有完成的任务',
@@ -4178,7 +4181,7 @@ export const zhCN = {
   'mobile.calendar.scope.cancel': '取消',
   'mobile.calendar.scope.confirm': '确定',
   'mobile.tasks.group.overdue': '已过期',
-  'mobile.tasks.group.inbox': '收集箱',
+  'mobile.tasks.group.inbox': '其他待办',
   'mobile.tasks.group.completed': '已完成',
   // 排序控件。**档位名复用 `web.shell.sort.*`**（四端同义，不新增同义键 ——
   // 与 `lib/quadrant-display.ts` 复用 `web.quadrant.*` 是同一个先例）。

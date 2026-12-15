@@ -96,8 +96,8 @@ test('助手从浮层展开再收回，保留输入和原任务列表', async ({
   await page.setViewportSize({ width: 900, height: 760 });
   await openReturningApp(page);
   const id = (k: string) => page.getByTestId(k);
-  await id('task-menu-open').click();
-  await id('assistant-open').click();
+  await id('rail-assistant').click();
+  await id('ai-assistant-expand').click();
   await id('ai-assistant-input').fill('本地草稿');
   await id('ai-assistant-expand').click();
   await expect(page.locator('.ht-main')).toBeHidden();

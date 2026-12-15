@@ -60,6 +60,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.fontScale` | `apps/web/src/lib/font-scale.ts` | 全站字号 | `compact`、`standard`、`comfortable`、`large`。默认 `standard`，保留旧版显式选择 |
 | `heyta.shell.rail` | `apps/web/src/features/shell/rail-pref.ts:16` | `splitRailTabs` 的主段/更多 | rail 编排 |
 | `heyta.accent` | `apps/web/src/lib/accent.ts` | 设计系统的 `appearanceOverrides` | 内置强调色或六位十六进制色值。实际主色根据明暗和表面对比度生成 |
+| `heyta.tasks.scope` | `apps/web/src/App.tsx`、`apps/web/src/features/tasks/store.ts` | Web 任务 | 收集箱或全部任务的本机范围选择 |
 | `heyta.tasks.board` | `apps/web/src/App.tsx` | Web 任务 | 全部任务的看板布局偏好，兼容旧版独立看板 |
 | `heyta.kanban.group` | `apps/web/src/features/kanban/KanbanView.tsx` | Web 看板 | 用户上次选择的分列方式，仅保存在本机 |
 | `heyta.quadrant.display` | `apps/web/src/features/quadrant/QuadrantHeader.tsx` | Web 四象限 | 本机的象限名称与排序，不影响任务分类 |

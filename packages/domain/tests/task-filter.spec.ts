@@ -21,6 +21,8 @@ import { Priority, Quadrant, type Task } from '../src/entities.js';
 import type { LocalDate } from '../src/date.js';
 import { parseLocalDate } from '../src/date.js';
 import {
+  ALL_TASKS_FILTER,
+  INBOX_FILTER,
   captureDateForFilter,
   filterTasks,
   FULL_SCOPE,
@@ -511,4 +513,18 @@ it('单日清单按本地日历跨年，时间范围不猜测具体日期', () =
   expect(captureDateForFilter({ kind: 'tomorrow' }, now)).toBe('2027-01-01');
   expect(captureDateForFilter({ kind: 'next7Days' }, now)).toBeUndefined();
   expect(captureDateForFilter({ kind: 'all' }, now)).toBeUndefined();
+});
+
+it('收集箱只含未归类待办，移动归属不会改变全部任务或重复计数', () => {
+  const tasks = [
+    task({ id: 'free' }), task({ id: 'assigned', projectId: 'p' }),
+    task({ id: 'done', completedAt: LOCAL_NOON }), task({ id: 'trash', deletedAt: LOCAL_NOON }),
+    task({ id: 'abandoned', abandonedAt: LOCAL_NOON }),
+  ];
+  const ids = (filter: TaskFilter) => filterTasks(tasks, filter, ctx).map(t => t.id);
+  expect(ids(INBOX_FILTER)).toEqual(['free']);
+  expect(ids(ALL_TASKS_FILTER)).toEqual(['free', 'assigned']);
+  tasks[0] = task({ id: 'free', projectId: 'p' });
+  expect(ids(INBOX_FILTER)).toEqual([]);
+  expect(ids({ kind: 'all' })).toEqual(['free', 'assigned']);
 });
