@@ -15,7 +15,6 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowLeft,
-  Columns3,
   LayoutGrid,
   ListChecks,
   ListFilter,
@@ -225,7 +224,7 @@ import { ShareFeature } from './features/share/ShareFeature.js';
 import { ShareNotificationSettings } from './features/share/ShareNotificationSettings.js';
 import { loadProjectTaskSort, saveProjectTaskSort } from './features/projects/project-sort-pref.js';
 import { QuadrantBoard } from './features/quadrant/QuadrantBoard.js';
-import { KanbanView } from './features/kanban/KanbanView.js';
+import { KanbanView, TaskLayoutChoices, useBoardGroup } from './features/kanban/KanbanView.js';
 import { HabitDetailCard } from './features/habits/HabitDetailCard.js';
 import { useHabitStore } from './features/habits/store.js';
 import { HabitsView } from './features/habits/HabitsView.js';
@@ -2591,13 +2590,26 @@ export function App(): React.JSX.Element {
    */
   useShareOpenPull(currentProject?.shareId);
   const canUseBoard = enabledModules.has('kanban') && !tourView &&
-    (store.filter.kind === 'all' || currentProject !== undefined);
+    ((store.filter.kind === 'all' && visibleSmartSet.has('all')) || currentProject !== undefined);
   const showBoard = contentView === 'tasks' && canUseBoard && !bulkSelecting &&
     (currentProject ? projectViewModeOf(currentProject) === 'board' : allBoard);
-  const toggleLayout = () => {
-    if (currentProject) void projects.setProjectViewMode(currentProject.id, showBoard ? 'list' : 'board');
-    else setAllBoard(!allBoard);
-  };
+  const [allGroup, chooseGroup] = useBoardGroup(projects.projects.length > 0);
+  const [createdColumn, setCreatedColumn] = useState<string>();
+  const group = currentProject ? 'priority' : allGroup;
+  const layoutActions = canUseBoard && !bulkSelecting ? (
+    <TaskLayoutChoices value={showBoard ? group : 'list'} inProject={!!currentProject}
+      onChoose={(next) => {
+        if (currentProject) {
+          if (showBoard !== (next !== 'list')) {
+            void projects.setProjectViewMode(currentProject.id, next === 'list' ? 'list' : 'board');
+          }
+        } else {
+          if (next !== 'list') chooseGroup(next);
+          setAllBoard(next !== 'list');
+        }
+        setScopeDrawerOpen(false);
+      }} />
+  ) : undefined;
   const syncConfigured = !syncNeedsSignIn;
 
   /**
@@ -3389,6 +3401,7 @@ export function App(): React.JSX.Element {
                                   ? navCounts.abandoned
                                   : undefined
                   }
+                  actions={entry.filter.kind === 'all' && store.filter.kind === 'all' ? layoutActions : undefined}
                   active={isActive(store.filter, entry.filter)}
                   onClick={() => goToFilter(entry.filter)}
                 />
@@ -3397,6 +3410,11 @@ export function App(): React.JSX.Element {
 
             <ProjectsPanel
               onFilterWith={goToFilter}
+              layoutActions={currentProject ? layoutActions : undefined}
+              onColumnCreated={showBoard && group === 'project' ? (id) => {
+                setCreatedColumn(id);
+                setScopeDrawerOpen(false);
+              } : undefined}
               showTagsSection={visibleSmartSet.has('tags')}
               betweenSections={
                 visibleSmartSet.has('filters') ? (
@@ -3653,15 +3671,7 @@ export function App(): React.JSX.Element {
               落盘仍走 `features/tasks/sort-pref.ts`。
             */}
             {contentView === 'calendar' ? (
-              <CalendarHeaderToolbar
-                // 🔴 与 `visibleMainTabs` 同一个来源，不是"再问一遍开关"：
-                // 下拉里出现「时间线」而模块是关的 ⇒ 这条下拉就成了
-                // 绕过功能模块开关的第二条入口（`contentView` 只看 `view`）。
-                timelineEnabled={enabledModules.has('timeline')}
-                onOpenTimeline={() => {
-                  goToView('timeline');
-                }}
-              />
+              <CalendarHeaderToolbar />
             ) : null}
             {/*
               🔴 工单 H9（2026-10-06）：`<SyncBar/>` **不在这里了** —— 它搬进 rail 底部
@@ -3695,7 +3705,7 @@ export function App(): React.JSX.Element {
               浮层关掉时它回到的是**一个还挂在树上的元素**（菜单项在选完那一刻就没了）。
             */}
             {/*
-              列表和看板共用当前范围，布局入口收在任务菜单里。
+              列表和看板共用当前范围，布局入口归侧栏的当前行。
 
               ⚠️ 排序那三项在**空列表时也渲染**（原来 gate 在 `visible.length > 0`）：
               排序是视图属性，不该随数据条数出现和消失。
@@ -3721,12 +3731,6 @@ export function App(): React.JSX.Element {
                   label={t('web.shell.overflow.label')}
                   testID="task-menu"
                 >
-                  {canUseBoard && !showBoard && (
-                    <MenuItem testID="task-layout-toggle" onSelect={toggleLayout}
-                      icon={<Columns3 size={ICON_SIZE.sm} aria-hidden="true" />}>
-                      {t('web.kanban.show')}
-                    </MenuItem>
-                  )}
                   <MenuSection>{t('web.shell.overflow.sortSection')}</MenuSection>
                   {TASK_SORT_KEYS.map((key) => (
                     <MenuItem
@@ -4218,9 +4222,11 @@ export function App(): React.JSX.Element {
           )}
           {showBoard && (
             <KanbanView
-              key={currentProject?.id ?? 'all'}
+              key={JSON.stringify([currentProject?.id, group])}
               projectId={currentProject?.id}
-              onShowList={toggleLayout}
+              group={group}
+              createdColumn={group === 'project' ? createdColumn : undefined}
+              onReveal={() => setCreatedColumn(undefined)}
               tasks={visible}
               projects={projects.projects}
               onOpenTask={openTask}

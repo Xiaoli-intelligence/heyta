@@ -2,22 +2,22 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-15 18:52:22` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`4b18b7bf138b50a36633d7eb2946434fd9a5c4a4c6a39e7046471a4952fe9c83`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-15 19:12:15` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`59acdcc5cf93778800eeaefb4a5711648431f6c1c4e7c0876f969de75e17c9f0`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4644** 个 · 约 **50.8 MB**
-- 语言分布：TS 2668、JS 886、TSX 623、Shell 196、Python 105、Swift 70、Kotlin 53、C# 22、C 20、Ruby 1
+- 源码文件：**4648** 个 · 约 **50.8 MB**
+- 语言分布：TS 2670、JS 887、TSX 624、Shell 196、Python 105、Swift 70、Kotlin 53、C# 22、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 2138 | 17054 KB | 查项目约定 |
+| `apps/` | 2142 | 17054 KB | 查项目约定 |
 | `packages/` | 1056 | 13412 KB | 查项目约定 |
 | `server/` | 454 | 6708 KB | 查项目约定 |
-| `scripts/` | 387 | 7263 KB | 查项目约定 |
+| `scripts/` | 387 | 7265 KB | 查项目约定 |
 | `research/` | 372 | 4856 KB | 查项目约定 |
-| `e2e/` | 232 | 2707 KB | 查项目约定 |
+| `e2e/` | 232 | 2706 KB | 查项目约定 |
 | `design-system/` | 2 | 36 KB | 查项目约定 |
 | `assets/` | 1 | 2 KB | 查项目约定 |
 | `design-demos/` | 1 | 1 KB | 查项目约定 |
@@ -57,11 +57,11 @@
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
-| `packages/i18n/src/index.ts` | 721 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/i18n/src/index.ts` | 723 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/domain/src/index.ts` | 659 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
 | `packages/app-host/src/index.ts` | 443 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 383 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 363 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/design-system/src/index.ts` | 365 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/sync-core/src/index.ts` | 207 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 180 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `packages/op-log/src/index.ts` | 156 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
@@ -99,7 +99,7 @@
 - `apps/mobile/src/App.tsx` → `GlobalErrorUtils`, `installMobileGlobalErrorHandler`, `handleMobileBoundaryError`, `Shell`, `flush`, `App`, `LocaleHost`, `Root`
 - `apps/node-host/src/index.ts` → （无顶层定义 / 未抽出）
 - `apps/web/dist-types/main.js` → `reportWebErrorBoundary`, `renderFatal`
-- `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `toggleLayout`, `onKey`, `onKey` …(+4)
+- `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `onKey`, `onKey`, `onKey` …(+3)
 - `packages/app-host/src/connectors/index.ts` → （无顶层定义 / 未抽出）
 - `packages/inbound-core/src/index.ts` → （无顶层定义 / 未抽出）
 

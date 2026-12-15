@@ -52,6 +52,7 @@
 |---|---|
 | 环境陷阱**正文**（编号只增不改，引用写「§7 #N」） | [`docs/reference/environment-traps.md`](docs/reference/environment-traps.md) |
 | 迁移权威规范 | [`server/prisma/migrations/README.md`](server/prisma/migrations/README.md) |
+| 产品交互原则与导航归属 | [目的地、范围、布局与页内动作](docs/plans/product-principles-2026-11.md#product-interaction) · [验证范围](docs/reference/design-system-behavior.md#navigation-checks) |
 | 设计系统规则与理由 | [`design-system/heyta/MASTER.md`](design-system/heyta/MASTER.md) |
 | 设计变量唯一事实源 | [`packages/design-system/src/tokens.css`](packages/design-system/src/tokens.css) |
 | AI 架构 / AI 入口文档 | [`docs/reference/ai-architecture.md`](docs/reference/ai-architecture.md) · [`docs/plans/ai-strategy.md`](docs/plans/ai-strategy.md) |

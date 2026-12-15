@@ -18,7 +18,7 @@
  *  2. **原生 `<select data-testid="calendar-view-select">` 保留但视觉隐藏**（`.ht-content__cal-sr-only`）。
  *     它是**可访问的表单回退**（键盘/Tab/读屏仍能选档），同时让“按 value 切档”的既有判据继续成立；
  *     可见的分段控件 `CalendarViewTabs` 与它绑同一个 `view.view`。两者都是真控件，不是假控件。
- *  3. 「时间线」不是 `CalendarViewKind`（见下），仍只从 `⋮` 进，不进分段。
+ *  3. 「时间线」不是 `CalendarViewKind`（见下），从侧栏进入。
  */
 
 import { ICON_SIZE } from '@heyta/design-system';
@@ -48,7 +48,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock,
   SlidersHorizontal,
   Link2,
 } from 'lucide-react';
@@ -56,9 +55,6 @@ import { AnchoredMenu, MenuItem, MenuSection, MenuSeparator } from '../../lib/me
 import { Button, SideSheet } from '../../components/hta/index.js';
 import { CalendarDisplaySettingsSheet } from './CalendarDisplaySettingsSheet.js';
 import { CalendarSubscriptionsCard } from '../settings/CalendarSubscriptionsCard.js';
-
-/** 「时间线」那个 `<option value>`——刻意不是 `CalendarViewKind`，绝不交给 `store.setView`。 */
-const TIMELINE_VALUE = 'timeline';
 
 /**
  * 视图下拉上组的四个基础档，**顺序就是菜单顺序**（日 周 月 年）。
@@ -99,17 +95,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT';
 }
 
-export interface CalendarHeaderToolbarProps {
-  /** 功能模块「时间线」是否开着 —— 关掉时 `⋮` 里**不出现**这一档。 */
-  timelineEnabled: boolean;
-  /** 切到时间线视图（与 rail 上那个 tab 同一条路：`App.goToView('timeline')`）。 */
-  onOpenTimeline: () => void;
-}
-
-export function CalendarHeaderToolbar({
-  timelineEnabled,
-  onOpenTimeline,
-}: CalendarHeaderToolbarProps): React.JSX.Element {
+export function CalendarHeaderToolbar(): React.JSX.Element {
   const view = useCalendarViewStore();
   const labels = useCalendarLabels();
   const { t } = useI18n();
@@ -446,10 +432,6 @@ export function CalendarHeaderToolbar({
             value={view.view}
             onChange={(e) => {
               const next = e.target.value;
-              if (next === TIMELINE_VALUE) {
-                onOpenTimeline();
-                return;
-              }
               view.setView(next as CalendarViewKind);
             }}
           >
@@ -458,9 +440,6 @@ export function CalendarHeaderToolbar({
                 {t(CALENDAR_VIEW_LABEL_KEYS[kind])}
               </option>
             ))}
-            {timelineEnabled ? (
-              <option value={TIMELINE_VALUE}>{t('web.shell.views.timeline')}</option>
-            ) : null}
           </select>
         </label>
       </div>
@@ -475,7 +454,6 @@ export function CalendarHeaderToolbar({
       {/*
         视图下拉：上组 5 档（基础四档 + 日程），分割线，下组 2 档（多日 / 多周）。
         🔴 基础档走 `setView`（它会把 `extendedView` 归零），扩展档走 `setExtendedView`；
-           `'timeline'` 仍只能从 `⋮` 进，绝不混进这份菜单。
       */}
       <AnchoredMenu
         open={viewMenuOpen}
@@ -676,18 +654,6 @@ export function CalendarHeaderToolbar({
         >
           {t('web.calendar.more.share')}
         </MenuItem>
-        {timelineEnabled ? (
-          <>
-            <MenuSeparator />
-            <MenuItem
-              testID="calendar-open-timeline"
-              icon={<Clock size={ICON_SIZE.sm} aria-hidden="true" />}
-              onSelect={() => { onOpenTimeline(); }}
-            >
-              {t('web.shell.views.timeline')}
-            </MenuItem>
-          </>
-        ) : null}
         <MenuSeparator />
         <MenuItem
           testID="calendar-open-subscriptions"

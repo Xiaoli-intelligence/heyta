@@ -1,20 +1,7 @@
-/**
- * 「按时间看」那一族的**第三条路**（R11 批五下半 · §9.3 差异化第 3 条）
- * =====================================================================
- *
- * jsdom 那一份（`apps/web/tests/calendar-view-family.spec.tsx`）钉的是形状：
- * 点了能走、`'timeline'` 没被写进日历 store、模块关掉时这一档不出现。
- * **这一份钉的是"画出来了"**（AGENTS §6.2 规定一：界面结论只有截图算证据）。
- *
- * 走的顺序就是用户的手序：进日历 → 页头那个下拉选「时间线」→
- * 屏幕上**变成时间线** → 从 rail 回日历 → 档位还是原来那一档。
- * 最后那一步不是仪式：反方向没有第二个下拉（回日历只有 rail），
- * 所以"回得去"必须在真浏览器里量一次，而不是想当然。
- */
-
+/** 从侧栏访问时间线，再返回原日历档位。 */
 import { expect, test, type Page } from '@playwright/test';
 
-import { openApp } from './helpers';
+import { openReturningApp, switchView } from './helpers';
 
 const APP_ZH = '/?lang=zh-CN';
 const BOARD = '[data-testid="calendar-board"]';
@@ -59,15 +46,16 @@ async function seedDatedTask(page: Page, stamp: string): Promise<void> {
   ).toBeVisible();
 }
 
-test('🔴 下拉里选「时间线」⇒ 这一屏真的换成时间线，而 rail 回得来', async ({ page }) => {
+test('🔴 侧栏选「时间线」⇒ 这一屏真的换成时间线，而 rail 回得来', async ({ page }) => {
   const errors = watchConsole(page);
   const stamp = Date.now().toString().slice(-6);
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await seedDatedTask(page, stamp);
   await gotoCalendar(page);
 
-  await page.selectOption(VIEW_SELECT, 'timeline');
+  await expect(page.locator(VIEW_SELECT + ' option[value="timeline"]')).toHaveCount(0);
+  await switchView(page, '时间线');
   await expect(page.locator(TIMELINE)).toBeVisible();
   // 🔴 月历**整块换掉**，不是叠在下面：两屏同时挂在 DOM 里意味着
   //    内容区没按视图分叉，那"切过去"只是盖了一层。

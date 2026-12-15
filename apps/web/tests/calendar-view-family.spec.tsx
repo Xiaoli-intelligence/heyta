@@ -1,29 +1,4 @@
-/**
- * 「按时间看」这一族的档位下拉（R11 批五下半 · §9.3 差异化第 3 条）
- * ==================================================================
- *
- * 产品负责人挑的差异化第 3 条原话是**"视图族可以多一档「时间线」"**，
- * 理由是"『按时间看』的两个入口合成一族，比硬凑日/周/年更有辨识度"。
- * 于是月 / 周 / 时间线 **共用页头那一个下拉**。
- *
- * ## 这个文件钉的是哪三件事
- *
- * 1. **点了真能走**：选「时间线」⇒ 渲染出时间线那一屏。
- *    这条是"一排点了没反应的菜单项"（§9.3 明确不做的事）的反面判据。
- * 2. 🔴 **它不进日历 store**：那次分叉必须真的分叉。
- *    如果有人图省事把 `'timeline'` 交给 `setView`，就得到
- *    "下拉显示时间线、日历还是月历"的第三态 —— **两头都不报错**，
- *    所以这里显式断言 `store.view` 仍然是 `CalendarViewKind`。
- *    ⚠️ 判据 1 单独**挡不住**这种写法（臂 R 实测：面板照样切过去，① 照样绿，
- *      红的是 ②），两条要一起看。
- * 3. **模块关掉时这一档不出现**：功能模块「时间线」关掉的设备上是**两档**。
- *    这条不是审美 —— `contentView` 只看 `view`、不看开关，
- *    所以下拉是**唯一**需要自己判断的地方；漏了就等于给了用户一条绕过开关的路。
- *
- * ⚠️ 真浏览器那一份在 `e2e/tests/calendar-week.spec.ts` 最后一例
- *   （断的是**看得见的字**：`['月','周','时间线']`）。
- */
-
+/** 日历粒度归日历，跨模块跳转只走侧栏，回来保留时间范围。 */
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -61,7 +36,10 @@ function setModules(overrides: Record<string, boolean>): void {
   localStorage.setItem('heyta.shell.modules', JSON.stringify(overrides));
 }
 
+const { prepareReturningDevice } = await import('./returning-device.js');
+
 async function mount(): Promise<void> {
+  prepareReturningDevice();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -141,15 +119,17 @@ afterEach(() => {
 });
 
 describe('日历页头的「按时间看」档位下拉', () => {
-  it('🔴 选「时间线」⇒ 真的切到时间线那一屏，而日历 store 里**没有** timeline 这个档位', async () => {
+  it('侧栏切到时间线，日历档位保持不变', async () => {
     await mount();
     await openCalendar();
-    expect(viewOptionLabels()).toEqual(['日', '周', '月', '年', '时间线']);
-
-    await chooseView('timeline');
+    expect(viewOptionLabels()).toEqual(['日', '周', '月', '年']);
+    const timeline = () => [...document.querySelectorAll<HTMLElement>('[role="tab"], .ht-rail__more-item')]
+      .find((button) => button.textContent?.trim() === '时间线');
+    if (!timeline()) await click(container!.querySelector('.ht-rail__more button'));
+    await click(timeline() ?? null);
 
     // ① 点了真能走：时间线那一屏在 DOM 里，月历**不在**了。
-    expect(q('timeline-view'), '选了「时间线」却没有切过去（点了没反应的那一档）').not.toBeNull();
+    expect(q('timeline-view'), '侧栏未打开时间线').not.toBeNull();
     expect(q('calendar-board'), '切到时间线后月历还在内容区').toBeNull();
 
     // ② 🔴 那条分叉：`'timeline'` 是**外壳的视图**，不是日历 store 的字段。

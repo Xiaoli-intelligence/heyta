@@ -14,9 +14,7 @@
  * 2. 🔴 **四档都点得动**：选完之后界面真的换成那一段（月/周数格子、日/年数板子），
  *    而标题四档各说各的 —— 「点了没反应的菜单项」那一类在这里会当场红。
  *    这条打的正是 goal 那句立场：**下拉里只放真的能用的档位**。
- * 3. `timeline` 只允许出现在**四个档之后**（它是外壳视图，不是日历档位），
- *    除它以外不许有第五个 `<option>` 凭空长出来。
- *
+ * 3. 跨模块的时间线只能从侧栏打开。
  * ⚠️ 浏览器截不了原生 `<select>` 展开的那层（它是 OS 画的，不在页面里），
  *    所以这里的图证的是"四档都在页面上、年档真的摊开了"，展开态由 DOM 断言负责。
  */
@@ -24,7 +22,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
-import { openApp, switchView } from './helpers';
+import { openReturningApp, switchView } from './helpers';
 
 const APP_ZH = '/?lang=zh-CN';
 const VIEW_SELECT = '[data-testid="calendar-view-select"]';
@@ -43,7 +41,6 @@ const YEAR_BOARD = '[data-testid="calendar-board-year"]';
 const YEAR_MONTH_CARD = '[data-testid^="calendar-board-year-month-"][role="button"]';
 const YEAR_MONTH_ANY_PREFIX = '[data-testid^="calendar-board-year-month-"]';
 const DAY_BOARD = '[data-testid="calendar-board-day"]';
-const TIMELINE_VALUE = 'timeline';
 /** 证据落在**受版本控制**的目录里（`e2e/test-results/` 每趟会被清掉）。 */
 const SHOT = (name: string): string => `../apps/web/evidence/calendar-view-options/${name}.png`;
 
@@ -119,7 +116,7 @@ async function gotoCalendarMonth(page: Page): Promise<void> {
 test('🔴 档位下拉里画的就是共享那份表（顺序 / 键 / 词条文本三样都现读真源）', async ({ page }) => {
   const errors = watchConsole(page);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await gotoCalendarMonth(page);
 
   const { order, labelKey } = await sharedViewTable();
@@ -131,23 +128,8 @@ test('🔴 档位下拉里画的就是共享那份表（顺序 / 键 / 词条文
   // ① 先截图再断言（§6.2 规定一 1：失败时也要有图）。
   await page.screenshot({ path: SHOT('view-select-closed'), fullPage: false });
 
-  /*
-    ② 🔴 除"共享那四档 + 外壳的时间线"之外不许有别的 option。
-      这条挡的是"凭空多一档"（点了没反应那一类）与"档位表被抄回宿主后长歪"。
-  */
-  const allowed = new Set([...order, TIMELINE_VALUE]);
-  for (const o of rendered) {
-    expect(allowed.has(o.value), `下拉里出现一个不属于共享那份表的档位：${o.value}`).toBe(true);
-  }
-  const calendarOnly = rendered.filter((o) => o.value !== TIMELINE_VALUE).map((o) => o.value);
-  expect(calendarOnly, '档位顺序与共享那份 CALENDAR_VIEW_ORDER 不一致').toEqual(order);
+  expect(rendered.map((o) => o.value), '只提供共享日历档位，禁止混入跨模块导航').toEqual(order);
   expect(new Set(rendered.map((o) => o.value)).size, '下拉里有重复档位').toBe(rendered.length);
-  const timelineAt = rendered.findIndex((o) => o.value === TIMELINE_VALUE);
-  if (timelineAt >= 0) {
-    expect(timelineAt, '「时间线」挤进了日历档位中间（它是外壳视图，只许排在四个档之后）').toBe(
-      rendered.length - 1,
-    );
-  }
 
   /*
     ③ 🔴 每档的字 = 它绑定的那个键在 zh 表里的值。
@@ -170,7 +152,7 @@ test('🔴 档位下拉里画的就是共享那份表（顺序 / 键 / 词条文
 test('🔴 四档都点得动，而且标题四档各说各的那一段', async ({ page }) => {
   const errors = watchConsole(page);
   await page.setViewportSize({ width: 1280, height: 720 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await gotoCalendarMonth(page);
 
   const { order } = await sharedViewTable();

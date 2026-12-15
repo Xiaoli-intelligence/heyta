@@ -25,8 +25,8 @@ for (const key of Object.keys(labels) as (keyof typeof labels)[])
     await page.setViewportSize({ width: 1440, height: 900 });
     await openReturningApp(page);
     if (key === 'kanban') {
-      await page.getByTestId('task-menu-open').click();
-      await page.getByTestId('task-layout-toggle').click();
+      await page.getByTestId('sidebar-inbox-options').click();
+      await page.getByTestId('sidebar-layout-priority').click();
     } else if (key !== 'tasks') await switchView(page, labels[key]);
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });

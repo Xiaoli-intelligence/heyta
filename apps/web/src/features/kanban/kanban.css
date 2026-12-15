@@ -11,20 +11,6 @@
   min-block-size: 0;
   flex: 1;
 }
-.ht-content__board-tools {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--ht-space-2);
-  background: var(--ht-color-surface);
-  margin-inline: calc(-1 * var(--ht-screen-gutter));
-  padding: 0 var(--ht-screen-gutter) var(--ht-space-3);
-}
-.ht-content__board-tools > span {
-  color: var(--ht-color-foreground-muted);
-  margin-inline-start: auto;
-}
-.ht-content__board-tools > button { color: var(--ht-color-primary); }
 .ht-content__board-scroll {
   flex: 1;
   overflow: auto;

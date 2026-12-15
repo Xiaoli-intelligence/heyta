@@ -86,9 +86,9 @@ const NOT_A_FIELD_ALLOW = [
   {
     file: 'apps/web/src/features/calendar/CalendarHeaderToolbar.tsx',
     why:
-      '视图切换（月/周/时间轴）住在 56px 高的表头里，是**工具栏控件**不是录入字段；'
+      '视图切换（日/周/月/年）住在 56px 高的表头里，是**工具栏控件**不是录入字段；'
       + '它套进"标签列 + 控件"会让表头长出一个 6rem 的槽。判据：这一处没有提交动作，'
-      + '选完即导航（`view.setView` / `onOpenTimeline`）。',
+      + '选完即切换日历粒度（`view.setView`）。',
   },
 ];
 

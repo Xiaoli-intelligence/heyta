@@ -1031,6 +1031,40 @@
   font-size: var(--ht-font-size-xs);
 }
 
+.ht-sidebar__primary-row {
+  display: flex;
+  flex-wrap: wrap;
+  position: relative;
+  align-items: center;
+}
+
+.ht-sidebar__primary-row > .ht-nav__item {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.ht-sidebar__layouts {
+  display: grid;
+  padding-inline-start: var(--ht-sidebar-inset);
+  gap: var(--ht-space-1);
+  padding-block: var(--ht-space-1);
+}
+
+.ht-sidebar__layouts > button {
+  justify-content: flex-start;
+  min-inline-size: 0;
+  font-size: var(--ht-font-size-sm);
+}
+
+.ht-sidebar__layouts > button[aria-pressed="true"] {
+  color: var(--ht-color-primary);
+  background: var(--ht-color-primary-subtle);
+}
+
+.ht-sidebar__primary-row:has([open]) > .ht-nav__item {
+  padding-inline-end: var(--ht-sidebar-action);
+}
+
 /* 桌面端将“更多”叠放在计数位，触控端保留单独的可点区域。 */
 .ht-sidebar__row-actions > summary {
   display: grid;
@@ -1083,7 +1117,15 @@
     inset-block-start: 0;
   }
 
-  .ht-sidebar__library :not(:hover, :focus-within) > .ht-sidebar__row-actions:not([open]),
+  .ht-sidebar__primary-row > .ht-nav__item {
+    padding-inline-end: var(--ht-sidebar-action);
+  }
+
+  .ht-sidebar__library [role="button"]:has(+ .ht-sidebar__row-actions .ht-sidebar__layouts) > .ht-nav__count {
+    margin-inline-end: 0;
+  }
+
+  .ht-sidebar__library :not(:hover, :focus-within) > .ht-sidebar__row-actions:not([open], :has(.ht-sidebar__layouts)),
   .ht-sidebar__filter-item:not(:hover, :focus-within) > .ht-sidebar__organizer-add {
     opacity: 0;
     pointer-events: none;

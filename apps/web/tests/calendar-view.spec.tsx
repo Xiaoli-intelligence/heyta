@@ -71,7 +71,10 @@ function byText(text: string): HTMLElement | undefined {
   ) as HTMLElement | undefined;
 }
 
+const { prepareReturningDevice } = await import('./returning-device.js');
+
 async function mount(): Promise<void> {
+  prepareReturningDevice();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
@@ -428,10 +431,7 @@ describe('日历视图（Web）', () => {
       'month',
       'year',
     ]);
-    // ⚠️ 2026-10-03 批五下半起，这一栏还多一项 `'timeline'` —— 它**不是**日历档位，
-    //    而是外壳视图的跳转（点了真能走，且不会写进日历 store）。
-    //    那一条的形状由 `calendar-view-family.spec.tsx` 钉，这里只登记"没有第六种东西"。
-    expect(options).toEqual(['day', 'week', 'month', 'year', 'timeline']);
+    expect(options).toEqual(['day', 'week', 'month', 'year']);
   });
 
   it('功能模块里能关掉日历 —— 关掉之后 rail 上就没有它了', async () => {

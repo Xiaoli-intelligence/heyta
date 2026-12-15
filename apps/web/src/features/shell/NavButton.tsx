@@ -1,5 +1,5 @@
 /**
- * 侧栏导航行（Web 端）。从 `App.tsx` 抽出，逻辑逐字未动。
+ * 侧栏导航行（Web 端）。可选的行内菜单与导航按钮互为兄弟。
  *
  * 🔴 `count > 0` / `ht-nav__count` 这两个字符串被
  * `apps/landing/tests/mockup-shell-shape.spec.tsx` 的 #2 四象限计数对账读取 ——
@@ -9,17 +9,20 @@
 import React from 'react';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n } from '@heyta/i18n';
+import { SidebarRowActions } from './SidebarRowActions.js';
 import type { NavEntry } from './view-tabs.js';
 
 export function NavButton({
   entry,
   count,
   active,
+  actions,
   onClick,
 }: {
   entry: NavEntry;
   count?: number;
   active: boolean;
+  actions?: React.ReactNode;
   onClick: () => void;
 }): React.JSX.Element {
   const { t } = useI18n();
@@ -34,7 +37,7 @@ export function NavButton({
     判天数同源又会把计数读成天数。两个数必须各有自己的探针。
   */
   const testID = `nav-scope-${entry.filter.kind}`;
-  return (
+  const row = (
     <button type="button" className="ht-nav__item" aria-current={active} onClick={onClick} data-testid={testID}>
       {entry.swatch !== undefined ? (
         <span className="ht-nav__lead">
@@ -50,5 +53,14 @@ export function NavButton({
         </span>
       )}
     </button>
+  );
+  if (!actions) return row;
+  return (
+    <div className="ht-sidebar__primary-row">
+      {row}
+      <SidebarRowActions testID="sidebar-inbox-options" title={t(entry.labelKey)}>
+        {actions}
+      </SidebarRowActions>
+    </div>
   );
 }

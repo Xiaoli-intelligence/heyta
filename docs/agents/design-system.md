@@ -9,6 +9,8 @@
 
 ## 5. 设计系统（UI 代码必读）
 
+跨模块跳转、范围与布局的归属先按[产品导航与交互原则](../plans/product-principles-2026-11.md#product-interaction)判断。
+
 **唯一事实源：[`packages/design-system/src/tokens.css`](../../packages/design-system/src/tokens.css)。**
 规则与理由见 [`design-system/heyta/MASTER.md`](../../design-system/heyta/MASTER.md)（**不复制取值表**）。
 

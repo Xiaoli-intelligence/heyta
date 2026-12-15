@@ -35,6 +35,8 @@
 
 ## 0. 给我（AI agent）的检索说明
 
+跨模块跳转、范围与布局的归属先按[产品导航与交互原则](../../docs/plans/product-principles-2026-11.md#product-interaction)判断。
+
 构建某个页面时：
 1. 先读本文档
 2. 再检查 `design-system/heyta/pages/<page>.md` 是否存在。存在则其规则**覆盖**本文档

@@ -29,11 +29,9 @@ import {
 
 import { selection, useSelected } from '../../lib/selection.js';
 import { useTaskStore } from '../tasks/store.js';
-import { Button, IconButton, Popover, Tabs } from '../../components/hta/index.js';
+import { Button, IconButton, Popover } from '../../components/hta/index.js';
 import type { DueDisplayMode } from '../../lib/due-display.js';
 import { UndoReceipt } from '../../lib/feedback/UndoReceipt.js';
-import { CategoryCreateDialog } from '../categories/CategoryCreateDialog.js';
-import { useProjectStore } from '../projects/store.js';
 import { moveBlockedForTask } from '../share/share-move-guards.js';
 import { BoardEditor } from '../tasks/BoardEditor.js';
 import { TaskRowMeta } from '../tasks/row-meta.js';
@@ -51,11 +49,52 @@ function initialGroup(hasLists: boolean): Group {
   return hasLists ? 'project' : 'priority';
 }
 
+export function useBoardGroup(hasLists: boolean) {
+  const [group, setGroup] = useState<Group>(() => initialGroup(hasLists));
+  return [group, (next: Group) => {
+    setGroup(next);
+    try { localStorage.setItem(preference, next); } catch { /* 只保留本次选择 */ }
+  }] as const;
+}
+
+export function TaskLayoutChoices({ value, inProject, onChoose }: {
+  value: Group | 'list';
+  inProject: boolean;
+  onChoose: (next: Group | 'list') => void;
+}) {
+  const { t } = useI18n();
+  const close = (element: HTMLElement) => {
+    const menu = element.closest('details');
+    if (menu) {
+      menu.open = false;
+      menu.querySelector('summary')?.focus();
+    }
+  };
+  return (
+    <div role="group" className="ht-sidebar__layouts" aria-label={t('web.projects.settings.viewMode')}>
+      {(['list', 'priority', 'project'] as const).map((key) => {
+        if (inProject && key === 'project') return null;
+        const Icon = key === 'list' ? List : key === 'priority' ? Flag : Folder;
+        return (
+          <Button key={key} tone="ghost" size="sm" data-testid={`sidebar-layout-${key}`}
+            aria-pressed={value === key} leadingIcon={<Icon size={ICON_SIZE.sm} aria-hidden="true" />}
+            onClick={(event) => { close(event.currentTarget); onChoose(key); }}>
+            {key === 'list' ? t('web.projects.settings.view.list') :
+              [t('web.projects.settings.view.board'), t(`web.kanban.${key}`)].join(' · ')}
+          </Button>
+        );
+      })}
+    </div>
+  );
+}
+
 interface KanbanViewProps {
   tasks: readonly Task[];
   projects: readonly Project[];
   projectId?: string;
-  onShowList?: () => void;
+  group?: Group;
+  createdColumn?: string;
+  onReveal?: () => void;
   dueDisplay?: DueDisplayMode;
   onOpenTask?: (id: string) => void;
   onMoveTask: (taskId: string, projectId: string | undefined) => void | Promise<void>;
@@ -209,13 +248,11 @@ function MoveIllustration() {
   );
 }
 
-export function KanbanView({ tasks, projects, projectId, onShowList, dueDisplay = 'date', onOpenTask, onMoveTask }: KanbanViewProps) {
+export function KanbanView({ tasks, projects, projectId, group = initialGroup(projects.length > 0), createdColumn, onReveal, dueDisplay = 'date', onOpenTask, onMoveTask }: KanbanViewProps) {
   const { t } = useI18n();
   const store = useTaskStore();
   const selectedTaskId = useSelected('task');
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-  const [group, setGroup] = useState<Group>(() => projectId ? 'priority' : initialGroup(projects.length > 0));
-  const [newList, setNewList] = useState(false);
   const [draft, setDraft] = useState<TaskBoardColumn>();
   const [reveal, setReveal] = useState<string>();
   const [drag, setDrag] = useState<{ id: string; from: string }>();
@@ -232,14 +269,16 @@ export function KanbanView({ tasks, projects, projectId, onShowList, dueDisplay 
     col.tasks.map((task) => [task.id, col.id] as const))), [columns]);
 
   useEffect(() => {
-    if (!reveal) return;
+    const target = createdColumn ?? reveal;
+    if (!target) return;
     const column = Array.from(scroll.current?.querySelectorAll<HTMLElement>('[data-testid^="kanban-col-"]') ?? [])
-      .find((el) => el.dataset.testid === 'kanban-col-' + reveal);
+      .find((el) => el.dataset.testid === 'kanban-col-' + target);
     if (column) {
       column.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+      if (createdColumn) onReveal?.();
       setReveal(undefined);
     }
-  }, [columns, reveal]);
+  }, [columns, reveal, createdColumn, onReveal]);
 
   const move = async ({ id, from, to }: Transfer, reverting = false) => {
     const plan = boardMove(columns, id, from, to);
@@ -287,26 +326,6 @@ export function KanbanView({ tasks, projects, projectId, onShowList, dueDisplay 
 
   return (
     <section className="ht-content__board">
-      <div className="ht-content__board-tools">
-        {onShowList && <Button tone="ghost" size="sm" leadingIcon={<List size={ICON_SIZE.sm} />}
-          data-testid="board-show-list" aria-label={t('web.kanban.list')} onClick={onShowList}>
-          {t('web.projects.settings.view.list')}
-        </Button>}
-        {!projectId && <Tabs value={group} label={t('web.kanban.group')} panelId="board-lanes" testID="board-group"
-          tabs={(['priority', 'project'] as const).map((key) => ({ key, label: t(`web.kanban.${key}`) }))}
-          onChange={(key) => {
-            if (key !== 'project' && key !== 'priority') return;
-            setGroup(key);
-            setError(undefined);
-            setUndo(undefined);
-            setReveal(undefined);
-            if (scroll.current) scroll.current.scrollLeft = 0;
-            try { localStorage.setItem(preference, key); } catch { /* session only */ }
-          }} />}
-        {!priority && <Button tone="ghost" size="sm" leadingIcon={<Plus size={ICON_SIZE.sm} />}
-          data-testid="board-new-list" onClick={() => setNewList(true)}>{t('web.projects.addNew')}</Button>}
-        {tasks.length > 0 && <span className="ht-type-body-sm">{hint}</span>}
-      </div>
       {error && <div role="alert">{error}</div>}
       {undo && moved && <UndoReceipt data-testid="board-undo"
         label={t('web.kanban.moved', { title: store.entities.tasks[undo.id]?.title ?? '', name: moved.title })}
@@ -326,7 +345,7 @@ export function KanbanView({ tasks, projects, projectId, onShowList, dueDisplay 
           if (drag && typeof to === 'string') void move({ ...drag, to });
         }}>
         <HeytaUiProvider>
-          <div id="board-lanes" ref={scroll} className="ht-content__board-scroll" role="tabpanel"
+          <div id="board-lanes" ref={scroll} className="ht-content__board-scroll" role="region"
             aria-label={t(`web.kanban.${group}`)}>
             <TaskBoard columns={columns} labels={boardLabels}
               onToggleTask={(id) => { void store.toggleComplete(id).catch(() => setError(t('web.board.failed'))); }}
@@ -358,13 +377,6 @@ export function KanbanView({ tasks, projects, projectId, onShowList, dueDisplay 
         </div>
       )}
       {draft && <BoardEditor draft={{ kind: 'kanban', column: draft, projectId }} close={() => setDraft(undefined)} />}
-      <CategoryCreateDialog open={newList} kind="project" supportsColor
-        existingNames={projects.map((item) => item.name)}
-        onClose={() => setNewList(false)}
-        onCreate={async ({ name, color }) => {
-          const id = await useProjectStore.getState().addProject(name, undefined, color);
-          if (id) setReveal(id);
-        }} />
     </section>
   );
 }

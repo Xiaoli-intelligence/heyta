@@ -56,7 +56,8 @@ import {
   tagTargetsFor,
   parseProjectIcon,
 } from '@heyta/domain';
-import { Archive, ChevronRight, Folder, List, MoreHorizontal, Plus, UserPlus } from 'lucide-react';
+import { SidebarRowActions } from '../shell/SidebarRowActions.js';
+import { Archive, ChevronRight, Folder, List, Plus, UserPlus } from 'lucide-react';
 import {
   archivedProjects,
   directChildCountsByProject,
@@ -89,24 +90,23 @@ import { restoreOrRefuse, undoReceiptFor } from '../../lib/feedback/undo-receipt
 
 export function ProjectsPanel({
   onFilterWith,
+  layoutActions,
+  onColumnCreated,
   betweenSections,
   showTagsSection = true,
 }: {
   /** 用户选了某个清单 / 标签。宿主负责切视图并落筛选（见文件头）。 */
   onFilterWith: (filter: TaskFilter) => void;
-  /** 插在「清单」与「标签」之间的侧栏区块（如「过滤器」），保持与侧栏左/右脊线同轴。 */
+  layoutActions?: React.ReactNode;
+  onColumnCreated?: (id: string) => void;
+  /** 插在清单和标签之间的侧栏区块。 */
   betweenSections?: React.ReactNode;
   /** 是否渲染「标签」分区（由设置 → 智能清单的三态可见性裁决）。 */
   showTagsSection?: boolean;
 }) {
   const { t } = useI18n();
   const renderActions = (item: { name: string }, actions: React.ReactNode) => (
-    <details className="ht-sidebar__row-actions" name="organizer-actions">
-      <summary aria-label={t('web.shell.tasks.more', { title: item.name })}>
-        <MoreHorizontal size={ICON_SIZE.sm} aria-hidden="true" />
-      </summary>
-      {actions}
-    </details>
+    <SidebarRowActions title={item.name}>{actions}</SidebarRowActions>
   );
   const projects = useProjectStore();
   const tasks = useTaskStore();
@@ -125,7 +125,7 @@ export function ProjectsPanel({
         className="ht-sidebar__branch"
         data-testid={`${kind}-${item.id}-toggle`}
         aria-expanded={expanded}
-        aria-label={t(expanded ? 'web.projects.collapseGroup' : 'web.projects.expandGroup', { name: item.name })}
+        aria-label={expanded ? t('web.projects.collapseGroup', { name: item.name }) : t('web.projects.expandGroup', { name: item.name })}
         onClick={() => setFolded(previous => {
           const next = new Set(previous[kind]);
           if (next.has(item.id)) next.delete(item.id);
@@ -458,7 +458,10 @@ export function ProjectsPanel({
                 </span>
               );
             }}
-            renderActions={renderActions}
+            renderActions={(item, actions) => renderActions(item, <>
+              {layoutActions && tasks.filter?.kind === 'project' && tasks.filter.projectId === item.id && layoutActions}
+              {actions}
+            </>)}
             renderItemExtra={(item) => (
               <>
                 <ColorSlotPicker
@@ -636,7 +639,10 @@ export function ProjectsPanel({
           onCreate={async ({ name, color, parentId }) => {
             if (createKind === 'project') {
               const id = await projects.addProject(name, parentId, color);
-              if (id !== undefined) onFilterWith({ kind: 'project', projectId: id });
+              if (id !== undefined) {
+                if (onColumnCreated) onColumnCreated(id);
+                else onFilterWith({ kind: 'project', projectId: id });
+              }
             } else {
               const id = await projects.addTag(name, parentId);
               if (id !== undefined) onFilterWith({ kind: 'tag', tagId: id });

@@ -51,6 +51,8 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = process.env.HEYTA_CHECK_ROOT ?? process.cwd();
 const APP = 'apps/web/src/App.tsx';
+const BOARD = 'apps/web/src/features/kanban/KanbanView.tsx';
+const CALENDAR = 'apps/web/src/features/calendar/CalendarHeaderToolbar.tsx';
 
 /**
  * 去掉注释，只留代码（行数不变）。
@@ -186,6 +188,16 @@ function elementAt(text, index) {
 
 const problems = [];
 
+// 产品原则 §1「导航与交互」。这里只检查已知壳层和跨模块跳转，日期粒度、排序和抽屉开关仍属页内操作。
+const board = read(BOARD);
+const calendar = read(CALENDAR);
+if (board === null || /<(?:Tabs|nav|TaskLayoutChoices)\b|role=["']tablist|onShowList|board-tools/.test(board)) {
+  problems.push(['board-navigation', `${BOARD} 看板布局选择应由侧栏当前范围提供。`]);
+}
+if (calendar === null || /onOpenTimeline|web\.shell\.views\.|["']timeline["']|\bgoToView\b/.test(calendar)) {
+  problems.push(['calendar-destination', `${CALENDAR} 日历档位只控制时间范围，跨模块跳转归侧栏。`]);
+}
+
 const app = read(APP);
 if (app === null) {
   problems.push(['app-missing', `${APP} 读不到，无法确认页头形状。`]);
@@ -212,6 +224,11 @@ if (app === null) {
   if (headerStart >= 0 && contentAt > headerStart) {
     const headerEnd = app.lastIndexOf('<', contentAt);
     const header = app.slice(headerStart, headerEnd);
+    const bar = app.lastIndexOf('<WebTopBar', headerStart);
+    const fullHeader = app.slice(bar < 0 ? headerStart : bar, headerEnd);
+    if (/\b(?:goToView|goToFilter|setView|toggleLayout|TaskLayoutChoices|layoutActions|setAllBoard)\b|task-layout-toggle|sidebar-layout-|<nav\b|role=["']tablist/.test(fullHeader)) {
+      problems.push(['header-destination', `${APP} 页头不得重复提供模块、清单或看板导航，复用侧栏。`]);
+    }
 
     /**
      * 非模式段：把**批量栏**从页头那一段里切掉。
@@ -415,6 +432,15 @@ if (problems.length === 0) {
 /* ── 自检：七臂都必须红，另有一条阳性对照 ────────────────────────── */
 
 const MUTATIONS = {
+  'header-destination': (files) => {
+    files[APP] = files[APP].replace('<CalendarHeaderToolbar />', "<MenuItem onSelect={() => goToView('timeline')} />");
+  },
+  'board-navigation': (files) => {
+    files[BOARD] = files[BOARD].replace('<DndContext ', '<Tabs value={group} /><DndContext ');
+  },
+  'calendar-destination': (files) => {
+    files[CALENDAR] = files[CALENDAR].replace('</select>', '<option value="timeline" /></select>');
+  },
   'menu-missing': (files) => {
     files[APP] = files[APP].replace('data-testid="task-menu-open"', 'data-testid="something-else"');
   },
@@ -467,6 +493,9 @@ const MUTATIONS = {
 };
 
 const ARMS = [
+  ['L 页头菜单重新跳转模块', 'header-destination'],
+  ['M 看板正文重建切换栏', 'board-navigation'],
+  ['N 日历档位混入时间线', 'calendar-destination'],
   ['A 删掉页头那枚 ⋯ ⇒ 红并点名 menu-missing', 'menu-missing'],
   ['B 页头再开一枚 ⋯ ⇒ 红并点名 menu-duplicated', 'menu-duplicated'],
   ['C 页头塞回一枚原生下拉 ⇒ 红并点名 header-native-select', 'header-native-select'],
@@ -483,6 +512,7 @@ function fixtureRoot(apply) {
   const abs = join(ROOT, APP);
   if (!existsSync(abs)) throw new Error(`夹具缺文件：${APP}`);
   const files = { [APP]: readFileSync(abs, 'utf8') };
+  for (const rel of [BOARD, CALENDAR]) files[rel] = readFileSync(join(ROOT, rel), 'utf8');
 
   /**
    * 🔴 样式表必须一起进夹具：格 8/9 量的是 `apps/web/src/styles/**`。

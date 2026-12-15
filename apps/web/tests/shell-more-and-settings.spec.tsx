@@ -26,7 +26,7 @@ import { LocaleHost } from '../src/lib/locale-host.js';
 import { DETAIL_FITS_QUERY } from '../src/lib/breakpoints.js';
 import { selection } from '../src/lib/selection.js';
 import { useTaskStore } from '../src/features/tasks/store.js';
-import { usePrivacyStore } from '../src/features/privacy/store.js';
+import { prepareReturningDevice } from './returning-device.js';
 import { openSettingsViaAvatar } from './open-settings-via-avatar.js';
 
 (globalThis as unknown as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
@@ -86,10 +86,7 @@ beforeEach(async () => {
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
   localStorage.clear();
-  // 导航交互发生在引导结束后；预览期间底下的 rail 跟随引导步骤。
-  localStorage.setItem('heyta.onboarded', '1');
-  localStorage.setItem('privacy.consent', JSON.stringify({ decision: 'local-only', decidedAt: new Date().toISOString() }));
-  usePrivacyStore.setState({ open: false, reason: 'first-launch', notPersisted: false });
+  prepareReturningDevice();
   __resetOpLogForTests();
   await initOpLog();
 });
@@ -138,17 +135,21 @@ describe('W1：rail 主段 + 更多菜单（接线层）', () => {
     ).toBeNull();
   });
 
-  it('任务菜单首项直接进入看板，可原地返回列表', async () => {
+  it('列表与看板共用侧栏范围，页头和内容区没有第二套导航', async () => {
     mount();
     const click = async (key: string) => act(async () => {
       document.querySelector<HTMLButtonElement>(`[data-testid="${key}"]`)!.click();
     });
     await click('task-menu-open');
-    expect(document.querySelector('[data-testid="task-menu"] [role^="menuitem"]')?.getAttribute('data-testid'))
-      .toBe('task-layout-toggle');
-    await click('task-layout-toggle');
+    expect(document.querySelector('[data-testid="task-menu"]')?.textContent).not.toContain('看板');
+    await click('task-menu-open');
+    await click('sidebar-inbox-options');
+    await click('sidebar-layout-priority');
     expect(document.querySelector('[data-testid="kanban-view"]')).not.toBeNull();
-    await click('board-show-list');
+    expect(document.querySelector('.ht-content [role="tablist"], .ht-content [data-testid^="sidebar-layout-"]')).toBeNull();
+    expect(document.querySelector('[data-testid="sidebar-inbox-options"]')?.closest('details')?.open).toBe(false);
+    await click('sidebar-inbox-options');
+    await click('sidebar-layout-list');
     expect(document.querySelector('[data-testid="task-list"]')).not.toBeNull();
   });
 
