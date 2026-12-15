@@ -23,15 +23,18 @@
  * `scripts/check-ui-provider.mjs` 的 `PROVIDER_DEPENDENT` —— 漏登记 = 没有门禁。
  */
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 import { planTimelineRows, type TimelineTaskLike } from '@heyta/app-host';
 import type { LocalDate } from '@heyta/domain';
 import { HeytaUiProvider, TimelineBoard, type TimelineScheduleChange } from '@heyta/ui';
 
+import { BoardEditor } from '../tasks/BoardEditor.js';
+import { useI18n } from '@heyta/i18n';
 import { useTimelineLabels } from './labels.js';
 
 export interface TimelinePanelProps {
+  readonly editable?: boolean;
   /** 要排的任务。顺序 = 输入序；板上的**显示**序由共享层按落笔时刻排序。 */
   readonly tasks: readonly TimelineTaskLike[];
   /**
@@ -59,7 +62,13 @@ export interface TimelinePanelProps {
 
 export function TimelinePanel(props: TimelinePanelProps): React.JSX.Element {
   const { tasks, today, now, onScheduleTask, onCreateAt, onOpenTask, activeTaskId } = props;
-  const labels = useTimelineLabels();
+  const explicit = useMemo(() => new Set(tasks.filter((task) =>
+    task.durationMinutes !== undefined && Number.isFinite(task.durationMinutes) && task.durationMinutes > 0,
+  ).map((task) => task.id)), [tasks]);
+  const labels = useTimelineLabels(explicit);
+  const { t } = useI18n();
+  const [editor, setEditor] = useState<{ at: number; task?: TimelineTaskLike }>();
+  const [failed, setFailed] = useState(false);
   // 规划是纯函数，但没必要每帧重算 —— `tasks` 变了才重排。
   const rows = useMemo(() => planTimelineRows(tasks), [tasks]);
 
@@ -68,7 +77,17 @@ export function TimelinePanel(props: TimelinePanelProps): React.JSX.Element {
       <TimelineBoard
         rows={rows}
         labels={labels.board}
-        {...(onScheduleTask === undefined ? {} : { onScheduleTask })}
+        onScheduleTask={onScheduleTask && ((id, change) => {
+          setFailed(false);
+          void Promise.resolve(onScheduleTask(id, change)).catch(() => setFailed(true));
+        })}
+        {...(props.editable && {
+          onCreateAt: (at: number) => setEditor({ at }),
+          onPickSchedule: (id: string) => {
+            const task = tasks.find((item) => item.id === id);
+            if (task) setEditor({ at: now ?? Date.now(), task });
+          },
+        })}
         {...(onCreateAt === undefined ? {} : { onCreateAt })}
         {...(today === undefined ? {} : { today })}
         {...(now === undefined ? {} : { now })}
@@ -76,6 +95,8 @@ export function TimelinePanel(props: TimelinePanelProps): React.JSX.Element {
         activeTaskId={activeTaskId}
         testID="timeline-view"
       />
+      {failed && <p role="alert">{t('web.board.failed')}</p>}
+      {editor && <BoardEditor draft={{ kind: 'timeline', ...editor }} close={() => setEditor(undefined)} />}
     </HeytaUiProvider>
   );
 }

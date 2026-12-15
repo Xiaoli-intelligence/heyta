@@ -81,7 +81,7 @@
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import type { HeytaNativeTokens } from '@heyta/design-system';
-import type { Quadrant, Task } from '@heyta/domain';
+import type { Quadrant, Task, TaskSortKey } from '@heyta/domain';
 import { TaskList, type TaskListLabels } from '../task-list/TaskList.js';
 import type { TaskRow } from '../task-list/model.js';
 import { useHeytaText, useHeytaTokens } from '../theme.js';
@@ -120,6 +120,9 @@ export interface QuadrantBoardLabels {
 }
 
 export interface QuadrantBoardProps {
+  readonly sorts?: Partial<Record<Quadrant, TaskSortKey>>;
+  readonly renderHeader?: (card: QuadrantCardModel) => React.ReactNode;
+
   /** 全部任务。**已完成与已删除的由领域层排除**，共享层不再判一次。 */
   /**
    * 板子的最小高度（px）。宿主量出来传进来。
@@ -401,6 +404,7 @@ function makeStyles(tokens: HeytaNativeTokens) {
 }
 
 export function QuadrantBoard({
+  sorts, renderHeader,
   minHeight,
   tasks,
   now,
@@ -428,7 +432,7 @@ export function QuadrantBoard({
 
   // 分桶与排序全在 `@heyta/domain`（`bucketByQuadrant`）与 `./model.ts`，
   // 这里只把结果摆出来 —— 组件里因此没有分支。
-  const cards = useMemo(() => toQuadrantCards(tasks, now), [tasks, now]);
+  const cards = useMemo(() => toQuadrantCards(tasks, now, sorts), [tasks, now, sorts]);
   const styles = useMemo(() => makeStyles(tokens), [tokens]);
 
   /**
@@ -464,12 +468,12 @@ export function QuadrantBoard({
 
   return (
     <View
-      style={[styles.board, minHeight === undefined ? undefined : { minHeight }]}
+      style={[styles.board, renderHeader && { padding: 0 }, minHeight === undefined ? undefined : { minHeight }]}
       testID={testID}
     >
-      <View style={styles.matrix}>
+      <View style={[styles.matrix, renderHeader && { gap: tokens['space.3'] }]}>
       {rows.map((row, rowIndex) => (
-        <View key={`row-${rowIndex}`} style={twoColumns ? styles.row : styles.stack}>
+        <View key={`row-${rowIndex}`} style={[twoColumns ? styles.row : styles.stack, renderHeader && { gap: tokens['space.3'] }, renderHeader && twoColumns && { flexBasis: 0 }]}>
           {row.map((card, cellIndex) => {
             const title = labels.title(card.quadrant);
             const hint = labels.hint(card.quadrant);
@@ -482,6 +486,8 @@ export function QuadrantBoard({
             const taskList = (
               <TaskList
                 tasks={card.tasks}
+                {...(sorts && { sort: sorts[card.quadrant] ?? 'manual' })}
+                rowDividers={!!renderHeader}
                 onToggleTask={onToggleTask}
                 onOpenTask={onOpenTask}
                 onLongPressTask={onLongPressTask}
@@ -504,8 +510,12 @@ export function QuadrantBoard({
                 key={card.quadrant}
                 style={[
                   styles.cell,
-                  showVertical ? styles.dividerRight : null,
-                  showHorizontal ? styles.dividerBottom : null,
+                  renderHeader ? {
+                    backgroundColor: tokens['color.surface'],
+                    borderRadius: tokens['radius.lg'],
+                    minWidth: 0,
+                  } : showVertical ? styles.dividerRight : null,
+                  !renderHeader && showHorizontal ? styles.dividerBottom : null,
                 ]}
                 testID={card.testID}
                 accessibilityRole="summary"
@@ -516,7 +526,7 @@ export function QuadrantBoard({
                   count: card.count,
                 })}
               >
-                <View style={styles.header}>
+                {renderHeader ? renderHeader(card) : <View style={styles.header}>
                   <View style={styles.headerRow}>
                     {/*
                       🔴 2026-11-25：**去掉标题前那个色点图标**，改成给标题**文字**上象限色
@@ -537,7 +547,7 @@ export function QuadrantBoard({
                   {hint === '' ? null : (
                     <Text style={[text['caption'], styles.cellHint]}>{hint}</Text>
                   )}
-                </View>
+                </View>}
 
                 {/*
                   🔴 卡里的行**就是** `TaskList` 渲染的行 —— 见文件头的核心契约。

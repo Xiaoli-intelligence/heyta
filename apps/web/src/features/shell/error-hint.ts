@@ -1,3 +1,4 @@
+import { isPoolBusy } from '../../lib/storage-startup.js';
 /**
  * 崩溃屏的建议：按**失败原因**取词条
  * ====================================
@@ -50,8 +51,7 @@ export function storageHintKey(failure: StorageFailure | undefined, error?: unkn
   // The OPFS SAH pool may throw a DOMException before SqliteAdapter can wrap
   // it as StorageError. Chromium's measured cross-tab failure has this exact
   // message; closing the old tab and reloading succeeds without data loss.
-  if (failure === undefined && error instanceof Error &&
-      error.message.includes('Access Handles cannot be created if there is another open Access Handle')) {
+  if (failure === undefined && isPoolBusy(error)) {
     return 'web.error.storage.blockedHint';
   }
   return failure === undefined ? 'web.error.storage.hint' : HINT_KEY[failure.kind];

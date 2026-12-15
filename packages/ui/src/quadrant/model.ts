@@ -30,7 +30,7 @@
  * 文案一律由宿主注入。
  */
 
-import { Quadrant, bucketByQuadrant, manualOrderKey, type Task } from '@heyta/domain';
+import { Quadrant, bucketByQuadrant, manualOrderKey, sortTasks, type TaskSortKey, type Task } from '@heyta/domain';
 
 /**
  * 四个象限的展示顺序。
@@ -140,6 +140,7 @@ export interface QuadrantCardModel extends QuadrantBucket {
 export function toQuadrantCards(
   tasks: readonly Task[],
   now: number,
+  sorts?: Partial<Record<Quadrant, TaskSortKey>>,
 ): QuadrantCardModel[] {
   const buckets = bucketByQuadrant(tasks, { now });
   return QUADRANT_ORDER.map((quadrant) => {
@@ -152,7 +153,7 @@ export function toQuadrantCards(
     });
     return {
       quadrant,
-      tasks: bucketTasks,
+      tasks: sorts ? sortTasks(bucketTasks, sorts[quadrant] ?? 'manual') : bucketTasks,
       token: quadrantSlotToken(quadrant),
       count: bucketTasks.length,
       testID: `quadrant-cell-${String(QUADRANT_SLOT[quadrant])}`,

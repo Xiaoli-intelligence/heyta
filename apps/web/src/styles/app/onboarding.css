@@ -1,14 +1,38 @@
-/* 首启欢迎 / 功能导览（WelcomeTour）的布局类（归入既有 `.ht-sheet` 族，不新开顶层族）。
- * 原先这两行是内联样式（`style={{ display:'flex', … }}`）—— 改成类以守住
- * `check:l4` 的「内联样式只减不增」棘轮；取值与原来逐字一致（space.2）。 */
-.ht-sheet__welcome-dots {
+.ht-sheet__tour {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ht-z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--ht-space-4);
+  overflow: hidden;
+  background: var(--ht-color-overlay);
+}
+.ht-sheet__tour:has(.ht-sheet__tour-frame) { background: transparent; }
+.ht-sheet__tour-frame {
+  position: fixed;
+  pointer-events: none;
+  border-radius: var(--ht-radius-md);
+  box-shadow: 0 0 0 var(--ht-space-1) var(--ht-color-primary), 0 0 0 150vmax var(--ht-color-overlay);
+}
+.ht-sheet__tour-card {
+  position: relative;
+  inline-size: min(22rem, calc(100vw - var(--ht-space-10)));
+  max-block-size: calc(100dvh - var(--ht-space-8));
+  overflow: auto;
+  padding: var(--ht-space-5);
+  background: var(--ht-color-surface-raised);
+  border-radius: var(--ht-radius-dialog);
+  box-shadow: var(--ht-shadow-lg);
+  color: var(--ht-color-foreground);
+}
+.ht-sheet__tour-top, .ht-sheet__welcome-actions {
   display: flex;
   gap: var(--ht-space-2);
-  justify-content: center;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ht-color-primary);
 }
-
-.ht-sheet__welcome-actions {
-  display: flex;
-  gap: var(--ht-space-2);
-  justify-content: flex-end;
-}
+.ht-sheet__tour-card h2 { margin: var(--ht-space-2) 0; }
+.ht-sheet__tour-card p { color: var(--ht-color-foreground-muted); margin: 0 0 var(--ht-space-4); }
+.ht-sheet__welcome-actions { justify-content: flex-end; }

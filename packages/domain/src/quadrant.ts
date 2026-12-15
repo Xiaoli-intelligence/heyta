@@ -233,10 +233,9 @@ export function planQuadrantDrop(
   target: Quadrant,
   options: QuadrantOptions,
 ): QuadrantDropPlan {
-  const important =
-    target === Quadrant.UrgentImportant || target === Quadrant.ImportantNotUrgent;
-  const wantUrgent =
-    target === Quadrant.UrgentImportant || target === Quadrant.UrgentNotImportant;
+  const defaults = quadrantDefaults(target, options.now);
+  const important = defaults.important;
+  const wantUrgent = defaults.dueDate !== undefined;
 
   const plan: QuadrantDropPlan = { important };
 
@@ -255,7 +254,7 @@ export function planQuadrantDrop(
 
     // **窗口外的日期也要覆盖**，不能只在"没有日期"时才补 ——
     // 那正是原实现的缺陷 1，会让任务弹回原来的格。
-    plan.dueDate = options.now + DROP_URGENT_LEAD_MS;
+    plan.dueDate = defaults.dueDate;
     plan.dueDateChange = 'pushed';
     return plan;
   }
@@ -268,4 +267,11 @@ export function planQuadrantDrop(
     plan.dueDateChange = 'cleared';
   }
   return plan;
+}
+
+/** Creation and drag share the same urgency window and initial deadline. */
+export function quadrantDefaults(target: Quadrant, now: number): { important: boolean; dueDate?: number } {
+  const important = target === Quadrant.UrgentImportant || target === Quadrant.ImportantNotUrgent;
+  const urgent = target === Quadrant.UrgentImportant || target === Quadrant.UrgentNotImportant;
+  return { important, ...(urgent ? { dueDate: now + DROP_URGENT_LEAD_MS } : {}) };
 }

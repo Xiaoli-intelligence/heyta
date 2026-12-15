@@ -21,6 +21,7 @@ import {
   DROP_URGENT_LEAD_MS,
   bucketByQuadrant,
   classifyQuadrant,
+  quadrantDefaults,
   isUrgent,
   planQuadrantDrop,
   type QuadrantDropPlan,
@@ -114,6 +115,11 @@ function makeTask(over: Partial<Task> = {}): Task {
 }
 
 describe('四象限归类', () => {
+  it.each([Quadrant.UrgentImportant, Quadrant.ImportantNotUrgent, Quadrant.UrgentNotImportant, Quadrant.Neither])(
+    '从象限 %s 新建时，默认值能让任务留在原格',
+    (q) => expect(classifyQuadrant(makeTask(quadrantDefaults(q, NOW)), { now: NOW })).toBe(q),
+  );
+
   it('重要 + 紧急 → Q1', () => {
     const t = makeTask({ important: true, dueDate: NOW + DAY });
     expect(classifyQuadrant(t, { now: NOW })).toBe(Quadrant.UrgentImportant);

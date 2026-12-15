@@ -127,7 +127,7 @@ export function ErrorScreen({ titleKey, message, hintKey, onRetry }: ErrorScreen
         ⚠️ 不要给 `summary` 加 `outline: none`（`AGENTS.md` §5）——
         键盘用户要靠焦点环找到它。
       */}
-      <details
+      {message !== '' && <details
         data-testid="error-details"
         style={{ maxWidth: cssVar('layout.prose-max'), width: '100%' }}
       >
@@ -154,7 +154,7 @@ export function ErrorScreen({ titleKey, message, hintKey, onRetry }: ErrorScreen
         >
           {message}
         </p>
-      </details>
+      </details>}
     </div>
   );
 }

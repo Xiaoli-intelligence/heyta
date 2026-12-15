@@ -93,6 +93,7 @@ export interface TimelineBoardProps {
    * 点击轴（空白标尺）的某个时刻 ⇒ 宿主用**既有建任务 op** 带上日期字段创建。
    * 不给 = 手势关闭。组件只换算时间戳，标题与写 op 全在宿主。
    */
+  readonly onPickSchedule?: (id: string) => void;
   readonly onCreateAt?: (atMs: number) => void;
   /**
    * 点任务行 / 泳道条目 ⇒ 打开该任务（**多端不同入口**：web 的排期入口是拖拽，
@@ -418,8 +419,17 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
   const styles = useMemo(
     () =>
       StyleSheet.create({
-        root: { gap: tokens['space.4'] },
-        axisRow: { flexDirection: 'row', alignItems: 'flex-end' },
+        root: { gap: tokens['space.3'] },
+        grid: { position: 'absolute', top: 0, bottom: 0, right: 0, left: pct(BOARD_HEADER_PERCENT), pointerEvents: 'none' },
+        gridLine: { position: 'absolute', top: 0, bottom: 0, width: tokens['border-width.thin'], backgroundColor: tokens['color.border-subtle'] },
+        spine: { position: 'absolute', top: 0, bottom: 0, left: tokens['space.1'], width: tokens['border-width.thick'], backgroundColor: tokens['color.border'] },
+        node: { position: 'absolute', left: 0, width: tokens['space.2'], height: tokens['space.2'], borderRadius: tokens['radius.full'], backgroundColor: tokens['color.primary'] },
+        placeholder: { minHeight: tokens['layout.quadrant-min-height'], flexDirection: 'row', alignItems: 'center' },
+        placeholderText: { color: tokens['color.foreground-muted'], paddingRight: tokens['space.2'] },
+        dropTarget: { flex: 1, minHeight: tokens['touch-target.min'], alignItems: 'center', justifyContent: 'center', padding: tokens['space.2'], backgroundColor: tokens['color.primary-subtle'], borderRadius: tokens['radius.md'] },
+        laneRow: { flexDirection: 'row', alignItems: 'center', gap: tokens['space.2'], minHeight: tokens['touch-target.min'], borderBottomWidth: tokens['border-width.thin'], borderBottomColor: tokens['color.border-subtle'] },
+        laneAction: { justifyContent: 'center', minHeight: tokens['touch-target.min'], paddingHorizontal: tokens['space.2'] },
+        axisRow: { flexDirection: 'row', alignItems: 'center', borderBottomColor: tokens['color.border'], borderBottomWidth: tokens['border-width.thin'] },
         headerCol: { width: pct(BOARD_HEADER_PERCENT) },
         createTaskButton: {
           minHeight: tokens['touch-target.min'],
@@ -427,7 +437,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           alignItems: 'flex-start',
           paddingRight: tokens['space.2'],
         },
-        axis: { flex: 1, position: 'relative', height: tokens['space.6'] },
+        axis: { flex: 1, position: 'relative', height: tokens['touch-target.min'] },
         tick: {
           position: 'absolute',
           top: 0,
@@ -436,7 +446,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           width: AXIS_LABEL_WIDTH,
         },
         tickLabel: {
-          fontSize: tokens['font-size.2xs'],
+          fontSize: tokens['font-size.xs'],
           color: tokens['color.foreground-subtle'],
         },
         tickToday: { color: tokens['color.primary'] },
@@ -447,8 +457,9 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           width: tokens['border-width.thick'],
           backgroundColor: tokens['color.warning'],
         },
-        rowsRegion: { position: 'relative', gap: tokens['space.2'] },
+        rowsRegion: { position: 'relative' },
         todayLine: {
+          pointerEvents: 'none',
           position: 'absolute',
           top: 0,
           bottom: 0,
@@ -463,7 +474,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           backgroundColor: tokens['color.primary'],
         },
 
-        row: { flexDirection: 'row', alignItems: 'center' },
+        row: { flexDirection: 'row', alignItems: 'center', paddingVertical: tokens['space.2'] },
         /**
          * 选中的那一条。与 `TaskRow.rowActive` 同一对 token、同一条理由：
          * 只加底色与圆角，**不动几何** —— 选中变化时行宽与条的位置不能跳。
@@ -473,6 +484,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           borderRadius: tokens['radius.md'],
         },
         rowHead: {
+          paddingLeft: tokens['space.4'],
           width: pct(BOARD_HEADER_PERCENT),
           paddingRight: tokens['space.2'],
           gap: tokens['space.1'],
@@ -484,7 +496,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           gap: tokens['space.2'],
         },
         track: {
-          flex: 1,
+          flexShrink: 0,
           position: 'relative',
           height: tokens['space.6'],
           backgroundColor: tokens['color.surface-sunken'],
@@ -493,7 +505,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           // 裁掉它就是又一次"界面在说谎"。行头列在左边，探出只会进入留白。
           overflow: 'visible',
         },
-        trackContainer: { flex: 1, position: 'relative' },
+        trackContainer: { flex: 1, position: 'relative', height: tokens['space.6'] },
         point: {
           position: 'absolute',
           width: tokens['space.3'],
@@ -508,9 +520,9 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
         pointOverdue: { backgroundColor: tokens['color.warning'] },
         rangeBar: {
           position: 'absolute',
-          top: tokens['space.2'],
-          bottom: tokens['space.2'],
-          backgroundColor: tokens['color.primary-subtle'],
+          top: tokens['space.1'],
+          bottom: tokens['space.1'],
+          backgroundColor: tokens['color.primary'],
           borderWidth: tokens['border-width.thin'],
           borderColor: tokens['color.primary'],
           borderRadius: tokens['radius.sm'],
@@ -524,15 +536,15 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           top: 0,
           bottom: 0,
           width: tokens['space.6'],
-          alignItems: 'center',
+          alignItems: 'flex-start',
           justifyContent: 'center',
           cursor: 'col-resize' as unknown as 'pointer',
         },
         resizeStripe: {
-          width: tokens['space.2'],
-          height: tokens['space.6'],
+          width: tokens['space.1'],
+          height: tokens['space.5'],
           backgroundColor: tokens['color.primary'],
-          opacity: 0.45,
+          opacity: 0.75,
           borderRadius: tokens['radius.sm'],
         },
         axisClickable: { cursor: 'pointer' },
@@ -548,9 +560,10 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
         },
         laneTitle: { color: tokens['color.foreground-muted'] },
         laneItem: {
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          alignItems: 'baseline',
+          flex: 1,
+          minHeight: tokens['touch-target.min'],
+          justifyContent: 'center',
+          cursor: 'grab' as unknown as 'pointer',
           gap: tokens['space.2'],
         },
       }),
@@ -558,7 +571,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
   );
 
   // ── 空态：标题 + 下一步提示（锚点 testID 不能丢，e2e 白屏检测挂在它上面） ──
-  if (rows.length === 0) {
+  if (rows.length === 0 && !onCreateAt) {
     return (
       <View
         testID={testID ?? 'timeline-view'}
@@ -622,7 +635,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
               accessibilityLabel={labels.createAt ?? labels.untitledTask}
               onPress={() => onCreateAt(clock)}
             >
-              <Text style={[text['row-meta'], { color: tokens['color.primary'] }]}>
+              <Text style={[text['row-title'], { color: tokens['color.primary'] }]}>
                 {labels.createAt ?? labels.untitledTask}
               </Text>
             </Pressable>
@@ -631,7 +644,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
         <View
           testID="timeline-axis"
           onLayout={(event) => setAxisWidth(event.nativeEvent.layout.width)}
-          style={[styles.axis, onScheduleTask !== undefined ? styles.axisClickable : undefined]}
+          style={[styles.axis, onCreateAt !== undefined ? styles.axisClickable : undefined]}
           aria-hidden
           {...(onCreateAt === undefined
             ? {}
@@ -689,11 +702,40 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
 
       {/* ── 行区：行 = 任务；今天线贯穿（画在行之后，压住轨道底色） ────── */}
       <View ref={regionRef} testID="timeline-rows-region" style={styles.rowsRegion} role="list">
+        <View style={styles.grid} aria-hidden testID="timeline-grid">
+          {allTicks.map((tick) => (
+            <View key={tick.atMs} style={[styles.gridLine, { left: pct(percentAt(tick.atMs, timelineWindow)) }]} />
+          ))}
+        </View>
+        {scheduled.length > 0 && <View style={styles.spine} aria-hidden testID="timeline-spine" />}
+        {scheduled.length === 0 && onCreateAt && (
+          <View style={styles.placeholder}>
+            <View style={styles.headerCol}>
+              {rows.length === 0 && <Text testID="timeline-view-empty" style={[text['row-title'], styles.placeholderText]}>{labels.empty}</Text>}
+            </View>
+            <Pressable style={styles.dropTarget} accessibilityRole="button" testID="timeline-empty-create"
+              onPress={(event) => {
+                const abs = regionAbs.current;
+                const x = event.nativeEvent.pageX;
+                onCreateAt(abs && abs.width && Number.isFinite(x) && x > abs.pageX
+                  ? msAtRegionX(x - abs.pageX, abs.width, timelineWindow) : clock);
+              }}>
+              <Text style={[text['row-title'], { color: tokens['color.primary'] }]}>
+                {labels.axisAction ?? labels.createAt ?? labels.untitledTask}
+              </Text>
+              {unscheduled.length > 0 && labels.axisDrop && <Text style={[text.caption, styles.placeholderText]}>{labels.axisDrop}</Text>}
+            </Pressable>
+          </View>
+        )}
         {scheduled.map((row) => {
           const position = row.position;
           const marker = markerMs(position);
           const overdue = isOverdue(position, clock);
           const rowSelected = activeTaskId === row.taskId;
+          // Keep short appointments draggable and the grip on the exact end date.
+          const gripInset = position.kind === 'range'
+            ? Math.min(Number(tokens['space.6']) / 2, (position.endMs - position.startMs) * pxPerMs / 3)
+            : 0;
           const whenColor = overdue
             ? tokens['color.warning-strong']
             : tokens['color.foreground-subtle'];
@@ -708,6 +750,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
               aria-pressed={rowSelected}
               style={rowSelected ? [styles.row, styles.rowActive] : styles.row}
             >
+              <View style={[styles.node, overdue && styles.pointOverdue]} aria-hidden />
               {/* 行头：标题 + 截止文字（只来自 dueDate）+ 逾期/估时 badge */}
               <Pressable
                 testID={`timeline-open-task-${row.taskId}`}
@@ -744,7 +787,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
                       testID={`timeline-ai-${row.taskId}`}
                       style={[text.caption, { color: tokens['color.foreground-muted'] }]}
                     >
-                      {labels.aiBadge(row.aiMinutes)}
+                      {labels.aiBadge(row.aiMinutes, row.taskId)}
                     </Text>
                   )}
                 </View>
@@ -802,7 +845,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
                         {
                           left: pct(percentAt(startMs, timelineWindow)),
                           width: pct(Math.max(0, percentAt(endMs, timelineWindow) - percentAt(startMs, timelineWindow))),
-                          ...(isDraggingThis ? styles.resizeStripe : {}),
+                          backgroundColor: isDraggingThis ? tokens['color.primary-active'] : tokens['color.primary'],
                         },
                       ]}
                       {...(onScheduleTask === undefined
@@ -822,7 +865,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
                       styles.resizeHit,
                       {
                         left: pct(percentAt(position.endMs, timelineWindow)),
-                        marginLeft: -(Number(tokens['space.6']) / 2),
+                        marginLeft: -gripInset,
                       },
                     ]}
                     {...resizeResponderProps(
@@ -830,7 +873,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
                       (position.endMs - position.startMs) / 60_000,
                     )}
                   >
-                    <View style={styles.resizeStripe} />
+                    <View style={[styles.resizeStripe, { marginLeft: gripInset - Number(tokens['space.1']) / 2 }]} />
                   </Pressable>
                 )}
               </View>
@@ -841,7 +884,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           <View
             testID="timeline-today-line"
             aria-hidden
-            style={[styles.todayLine, { left: pct(todayLinePct) }]}
+            style={[styles.todayLine, { left: pct(todayLinePct), opacity: 0.7 }]}
           />
         )}
         {dragPreview !== null &&
@@ -876,11 +919,14 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           >
             {labels.unscheduledLane(unscheduled.length)}
           </Text>
+          {props.onPickSchedule && labels.dragHint && scheduled.length > 0 && (
+            <Text style={[text.caption, styles.laneTitle]}>{labels.dragHint}</Text>
+          )}
           {unscheduled.map((row) => {
             const rowSelected = activeTaskId === row.taskId;
             return (
+            <View key={row.taskId} style={styles.laneRow}>
             <Pressable
-              key={row.taskId}
               testID={`timeline-lane-item-${row.taskId}`}
               aria-pressed={rowSelected}
               style={
@@ -903,10 +949,17 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
                   testID={`timeline-lane-ai-${row.taskId}`}
                   style={[text.caption, { color: tokens['color.foreground-muted'] }]}
                 >
-                  {labels.aiBadge(row.aiMinutes)}
+                  {labels.aiBadge(row.aiMinutes, row.taskId)}
                 </Text>
               )}
             </Pressable>
+            {props.onPickSchedule && labels.schedule && (
+              <Pressable testID={`timeline-schedule-${row.taskId}`} accessibilityRole="button"
+                style={styles.laneAction} onPress={() => props.onPickSchedule?.(row.taskId)}>
+                <Text style={[text['row-title'], { color: tokens['color.primary'] }]}>{labels.schedule}</Text>
+              </Pressable>
+            )}
+            </View>
             );
           })}
         </View>

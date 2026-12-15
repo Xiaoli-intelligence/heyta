@@ -65,6 +65,7 @@ import {
 
 import { useTaskStore } from '../tasks/store.js';
 import { UndoReceipt } from '../../lib/feedback/UndoReceipt.js';
+import { QuadrantHeader, readPreferences } from './QuadrantHeader.js';
 import { quadrantBoardLabels } from './copy.js';
 
 /**
@@ -202,10 +203,11 @@ function CellDropZone({ quadrant }: { quadrant: Quadrant }) {
 
 interface QuadrantBoardProps {
   readonly onOpenTask?: (taskId: string) => void;
+  readonly renderMeta?: (row: TaskRow) => React.ReactNode;
   readonly activeTaskId?: string | null;
 }
 
-export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps = {}) {
+export function QuadrantBoard({ onOpenTask, activeTaskId, renderMeta }: QuadrantBoardProps = {}) {
   const { t } = useI18n();
   const store = useTaskStore();
   const [activeId, setActiveId] = useState<string | undefined>();
@@ -238,7 +240,8 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
 
   const tasks = useMemo(() => Object.values(store.entities.tasks), [store.entities.tasks]);
   /** 与共享板**同一份纯投影**（`toQuadrantCards`），据此算"第一个空格"、行位置。 */
-  const cards = useMemo(() => toQuadrantCards(tasks, store.now), [tasks, store.now]);
+  const [prefs, setPrefs] = useState(readPreferences);
+  const cards = useMemo(() => toQuadrantCards(tasks, store.now, prefs.sorts), [tasks, store.now, prefs.sorts]);
   const firstEmptyQuadrant = useMemo(() => cards.find((card) => card.count === 0)?.quadrant, [cards]);
 
   /** `taskId → { quadrant, index }`：整行拖拽要知道自己在哪一格、第几行。 */
@@ -253,8 +256,11 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
   }, [cards]);
 
   const labels = useMemo(
-    () => quadrantBoardLabels(t, { firstEmptyQuadrant }),
-    [t, firstEmptyQuadrant],
+    () => {
+      const base = quadrantBoardLabels(t, { firstEmptyQuadrant });
+      return { ...base, title: (q: Quadrant) => prefs.names[q] ?? base.title(q) };
+    },
+    [t, firstEmptyQuadrant, prefs.names],
   );
   const taskLabels = useMemo(
     () => ({
@@ -287,10 +293,12 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
   const renderCellBodyWrapper = useCallback(
     (card: QuadrantCardModel, node: React.ReactNode) => (
       <SortableContext items={card.tasks.map((task) => task.id)} strategy={verticalListSortingStrategy}>
-        {node}
+        {card.count === 0
+          ? <span className="ht-row__quadrant-empty">{labels.empty(card.quadrant)}</span>
+          : <div className="ht-row__quadrant-list">{node}</div>}
       </SortableContext>
     ),
-    [],
+    [labels],
   );
 
   const renderRowWrapper = useCallback(
@@ -335,7 +343,12 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
     const insertAt = overRowIndex === undefined ? targetTasks.length : below ? overRowIndex + 1 : overRowIndex;
 
     // ── 同格内上下排序：只写 `Task.order`（一条 op，中值法在领域层）──
+    const manual = (prefs.sorts[toQuadrant] ?? 'manual') === 'manual';
     if (fromQuadrant === toQuadrant) {
+      if (!manual) {
+        setDropNotice({ text: t('web.quadrant.auto'), error: false });
+        return;
+      }
       const fromIndex = fromData.index ?? targetTasks.findIndex((task) => task.id === taskId);
       // `planManualReorder` 用 `arrayMove` 语义：目标下标是"最终停在哪一格"。
       // 从前往后拖时，落点下标要减一（被拖那条先被摘出来）。
@@ -366,7 +379,7 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
     const order = manualOrderBetween(prev, next);
     const patch: QuadrantTaskPatch = { important: plan.important };
     if (plan.dueDate !== undefined) patch.dueDate = plan.dueDate;
-    if (order !== undefined) patch.order = order;
+    if (manual && order !== undefined) patch.order = order;
 
     const previous = planQuadrantDropUndo(task, plan);
     try {
@@ -431,6 +444,9 @@ export function QuadrantBoard({ onOpenTask, activeTaskId }: QuadrantBoardProps =
           now={store.now}
           labels={labels}
           twoColumns={twoColumns}
+          sorts={prefs.sorts}
+          renderMeta={renderMeta}
+          renderHeader={(card) => <QuadrantHeader card={card} labels={labels} prefs={prefs} update={setPrefs} />}
           onToggleTask={(taskId) => {
             void store.toggleComplete(taskId);
           }}
