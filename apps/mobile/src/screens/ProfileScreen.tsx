@@ -44,7 +44,8 @@
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { NOTIFICATION_REFRESH_MS } from '@heyta/domain';
+import { AppState, Modal, Pressable, View } from 'react-native';
 import { pick } from '@react-native-documents/picker';
 import type { SyncStatus } from '@heyta/sync-client';
 import { useI18n } from '@heyta/i18n';
@@ -502,19 +503,27 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: Workspa
   const fetchInboxUnread = useCallback((): Promise<void> => {
     if (!privacyConsent.networkAllowed()) return Promise.resolve();
     const config = readSyncConfig();
-    if (config === undefined || (config.token ?? '') === '') return Promise.resolve();
+    if (config === undefined || (config.token ?? '') === '') {
+      setInboxUnread(0);
+      return Promise.resolve();
+    }
     return fetchAccountNotifications({
       baseUrl: config.serverUrl,
       getToken: async () => config.token,
     }).then((reading) => {
-      if (reading.kind === 'ready') setInboxUnread(reading.unreadCount);
+      if (privacyConsent.networkAllowed() && readSyncConfig() === config && reading.kind === 'ready') setInboxUnread(reading.unreadCount);
     });
   }, []);
   useEffect(() => {
-    void fetchInboxUnread();
-    return subscribePrivacyConsent(() => {
-      void fetchInboxUnread();
-    });
+    const refresh = () => {
+      if (!privacyConsent.networkAllowed()) setInboxUnread(0);
+      else if (AppState.currentState === 'active') void fetchInboxUnread();
+    };
+    refresh();
+    const timer = setInterval(refresh, NOTIFICATION_REFRESH_MS);
+    const listener = AppState.addEventListener('change', refresh);
+    const unsubscribe = subscribePrivacyConsent(refresh);
+    return () => { clearInterval(timer); listener.remove(); unsubscribe(); };
   }, [fetchInboxUnread]);
 
   /**

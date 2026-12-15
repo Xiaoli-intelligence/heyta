@@ -91,6 +91,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.onboarded` | `apps/web/src/features/onboarding/first-run.ts:19` | Web 首启导览（`WelcomeTour`） | 这台设备是否已看过首启导览。**零 op**：写本机 |
 | `heyta.appLock` | `apps/web/src/lib/app-lock.ts:27` | `LockScreen` / `AppLockPanel` | 本地应用锁 PIN 派生记录（`{ v, salt, iter, hash }`，不存明文 PIN）。**零 op**：纯客户端门禁，不同步 |
 | `heyta.reminders.defaults` | `apps/web/src/features/reminders/notification-defaults-pref.ts:14` | 提醒调度与设置 | 提醒行为默认值的本机持久化（见该文件头） |
+| `heyta.diagnostics.enabled` | `packages/app-host/src/telemetry-client.ts` | 异常诊断 | 设备上的错误与交互异常诊断开关 |
 | `heyta.telemetry.enabled` | `packages/app-host/src/telemetry-client.ts:17` | 遥测客户端 | 可选产品遥测开关（opt-out，与 `heyta.shell.modules` 功能开关同档） |
 
 ### D · 基础设施（不是偏好）
@@ -103,7 +104,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.auth.remembered.v1` | `apps/web/src/features/auth/remembered-credentials.ts:17` | 凭据（加密后） |
 | `heyta.sync.credentials` | `apps/web/src/features/sync/credential-storage.ts:32` | 同步凭据 |
 | `heyta.update.deviceId` | `apps/web/src/features/app-update/detect.ts` | 更新检查的设备标识（随机、非用户数据） |
-| `heyta.update.lastPromptedVersion` | `apps/web/src/features/app-update/detect.ts` | 上次已提示过的版本（避免重复弹更新） |
+| `heyta.update.dismissed` | `apps/web/src/features/app-update/detect.ts` | 上次已提示过的版本（避免重复弹更新） |
 | `heyta.gtk.css` | `packages/design-system/src/generate-cli.ts:48` | 生成产物名 |
 | `heyta.waytofuture.cn` | `packages/ai/src/managed-endpoints.ts:90` | 托管端点常量（不是存储键，但同前缀，登记以免下次被当成漏登记） |
 | `heyta.telemetry.outbox.v1` | `packages/app-host/src/telemetry-client.ts:18` | 客户端遥测与异常上报的离线发件箱（TTL 7 天、上限 200 条） |

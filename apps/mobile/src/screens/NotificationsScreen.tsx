@@ -23,9 +23,7 @@
  * 2. **读不到时不清空已有数据**：`unavailable` 只改状态。清空的后果是
  *    用户看到"还没有通知"，而真相是"这次没读到" —— 前者是结论，后者是失败。
  * 3. **打开通知列表即自动已读**（goal 批二的裁决，微信/滴答式）：
- *    拉到未读 > 0 → `markNotificationsRead({all})` → 回读一次未读数上报
- *    （入口徽标随它清零）。`ids` 省略 = 请求体 `{all:true}`，不是空体 ——
- *    服务端刻意不接受"缺省即全部"，客户端 bug 会被 400 照出来。
+ *    只回写能渲染的未读 ID，服务端返回剩余未读数。
  *
  * 出口闸：全局 `fetch` 已被 `consent-gate.ts` 换成带闸的版本（未同意一个字节
  * 都不出设备）；这里再用 `privacyConsent.networkAllowed()` 挡一次**发起**，
@@ -33,12 +31,14 @@
  * 同一个理由：对着一发出去就会被拦的请求说"稍后重试"，重试永远不会有用。
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, Share, StyleSheet, View } from 'react-native';
-import { formatCompactDate } from '@heyta/domain';
+import React, { useRef, useCallback, useEffect, useMemo, useState } from 'react';
+import { AppState, Pressable, Share, StyleSheet, View } from 'react-native';
+import { formatCompactDate, notificationCopy, NOTIFICATION_REFRESH_MS } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
 import { EmptyState } from '@heyta/ui';
 import {
+  fetchActiveAnnouncements,
+  type ActiveAnnouncement,
   fetchAccountNotifications,
   fetchActivityFeed,
   markNotificationsRead,
@@ -108,6 +108,7 @@ export function NotificationsScreen({
 
   const [tab, setTab] = useState<'notifications' | 'activity' | 'share'>('notifications');
 
+  const [announcements, setAnnouncements] = useState<readonly ActiveAnnouncement[]>([]);
   const [notifications, setNotifications] = useState<readonly AccountNotificationItem[]>([]);
   const [notificationsState, setNotificationsState] = useState<LoadState>(null);
   const [notificationsCause, setNotificationsCause] = useState<InboxUnavailableCause | undefined>(
@@ -130,28 +131,31 @@ export function NotificationsScreen({
     shareActivityFeed,
   );
 
+  const request = useRef(0);
   const loadNotifications = useCallback(
-    async (allowMarkRead: boolean): Promise<void> => {
+    async (): Promise<void> => {
       if (baseUrl === '') {
         setNotificationsState('unconfigured');
         return;
       }
       if (!privacyConsent.networkAllowed()) return;
+      const current = ++request.current;
       setLoadingNotifications(true);
       const reading = await fetchAccountNotifications({ baseUrl, getToken });
+      if (current !== request.current || !privacyConsent.networkAllowed() || readSyncConfig()?.token !== config?.token) return;
       if (reading.kind === 'ready') {
         setNotifications(reading.notifications);
         setNotificationsState('ready');
         onUnreadCountChange(reading.unreadCount);
-        // 打开即已读（见文件头 3）：mark 全部 → 回读一次，把归零后的未读数报给徽标。
-        if (allowMarkRead && reading.unreadCount > 0) {
-          const mark = await markNotificationsRead({ baseUrl, getToken });
-          if (mark.kind === 'ok') {
-            const fresh = await fetchAccountNotifications({ baseUrl, getToken });
-            if (fresh.kind === 'ready') {
-              setNotifications(fresh.notifications);
-              onUnreadCountChange(fresh.unreadCount);
-            }
+        // 只确认这次实际可展示的行，保留未知类型、下一页及同时新到的未读。
+        const ids = toRenderableNotifications(reading.notifications)
+          .filter(({ item }) => item.readAt === null).map(({ item }) => item.id);
+        if (AppState.currentState === 'active' && ids.length > 0) {
+          const mark = await markNotificationsRead({ baseUrl, getToken, ids });
+          if (mark.kind === 'ok' && current === request.current) {
+            setNotifications(reading.notifications.map(item =>
+              ids.includes(item.id) ? { ...item, readAt: Date.now() } : item));
+            onUnreadCountChange(mark.unreadCount);
           }
         }
       } else if (reading.kind === 'unconfigured') {
@@ -162,7 +166,7 @@ export function NotificationsScreen({
       }
       setLoadingNotifications(false);
     },
-    [baseUrl, getToken, onUnreadCountChange],
+    [baseUrl, getToken, onUnreadCountChange, config],
   );
 
   const loadActivity = useCallback(async (): Promise<void> => {
@@ -185,8 +189,29 @@ export function NotificationsScreen({
   }, [baseUrl, getToken]);
 
   useEffect(() => {
-    void loadNotifications(true);
-  }, [loadNotifications]);
+    if (tab !== 'notifications') return;
+    let active = true;
+    let pending = false;
+    const refresh = () => {
+      if (!privacyConsent.networkAllowed() || pending || AppState.currentState === 'background' || AppState.currentState === 'inactive') return;
+      pending = true;
+      void Promise.all([
+        loadNotifications(),
+        fetchActiveAnnouncements({ baseUrl, getToken }).then(result => {
+          if (active) setAnnouncements(result.ok ? result.announcements : []);
+        }),
+      ]).finally(() => { pending = false; });
+    };
+    refresh();
+    const listener = AppState.addEventListener('change', refresh);
+    const interval = setInterval(refresh, NOTIFICATION_REFRESH_MS);
+    return () => {
+      active = false;
+      request.current++;
+      listener.remove();
+      clearInterval(interval);
+    };
+  }, [tab, baseUrl, getToken, loadNotifications]);
 
   useEffect(() => {
     if (tab === 'activity' && campaigns === null) void loadActivity();
@@ -262,27 +287,22 @@ export function NotificationsScreen({
   const notificationsBody = (): React.JSX.Element | null => {
     const placeholder = notice(
       notificationsState === 'ready' ? null : notificationsState,
-      loadingNotifications,
+      loadingNotifications && notificationsState !== 'ready',
       () => {
-        void loadNotifications(true);
+        void loadNotifications();
       },
     );
     if (placeholder !== null) return placeholder;
     if (notificationsState !== 'ready') return null;
 
     if (renderable.length === 0) {
+      if (announcements.length) return null;
       return <EmptyState title={t('mobile.inbox.empty')} testID="inbox-notifications-empty" />;
     }
     return (
       <Stack testID="inbox-notifications-list">
         {renderable.map(({ item, payload }) => {
-          const bodyText =
-            payload.displayName === null
-              ? t('mobile.inbox.notification.referral.bodyUnknownActor', { days: payload.days })
-              : t('mobile.inbox.notification.referral.body', {
-                  name: payload.displayName,
-                  days: payload.days,
-                });
+          const copy = notificationCopy(payload, 'mobile');
           return (
             <Card key={item.id}>
               <HStack align="center">
@@ -290,14 +310,14 @@ export function NotificationsScreen({
                   <View style={styles.unreadDot} />
                 ) : null}
                 <Text variant="row-title" tone="default" style={styles.flex1}>
-                  {t('mobile.inbox.notification.referral.title')}
+                  {t(copy.title)}
                 </Text>
                 <Text variant="caption" tone="subtle">
                   {formatCompactDate(item.createdAt, Date.now())}
                 </Text>
               </HStack>
               <Text variant="row-meta" tone="muted">
-                {bodyText}
+                {t(copy.body, copy.vars)}
               </Text>
             </Card>
           );
@@ -506,7 +526,16 @@ export function NotificationsScreen({
       {tab === 'share'
         ? shareBody()
         : tab === 'notifications'
-          ? notificationsBody()
+          ? <Stack>
+              {notificationsBody()}
+              {announcements.map(item => (
+                <Card key={item.id}>
+                  <Text variant="caption" tone="subtle">{t('common.notice.announcement')}</Text>
+                  <Text variant="row-title">{item.title}</Text>
+                  <Text variant="row-meta" tone="muted">{item.body}</Text>
+                </Card>
+              ))}
+            </Stack>
           : activityBody()}
     </Screen>
   );

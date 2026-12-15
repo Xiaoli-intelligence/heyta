@@ -3,9 +3,7 @@
  *
  * ## 🔴 这里只装服务端**本来就知道**的事
  *
- * E2EE 是硬约束：服务端看不到任务明文，所以这张表**不可能**装
- * "你的任务 X 到期了"。它装的是账号级事实 —— 目前只有一类：
- * 有人用你的邀请码激活了，以及给你发了几天的会员。
+ * 只存邀请奖励和订阅变更等账号事实。任务提醒留在设备上。
  *
  * ## 为什么写入端只收「语义 + 参数」，不收渲染好的文案
  *
@@ -20,7 +18,7 @@ import { prisma } from '../db';
 import { Logger } from '../logger';
 
 /** 通知事件的词表。与 `packages/domain/src/activity.ts` 的 `NOTIFICATION_KINDS` 同源。 */
-export type AccountNotificationKind = 'referral-activated';
+export type AccountNotificationKind = import('@heyta/domain').NotificationKind;
 
 /** 一条通知的对外投影（**白名单**，不带 `userId`）。 */
 export interface AccountNotificationSummary {
@@ -64,7 +62,7 @@ export interface CreateNotificationInput {
 /**
  * 写一条通知。
  *
- * ⚠️ 接受 `tx` 是有意的：调用点（邀请结算）**必须**与"发奖"在同一个事务里，
+ * ⚠️ 接受 `tx` 是有意的：调用点（邀请结算、订阅发放）**必须**与"发奖"在同一个事务里，
  * 否则会出现"会员加了但通知没写"或反过来 —— 两者都不会报错，
  * 只是用户看到的和他实际拥有的对不上。
  */

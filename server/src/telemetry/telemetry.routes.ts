@@ -161,12 +161,11 @@ export const telemetryRoutes = async (fastify: FastifyInstance): Promise<void> =
       });
 
       try {
-        if (eventRows.length > 0) {
-          await prisma.telemetryEvent.createMany({ data: eventRows });
-        }
-        if (anomalyRows.length > 0) {
-          await prisma.clientAnomalyEvent.createMany({ data: anomalyRows });
-        }
+        // 同一批混有两类记录时共同提交，避免第二次写入失败导致第一批重复计数。
+        const writes = [];
+        if (eventRows.length) writes.push(prisma.telemetryEvent.createMany({ data: eventRows }));
+        if (anomalyRows.length) writes.push(prisma.clientAnomalyEvent.createMany({ data: anomalyRows }));
+        if (writes.length) await prisma.$transaction(writes);
         return reply.send({
           ok: true,
           acceptedEvents: eventRows.length,

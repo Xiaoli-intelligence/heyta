@@ -37,6 +37,7 @@
 
 import {
   createConsentGatedFetch,
+  observeApiFailures,
   createPrivacyConsentGate,
   type PrivacyConsentPort,
   type PrivacyConsentRecord,
@@ -98,7 +99,7 @@ export const privacyConsent = createPrivacyConsentGate(localStoragePrivacyConsen
  * 收件箱 / 权益探测）。判据在调底层**之前**，所以未同意时底层次数必须是 0。
  */
 export const consentFetch: typeof fetch = createConsentGatedFetch(
-  globalThis.fetch.bind(globalThis),
+  observeApiFailures(globalThis.fetch.bind(globalThis)),
   () => privacyConsent.networkAllowed(),
   /*
     🔴 2026-11-16（ADR-0086）：被拦下时**挂起这一次请求**，等用户决定；

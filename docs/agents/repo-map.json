@@ -1,40 +1,40 @@
 {
- "generated_at": "2026-12-15 16:37:09",
+ "generated_at": "2026-12-15 18:01:56",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "d0933bc77b5328cdaba21edf71b96a4deaeed476043218b51c7778ae97af8c20",
- "file_count": 4122,
- "total_bytes": 55251185,
+ "tree_hash": "a158c043a251bf4f027a978a76fc1e464380afb3121ddd84fcb3204274b2e5ed",
+ "file_count": 3834,
+ "total_bytes": 49028431,
  "lang_counts": {
-  "Shell": 228,
-  "TS": 2301,
-  "TSX": 622,
-  "JS": 589,
+  "TS": 2261,
+  "TSX": 618,
+  "Shell": 196,
   "C": 20,
-  "Swift": 71,
-  "Python": 196,
-  "C#": 41,
+  "Swift": 70,
+  "JS": 488,
+  "Python": 105,
+  "C#": 22,
   "Kotlin": 53,
   "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 1523,
-   "bytes": 16717680,
+   "files": 1333,
+   "bytes": 13258849,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1051,
-   "bytes": 15450508,
+   "files": 1052,
+   "bytes": 13691516,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
    "files": 454,
-   "bytes": 6866524,
+   "bytes": 6869423,
    "can_edit": "查项目约定"
   },
   {
@@ -45,44 +45,20 @@
   },
   {
    "dir": "research",
-   "files": 376,
-   "bytes": 4974887,
+   "files": 372,
+   "bytes": 4972458,
    "can_edit": "查项目约定"
   },
   {
    "dir": "e2e",
-   "files": 246,
-   "bytes": 2809233,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "品牌资料",
-   "files": 42,
-   "bytes": 483785,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "tmp",
-   "files": 22,
-   "bytes": 138422,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "docs",
-   "files": 16,
-   "bytes": 310135,
+   "files": 231,
+   "bytes": 2758088,
    "can_edit": "查项目约定"
   },
   {
    "dir": "design-system",
    "files": 2,
    "bytes": 36810,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "(root)",
-   "files": 1,
-   "bytes": 22268,
    "can_edit": "查项目约定"
   },
   {
@@ -95,6 +71,12 @@
    "dir": "design-demos",
    "files": 1,
    "bytes": 832,
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "docs",
+   "files": 1,
+   "bytes": 354,
    "can_edit": "查项目约定"
   }
  ],
@@ -128,27 +110,27 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 552
+   "imported_by": 500
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 516
+   "imported_by": 494
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 320
+   "imported_by": 304
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 266
+   "imported_by": 244
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 265
+   "imported_by": 227
   },
   {
    "file": "packages/sync-core/src/index.ts",
-   "imported_by": 203
+   "imported_by": 202
   },
   {
    "file": "packages/shared-schema/src/index.ts",
@@ -156,7 +138,7 @@
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 155
+   "imported_by": 153
   },
   {
    "file": "packages/op-log/src/index.ts",
@@ -164,11 +146,11 @@
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 141
+   "imported_by": 140
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
-   "imported_by": 106
+   "imported_by": 107
   },
   {
    "file": "server/src/db.ts",
@@ -183,8 +165,8 @@
    "imported_by": 93
   },
   {
-   "file": "packages/ai/src/index.ts",
-   "imported_by": 92
+   "file": "apps/web/src/features/tasks/store.ts",
+   "imported_by": 91
   }
  ],
  "key_file_symbols": {
@@ -248,7 +230,19 @@
    "restoreFromExport",
    "__resetOpLogForTests"
   ],
-  "packages/ai/src/index.ts": [],
+  "apps/web/src/features/tasks/store.ts": [
+   "TaskState",
+   "initOpLog",
+   "__resetOpLogForTests",
+   "TaskActionFailureCode",
+   "withActionFailure",
+   "widgetDrainTasks",
+   "createAiToolHost",
+   "useTaskStore",
+   "selectVisibleTasks",
+   "selectQuadrantCounts",
+   "selectTrashedTasks"
+  ],
   "apps/desktop/src/index.ts": [],
   "apps/desktop/src/main.ts": [
    "reportFatal",
@@ -283,6 +277,7 @@
    "installMobileGlobalErrorHandler",
    "handleMobileBoundaryError",
    "Shell",
+   "flush",
    "App",
    "LocaleHost",
    "Root"
@@ -305,16 +300,8 @@
    "onKey",
    "clock"
   ],
+  "packages/ai/src/index.ts": [],
   "packages/app-host/src/connectors/index.ts": [],
-  "packages/inbound-core/src/index.ts": [],
-  "packages/legal/src/index.ts": [
-   "OPERATOR",
-   "LEGAL_DOCUMENTS",
-   "LegalDocumentId",
-   "legalDocumentById",
-   "legalTitle",
-   "legalSetVersion",
-   "draftDocumentIds"
-  ]
+  "packages/inbound-core/src/index.ts": []
  }
 }

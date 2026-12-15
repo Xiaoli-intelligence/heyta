@@ -75,12 +75,13 @@ import * as shareDeliveryDeps from './share/share-delivery-deps';
 import { installMobileShareActivityDelivery, appendShareActivityFeed, clearShareActivityFeed, bindShareDeliveryDeps } from './share/share-activity-notify';
 import { loadMobileShareNotificationPrefs } from './lib/share-local-store';
 import {
-  createTelemetryReporter,
+  createTelemetryReporter, bindProductTelemetry, trackProductEvent, runtimeDiagnostic,
   HEYTA_APP_VERSION,
   localRowIdForShare,
   scrubTelemetryProps,
 } from '@heyta/app-host';
-import { consentFetch, privacyConsent } from './privacy/consent-gate';
+import { telemetryStorage } from './lib/telemetry-storage';
+import { consentFetch, privacyConsent, subscribePrivacyConsent } from './privacy/consent-gate';
 import { mobileShareActivityBody } from './lib/share-activity-copy';
 import { currentState } from './share/wiring';
 
@@ -107,9 +108,14 @@ const mobileTelemetryReporter = createTelemetryReporter({
   getToken: () => readSyncConfig()?.token,
   fetchImpl: consentFetch,
   canSend: () => privacyConsent.networkAllowed(),
+  storage: telemetryStorage,
+  accountId: () => readSyncConfig()?.accountId,
   platform: Platform.OS,
   appVersion: HEYTA_APP_VERSION,
 });
+
+bindProductTelemetry(mobileTelemetryReporter);
+trackProductEvent('app_opened');
 
 let mobileErrorHandlerInstalled = false;
 
@@ -121,11 +127,10 @@ function installMobileGlobalErrorHandler(): void {
   const previousHandler = errorUtils.getGlobalHandler?.();
   errorUtils.setGlobalHandler((error: unknown, isFatal?: boolean) => {
     try {
-      const message = error instanceof Error ? error.message : String(error);
       const meta = scrubTelemetryProps({ isFatal: Boolean(isFatal) });
       mobileTelemetryReporter.reportAnomaly({
         kind: 'js_error',
-        message,
+        ...runtimeDiagnostic(error, 'global'),
         meta,
         occurredAt: Date.now(),
       });
@@ -148,13 +153,12 @@ function handleMobileBoundaryError(
   info: { componentStack?: string | null },
 ): void {
   try {
-    const message = error instanceof Error ? error.message : String(error);
     const meta = scrubTelemetryProps(
       info.componentStack ? { hasComponentStack: true } : undefined,
     );
     mobileTelemetryReporter.reportAnomaly({
       kind: 'js_error',
-      message,
+      ...runtimeDiagnostic(error, 'boundary'),
       ...(meta !== undefined ? { meta } : {}),
       occurredAt: Date.now(),
     });
@@ -239,6 +243,17 @@ function Shell(): React.JSX.Element {
    * 不幂等就会挂两个监听 + 两套定时器，表现为同步请求翻倍），
    * 并且返回停止函数 —— 正好是清理函数该有的形状。
    */
+  useEffect(() => {
+    const stop = mobileTelemetryReporter.start();
+    const flush = () => {
+      if (privacyConsent.networkAllowed()) void mobileTelemetryReporter.flush();
+      else mobileTelemetryReporter.clearOutbox();
+    };
+    flush();
+    const app = AppState.addEventListener('change', flush);
+    const unsubscribe = subscribePrivacyConsent(flush);
+    return () => { stop(); app.remove(); unsubscribe(); };
+  }, []);
   useEffect(() => startAutoSync(), []);
 
   /**

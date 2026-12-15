@@ -20,6 +20,8 @@
  * 所以每个字段都要过一遍：认不出的值回落默认，不抛、不把坏值带进界面。
  */
 
+import { isAllDayDueMs } from './date.js';
+
 /** 有时间的任务默认提前多少分钟提醒。`0` = 到点提醒。 */
 export const REMINDER_LEAD_MINUTES_OPTIONS = [0, 5, 10, 15, 30, 60] as const;
 export type ReminderLeadMinutes = (typeof REMINDER_LEAD_MINUTES_OPTIONS)[number];
@@ -35,6 +37,7 @@ export interface NotificationDefaults {
   readonly completionSound: boolean;
   /** 通知里是否显示任务标题等详情。 */
   readonly showDetail: boolean;
+  readonly showInfoBanner?: boolean;
 }
 
 /** 默认：提前 10 分钟、全天任务当天提醒、有完成音、显示详情。 */
@@ -74,9 +77,26 @@ export function normalizeNotificationDefaults(value: unknown): NotificationDefau
       typeof raw.completionSound === 'boolean'
         ? raw.completionSound
         : DEFAULT_NOTIFICATION_DEFAULTS.completionSound,
+    ...(typeof raw.showInfoBanner === 'boolean' ? { showInfoBanner: raw.showInfoBanner } : {}),
     showDetail:
       typeof raw.showDetail === 'boolean'
         ? raw.showDetail
         : DEFAULT_NOTIFICATION_DEFAULTS.showDetail,
   };
+}
+
+/** 只在主动打开自定义提醒时预填。用户明确指定的时间、已有提醒与逾期任务不被改写。 */
+export function suggestedReminderTime(due: number | undefined, now: number, defaults: NotificationDefaults): number {
+  const fallback = now + 60 * 60_000;
+  if (due === undefined || !Number.isFinite(due)) return fallback;
+  if (!isAllDayDueMs(due)) {
+    if (due <= now) return fallback;
+    const lead = due - defaults.leadMinutes * 60_000;
+    return lead > now ? lead : due;
+  }
+  if (defaults.allDayReminder === 'none') return fallback;
+  const date = new Date(due);
+  if (defaults.allDayReminder === 'dayBefore') date.setDate(date.getDate() - 1);
+  date.setHours(9, 0, 0, 0);
+  return date.getTime() > now ? date.getTime() : fallback;
 }

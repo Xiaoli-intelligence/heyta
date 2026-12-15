@@ -6,7 +6,7 @@
  *
  *   1. 🔴 **发放不建订单行**。营收看板只读 `checkout_orders` 与 `refunds`，所以
  *      "赠送不污染营收"必须是**结构**上的，而不是"我们记得没写那张表"。
- *      载体：事务里那个 `tx` 只有三个 model，任何 `tx.checkoutOrder.…` 都会当场抛。
+ *      载体：事务里那个 `tx` 只有用户、订阅、发放和通知四个 model，任何 `tx.checkoutOrder.…` 都会当场抛。
  *   2. 🔴 **只写 `provider='admin-grant'` 那一行**：`findFirst` 的 `where` 必须带
  *      provider。少了它，"收回"会去动那个付过钱的人的到期日 —— 而付费行是
  *      "有人买过"的证据，改它就是伪造购买事实（ADR-0076 §3.1）。
@@ -65,8 +65,9 @@ const mocks = vi.hoisted(() => ({
 /** 事务里那一枚。与 `mocks` **分开**是判据 7 的载体（见文件头）。 */
 const txMocks = vi.hoisted(() => ({
   user: { findUnique: vi.fn() },
-  subscription: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
+  subscription: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   subscriptionGrant: { create: vi.fn() },
+  accountNotification: { create: vi.fn() },
 }));
 
 vi.mock('../src/db', () => ({ prisma: mocks }));
@@ -76,6 +77,9 @@ const {
   ADMIN_GRANT_PROVIDER,
   GRANT_DAYS_MAX,
   grantSubscription,
+  extendSubscriptionGrant,
+  revokeSubscriptionGrant,
+  upgradeSubscriptionGrant,
   listGrantSkuOptions,
   resolveGrantGrants,
 } = await import('../src/admin/subscription-grant-store');
@@ -116,6 +120,7 @@ const txPayload = () => ({
   user: txMocks.user,
   subscription: txMocks.subscription,
   subscriptionGrant: txMocks.subscriptionGrant,
+  accountNotification: txMocks.accountNotification,
 });
 
 beforeEach(async () => {
@@ -151,7 +156,7 @@ beforeEach(async () => {
   mocks.subscriptionGrant.findMany.mockResolvedValue([]);
 
   /**
-   * 🔴 事务里的 `tx` **只给这三个 model**。
+   * 🔴 事务里的 `tx` **只给这四个 model**。
    *
    * 这不是偷懒，是判据 1 的载体：`checkout_orders` 不在 `tx` 上，所以"发放顺手建一条
    * 订单"这种写法在本组测试里会当场 `TypeError`，而不是"要有人记得断言它没被调用"。
@@ -244,7 +249,7 @@ describe('发放只作用在 provider=admin-grant 的那一行', () => {
 // ─────────────────────────────────────────────────────────────────────────
 
 describe('发放不产生任何钱的记录', () => {
-  it('🔴 事务拿到的 model 只有那三个 —— 没有 `checkoutOrder`，"顺手建一条订单"写不出来', async () => {
+  it('🔴 事务拿到的 model 只有四个 —— 没有 `checkoutOrder`，"顺手建一条订单"写不出来', async () => {
     const seen: string[][] = [];
     mocks.$transaction.mockImplementation(
       async (fn: (tx: Record<string, unknown>) => Promise<unknown>) => {
@@ -263,7 +268,7 @@ describe('发放不产生任何钱的记录', () => {
     expect(res.statusCode).toBe(200);
 
     expect(seen).toHaveLength(1);
-    expect(seen[0]).toEqual(['subscription', 'subscriptionGrant', 'user']);
+    expect(seen[0]).toEqual(['accountNotification', 'subscription', 'subscriptionGrant', 'user']);
   });
 
   it('三个动作各只开**一个**事务（不多一次"先查后写"的窗口）', async () => {
@@ -834,5 +839,33 @@ describe('store 直接调用时的那道第二闸门', () => {
       }),
     ).rejects.toThrowError(/不在能力表里/u);
     expect(mocks.$transaction).not.toHaveBeenCalled();
+  });
+});
+
+describe('权益变化与收件人的站内通知同事务提交', () => {
+  const input = { userId: 5, actorUserId: 1, sku: 'hosted-monthly', reason: '内部备注', now: NOW, days: 2 };
+  it.each(['grant', 'extend', 'upgrade', 'revoke'] as const)('%s 只投递给权益所属用户', async action => {
+    txMocks.subscription.findFirst.mockResolvedValue(grantRow());
+    txMocks.subscription.findUnique.mockResolvedValue(grantRow());
+    const result = await ({
+      grant: () => grantSubscription(input),
+      extend: () => extendSubscriptionGrant({ ...input, subscriptionId: 11 }),
+      upgrade: () => upgradeSubscriptionGrant(input),
+      revoke: () => revokeSubscriptionGrant(input),
+    })[action]();
+    expect(txMocks.accountNotification.create).toHaveBeenCalledTimes(1);
+    expect(txMocks.accountNotification.create.mock.calls[0]?.[0]).toEqual({ data: {
+      userId: 5, kind: 'subscription-changed', createdAt: BigInt(NOW),
+      payload: { action, days: result.audit.days, periodEnd: result.audit.afterPeriodEnd },
+    } });
+  });
+
+  it('通知写入失败时事务不能返回发放成功', async () => {
+    txMocks.accountNotification.create.mockRejectedValueOnce(new Error('notification failed'));
+    await expect(grantSubscription(input)).rejects.toThrow('notification failed');
+  });
+  it('拒绝无效的收回，不产生虚假通知', async () => {
+    await expect(revokeSubscriptionGrant(input)).rejects.toThrow();
+    expect(txMocks.accountNotification.create).not.toHaveBeenCalled();
   });
 });

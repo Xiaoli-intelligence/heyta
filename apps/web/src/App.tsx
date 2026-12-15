@@ -3496,9 +3496,9 @@ export function App(): React.JSX.Element {
         {/*
           运营公告那一横条（ADR-0075）。挂在主区顶部：它讲的不是某一个视图的事，
           而是"这个部署现在要告诉所有用户一句话"。
-          一次只画最新的一条，忽略记在本机 —— 见 `features/announcements/store.ts`。
+          一次显示一条，警告优先，忽略记在本机 —— 见 `features/announcements/store.ts`。
         */}
-        <AnnouncementBanner />
+        <AnnouncementBanner showInfo={notificationDefaults.showInfoBanner} />
         <AppUpdateNotice />
         <WebTopBar
           title={title}

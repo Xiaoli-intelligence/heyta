@@ -232,7 +232,7 @@ export const findCampaign = (id: string): CampaignDefinition | null =>
  * —— 老客户端遇到服务端新加的事件是正常情况（这与 op-log 里
  * "未知实体应被优雅跳过"是同一条纪律）。
  */
-export const NOTIFICATION_KINDS = ['referral-activated'] as const;
+export const NOTIFICATION_KINDS = ['referral-activated', 'subscription-changed'] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -309,6 +309,28 @@ export const parseReferralActivatedPayload = (
   return { displayName: displayName as string | null, days };
 };
 
+export interface SubscriptionChangedPayload {
+  readonly action: 'grant' | 'extend' | 'upgrade' | 'revoke';
+  readonly days: number | null;
+  readonly periodEnd: number | null;
+}
+
+export type NotificationPayload = ReferralActivatedPayload | SubscriptionChangedPayload;
+
+function parseSubscriptionChange(value: unknown): SubscriptionChangedPayload | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const { action, days, periodEnd } = value as Record<string, unknown>;
+  if (action !== 'grant' && action !== 'extend' && action !== 'upgrade' && action !== 'revoke') return null;
+  if (periodEnd !== null && (typeof periodEnd !== 'number' || !Number.isSafeInteger(periodEnd)
+      || periodEnd <= 0 || periodEnd > 8.64e15)) return null;
+  if (action === 'grant' || action === 'extend') {
+    if (typeof days !== 'number' || !Number.isSafeInteger(days) || days <= 0 || periodEnd === null) return null;
+    return { action, days, periodEnd };
+  }
+  if (days !== null) return null;
+  return { action, days, periodEnd };
+}
+
 /**
  * 通知的通用载荷校验入口：按 `kind` 分派。
  *
@@ -318,9 +340,43 @@ export const parseReferralActivatedPayload = (
 export const parseNotificationPayload = (
   kind: unknown,
   payload: unknown,
-): ReferralActivatedPayload | null => {
+): NotificationPayload | null => {
+  if (kind === 'subscription-changed') return parseSubscriptionChange(payload);
   if (kind === 'referral-activated') {
     return parseReferralActivatedPayload(payload);
   }
   return null;
 };
+
+/** 公告只在有效期内可查，横幅与通知中心分别消费它，关闭横幅不影响回看。 */
+export function selectAnnouncementBanner<T extends { id: number; level: 'info' | 'warning' }>(
+  active: readonly T[], dismissed: readonly number[], showInfo = true,
+): T | undefined {
+  const visible = active.filter(item => !dismissed.includes(item.id));
+  return visible.find(item => item.level === 'warning') ?? (showInfo ? visible[0] : undefined);
+}
+
+export const NOTIFICATION_REFRESH_MS = 60_000;
+
+export function notificationCopy(payload: NotificationPayload, platform: 'web' | 'mobile') {
+  if ('displayName' in payload) {
+    const title = `${platform}.inbox.notification.referral.title` as const;
+    const { displayName, days } = payload;
+    const vars: Record<string, string | number> = { days };
+    if (displayName !== null) vars.name = displayName;
+    const body = displayName === null
+      ? `${platform}.inbox.notification.referral.bodyUnknownActor` as const
+      : `${platform}.inbox.notification.referral.body` as const;
+    return { title, body, vars };
+  }
+  const { action, days, periodEnd } = payload;
+  const date = new Date(periodEnd ?? 0);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const end = [date.getFullYear(), pad(date.getMonth() + 1), pad(date.getDate())].join('-')
+    + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+  return {
+    title: `common.notice.${action}.title` as const,
+    body: `common.notice.${action}.body` as const,
+    vars: { days: days ?? 0, end },
+  };
+}

@@ -1444,6 +1444,7 @@ export interface AdminTelemetryFunnel {
 }
 
 export interface AdminTopEventItem {
+  readonly lastReceivedAt?: number;
   readonly eventName: string;
   readonly count: number;
 }
