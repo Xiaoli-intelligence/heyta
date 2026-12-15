@@ -3696,15 +3696,7 @@ export function App(): React.JSX.Element {
               浮层关掉时它回到的是**一个还挂在树上的元素**（菜单项在选完那一刻就没了）。
             */}
             {/*
-              🔴 页头唯一的功能入口（2026-11-02）。
-
-              在这之前，任务视图页头是"一个功能一个控件"的加法结果：分享按钮、
-              「选择任务」、排序标签 + 排序下拉、助手、详情开关 —— 五组并列，
-              三种控制语法。每加一个功能页头就更长一寸，而没有任何一条门禁会红
-              （几何都合规：字是 token、色是 token、行高对）。
-
-              收进这一枚之后，页头形状**不再随功能数量变化**：加功能 = 加一项菜单项。
-              这也是滴答那套界面的做法 —— 它不是在显示功能，是在决定什么不配出现在表面上。
+              列表和看板是同一范围的两种布局，标题栏直接切换。其余动作收进更多菜单。
 
               ⚠️ 排序那三项在**空列表时也渲染**（原来 gate 在 `visible.length > 0`）：
               排序是视图属性，不该随数据条数出现和消失。
@@ -3717,7 +3709,9 @@ export function App(): React.JSX.Element {
                   <Button tone="ghost" data-testid="task-layout-toggle" onClick={toggleLayout}
                     aria-label={showBoard ? t('web.kanban.list') : t('web.kanban.show')}
                     title={showBoard ? t('web.kanban.list') : t('web.kanban.show')}
-                    leadingIcon={showBoard ? <List size={ICON_SIZE.md} /> : <Columns3 size={ICON_SIZE.md} />} />
+                    leadingIcon={showBoard ? <List size={ICON_SIZE.sm} /> : <Columns3 size={ICON_SIZE.sm} />}>
+                    {showBoard ? t('web.projects.settings.view.list') : t('web.projects.settings.view.board')}
+                  </Button>
                 )}
                 <Button
                   ref={taskMenuTriggerRef}

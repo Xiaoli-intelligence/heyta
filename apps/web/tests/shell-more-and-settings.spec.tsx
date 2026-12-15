@@ -86,6 +86,8 @@ beforeEach(async () => {
     dispatchEvent: () => false,
   })) as typeof window.matchMedia;
   localStorage.clear();
+  // 导航交互发生在引导结束后；预览期间底下的 rail 跟随引导步骤。
+  localStorage.setItem('heyta.onboarded', '1');
   localStorage.setItem('privacy.consent', JSON.stringify({ decision: 'local-only', decidedAt: new Date().toISOString() }));
   usePrivacyStore.setState({ open: false, reason: 'first-launch', notPersisted: false });
   __resetOpLogForTests();
@@ -138,6 +140,7 @@ describe('W1：rail 主段 + 更多菜单（接线层）', () => {
 
   it('🔴 打开聚焦第一项；Esc 关闭并把焦点还给「更多」按钮；点菜单项切视图并收起', async () => {
     mount();
+    expect(document.querySelector('[data-testid="welcome-tour"]')).toBeNull();
     const button = moreButton();
 
     await act(async () => {
@@ -147,6 +150,8 @@ describe('W1：rail 主段 + 更多菜单（接线层）', () => {
     const items = [
       ...document.querySelectorAll<HTMLButtonElement>('[role="menu"] .ht-rail__more-item'),
     ];
+    expect(items.some((item) => item.textContent?.trim() === '看板')).toBe(false);
+    expect(container?.querySelector('[data-testid="task-layout-toggle"]')).not.toBeNull();
     expect(items.length, '菜单里必须有可去的目的地').toBeGreaterThan(0);
     expect(document.activeElement, '打开后焦点应在第一项上').toBe(items[0]);
 
