@@ -256,6 +256,10 @@ export const zhCN = {
   // 🔴 首屏只讲**大众能感知的结果**。端到端加密 / 自建 / 本地优先这些
   // 是开发者的决策依据，不是大众的购买理由 —— 它们归 Privacy 与 SelfHost 两节
   // （那是愿意往下读的人才会到的地方）。首屏讲错话，大众看不到第二节。
+  'landing.story.play': '播放演示',
+  'landing.story.pause': '暂停演示',
+  'landing.showcase.tasks.title': '从今天要做的事开始',
+  'landing.showcase.tasks.body': '点一下圆圈完成任务，点开任务可以看详情。',
   'landing.story.captureShort': '记下',
   'landing.story.syncShort': '同步',
   'landing.story.doneShort': '完成',
@@ -297,14 +301,14 @@ export const zhCN = {
   // ── 落地页 · 能力（bento）─────────────────────────────────
   'landing.capabilities.title': '清单写好了，先做哪件？',
   'landing.capabilities.lede': '用四象限排轻重，留一段时间专心做。每天都要做的事，可以设成习惯或重复任务。',
-  'landing.capabilities.quadrant.body': '重要与紧急拆成两轴，任务拖进哪一格就归哪一类。紧急程度由截止时间推导，不由你手填。',
+  'landing.capabilities.quadrant.body': '标记重要的事，heyta 根据截止时间判断紧急程度，帮你分清先后。',
   'landing.capabilities.habits.title': '习惯打卡',
-  'landing.capabilities.habits.body': '热力图只用一个色阶的深浅表达强度，不靠颜色区分档位，色觉差异下一样读得出来。',
+  'landing.capabilities.habits.body': '每次打卡都点亮一格，回头看就知道哪些天坚持了下来。',
   'landing.capabilities.focus.body': '专注会话记进本地日志，和任务关联。',
   'landing.capabilities.breakdown.title': 'AI 助手',
-  'landing.capabilities.breakdown.body': '只用一个对话入口：说清想做什么，Agent 先给出任务提案，确认后再写入清单。可用自己的密钥，也可整条关掉。',
+  'landing.capabilities.breakdown.body': '说出你的计划，AI 拆成几步。你确认后，任务才会写进清单。',
   'landing.capabilities.repeat.title': '重复任务',
-  'landing.capabilities.repeat.body': '按规则顺延：勾掉这一轮，下一轮自动出现，跨设备结果一致。',
+  'landing.capabilities.repeat.body': '每周交一次周报？勾掉这一周，下一次就按规则自动排好。',
   'landing.capabilities.offline.title': '离线可用',
   'landing.capabilities.offline.body': '没有网络也能查看和修改任务。开启同步后，恢复连接就能同步改动。',
 
@@ -312,15 +316,15 @@ export const zhCN = {
   'landing.showcase.title': '试着完成一件事',
   'landing.showcase.lede': '勾选任务，或从侧栏切换视图。示例只在本页生效。',
   'landing.showcase.hint': '当前显示：{label}',
-  'landing.showcase.quadrant.title': '不用自己想「先做哪个」',
-  'landing.showcase.quadrant.body': '重要与紧急是两个独立的轴。紧急程度由截止时间推导，你只回答“这件事重要吗”，剩下的交给矩阵。',
-  'landing.showcase.habits.title': '连续天数比打卡次数更值得看',
-  'landing.showcase.habits.body': '热力图用同一色阶的深浅表示强度，不靠颜色区分档位，色觉差异下一样读得出来。',
-  'landing.showcase.focus.title': '专注记录和任务长在一起',
-  'landing.showcase.focus.body': '每段专注都关联到具体任务并落进本地日志，所以“这周时间花在哪”是查得出来的。',
+  'landing.showcase.quadrant.title': '先看重要又紧急的事',
+  'landing.showcase.quadrant.body': '清单里的任务会按重要性和截止时间分到四格。勾掉一项，它也会从这里消失。',
+  'landing.showcase.habits.title': '把坚持过的日子连起来',
+  'landing.showcase.habits.body': '试着打一次卡，点亮热力图里今天的格子。',
+  'landing.showcase.focus.title': '给一件事留出专注时间',
+  'landing.showcase.focus.body': '选好任务，开始专注。每段时间都记在对应任务上。',
   // 展厅第四块：时间线（`timeline` 整刀第 4 步）。
-  'landing.showcase.timeline.title': '先看清这一周塞不塞得下',
-  'landing.showcase.timeline.body': '每条任务按估时排进日程：清单能一条条摊开就摊开，摊不了就说「摊不了」—— 不给你一个看起来很整齐的假象。',
+  'landing.showcase.timeline.title': '看看这一周还排得下什么',
+  'landing.showcase.timeline.body': '把任务放到时间线上，条形越长，预计用时越多。',
 
   // ── 落地页 · 隐私 ─────────────────────────────────────────
   'landing.privacy.title': '同步时，服务器能看到什么？',

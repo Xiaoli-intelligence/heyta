@@ -437,11 +437,108 @@
   z-index: var(--ht-z-base);
 }
 
-/* 浮在应用窗口之上的一层"状态浮片" —— 3D 纵深靠它读出来 */
-
-
-
-
+/* 一条任务从列表中浮出，勾选后在列表里留下相同的完成状态。 */
+.lp-hero__stage::before, .lp-cta::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: -26% -20%;
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--ht-color-primary) 30%, transparent) 5%, transparent 7%);
+  background-size: var(--ht-space-5) var(--ht-space-5);
+  mask-image: radial-gradient(ellipse, black 35%, transparent 72%);
+}
+.lp-hero__orbits {
+  position: absolute;
+  inset: -20% -12%;
+  inline-size: 124%;
+  block-size: 140%;
+  color: var(--ht-color-primary);
+  pointer-events: none;
+  overflow: visible;
+}
+.lp-hero__card .mk-frame { box-shadow: var(--ht-shadow-lg); }
+.lp-hero__reminder {
+  display: flex;
+  position: absolute;
+  inset-block-end: -6%;
+  inset-inline-start: -5%;
+  align-items: center;
+  gap: var(--ht-space-3);
+  padding: var(--ht-space-4) var(--ht-space-5);
+  max-inline-size: 95%;
+  border-radius: var(--ht-radius-xl);
+  box-shadow: var(--ht-shadow-lg);
+  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
+  background: var(--ht-color-surface);
+  font-size: var(--ht-font-size-base);
+  pointer-events: none;
+}
+.lp-hero__reminder strong {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: var(--ht-font-weight-medium);
+  position: relative;
+  white-space: nowrap;
+}
+.lp-hero__reminder strong::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  block-size: var(--ht-border-width-thin);
+  background: currentColor;
+  transform-origin: left;
+}
+.lp-hero__reminder span, .lp-hero__card .mk-task:first-child .mk-task__check {
+  color: var(--ht-color-on-primary);
+  background: var(--ht-color-primary);
+  border: var(--ht-border-width-thin) solid var(--ht-color-primary);
+}
+.lp-hero__reminder span {
+  display: grid;
+  place-items: center;
+  flex: none;
+  border-radius: var(--ht-radius-full);
+  inline-size: var(--ht-icon-lg);
+  block-size: var(--ht-icon-lg);
+}
+.lp-hero__card .mk-task:first-child .mk-task__title { text-decoration: line-through; }
+@media (prefers-reduced-motion: no-preference) {
+  .lp-hero__card { --lp-hero-duration: calc(var(--ht-duration-slow) * 16); }
+  .lp-hero__reminder { animation: lp-task-rise var(--lp-hero-duration) var(--ht-ease-standard) both; }
+  .lp-hero__reminder span, .lp-hero__card .mk-task:first-child .mk-task__check {
+    animation: lp-task-complete var(--lp-hero-duration) var(--ht-ease-standard) both;
+  }
+  .lp-hero__reminder strong::after { animation: lp-strike var(--lp-hero-duration) var(--ht-ease-standard) both; }
+  .lp-hero__card .mk-task:first-child .mk-task__title {
+    animation: lp-list-done var(--lp-hero-duration) linear both;
+  }
+  .lp-hero__spark { animation: lp-orbit calc(var(--ht-duration-slow) * 16) var(--ht-ease-standard) both; }
+  @keyframes lp-orbit { from { stroke-dashoffset: -100; } }
+  @keyframes lp-task-rise {
+    0%, 15% { opacity: 0; transform: translate(28%, -80%) scale(0.76); }
+    31%, 64% { opacity: 1; transform: none; }
+    69% { transform: translateY(-6%); }
+  }
+  @keyframes lp-task-complete {
+    0%, 62% { color: transparent; background: transparent; }
+    69% { transform: scale(1.13); }
+    76% { transform: none; }
+  }
+  @keyframes lp-strike { 0%, 67% { transform: scaleX(0); } 77% { transform: scaleX(1); } }
+  @keyframes lp-list-done { 0%, 70% { text-decoration: none; } 71%, 100% { text-decoration: line-through; } }
+}
+@media (max-width: 64rem) {
+  .lp-hero__reminder { inset-inline-start: auto; inset-inline-end: var(--ht-space-4); }
+}
+@media (max-width: 40rem) {
+  .lp-hero__reminder {
+    font-size: clamp(var(--ht-font-size-xs), 3.5vw, var(--ht-font-size-sm));
+    padding: var(--ht-space-3);
+    gap: var(--ht-space-2);
+  }
+  .lp-hero__orbits { inset: -10% -8%; inline-size: 116%; block-size: 120%; }
+}
 
 /* ── 事实条（"信任"区块，但用可核实的事实而不是假 logo）──────
    taste skill 禁止在英雄区里塞信任条 —— 所以它是英雄区**下方**的独立区块。 */

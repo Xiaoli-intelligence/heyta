@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-15 16:37:09",
+ "generated_at": "2026-12-15 17:51:53",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "d0933bc77b5328cdaba21edf71b96a4deaeed476043218b51c7778ae97af8c20",
- "file_count": 4122,
- "total_bytes": 55251185,
+ "tree_hash": "d23b374cacaa89c0702c580f0ad6d97e1032a4edbd682cec61128abfe53ba810",
+ "file_count": 4134,
+ "total_bytes": 55305993,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2301,
-  "TSX": 622,
-  "JS": 589,
+  "TS": 2307,
+  "TSX": 625,
+  "JS": 592,
   "C": 20,
   "Swift": 71,
   "Python": 196,
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1523,
-   "bytes": 16717680,
+   "files": 1532,
+   "bytes": 16751428,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1051,
-   "bytes": 15450508,
+   "files": 1054,
+   "bytes": 15467901,
    "can_edit": "查项目约定"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 246,
-   "bytes": 2809233,
+   "bytes": 2812900,
    "can_edit": "查项目约定"
   },
   {
@@ -128,7 +128,7 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 552
+   "imported_by": 558
   },
   {
    "file": "packages/domain/src/index.ts",
@@ -139,12 +139,12 @@
    "imported_by": 320
   },
   {
-   "file": "packages/ui/src/index.ts",
-   "imported_by": 266
+   "file": "packages/design-system/src/index.ts",
+   "imported_by": 278
   },
   {
-   "file": "packages/design-system/src/index.ts",
-   "imported_by": 265
+   "file": "packages/ui/src/index.ts",
+   "imported_by": 269
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -191,8 +191,8 @@
   "packages/i18n/src/index.ts": [],
   "packages/domain/src/index.ts": [],
   "packages/app-host/src/index.ts": [],
-  "packages/ui/src/index.ts": [],
   "packages/design-system/src/index.ts": [],
+  "packages/ui/src/index.ts": [],
   "packages/sync-core/src/index.ts": [],
   "packages/shared-schema/src/index.ts": [],
   "e2e/tests/helpers.ts": [],

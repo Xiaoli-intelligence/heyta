@@ -14,7 +14,7 @@ import { motion } from 'motion/react';
 
 import { useI18n, useLocale } from '@heyta/i18n/provider';
 
-import { ArrowDown, Download } from 'lucide-react';
+import { ArrowDown, Check, Download } from 'lucide-react';
 import { ICON_SIZE } from '@heyta/design-system';
 import { startCta } from '../lib/app-url.js';
 import { pageById } from '../site/pages.js';
@@ -92,6 +92,16 @@ export function Hero(): React.JSX.Element {
 
       <div className="lp-hero__stage">
         <div className="lp-hero__glow" aria-hidden="true" />
+        <svg className="lp-hero__orbits" viewBox="0 0 800 560" aria-hidden="true" fill="none">
+          {[0, 1, 2].map(index => (
+            <g key={index} transform={`rotate(${-17 + index * 6} 400 280)`}>
+              <ellipse cx="400" cy="280" rx="465" ry="245" stroke="currentColor" opacity="0.16" />
+              <ellipse className="lp-hero__spark" cx="400" cy="280" rx="465" ry="245"
+                pathLength="100" stroke="currentColor" strokeLinecap="round"
+                strokeWidth={index === 1 ? 7 : 4} strokeDasharray="0.1 99.9" strokeDashoffset={index * 33} />
+            </g>
+          ))}
+        </svg>
 
         {/* 卡片只做一次轻微入场；它是产品证据，不应持续跟随指针漂移。 */}
         <motion.div
@@ -103,7 +113,10 @@ export function Hero(): React.JSX.Element {
           <motion.div className="lp-hero__card">
             {/* 真实界面的复现。见 mockup/ 的文件头：这是复现，不是应用本身。 */}
             <AppWindow view="tasks" />
-
+            <div className="lp-hero__reminder" aria-hidden="true">
+              <span><Check size={ICON_SIZE.sm} /></span>
+              <strong>{t('landing.mock.task.quote')}</strong>
+            </div>
           </motion.div>
         </motion.div>
       </div>

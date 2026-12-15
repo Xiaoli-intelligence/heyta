@@ -5,7 +5,7 @@ import { SyncStory } from './SyncStory.js';
 
 const { smoothstep, lerp } = THREE.MathUtils;
 
-/** 一个镜头从手机退到两台设备，再推近电脑。卡片始终沿同一条弧线往返。 */
+/** 一个镜头从手机退到两台设备，再推近电脑。任务卡沿弧线从手机飞到电脑。 */
 function mountScene(canvas: HTMLCanvasElement, onFailure: () => void) {
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
   const scene = new THREE.Scene();
@@ -99,23 +99,73 @@ function mountScene(canvas: HTMLCanvasElement, onFailure: () => void) {
     ring.rotation.x = Math.PI / 2;
   }
 
+  // 一圈三幕。前景任务穿过设备间的弧线，背景点阵随镜头缓慢转动。
+  const dust = new THREE.BufferGeometry();
+  const stars = [];
+  for (let i = 0; i < 220; i++) {
+    const a = i * 2.39996;
+    const radius = 2.1 + 3.1 * ((i * 37) % 101) / 100;
+    stars.push(radius * Math.cos(a), 0.67 * radius * Math.sin(a), -2 - Math.cos(a * 4));
+  }
+  dust.setAttribute('position', new THREE.Float32BufferAttribute(stars, 3));
+  const dots = new THREE.PointsMaterial({ transparent: true, opacity: 0.42, size: 1.7, sizeAttenuation: false });
+  const particles = new THREE.Points(dust, dots);
+  scene.add(particles);
+  const point = new THREE.Vector3();
+  const sparks = Array.from({ length: 14 }, () => mesh(world, new THREE.SphereGeometry(0.045, 8, 6), line));
+  const echo = new THREE.Group();
+  phone.add(echo);
+  echo.position.set(0, 0.84, 0.25);
+  box(echo, accent, 1.51, 0.31, 0.04, 0, 0, 0);
+  box(echo, paper, 0.88, 0.045, 0.02, 0.13, 0, 0.04);
+  const mark = check.clone();
+  mark.position.set(-0.53, 0, 0.05);
+  echo.add(mark);
+
   let progress = -1;
   function draw(value: number, force = false) {
     if (!force && value === progress) return;
     progress = value;
-    const t = smoothstep(value, 0.14, 0.82);
-    const complete = smoothstep(value, 0.78, 0.88);
-    const zoom = 1 + 0.09 * (1 - smoothstep(value, 0.1, 0.5)) + 0.06 * complete;
+    const phase = value * Math.PI * 2 / 3;
+    const returning = smoothstep(value, 2.72, 3);
+    const travel = smoothstep(value, 0.91, 1.91);
+    const complete = smoothstep(value, 2, 2.12);
+    const closeUp = 1 - smoothstep(value, 0.25, 1.22) + returning;
+    const finish = smoothstep(value, 1.6, 2.36) - returning;
+    const zoom = 1 + 0.1 * closeUp + 0.055 * finish;
     world.scale.setScalar(zoom);
-    world.position.x = lerp(0.5, -0.49, smoothstep(value, 0, 0.94));
-    world.position.y = 0.23;
-    phone.rotation.set(-0.12, lerp(0.32, 0.55, t), lerp(-0.13, 0.05, t));
-    laptop.rotation.y = lerp(-0.55, -0.17, t);
-    ticket.position.copy(path.getPoint(t));
-    ticket.rotation.set(0, lerp(0.21, -0.13, t), 0.13 * Math.sin(t * Math.PI * 2));
-    ticket.scale.setScalar(0.91 + 0.22 * Math.sin(t * Math.PI));
+    world.position.x = 0.38 * closeUp - 0.43 * finish;
+    world.position.y = 0.22 + 0.055 * Math.sin(phase);
+    phone.position.x = -2.85 + closeUp * 1.54;
+    phone.scale.setScalar(1 + 0.21 * closeUp - 0.08 * finish);
+    phone.rotation.set(-0.12, 0.28 + 0.19 * Math.sin(phase), -0.09 + 0.08 * Math.cos(phase));
+    laptop.position.x = 1.85 + 0.66 * closeUp - 0.08 * finish;
+    laptop.scale.setScalar(1 - 0.37 * closeUp);
+    laptop.rotation.y = -0.32 - 0.27 * closeUp + 0.16 * finish;
+    path.getPoint(travel, point);
+    ticket.position.copy(point);
+    ticket.position.x += 1.54 * closeUp;
+    ticket.position.y += 0.16 * closeUp;
+    ticket.rotation.set(0, lerp(0.21, -0.13, travel), 0.14 * Math.sin(travel * Math.PI * 2));
+    const reveal = smoothstep(value, 0, 0.16) * (1 - smoothstep(value, 2.66, 2.87));
+    ticket.scale.setScalar(reveal * (0.9 + 0.21 * Math.sin(travel * Math.PI)));
     check.scale.setScalar(complete);
-    arc.geometry.setDrawRange(0, Math.floor(t * 80) * 8 * 6);
+    echo.scale.setScalar(smoothstep(value, 1, 1.21) * (1 - returning));
+    mark.scale.setScalar(smoothstep(value, 2.14, 2.29));
+    const tail = smoothstep(value, 1.43, 2.19);
+    const first = Math.floor(tail * 80);
+    arc.geometry.setDrawRange(first * 48, Math.max(0, Math.ceil(travel * 80) - first) * 48);
+    for (const [i, spark] of sparks.entries()) {
+      const t = travel - (i + 1) / 56;
+      spark.visible = t > 0 && travel < 1;
+      if (!spark.visible) continue;
+      path.getPoint(t, spark.position);
+      spark.position.y += Math.sin(i * 5 + phase * 9) * 0.17;
+      spark.scale.setScalar((1 - i / sparks.length) * Math.sin(travel * Math.PI));
+    }
+    dots.color.copy(line.color);
+    particles.rotation.z = 0.16 * Math.sin(phase);
+    particles.position.y = 0.28 * Math.cos(phase);
     renderer.render(scene, camera);
   }
   function resize() {
@@ -145,6 +195,8 @@ function mountScene(canvas: HTMLCanvasElement, onFailure: () => void) {
       canvas.removeEventListener('webglcontextlost', onFailure);
       world.traverse((item) => { if (item instanceof THREE.Mesh) item.geometry.dispose(); });
       for (const material of materials) material.dispose();
+      dust.dispose();
+      dots.dispose();
       renderer.dispose();
     },
   };

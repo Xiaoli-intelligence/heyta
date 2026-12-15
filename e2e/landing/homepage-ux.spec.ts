@@ -57,6 +57,8 @@ test('首页减少动效时隐私演示直接显示设备明文与服务端密�
       fullPage: false,
     });
 
+    await expect(page.locator('#sync .lp-sync__legend strong')).toHaveCount(3);
+    await expect(page.locator('.lp-playback')).toHaveCount(0);
     const privacy = page.locator('#privacy');
     await expect(privacy.locator('.lp-privacy__note').last()).toContainText('静态对照');
     await expect(privacy.locator('.lp-privacy__panel--server .lp-privacy__char--locked')).toHaveCount(
@@ -117,4 +119,74 @@ test('小屏用户能从首页直达下载和对应语言的自建指南，长�
     await assertNoHorizontalOverflow(page);
     await expect(page.locator('#difficulty .lp-command')).toContainText('cp env.example .env');
   }
+});
+
+test('故事自行推进、可暂停及双向拖动，不劫持纵向滚动', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#sync').scrollIntoViewIfNeeded();
+  const stage = page.locator('.lp-sync__stage');
+  const current = stage.locator('button[aria-current="step"]');
+  await expect(current).toContainText('记下');
+  const y = await page.evaluate(() => scrollY);
+  await expect(current).toContainText('同步', { timeout: 9000 });
+  await stage.getByRole('button', { name: '暂停演示' }).click();
+  const position = () => stage.locator('.lp-sync__legend').evaluate(el => el.getAttribute('style'));
+  const paused = await position();
+  expect(paused).toBeTruthy();
+  await page.waitForTimeout(350);
+  expect(await position()).toBe(paused);
+  const box = (await stage.locator('canvas').boundingBox())!;
+  for (const direction of [-1, 1]) {
+    const x = box.x + box.width / 2;
+    const cy = box.y + box.height / 2;
+    await page.mouse.move(x, cy);
+    await page.mouse.down();
+    await page.mouse.move(x + direction * 116, cy, { steps: 8 });
+    await page.mouse.up();
+    await expect(current).toContainText(direction < 0 ? '完成' : '同步');
+  }
+  expect(await page.evaluate(() => scrollY)).toBeCloseTo(y, 0);
+  await stage.getByRole('button', { name: '播放演示' }).click();
+  await expect(current).toContainText('完成', { timeout: 9000 });
+  await expect(current).toContainText('记下', { timeout: 9000 });
+});
+
+test('展厅自动切换视图，手动操作后保留示例任务的勾选', async ({ page }) => {
+  await page.goto('/');
+  const sample = page.locator('#showcase');
+  const panel = sample.locator('.mk-frame');
+  await panel.scrollIntoViewIfNeeded();
+  await expect(sample.locator('.lp-showcase-interactive__status')).toContainText('四象限', { timeout: 9500 });
+  await panel.locator('[data-view-key="tasks"]').first().click();
+  const task = panel.locator('button.mk-task__check').first();
+  const original = await task.getAttribute('aria-checked');
+  await task.click();
+  await expect(sample.getByRole('button', { name: '播放演示' })).toBeVisible();
+  const pressed = original === 'true' ? 'false' : 'true';
+  await expect(task).toHaveAttribute('aria-checked', pressed);
+  await panel.locator('[data-view-key="quadrant"]').first().click();
+  await panel.locator('[data-view-key="tasks"]').first().click();
+  await expect(task).toHaveAttribute('aria-checked', pressed);
+});
+
+test('离开故事后停在当前进度，回来续播，键盘可以逐幕回看', async ({ page }) => {
+  await page.goto('/');
+  const stage = page.locator('.lp-sync__stage');
+  const meter = stage.locator('.lp-sync__legend');
+  const position = () => meter.evaluate(el => el.style.getPropertyValue('--lp-played'));
+  await page.locator('#sync').scrollIntoViewIfNeeded();
+  await expect.poll(position).not.toBe('');
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await expect(stage).not.toBeInViewport();
+  await page.waitForTimeout(250);
+  const saved = await position();
+  await page.waitForTimeout(350);
+  expect(await position()).toBe(saved);
+  await stage.scrollIntoViewIfNeeded();
+  await expect.poll(position).not.toBe(saved);
+  await meter.locator('button').first().click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(meter.locator('[aria-current]')).toContainText('完成');
+  await expect(stage.getByRole('button', { name: '播放演示' })).toBeVisible();
 });

@@ -12,7 +12,9 @@
  * 导航与任务勾选都只作用于演示数据，不会写入真实账户。
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef } from 'react';
+import { useMotionPreset } from '../lib/motion.js';
+import { PlaybackButton, usePlayback } from './Playback.js';
 
 import { useI18n } from '@heyta/i18n/provider';
 
@@ -28,15 +30,16 @@ interface Screen {
 
 export function Showcase(): React.JSX.Element {
   const { t } = useI18n();
-  const [active, setActive] = useState<MockView>('tasks');
+  const viewport = useRef<HTMLDivElement>(null);
+  const { reduced } = useMotionPreset();
 
   const screens = useMemo<readonly [Screen, ...Screen[]]>(
     () => [
       {
         view: 'tasks',
         label: t('landing.feature.tasks'),
-        title: t('landing.hero.titleLead') + t('landing.hero.titleEmphasis'),
-        body: t('landing.hero.lede'),
+        title: t('landing.showcase.tasks.title'),
+        body: t('landing.showcase.tasks.body'),
       },
       {
         view: 'quadrant',
@@ -66,7 +69,11 @@ export function Showcase(): React.JSX.Element {
     [t],
   );
 
-  const current = screens.find((screen) => screen.view === active) ?? screens[0];
+  const { active, meter, paused, setPaused, seek } = usePlayback<HTMLDivElement>(
+    viewport, screens.length, 5.5, !reduced,
+  );
+  const current = screens[active] ?? screens[0];
+  const takeOver = () => setPaused(true);
 
   return (
     <section
@@ -81,25 +88,38 @@ export function Showcase(): React.JSX.Element {
             <h2 className="lp-h2" id="showcase-title">{t('landing.showcase.title')}</h2>
             <p className="lp-section__lede">{t('landing.showcase.lede')}</p>
           </div>
-
+          {!reduced && (
+            <div className="lp-showcase-interactive__transport">
+              <div className="lp-showcase-interactive__meter" ref={meter} aria-hidden="true">
+                {screens.map(({ view }, index) => (
+                  <span key={view} data-state={index === active ? 'active' : index < active ? 'past' : 'next'} />
+                ))}
+              </div>
+              <PlaybackButton paused={paused} onToggle={() => setPaused(!paused)} />
+            </div>
+          )}
         </div>
 
         <div className="lp-showcase-interactive__body">
           <div className="lp-showcase-interactive__stage">
-            <div className="lp-showcase-interactive__panel">
+            <div className="lp-showcase-interactive__panel" ref={viewport}
+              onFocusCapture={takeOver} onClickCapture={takeOver} onKeyDownCapture={takeOver}>
               <AppWindow
                 view={current.view}
                 interactive
-                onViewChange={setActive}
+                onViewChange={view => {
+                  takeOver();
+                  seek(screens.findIndex(screen => screen.view === view));
+                }}
               />
             </div>
           </div>
 
-          <div className="lp-showcase-interactive__detail" aria-live="polite">
+          <div className="lp-showcase-interactive__detail" aria-live={paused || reduced ? 'polite' : 'off'}>
             <span className="lp-showcase-interactive__status">
               {t('landing.showcase.hint', { label: current.label })}
             </span>
-            <h3>{current.title}</h3>
+            <h3 key={current.view}>{current.title}</h3>
             <p>{current.body}</p>
           </div>
         </div>

@@ -217,6 +217,10 @@ export const en = {
   // Mass readers first: encryption, self-hosting and local-first are developer
   // reasons, not mass-market ones. They belong in Privacy and SelfHost, which
   // only readers who scroll that far will reach.
+  'landing.story.play': 'Play demo',
+  'landing.story.pause': 'Pause demo',
+  'landing.showcase.tasks.title': 'Start with today’s list',
+  'landing.showcase.tasks.body': 'Check off a task or open it to see the details.',
   'landing.story.captureShort': 'Save',
   'landing.story.syncShort': 'Sync',
   'landing.story.doneShort': 'Finish',
@@ -255,14 +259,14 @@ export const en = {
   // ── Landing · capabilities ────────────────────────────────
   'landing.capabilities.title': 'What comes first?',
   'landing.capabilities.lede': 'Sort tasks by importance and urgency, then start a focus session. Use habits or recurring tasks for daily routines.',
-  'landing.capabilities.quadrant.body': 'Importance and urgency are two independent axes. Drag a task into a cell and it is classified there. Urgency comes from the due date, never from what you type.',
+  'landing.capabilities.quadrant.body': 'Mark what matters. heyta uses due dates to sort urgent work from tasks that can wait.',
   'landing.capabilities.habits.title': 'Habit tracking',
-  'landing.capabilities.habits.body': 'The heatmap shows intensity through one hue at different depths, not through different colors, so it reads the same with color-vision differences.',
+  'landing.capabilities.habits.body': 'Each check-in lights up a square. See the days you kept going.',
   'landing.capabilities.focus.body': 'Focus sessions are written to a local log and linked to tasks.',
   'landing.capabilities.breakdown.title': 'AI assistant',
-  'landing.capabilities.breakdown.body': 'One conversation is enough: describe what you want, review the Agent’s task proposal, then confirm it into your list. Use your own key, or turn the feature off.',
+  'landing.capabilities.breakdown.body': 'Describe your plan. AI suggests steps and adds them to your list only after you confirm.',
   'landing.capabilities.repeat.title': 'Recurring tasks',
-  'landing.capabilities.repeat.body': 'Roll forward by rule: tick off this round and the next one appears, with the same result on every device.',
+  'landing.capabilities.repeat.body': 'Weekly report due? Check it off and the next one is scheduled automatically.',
   'landing.capabilities.offline.title': 'Works offline',
   'landing.capabilities.offline.body': 'Read and edit tasks offline. If sync is on, changes sync when you reconnect.',
 
@@ -270,15 +274,15 @@ export const en = {
   'landing.showcase.title': 'Check off a task',
   'landing.showcase.lede': 'Check off a task or switch views in the sidebar. Changes stay on this page.',
   'landing.showcase.hint': 'Now showing: {label}',
-  'landing.showcase.quadrant.title': 'No need to decide what comes first',
-  'landing.showcase.quadrant.body': 'Importance and urgency are two independent axes. Urgency comes from the due date, so you only answer whether the task matters; the matrix does the rest.',
-  'landing.showcase.habits.title': 'Streaks matter more than check-in counts',
-  'landing.showcase.habits.body': 'The heatmap shows intensity through one hue at different depths, not through different colors, so it reads the same with color-vision differences.',
-  'landing.showcase.focus.title': 'Focus records live with your tasks',
-  'landing.showcase.focus.body': 'Every focus session is linked to a specific task and written to a local log, so "where did this week go" is a question you can answer.',
+  'landing.showcase.quadrant.title': 'See what needs attention first',
+  'landing.showcase.quadrant.body': 'Tasks are grouped by importance and deadline. Check one off in the list and it leaves the matrix too.',
+  'landing.showcase.habits.title': 'See your streak take shape',
+  'landing.showcase.habits.body': 'Try a check-in to light up today’s square on the heatmap.',
+  'landing.showcase.focus.title': 'Make time for one task',
+  'landing.showcase.focus.body': 'Choose a task and start a focus session. Time is logged against that task.',
   // The showcase's fourth screen: the timeline (step 4 of the `timeline` cut).
-  'landing.showcase.timeline.title': 'See whether the week actually fits',
-  'landing.showcase.timeline.body': 'Each task is laid out by its estimated duration: a checklist is spread across its items when it can be, and says "cannot be attributed" when it cannot — no tidy-looking illusion.',
+  'landing.showcase.timeline.title': 'See what fits this week',
+  'landing.showcase.timeline.body': 'Place tasks on the timeline. Longer bars mean more time is needed.',
 
   // ── Landing · privacy ─────────────────────────────────────
   'landing.privacy.title': 'What can the server read?',

@@ -2,22 +2,22 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-15 16:37:09` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`d0933bc77b5328cdaba21edf71b96a4deaeed476043218b51c7778ae97af8c20`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-15 17:51:53` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`d23b374cacaa89c0702c580f0ad6d97e1032a4edbd682cec61128abfe53ba810`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4122** 个 · 约 **52.7 MB**
-- 语言分布：TS 2301、TSX 622、JS 589、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
+- 源码文件：**4134** 个 · 约 **52.7 MB**
+- 语言分布：TS 2307、TSX 625、JS 592、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1523 | 16326 KB | 查项目约定 |
-| `packages/` | 1051 | 15088 KB | 查项目约定 |
+| `apps/` | 1532 | 16359 KB | 查项目约定 |
+| `packages/` | 1054 | 15105 KB | 查项目约定 |
 | `server/` | 454 | 6706 KB | 查项目约定 |
 | `scripts/` | 387 | 7263 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |
-| `e2e/` | 246 | 2743 KB | 查项目约定 |
+| `e2e/` | 246 | 2747 KB | 查项目约定 |
 | `品牌资料/` | 42 | 472 KB | 查项目约定 |
 | `tmp/` | 22 | 135 KB | 查项目约定 |
 | `docs/` | 16 | 303 KB | 查项目约定 |
@@ -60,11 +60,11 @@
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
-| `packages/i18n/src/index.ts` | 552 | apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js, apps/landing/dist-types/components/SelfHost.js, apps/landing/dist-types/components/SyncStory.js … |
+| `packages/i18n/src/index.ts` | 558 | apps/landing/dist-types/components/Capabilities.js, apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js, apps/landing/dist-types/components/Playback.js … |
 | `packages/domain/src/index.ts` | 516 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
 | `packages/app-host/src/index.ts` | 320 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
-| `packages/ui/src/index.ts` | 266 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 265 | apps/landing/dist-types/components/AssistantIcon.js, apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js, apps/landing/dist-types/components/SelfHost.js … |
+| `packages/design-system/src/index.ts` | 278 | apps/landing/dist-types/components/AssistantIcon.js, apps/landing/dist-types/components/Capabilities.js, apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js … |
+| `packages/ui/src/index.ts` | 269 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
 | `packages/sync-core/src/index.ts` | 203 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 167 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `e2e/tests/helpers.ts` | 155 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
@@ -83,8 +83,8 @@
 - `packages/i18n/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/domain/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/index.ts` → （无顶层定义 / 未抽出）
-- `packages/ui/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/design-system/src/index.ts` → （无顶层定义 / 未抽出）
+- `packages/ui/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/sync-core/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/shared-schema/src/index.ts` → （无顶层定义 / 未抽出）
 - `e2e/tests/helpers.ts` → （无顶层定义 / 未抽出）
