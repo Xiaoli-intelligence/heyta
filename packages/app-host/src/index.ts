@@ -566,6 +566,8 @@ export {
   fetchActivityFeed,
   markNotificationsRead,
   type AccountNotificationItem,
+  type RenderableNotification,
+  toRenderableNotifications,
   type ActivityReading,
   type CampaignItem,
   type InboxReading,
@@ -1510,6 +1512,7 @@ export {
   type StartAssistantJournalOptions,
 } from './assistant-server-journal.js';
 
+export * from './product-events.js';
 // First-party client telemetry, anomaly reporting, and user feedback client
 export {
   TELEMETRY_ENABLED_STORAGE_KEY,
@@ -1520,6 +1523,8 @@ export {
   TELEMETRY_BATCH_MAX_ANOMALIES,
   isTelemetryEnabled,
   setTelemetryEnabled,
+  isDiagnosticsEnabled,
+  setDiagnosticsEnabled,
   scrubTelemetryProps,
   createTelemetryReporter,
   reportClientAnomaly,

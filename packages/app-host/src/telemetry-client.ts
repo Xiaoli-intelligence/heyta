@@ -16,6 +16,7 @@ export const TELEMETRY_OUTBOX_TTL_MS = 604_800_000; // 7 days
 export const TELEMETRY_BATCH_MAX_EVENTS = 50;
 export const TELEMETRY_BATCH_MAX_ANOMALIES = 30;
 
+const DIAGNOSTICS_KEY = 'heyta.diagnostics.enabled';
 const MAX_PROP_STRING_LENGTH = 256;
 const MAX_MESSAGE_LENGTH = 500;
 const MAX_SELECTOR_LENGTH = 200;
@@ -53,14 +54,6 @@ const FORBIDDEN_SUFFIX_KEYS = new Set([
   'title',
   'text',
   'note',
-]);
-
-const CRITICAL_ANOMALY_KINDS: ReadonlySet<TelemetryAnomalyKind> = new Set([
-  'js_error',
-  'unhandled_rejection',
-  'boot_whitescreen',
-  'sync_error',
-  'api_error',
 ]);
 
 export type TelemetryAnomalyKind =
@@ -140,6 +133,8 @@ export interface TelemetryFlushResult {
 }
 
 export interface TelemetryReporterOptions {
+  /** 宿主提供稳定的账号编号，切换账号或实例后丢弃旧队列，凭据不进存储。 */
+  readonly accountId?: () => string | undefined;
   /** Server base URL or lazy getter (empty string = unconfigured). */
   readonly baseUrl: string | (() => string);
   /** Optional auth token getter (omitted for anonymous boot/crash diagnostics). */
@@ -156,11 +151,11 @@ export interface TelemetryReporterOptions {
   readonly appVersion?: string;
   /** Optional route resolver used when an event/anomaly omits `route`. */
   readonly getRoute?: () => string | undefined;
-  /** Optional network consent gate check; returning `false` keeps items queued without sending. */
+  /** Consent gates both collection and delivery. Network failures use the outbox. */
   readonly canSend?: () => boolean;
   /** Override for product telemetry opt-in check (defaults to `isTelemetryEnabled`). */
   readonly isEnabled?: () => boolean;
-  /** Override for critical crash diagnostics toggle (defaults to `true`). */
+  /** Override for diagnostics including interaction anomalies. */
   readonly isCrashDiagnosticsEnabled?: () => boolean;
   /** Clock override for deterministic tests. */
   readonly now?: () => number;
@@ -316,9 +311,42 @@ export function setTelemetryEnabled(enabled: boolean, storage?: TelemetryStorage
   try {
     const backend = storage ?? tryGlobalLocalStorage();
     backend?.setItem(TELEMETRY_ENABLED_STORAGE_KEY, enabled ? 'true' : 'false');
+    if (!enabled) discardDisabled(backend, false);
   } catch {
     // Ignore storage quota / security errors.
   }
+}
+
+export function isDiagnosticsEnabled(storage?: TelemetryStoragePort): boolean {
+  try {
+    const backend = storage ?? tryGlobalLocalStorage();
+    return backend?.getItem(DIAGNOSTICS_KEY) !== 'false';
+  } catch { return false; }
+}
+
+export function setDiagnosticsEnabled(enabled: boolean, storage?: TelemetryStoragePort): void {
+  try {
+    const backend = storage ?? tryGlobalLocalStorage();
+    backend?.setItem(DIAGNOSTICS_KEY, String(enabled));
+    if (!enabled) discardDisabled(backend, true);
+  } catch { /* 由设置界面回读真实状态。 */ }
+}
+
+// 点击模式也属于使用统计。关闭任意一项时都不能收集或补发。
+function isInteractionAnomaly({ kind }: { kind: TelemetryAnomalyKind }): boolean {
+  return kind === 'dead_click' || kind === 'rage_click';
+}
+
+function discardDisabled(storage: TelemetryStoragePort | undefined, diagnostics: boolean) {
+  const raw = storage?.getItem(TELEMETRY_OUTBOX_STORAGE_KEY);
+  if (!raw) return;
+  const queue = JSON.parse(raw) as MutableOutbox;
+  if (diagnostics) queue.anomalies = [];
+  else {
+    queue.events = [];
+    queue.anomalies = queue.anomalies.filter(item => !isInteractionAnomaly(item));
+  }
+  storage?.setItem(TELEMETRY_OUTBOX_STORAGE_KEY, JSON.stringify(queue));
 }
 
 interface MutableOutbox {
@@ -372,7 +400,7 @@ function normalizeEvent(
   getRoute?: () => string | undefined,
 ): TelemetryEventPayload | undefined {
   const eventName = truncateString(event.eventName.trim(), 120);
-  const category = truncateString(event.category.trim(), 64);
+  const category = truncateString(event.category.trim(), 60);
   if (eventName === '' || category === '') return undefined;
 
   const rawRoute = event.route ?? getRoute?.();
@@ -515,18 +543,32 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
     else memoryFallback.set(storageKey, raw);
   };
 
+  const scope = () => {
+    if (!options.accountId) return undefined;
+    const url = resolveBaseUrl(options.baseUrl);
+    const destination = url.split(/[?#]/)[0]!.replace(/\/\/[^/]*@/, '//');
+    return JSON.stringify([destination, options.accountId() ?? null]);
+  };
+
   const loadOutbox = (): MutableOutbox => {
     try {
       const raw = readRaw();
       if (raw === null || raw === '') return { events: [], anomalies: [] };
-      const parsed = JSON.parse(raw) as { events?: unknown; anomalies?: unknown };
+      const parsed = JSON.parse(raw) as { scope?: string; events?: unknown; anomalies?: unknown };
+      if (parsed.scope !== scope()) return { events: [], anomalies: [] };
       const events = Array.isArray(parsed.events)
         ? (parsed.events as TelemetryEventPayload[])
         : [];
       const anomalies = Array.isArray(parsed.anomalies)
         ? (parsed.anomalies as ClientAnomalyPayload[])
         : [];
-      return pruneOutbox({ events: [...events], anomalies: [...anomalies] }, nowFn());
+      const usage = productEnabled();
+      return pruneOutbox({
+        events: usage ? events : [],
+        anomalies: crashDiagnosticsEnabled()
+          ? anomalies.filter(item => usage || !isInteractionAnomaly(item))
+          : [],
+      }, nowFn());
     } catch {
       return { events: [], anomalies: [] };
     }
@@ -539,7 +581,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
       return;
     }
     try {
-      writeRaw(JSON.stringify(pruned));
+      writeRaw(JSON.stringify({ ...pruned, scope: scope() }));
     } catch {
       // Ignore serialization / quota errors so telemetry never crashes the host.
     }
@@ -547,17 +589,19 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
 
   const productEnabled = (): boolean => {
     try {
+      if (options.canSend && !options.canSend()) return false;
       return options.isEnabled ? options.isEnabled() : isTelemetryEnabled(options.storage);
     } catch {
-      return true;
+      return false;
     }
   };
 
   const crashDiagnosticsEnabled = (): boolean => {
     try {
-      return options.isCrashDiagnosticsEnabled ? options.isCrashDiagnosticsEnabled() : true;
+      if (options.canSend && !options.canSend()) return false;
+      return options.isCrashDiagnosticsEnabled ? options.isCrashDiagnosticsEnabled() : isDiagnosticsEnabled(options.storage);
     } catch {
-      return true;
+      return false;
     }
   };
 
@@ -576,12 +620,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
 
   const reportAnomaly = (anomaly: ClientAnomalyInput): void => {
     try {
-      const isCritical = CRITICAL_ANOMALY_KINDS.has(anomaly.kind);
-      if (isCritical) {
-        if (!crashDiagnosticsEnabled()) return;
-      } else if (!productEnabled()) {
-        return;
-      }
+      if (!crashDiagnosticsEnabled() || (isInteractionAnomaly(anomaly) && !productEnabled())) return;
       const normalized = normalizeAnomaly(anomaly, nowFn(), options.getRoute);
       const outbox = loadOutbox();
       outbox.anomalies.push(normalized);
@@ -592,6 +631,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
   };
 
   const runFlush = async (): Promise<TelemetryFlushResult> => {
+    const owner = scope();
     const outbox = loadOutbox();
     saveOutbox(outbox);
 
@@ -630,6 +670,11 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
       token = undefined;
     }
 
+    if (owner !== scope() ||
+        ((eventsBatch.length || anomaliesBatch.some(isInteractionAnomaly)) && !productEnabled()) ||
+        (anomaliesBatch.length && !crashDiagnosticsEnabled())) {
+      return { ok: false, sentEvents: 0, sentAnomalies: 0, reason: 'blocked' };
+    }
     const headers: Record<string, string> = {
       'content-type': 'application/json',
       ...(token !== undefined ? { authorization: `Bearer ${token}` } : {}),
@@ -663,6 +708,9 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
       };
     }
 
+    if (owner !== scope()) {
+      return { ok: true, sentEvents: eventsBatch.length, sentAnomalies: anomaliesBatch.length, status: response.status };
+    }
     const latest = loadOutbox();
     const nextEvents = dropSentPrefix(
       latest.events,
@@ -686,7 +734,9 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
 
   const flush = (): Promise<TelemetryFlushResult> => {
     if (inFlightFlush !== undefined) return inFlightFlush;
-    inFlightFlush = runFlush().finally(() => {
+    inFlightFlush = runFlush().catch((): TelemetryFlushResult => ({
+      ok: false, sentEvents: 0, sentAnomalies: 0, reason: 'blocked',
+    })).finally(() => {
       inFlightFlush = undefined;
     });
     return inFlightFlush;

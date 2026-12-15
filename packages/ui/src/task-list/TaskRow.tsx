@@ -168,7 +168,7 @@ export interface TaskRowProps {
 
 export function TaskRow({
   row,
-  density,
+  density: explicitDensity,
   onToggleTask,
   onOpenTask,
   onLongPressTask,
@@ -187,7 +187,8 @@ export function TaskRow({
 }: TaskRowProps): React.JSX.Element {
   // `reducedMotion` 与 tokens 来自同一个 context —— 这里换成 `useHeytaUiTheme`
   // 而不是多调一次 `useHeytaTokens`，避免两个 hook 各读一次 Provider。
-  const { tokens, reducedMotion } = useHeytaUiTheme();
+  const { tokens, reducedMotion, rowDensity } = useHeytaUiTheme();
+  const density = explicitDensity ?? rowDensity;
   const text = useHeytaText();
 
   /**

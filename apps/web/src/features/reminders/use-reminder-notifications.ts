@@ -33,6 +33,7 @@ import { useEffect, useRef } from 'react';
 
 import { useI18n } from '@heyta/i18n';
 
+import { loadNotificationDefaults } from './notification-defaults-pref.js';
 import { useReminderStore } from './store.js';
 import { deliverDueReminders, type DeliveryOutcome } from './notify.js';
 import { resolveReminderCenter } from './shell-reminder-center.js';
@@ -69,13 +70,15 @@ export function useReminderNotifications(): { last: DeliveryOutcome | undefined 
      * 而注入之前这一格是 `null` ⇒ 退到浏览器的 `Notification`。
      * 把它 `useMemo` 一次就定死，症状是"装进壳里的应用永远以为自己在浏览器里"。
      */
+    const { showDetail } = loadNotificationDefaults();
     void deliverDueReminders(due, tasks, shown.current, {
       // 通知的标题就是产品名 —— 它出现在系统通知里，所以必须走词条
       //（硬编码会被 `check:ui-language` 拦，而它正是为这一类存在的）。
       title: t('common.brand'),
-      // 正文是**任务标题本身**：这是"有显示路径"与"只弹一句泛泛的话"的分界。
-      // 泛泛的"你有新提醒"等于没有告诉用户任何事。
-      body: (taskTitle: string) => t('web.reminder.notify.body', { title: taskTitle }),
+      // 隐藏详情时，系统通知正文不包含任务标题。
+      body: (taskTitle: string) => showDetail
+        ? t('web.reminder.notify.body', { title: taskTitle })
+        : t('common.notice.privateReminder'),
     }, resolveReminderCenter()).then((outcome) => {
       last.current = outcome;
 

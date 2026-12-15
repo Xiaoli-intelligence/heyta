@@ -1,12 +1,20 @@
 # 通知链路：交接与缺口清单
 
-> 状态：**进行中**（交接文档，2026-11-02 只读调研产出；本文件不含实施）
+## 2026-12-15 实现范围
 
-**这份文档给谁**：接手"把通知链路做完"的执行者（人或 AI）。**读完能干什么**：知道仓里通知相关的每一块落在哪个文件、哪几段是真的、哪几段只是骨架、哪几件必须产品负责人先拍；并且拿到一份可以逐条派工的缺口清单（每条带能判红的验收），不必再把 `server/src`、`apps/*/src`、`docs/adr` 重新读一遍。
+| 消息 | 何时出现 | 用户控制与回看 |
+|---|---|---|
+| 账号权益 | 邀请奖励结算，或后台赠送、延长、调档、收回成功时，同一事务写入收件人的站内通知 | Web 与移动通知中心可查。订阅通知只带操作、天数与到期时间，不带操作人和内部备注。不补写历史操作 |
+| 系统公告 | 按服务端有效期展示。Web 优先展示警告 | Web 可关闭普通公告横幅。关闭后仍可在两端通知中心回看有效公告。公告不计入个人未读，不记录阅读史 |
+| 任务和待办 | 使用任务自身的提醒时间和现有本机投递能力 | Web 主动打开自定义提醒时，按提前量预填。全天任务取当天或前一天本地 09:00。无可用建议时预填一小时后，确认前不会创建提醒。可隐藏系统提醒中的任务标题 |
 
-读法：§3 是主体，其余是它的依据。**行号是 2026-11-02 工作树读数** —— `docs/plans/README.md` §七 第 4 条明确"不引用行号作为定位手段"，本文件为了可核对仍然写了，但**每条开工前必须 `grep -n` 复跑**（先例：`docs/plans/trash-and-archive-execution-brief.md` 的"行号是工作树读数"那条）。查不到的事实本文件写"未找到"或"未核实"，不推测。
+联网获准且已登录时，Web 前台每 60 秒刷新，回到前台、恢复联网或打开通知中心也刷新。移动端在「我的」刷新未读，在通知页刷新内容。移动端仅对当前批次可展示的未读通知提交已读，Web 保留用户主动全部已读。已读表示状态写入成功，不能证明用户已阅读。此处不含关闭应用后的账号消息远程推送。
 
----
+验证入口为 `server/tests/admin-subscription-grant.spec.ts`、`packages/domain/tests/activity.spec.ts`、`packages/domain/tests/notification-defaults.spec.ts` 和 `apps/web/tests/inbox.spec.tsx`。
+
+## 2026-11-02 调研记录
+
+下文保留调研时的行号和待办原文。N-01 的词表和解析已扩展，其他缺口请先对照上表与当前实现。
 
 ## §1 现状盘点
 
@@ -15,8 +23,8 @@
 | 账号级通知表 | `server/prisma/schema.prisma:1570` `model AccountNotification` | 已落地 |
 | 通知写入/读取/标记已读 | `server/src/activity/notifications.ts:71` `:92` `:132` | 已落地 |
 | 通知 HTTP 面（列表/已读/活动） | `server/src/activity/activity.routes.ts:69` `:98` `:131` | 已落地 |
-| 通知 kind 封闭词表 | `packages/domain/src/activity.ts:235`（**只有 `'referral-activated'` 一项**） | 已落地（词表极窄） |
-| 通知写入的**唯一**生产调用点 | `server/src/activity/invite.ts:320` | 已落地（仅邀请结算一处） |
+| 通知 kind 封闭词表 | `packages/domain/src/activity.ts` | `referral-activated`、`subscription-changed` |
+| 通知写入 | `server/src/activity/invite.ts`、`server/src/admin/subscription-grant-store.ts` | 邀请结算、后台赠送订阅变更 |
 | Web 铃铛 + 通知/活动面板（2 tab）+ 未读 store | `apps/web/src/features/inbox/InboxBell.tsx:63`（tab 表 `:66`）、`apps/web/src/features/inbox/store.ts` | 已落地 |
 | 移动通知中心（3 tab：通知/活动/共享动态） | `apps/mobile/src/screens/NotificationsScreen.tsx:81` | 已落地 |
 | 移动「我的」未读徽标 | `apps/mobile/src/screens/ProfileScreen.tsx:489`（`inboxBadge = inboxUnread + shareUnread`） | 已落地 |

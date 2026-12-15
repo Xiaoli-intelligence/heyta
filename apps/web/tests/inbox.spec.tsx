@@ -22,6 +22,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PRIVACY_CONSENT_KEY } from '@heyta/app-host';
 import { I18nProvider, translate, type Locale, type MessageKey } from '@heyta/i18n';
 
+import { useAnnouncementStore, __resetAnnouncementsForTests } from '../src/features/announcements/store.js';
 import { InboxBell } from '../src/features/inbox/InboxBell.js';
 import { __resetInboxForTests, useInboxStore } from '../src/features/inbox/store.js';
 import { privacyConsent, privacyConsentActions } from '../src/features/privacy/consent-gate.js';
@@ -98,7 +99,7 @@ interface Call {
  * 靠的是"到底发没发这个请求"，而不是"界面显示了什么"。
  */
 function installFetch(
-  overrides: Partial<Record<'notifications' | 'read' | 'activity', { status: number; body?: unknown }>> = {},
+  overrides: Partial<Record<'notifications' | 'read' | 'activity' | 'announcements', { status: number; body?: unknown }>> = {},
 ): Call[] {
   const calls: Call[] = [];
 
@@ -119,7 +120,9 @@ function installFetch(
           ? (overrides.notifications ?? { status: 200, body: NOTIFICATIONS_BODY })
           : url.includes('/api/activity')
             ? (overrides.activity ?? { status: 200, body: ACTIVITY_BODY })
-            : { status: 200, body: {} };
+            : url.includes('/api/announcements/active')
+              ? overrides.announcements ?? { status: 200, body: { announcements: [] } }
+              : { status: 200, body: {} };
 
       return Promise.resolve({
         status: spec.status,
@@ -181,6 +184,7 @@ function makeUndecided(): void {
 }
 
 beforeEach(() => {
+  __resetAnnouncementsForTests();
   __resetInboxForTests();
   useSyncStore.setState({ baseUrl: BASE, token: 'token-123' });
   // 🔴 铃铛的**自动**拉取现在挡在同意闸门之后（`InboxBell` 的 `pollNotifications`）。
@@ -243,6 +247,20 @@ describe('通知 Tab', () => {
     expect(testId('inbox-list')!.querySelectorAll('li')).toHaveLength(2);
     // 打开时又拉了一次（挂载一次 + 打开一次）。
     expect(calls.filter((c) => c.url.includes('/api/notifications'))).toHaveLength(2);
+  });
+
+  it('赠送订阅展示天数与到期时间并响应前台刷新', async () => {
+    const calls = installFetch({ notifications: { status: 200, body: { unreadCount: 1, notifications: [{
+      id: 11, kind: 'subscription-changed', createdAt: Date.now(), readAt: null,
+      payload: { action: 'grant', days: 14, periodEnd: new Date(2027, 0, 2, 9).getTime() },
+    }] } } });
+    await renderBell();
+    await click('inbox-trigger');
+    expect(testId('inbox-item-11')?.textContent).toContain('14 天');
+    expect(testId('inbox-item-11')?.textContent).toContain('2027-01-02 09:00');
+    const before = calls.length;
+    await act(async () => { window.dispatchEvent(new Event('online')); });
+    expect(calls.length).toBe(before + 1);
   });
 
   it('没名字的那条走「一位好友」兜底，而不是渲染出空名字', async () => {
@@ -317,6 +335,20 @@ describe('读不到时的两种提示必须分开', () => {
     expect(testId('inbox-unconfigured')).not.toBeNull();
     expect(testId('inbox-unavailable')).toBeNull();
     expect(calls).toHaveLength(0);
+  });
+
+  it('账号通知不可用时仍能回看已关闭横幅的有效公告', async () => {
+    installFetch({
+      notifications: { status: 500 },
+      announcements: { status: 200, body: { announcements: [
+        { id: 7, title: '维护', body: '明日维护', level: 'warning', publishedAt: 1, expiresAt: null },
+      ] } },
+    });
+    useAnnouncementStore.setState({ items: [], dismissed: [7] });
+    await renderBell();
+    await click('inbox-trigger');
+    expect(testId('inbox-unavailable-retry')).not.toBeNull();
+    expect(testId('inbox-announcement')?.textContent).toContain('明日维护');
   });
 
   it('配了但读不到 → 错误 + 重试按钮（并**保留**上一次读到的数据）', async () => {

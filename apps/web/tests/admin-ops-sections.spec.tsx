@@ -364,6 +364,8 @@ describe('运维与运营后台新分区', () => {
     expect(eventsText).toContain('4321');
     expect(eventsText).toContain('ai.plan.generated');
     expect(eventsText).toContain('876');
+    expect(eventsText).toContain('reminder_snoozed');
+    expect(eventsText).toContain(zhCN['web.admin.events.task_completed']);
 
     const retentionText = el.querySelector('[data-testid="admin-retention"]')?.textContent ?? '';
     expect(retentionText).toContain('2026-10');

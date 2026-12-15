@@ -4,7 +4,7 @@
  *
  * 两个**正交**的维度，各写一个 DOM 钩子，tokens.css 各自有块：
  *   - 明暗 → `<html data-theme="light|dark">`（暗色覆盖挂在这个属性上）
- *   - 预设 → `<html data-theme-preset="default|warm|mist">`（只换表面色系）
+ *   - 预设 → `<html data-theme-preset="…">`（只换表面色系）
  * **不做逐组件换色**：那样每个新组件都要记得处理明暗，必然漏。
  *
  * 🔴 全部是**设备属性**（ADR-0085）：写本机、零 op。"我这台机器长什么样"
@@ -15,17 +15,12 @@
  * （隐私模式），所以读/写两个纯函数各自 try/catch，静默降级。
  */
 
+import { SURFACES, type Appearance } from '@heyta/design-system';
+
 export type Theme = 'light' | 'dark';
 
-/**
- * 表面色系预设。`default` = 不写 `data-theme-preset` 属性（=基准蓝白）。
- * 新增一个预设要同时：`tokens.css` 加两组块（亮/暗）、这里加成员、
- * `tokens.spec.ts` 的 `PRESETS` 加一项、设置页的选项列表加一条。
- */
-export type ThemePreset = 'default' | 'warm' | 'mist';
-
-/** 可选的预设，顺序即设置页里的显示顺序。 */
-export const THEME_PRESETS: readonly ThemePreset[] = ['default', 'warm', 'mist'];
+export type ThemePreset = Appearance['preset'];
+export const THEME_PRESETS = SURFACES;
 
 /**
  * 存储键。🔴 导出只给判据用（测试里"启动后没记账"要看的就是这一个键），

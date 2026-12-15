@@ -20,6 +20,8 @@
 
 | 改动 | 说明 |
 |---|---|
+| 运营统计 | 同批事件与异常一起写入，后台按近 30 天接收时间统计次数与最近接收时间。 |
+| 订阅与通知 | 发放、延长、调档及收回与账号通知同事务提交。 |
 | 托管助手 | `src/ai/managed-proxy.routes.ts` 和 `managed-completion.ts` 校验并传递用户内联图片和助手工具调用帧。 |
 | 包名 | `@super-productivity/super-sync-server` → `@heyta/sync-server` |
 | 依赖名 | `@sp/shared-schema` → `@heyta/shared-schema`（18 处）；`@sp/sync-core` → `@heyta/sync-core`（4 处） |

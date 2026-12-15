@@ -52,16 +52,17 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 |---|---|---|---|
 | `heyta.theme` | `apps/web/src/lib/theme.ts` | `App.tsx` 的 `data-theme` | **显式**明暗选择（`light` / `dark`）。R13b 起三态：**「跟随系统」= 删掉这个键**（与"从没选过"同形），不存 `system` |
 | `heyta.rowColor` | `apps/web/src/features/tasks/row-color-pref.ts` | `App.tsx` 的 `iconColorOf` | 行着色三态（`project` / `tag` / `off`）。产品拍板：**只有清单图标着色**（不做色条、不做淡底）；`off` = **不渲染那枚节点**（不是 opacity:0）。**零 op**：改它只写本机 |
-| `heyta.themePreset` | `apps/web/src/lib/theme.ts` | `App.tsx` 的 `data-theme-preset` | R13b 表面色系预设（`warm` / `mist`）。`default` 不存键、也不写属性 —— 基准那套 token 一个像素都不变 |
+| `heyta.themePreset` | `apps/web/src/lib/theme.ts` | 根元素的 `data-theme-preset` | 表面配色取自设计系统的 `SURFACES`。选择默认配色时移除属性 |
+| `heyta.appearance` | `apps/web/src/lib/appearance.ts` | 个性化设置与首屏 | 保存命名方案、当前选中的方案名，以及当前字体族、行距、任务行密度和控件圆角。当前配色、强调色和字号沿用各自的键 |
 | `heyta.locale` | `apps/web/src/lib/locale.ts:30` | i18n provider | 界面语言 |
 | `heyta.dueDisplay` | `apps/web/src/features/tasks/due-display-pref.ts:18` | 任务行 / 面单的截止显示 | 截止时间的**显示格式**（不是日期值） |
 | `heyta.detailPane` | `apps/web/src/features/shell/detail-pane-pref.ts:24` | 详情栏开合 | 布局状态 |
-| `heyta.fontScale` | `apps/web/src/lib/font-scale.ts:13` | 全站字号 | 三档字号比例（`compact` / `standard` / `comfortable`）。默认 `compact`（基准 ×0.88）。**零 op**：改它只写本机 |
+| `heyta.fontScale` | `apps/web/src/lib/font-scale.ts` | 全站字号 | `compact`、`standard`、`comfortable`、`large`。默认 `standard`，保留旧版显式选择 |
 | `heyta.shell.rail` | `apps/web/src/features/shell/rail-pref.ts:16` | `splitRailTabs` 的主段/更多 | rail 编排 |
+| `heyta.accent` | `apps/web/src/lib/accent.ts` | 设计系统的 `appearanceOverrides` | 内置强调色或六位十六进制色值。实际主色根据明暗和表面对比度生成 |
 | `heyta.tasks.board` | `apps/web/src/App.tsx` | Web 任务 | 全部任务的看板布局偏好，兼容旧版独立看板 |
 | `heyta.kanban.group` | `apps/web/src/features/kanban/KanbanView.tsx` | Web 看板 | 用户上次选择的分列方式，仅保存在本机 |
 | `heyta.quadrant.display` | `apps/web/src/features/quadrant/QuadrantHeader.tsx` | Web 四象限 | 本机的象限名称与排序，不影响任务分类 |
-| `heyta.accent` | `apps/web/src/lib/accent.ts:23` | `App.tsx` 的 `<html>` inline `--ht-color-primary*` | 强调色（`default` / `emerald` / `sky` / `amber`）。`default` = **清空覆盖**、回到基准蓝白。**零 op**：改它只写本机 |
 | `heyta.appIcon` | `apps/web/src/lib/app-icon.ts:35` | `App.tsx` 的 `<link rel="icon">` | Web 标签页图标变体（`default` / `emerald` / `sky` / `amber`）。**零 op**：改它只写本机 |
 | `heyta.calendarDisplay` | `apps/web/src/features/calendar/calendar-display-pref.ts:85` | `CalendarView` | 日历显示偏好（`showCompleted` / `showCountdown` / `colorBy`）。**零 op**：改它只写本机 |
 | `heyta.calendarLayout` | `apps/web/src/features/calendar/calendar-display-pref.ts:35` | `CalendarView` | 日历视图与侧栏布局开合（`view` / `calendarSidebarOpen`）。**零 op**：改它只写本机 |
@@ -94,6 +95,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.onboarded` | `apps/web/src/features/onboarding/first-run.ts:19` | Web 首启导览（`WelcomeTour`） | 这台设备是否已看过首启导览。**零 op**：写本机 |
 | `heyta.appLock` | `apps/web/src/lib/app-lock.ts:27` | `LockScreen` / `AppLockPanel` | 本地应用锁 PIN 派生记录（`{ v, salt, iter, hash }`，不存明文 PIN）。**零 op**：纯客户端门禁，不同步 |
 | `heyta.reminders.defaults` | `apps/web/src/features/reminders/notification-defaults-pref.ts:14` | 提醒调度与设置 | 提醒行为默认值的本机持久化（见该文件头） |
+| `heyta.diagnostics.enabled` | `packages/app-host/src/telemetry-client.ts` | 异常诊断 | 设备上的错误与交互异常诊断开关 |
 | `heyta.telemetry.enabled` | `packages/app-host/src/telemetry-client.ts:17` | 遥测客户端 | 可选产品遥测开关（opt-out，与 `heyta.shell.modules` 功能开关同档） |
 
 ### D · 基础设施（不是偏好）

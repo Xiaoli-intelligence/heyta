@@ -468,6 +468,8 @@ export const opsAdminRoutes = async (fastify: FastifyInstance): Promise<void> =>
         }),
         prisma.telemetryEvent.groupBy({
           by: ['eventName'],
+          where: { receivedAt: { gte: BigInt(Date.now() - 30 * MS_PER_DAY) } },
+          _max: { receivedAt: true },
           _count: { id: true },
           orderBy: { _count: { id: 'desc' } },
           take: 20,
@@ -498,6 +500,7 @@ export const opsAdminRoutes = async (fastify: FastifyInstance): Promise<void> =>
         },
         topEvents: topEventGroups.map((g) => ({
           eventName: g.eventName,
+          lastReceivedAt: g._max?.receivedAt == null ? undefined : Number(g._max.receivedAt),
           count: g._count?.id ?? 0,
         })),
         cohorts: cohorts.map((c) => ({

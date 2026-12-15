@@ -21,10 +21,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 
+import { readAppearanceLibrary, type AppearanceLibrary } from '@heyta/design-system';
 import { readDevicePref, writeDevicePref } from './device-prefs';
 
 export type ThemeScheme = 'system' | 'light' | 'dark';
 
+const LIBRARY_KEY = 'theme.appearance';
 const PREF_KEY_THEME_SCHEME = 'theme.scheme';
 
 const SCHEMES: readonly ThemeScheme[] = ['system', 'light', 'dark'];
@@ -49,6 +51,9 @@ export function resolveThemeScheme(): ThemeScheme {
 }
 
 interface ThemePreferenceValue {
+  readonly library: AppearanceLibrary;
+  readonly changeLibrary: (value: AppearanceLibrary) => void;
+  readonly failed: boolean;
   readonly scheme: ThemeScheme;
   /** 写内存 + 落盘。落盘失败**不回滚** —— 本次会话已经生效，只是下次启动会回到旧值。 */
   readonly setScheme: (next: ThemeScheme) => void;
@@ -59,6 +64,9 @@ const ThemePreferenceContext = createContext<ThemePreferenceValue | null>(null);
 export function ThemePreferenceProvider({
   scheme,
   setScheme,
+  library,
+  changeLibrary,
+  failed,
   children,
 }: ThemePreferenceValue & { children: ReactNode }): React.JSX.Element {
   // 落盘在 effect 里：`setScheme` 可能被同一帧调多次（用户连点），
@@ -72,8 +80,8 @@ export function ThemePreferenceProvider({
   }, [scheme]);
 
   const value = useMemo<ThemePreferenceValue>(
-    () => ({ scheme, setScheme }),
-    [scheme, setScheme],
+    () => ({ scheme, setScheme, library, changeLibrary, failed }),
+    [scheme, setScheme, library, changeLibrary, failed],
   );
   return (
     <ThemePreferenceContext.Provider value={value}>{children}</ThemePreferenceContext.Provider>
@@ -89,13 +97,13 @@ export function useThemePreference(): ThemePreferenceValue {
 }
 
 /** 宿主根用：状态 + 读写一体，省掉在 `App.tsx` 里再拼一遍。 */
-export function useThemeSchemeState(): {
-  readonly scheme: ThemeScheme;
-  readonly setScheme: (next: ThemeScheme) => void;
-} {
-  const [scheme, setSchemeState] = useState<ThemeScheme>(resolveThemeScheme);
-  const setScheme = useCallback((next: ThemeScheme) => {
-    setSchemeState(next);
+export function useThemeSchemeState(): ThemePreferenceValue {
+  const [scheme, setScheme] = useState<ThemeScheme>(resolveThemeScheme);
+  const [library, setLibrary] = useState(() => readAppearanceLibrary(readDevicePref(LIBRARY_KEY)));
+  const [failed, setFailed] = useState(false);
+  const changeLibrary = useCallback((next: AppearanceLibrary) => {
+    setLibrary(next);
+    setFailed(!writeDevicePref(LIBRARY_KEY, JSON.stringify(next)));
   }, []);
-  return { scheme, setScheme };
+  return { scheme, setScheme, library, changeLibrary, failed };
 }

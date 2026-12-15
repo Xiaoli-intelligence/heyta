@@ -17,7 +17,7 @@ import { createRoot } from 'react-dom/client';
 
 import { StorageError } from '@heyta/storage';
 
-import { createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
+import { bindProductTelemetry, trackProductEvent, runtimeDiagnostic, createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
 
 import { App } from './App.js';
 import { armBootSplashDismiss } from './boot-splash.js';
@@ -53,7 +53,7 @@ import { installPressOrigin } from './lib/press-origin.js';
 import { armPrintShortcut } from './lib/print-shortcut.js';
 import { eraseWebLocalData } from './lib/local-data-destruction.js';
 import { startupMode } from './lib/startup-mode.js';
-import { applyFontScale, loadFontScale } from './lib/font-scale.js';
+import { applyAppearance, loadAppearance } from './lib/appearance.js';
 import { applyAppIcon, loadAppIcon } from './lib/app-icon.js';
 import { applyTheme, resolveInitialTheme } from './lib/theme.js';
 import { startWidgetLifecycle } from './pwa/lifecycle.js';
@@ -87,21 +87,24 @@ registerLocalEraser(eraseWebLocalData);
  */
 installConsentGatedFetch();
 
+const mode = startupMode(window.location.search, window.location.pathname);
+const platform = bootstrapDesktopChrome();
 const webTelemetryReporter = createTelemetryReporter({
   baseUrl: () => useSyncStore.getState().baseUrl,
   getToken: () => useSyncStore.getState().token,
   fetchImpl: consentFetch,
   canSend: () => privacyConsent.networkAllowed(),
-  platform: 'web',
+  accountId: () => useSyncStore.getState().accountId,
+  platform: platform === 'other' ? 'web' : platform,
   appVersion: HEYTA_APP_VERSION,
-  getRoute: () => (typeof window !== 'undefined' ? window.location.pathname : undefined),
+  getRoute: () => mode,
 });
+bindProductTelemetry(webTelemetryReporter);
 
 function reportWebErrorBoundary(error: unknown, info: { componentStack?: string | null }): void {
   webTelemetryReporter.reportAnomaly({
     kind: 'js_error',
-    route: typeof window !== 'undefined' ? window.location.pathname : undefined,
-    message: error instanceof Error ? error.message : String(error),
+    ...runtimeDiagnostic(error, 'boundary'),
     ...(info.componentStack ? { meta: { hasComponentStack: true } } : {}),
     occurredAt: Date.now(),
   });
@@ -140,15 +143,6 @@ if (container === null) {
 }
 
 /**
- * 🔴 桌面壳标题栏融合的**首帧前**标记。
- *
- * 放在所有渲染分支之前：无论在原生壳里走哪一条入口（`?shell=` / `?slice=` / 主应用 /
- * 管理后台），标记都先就位。浏览器 / PWA 里 `isNativeShellHost` 为假 ⇒ 整段不进入，
- * 不往 `<html>` 加任何类 ⇒ 布局与移动端完全一致。
- */
-bootstrapDesktopChrome();
-
-/**
  * 按下扩散的原点（`lib/press-origin.ts`）。
  *
  * 与 `bootstrapDesktopChrome` 同一条位置理由：四条渲染出口**共用**这一个装配点，
@@ -177,8 +171,7 @@ installFatalErrorHooks({
   onFatal: (record) => {
     webTelemetryReporter.reportAnomaly({
       kind: record.kind === 'unhandledrejection' ? 'unhandled_rejection' : 'js_error',
-      route: typeof window !== 'undefined' ? window.location.pathname : undefined,
-      message: record.message,
+      ...runtimeDiagnostic(record.raw, record.kind === 'error' ? 'global' : 'promise'),
       occurredAt: record.at,
     });
     void webTelemetryReporter.flush();
@@ -187,8 +180,8 @@ installFatalErrorHooks({
 
 const root = createRoot(container);
 
-/* 用户字号偏好：在任何 render 之前覆盖 `--ht-font-size-*`（只缩放文字）。 */
-applyFontScale(loadFontScale());
+/* 首帧即应用本机外观，不在启动时写回偏好。 */
+applyAppearance(loadAppearance().current, resolveInitialTheme());
 
 /* 应用图标（#56）：在 render 之前把 favicon 换成用户选的那一档（设备本地偏好、零 op）。 */
 applyAppIcon(loadAppIcon());
@@ -238,20 +231,15 @@ function renderFatal(error: unknown, label: string): void {
  */
 armBootSplashDismiss(container);
 
-const mode = startupMode(window.location.search, window.location.pathname);
-
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   installInteractionTelemetry({
     reporter: webTelemetryReporter,
     rootElement: container,
-    getRoute: () => window.location.pathname,
+    getRoute: () => mode,
   });
-  webTelemetryReporter.track({
-    eventName: 'app_opened',
-    category: 'lifecycle',
-    route: window.location.pathname,
-    props: { mode },
-    clientOccurredAt: Date.now(),
+  if (mode === 'app') trackProductEvent('app_opened');
+  subscribePrivacyConsent(() => {
+    if (!privacyConsent.networkAllowed()) webTelemetryReporter.clearOutbox();
   });
   webTelemetryReporter.start();
 }

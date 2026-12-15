@@ -20,6 +20,7 @@
  * 两套解析实现迟早会对同一份 tokens.css 给出不同结果。
  */
 
+import { PRESET_NAMES as PRESETS } from '../src/generate.js';
 import { readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -448,7 +449,6 @@ describe('非颜色 token 的尺度合理性', () => {
  * （暗版预设与 `[data-theme='dark']` 同特异性、靠文件顺序取胜，写反了照样"变量都在"）。
  */
 describe('主题预设：表面换了，文字仍可读', () => {
-  const PRESETS = ['warm', 'mist'] as const;
 
   // 这两组配对是"文字压在表面上"的全部组合里最容易崩的那几条：
   // 三级文字最浅、页面底与浮层两端都算。

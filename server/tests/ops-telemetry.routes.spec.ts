@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { isApiErrorBody } from '@heyta/shared-schema';
 
 const mocks = vi.hoisted(() => ({
+  $transaction: vi.fn((writes: Promise<unknown>[]) => Promise.all(writes)),
   user: {
     findUnique: vi.fn(),
     findMany: vi.fn(),
@@ -117,6 +118,7 @@ beforeEach(async () => {
   mocks.user.findUnique.mockResolvedValue({ isAdmin: true });
   mocks.user.count.mockResolvedValue(0);
   mocks.user.findMany.mockResolvedValue([]);
+  mocks.$transaction.mockImplementation((writes: Promise<unknown>[]) => Promise.all(writes));
   mocks.telemetryEvent.createMany.mockResolvedValue({ count: 0 });
   mocks.telemetryEvent.groupBy.mockResolvedValue([]);
   mocks.telemetryEvent.findMany.mockResolvedValue([]);
@@ -271,6 +273,7 @@ describe('telemetryRoutes (/api/telemetry/* & /api/feedback*)', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ ok: true, acceptedEvents: 1, acceptedAnomalies: 1 });
+    expect(mocks.$transaction.mock.calls[0]?.[0]).toHaveLength(2);
     expect(mocks.telemetryEvent.createMany).toHaveBeenCalledWith({
       data: [
         expect.objectContaining({
@@ -558,7 +561,7 @@ describe('opsAdminRoutes (/api/admin/*)', () => {
     mocks.user.count.mockResolvedValue(10);
     mocks.telemetryEvent.groupBy
       .mockResolvedValueOnce([{ userId: 1 }, { userId: 2 }])
-      .mockResolvedValueOnce([{ eventName: 'app_boot', _count: { id: 15 } }]);
+      .mockResolvedValueOnce([{ eventName: 'app_boot', _count: { id: 15 }, _max: { receivedAt: 1700000000000n } }]);
     mocks.operation.groupBy.mockResolvedValue([{ userId: 2 }, { userId: 3 }]);
     mocks.checkoutOrder.groupBy
       .mockResolvedValueOnce([
@@ -582,7 +585,7 @@ describe('opsAdminRoutes (/api/admin/*)', () => {
     expect(funnelRes.statusCode).toBe(200);
     expect(funnelRes.json()).toEqual({
       funnel: { registered: 10, activated: 3, paid: 2, renewed: 1 },
-      topEvents: [{ eventName: 'app_boot', count: 15 }],
+      topEvents: [{ eventName: 'app_boot', count: 15, lastReceivedAt: 1700000000000 }],
       cohorts: [{ id: 1, cohort: '2026-12-01', d1: 50, d7: 25, d30: null, createdAt: 1700000000000 }],
     });
 

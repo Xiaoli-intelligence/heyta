@@ -1,6 +1,7 @@
 import { useState } from 'react';
 
-import type { AdminRetentionItem, AdminTopEventItem } from '@heyta/app-host';
+import { formatTime } from './shared.js';
+import { PRODUCT_EVENTS, type ProductEvent, type AdminRetentionItem, type AdminTopEventItem } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
 import {
@@ -20,6 +21,7 @@ import {
 
 import {
   Button,
+  Select,
   DataTable,
   InlineFeedback,
   ListState,
@@ -58,6 +60,7 @@ function KpiCard(props: {
  */
 export function AnalyticsSection({ store }: { store: AdminStoreState }): React.JSX.Element {
   const { t } = useI18n();
+  const [category, setCategory] = useState('all');
   const [recomputing, setRecomputing] = useState(false);
   const [recomputeRequested, setRecomputeRequested] = useState(false);
 
@@ -85,17 +88,42 @@ export function AnalyticsSection({ store }: { store: AdminStoreState }): React.J
       ? { title: t(store.errorKey as MessageKey), retryLabel: t('web.admin.retry') }
       : null;
 
-  const eventColumns: readonly DataTableColumn<AdminTopEventItem>[] = [
+  const categories = [...new Set(Object.values(PRODUCT_EVENTS)), 'other'] as const;
+  const knownEvent = (name: string): name is ProductEvent => Object.hasOwn(PRODUCT_EVENTS, name);
+  const categoryOf = (name: string) => knownEvent(name) ? PRODUCT_EVENTS[name] : 'other';
+  // 低频事件也要能查触发规则。没进入服务端榜单的项目没有读数，不能补成 0。
+  const recorded = new Set(topEvents.map(row => row.eventName));
+  const events = [
+    ...topEvents,
+    ...Object.keys(PRODUCT_EVENTS).filter(name => !recorded.has(name)).map(eventName => ({ eventName, count: null })),
+  ].filter(row => category === 'all' || categoryOf(row.eventName) === category);
+  type EventRow = Omit<AdminTopEventItem, 'count'> & { count: number | null };
+  const eventColumns: readonly DataTableColumn<EventRow>[] = [
+    {
+      key: 'trigger',
+      header: t('web.admin.events.trigger'),
+      render: row => knownEvent(row.eventName) ? t(`web.admin.events.${row.eventName}`) : '—',
+    },
     {
       key: 'eventName',
       header: t('web.admin.analytics.funnel.col.event'),
       render: (row) => row.eventName,
     },
     {
+      key: 'category',
+      header: t('web.admin.events.type'),
+      render: row => t(`web.admin.events.${categoryOf(row.eventName)}`),
+    },
+    {
+      key: 'latest',
+      header: t('web.admin.events.latest'),
+      render: row => formatTime(row.lastReceivedAt ?? null),
+    },
+    {
       key: 'count',
       header: t('web.admin.analytics.funnel.col.count'),
       align: 'end',
-      render: (row) => String(row.count),
+      render: (row) => row.count === null ? '—' : String(row.count),
     },
   ];
 
@@ -221,9 +249,16 @@ export function AnalyticsSection({ store }: { store: AdminStoreState }): React.J
       </section>
 
       <div className="hta-group">
-        <DataTable<AdminTopEventItem>
+        <div className="hta-toolbar">
+          <Select id="admin-events-filter" label={t('web.admin.events.filter')} layout="inline"
+            value={category} onChange={setCategory} options={[
+              { value: 'all', label: t('web.admin.events.all') },
+              ...categories.map(value => ({ value, label: t(`web.admin.events.${value}`) })),
+            ]} />
+        </div>
+        <DataTable<EventRow>
           title={t('web.admin.analytics.funnel.eventsTitle')}
-          rows={topEvents}
+          rows={events}
           columns={eventColumns}
           rowKey={(row) => row.eventName}
           loading={telemetryFunnel === null && store.errorKey === null}

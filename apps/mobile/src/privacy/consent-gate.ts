@@ -30,6 +30,7 @@
 
 import {
   createConsentGatedFetch,
+  observeApiFailures,
   createPrivacyConsentGate,
   type PrivacyConsentPort,
   type PrivacyConsentRecord,
@@ -67,7 +68,7 @@ export const privacyConsent = createPrivacyConsentGate(devicePrefsPrivacyConsent
  * `startRealtime`）—— 那三处是为了**判据数得出**，这一处是为了**漏网也出不去**。
  */
 export const consentFetch: typeof fetch = createConsentGatedFetch(
-  globalThis.fetch.bind(globalThis),
+  observeApiFailures(globalThis.fetch.bind(globalThis)),
   () => privacyConsent.networkAllowed(),
   /*
     🔴 2026-11-16（ADR-0086）：被拦下时**挂起这一次请求**，等用户决定；

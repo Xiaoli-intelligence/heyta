@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-15 18:47:41",
+ "generated_at": "2026-12-15 18:47:59",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "b686e5de767ef06760d960fb44ba2c03215a644e272b8cc315eaaa3fb93195ad",
- "file_count": 4626,
- "total_bytes": 53200975,
+ "tree_hash": "bb41e17d75ded398e00b0f9ff341de36e54208f68da7c4672d482a78ee45dc69",
+ "file_count": 4638,
+ "total_bytes": 53283319,
  "lang_counts": {
-  "TS": 2656,
-  "TSX": 620,
+  "TS": 2665,
+  "TSX": 623,
   "Shell": 196,
   "C": 20,
   "Swift": 70,
@@ -21,26 +21,26 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 2125,
-   "bytes": 17432188,
+   "files": 2132,
+   "bytes": 17458104,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1051,
-   "bytes": 13689151,
+   "files": 1056,
+   "bytes": 13733875,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
    "files": 454,
-   "bytes": 6866524,
+   "bytes": 6869423,
    "can_edit": "查项目约定"
   },
   {
    "dir": "scripts",
    "files": 387,
-   "bytes": 7436836,
+   "bytes": 7437176,
    "can_edit": "查项目约定"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 232,
-   "bytes": 2763434,
+   "bytes": 2771899,
    "can_edit": "查项目约定"
   },
   {
@@ -110,23 +110,23 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 717
+   "imported_by": 720
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 653
+   "imported_by": 657
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 439
+   "imported_by": 441
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 377
+   "imported_by": 380
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 342
+   "imported_by": 353
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -154,7 +154,7 @@
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
-   "imported_by": 106
+   "imported_by": 107
   },
   {
    "file": "server/src/db.ts",
@@ -238,6 +238,7 @@
    "installMobileGlobalErrorHandler",
    "handleMobileBoundaryError",
    "Shell",
+   "flush",
    "App",
    "LocaleHost",
    "Root"

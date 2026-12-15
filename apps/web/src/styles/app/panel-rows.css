@@ -68,6 +68,7 @@
 
 /* 目录和内容独立滚动，长表单不会推走关闭按钮或盖住目录。 */
 .ht-sheet[data-account-surface="settings"] {
+  container: settings / inline-size;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -100,6 +101,32 @@
   .ht-app:not([data-settings-standalone]) .ht-settings__nav-link[data-group-start] {
     margin-block-start: 0;
     margin-inline-start: var(--ht-space-3);
+  }
+}
+
+/* 放大根字号或扩宽侧栏时，视口仍宽，面板实际可能只剩一栏。 */
+@container settings (max-width: 38rem) {
+  .ht-sheet[data-account-surface="settings"] .ht-settings__layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--ht-space-1);
+    padding-inline-end: 0;
+  }
+
+  .ht-sheet[data-account-surface="settings"] .ht-settings__nav {
+    flex: none;
+    align-self: stretch;
+    flex-direction: row;
+    overflow-x: auto;
+    margin-inline-end: var(--ht-touch-target-min);
+    scroll-padding-inline-end: var(--ht-touch-target-min);
+  }
+
+  .ht-settings__layout .ht-settings__nav .ht-settings__nav-link {
+    flex: none;
+    white-space: nowrap;
+    margin-block-start: 0;
   }
 }
 

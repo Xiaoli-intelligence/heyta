@@ -10,19 +10,14 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { ACCENTS, accentVariables, applyAccent, loadAccent, saveAccent, ACCENT_STORAGE_KEY } from '../src/lib/accent.js';
+import { ACCENTS, DEFAULT_APPEARANCE, accentSeed } from '@heyta/design-system';
+import { loadAccent, saveAccent, ACCENT_STORAGE_KEY, type Accent } from '../src/lib/accent.js';
+import { applyAppearance } from '../src/lib/appearance.js';
 
-/** 测试对照用的 token → hex（与 tokens.css 同值；改 token 必须重跑本测试）。 */
-const TOKEN_HEX: Record<string, string> = {
-  '--ht-emerald-600': '#059669',
-  '--ht-emerald-400': '#34d399',
-  '--ht-sky-600': '#0284c7',
-  '--ht-sky-400': '#38bdf8',
-  '--ht-amber-600': '#d97706',
-  '--ht-amber-400': '#fbbf24',
-  '--ht-slate-950': '#020617',
-  '--ht-white': '#ffffff',
-};
+function applied(accent: Accent, theme: 'light' | 'dark') {
+  applyAppearance({ ...DEFAULT_APPEARANCE, accent }, theme);
+  return (key: string) => document.documentElement.style.getPropertyValue('--ht-color-' + key);
+}
 
 function rgbOf(hex: string): [number, number, number] {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
@@ -46,13 +41,6 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** 从 `var(--ht-xxx)` 取出 token 名。 */
-function tokenOf(value: string): string {
-  const m = /^var\((--ht-[a-z0-9-]+)\)$/.exec(value);
-  if (m === null) throw new Error(`not a single var(): ${value}`);
-  return m[1]!;
-}
-
 describe('#56 强调色', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -74,41 +62,32 @@ describe('#56 强调色', () => {
   });
 
   it('default = 不覆盖任何变量', () => {
-    expect(accentVariables('default', 'light')).toEqual({});
-    expect(accentVariables('default', 'dark')).toEqual({});
+    for (const theme of ['light', 'dark'] as const) {
+      expect(applied('default', theme)('primary')).toBe('');
+    }
   });
 
-  it('每个强调业主按钮文字与基色对比度 ≥ 4.5（亮 / 暗各一次）', () => {
-    for (const accent of ACCENTS) {
+  it('以实际写入的颜色验证按下、悬停和静止时的按钮文字对比度', () => {
+    for (const accent of [...ACCENTS, '#fffaaa', '#101010'] as const) {
       if (accent === 'default') continue;
       for (const theme of ['light', 'dark'] as const) {
-        const vars = accentVariables(accent, theme);
-        const baseToken = tokenOf(vars['--ht-color-primary']!);
-        const onToken = tokenOf(vars['--ht-color-on-primary']!);
-        const ratio = contrast(TOKEN_HEX[baseToken]!, TOKEN_HEX[onToken]!);
-        expect(ratio, `${accent}/${theme}: ${onToken} on ${baseToken} = ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(4.5);
+        const get = applied(accent, theme);
+        for (const state of ['primary', 'primary-hover', 'primary-active']) {
+          expect(contrast(get(state), get('on-primary'))).toBeGreaterThanOrEqual(4.5);
+        }
+        expect(get('primary-subtle')).not.toBe(get('primary-subtle-hover'));
+        const direction = theme === 'dark' ? 1 : -1;
+        expect(direction * (luminance(get('primary-hover')) - luminance(get('primary')))).toBeGreaterThan(0);
       }
     }
   });
 
-  it('hover / active / subtle 由同一基色派生，且亮暗方向相反', () => {
-    const light = accentVariables('emerald', 'light');
-    const dark = accentVariables('emerald', 'dark');
-    // 亮色往深走、暗色往浅走 —— 与 tokens.css 的 blue 阶同向。
-    expect(light['--ht-color-primary-hover']).toContain('var(--ht-slate-950)');
-    expect(dark['--ht-color-primary-hover']).toContain('var(--ht-white)');
-    expect(light['--ht-color-primary-subtle']).toContain('var(--ht-white)');
-    expect(dark['--ht-color-primary-subtle']).toContain('var(--ht-ink-900)');
-    expect(light['--ht-color-primary']).toBe('var(--ht-emerald-600)');
-    expect(dark['--ht-color-primary']).toBe('var(--ht-emerald-400)');
-  });
-
-  it('applyAccent 写 inline 变量；default 清空它们', () => {
-    applyAccent('amber', 'light');
-    expect(document.documentElement.style.getPropertyValue('--ht-color-primary')).toBe('var(--ht-amber-600)');
-    applyAccent('default', 'light');
-    expect(document.documentElement.style.getPropertyValue('--ht-color-primary')).toBe('');
-    expect(document.documentElement.style.getPropertyValue('--ht-color-on-primary')).toBe('');
+  it('浅色主题按对比度加深琥珀色，暗色保留合格的色值，恢复默认时清空覆盖', () => {
+    expect(luminance(applied('amber', 'light')('primary'))).toBeLessThan(luminance(accentSeed('amber', 'light')));
+    expect(applied('amber', 'dark')('primary')).toBe(accentSeed('amber', 'dark'));
+    const reset = applied('default', 'light');
+    expect(reset('primary')).toBe('');
+    expect(reset('on-primary')).toBe('');
   });
 
   it('存储：往返 + 脏值回落 default', () => {

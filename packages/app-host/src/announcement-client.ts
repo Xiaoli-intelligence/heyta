@@ -68,7 +68,11 @@ export async function fetchActiveAnnouncements(
 
   try {
     const body = (await response.json()) as { announcements?: ActiveAnnouncement[] };
-    return { ok: true, announcements: body.announcements ?? [] };
+    const items = body.announcements ?? [];
+    if (!Array.isArray(items)) return { ok: false, reason: 'server' };
+    return { ok: true, announcements: items.filter(item =>
+      item != null && Number.isSafeInteger(item.id) && typeof item.title === 'string' &&
+      typeof item.body === 'string' && (item.level === 'info' || item.level === 'warning')) };
   } catch {
     return { ok: false, reason: 'server' };
   }

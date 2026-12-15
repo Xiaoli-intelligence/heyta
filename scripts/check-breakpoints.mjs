@@ -137,6 +137,9 @@ const ALL_TIERS = [...WIDTH_TIERS, ...HEIGHT_TIERS];
  * 而且它**不会红**。B6 就是钉这一条：`@container` 必须带容器名。
  */
 const CONTAINER_TIERS = [
+  { container: 'settings', rem: 38, why: '设置正文须容纳控件，导航与正文并排空间不足时改为横向导航' },
+  { container: 'appearance', rem: 40, why: '主题预览：八枚色样可在同一排展示' },
+  { container: 'appearance', rem: 17, why: '主题预览：窄栏每排两枚，给名称留出换行空间' },
   { container: 'habit', rem: 33, why: '习惯卡片列：这一列自己的宽度够不够排两列' },
   { container: 'habit-detail', rem: 26, why: '习惯详情栏：栏够不够排"名字 + 三枚动作"' },
   { container: 'ai-panel', rem: 26, why: 'AI 面板：页头退化成换行' },

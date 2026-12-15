@@ -40,7 +40,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { openApp, openSettingsSheet } from './helpers';
+import { openReturningApp, openSettingsSheet } from './helpers';
 
 /** 与 `calendar-cells.spec.ts` 同一个理由：不钉 `?lang=` 会得到英文界面。 */
 const APP_ZH = '/?lang=zh-CN';
@@ -106,7 +106,7 @@ function contrastOf(page: Page, selector: string) {
 
 test('🔴 主题切换的那一瞬，语言项的文字不许压在旧主题的底上', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   // 🔴 语言项与主题开关都在 设置 → 显示 那一节里（条件渲染的浮层）⇒ 先走真路径过去。
   await openSettingsSheet(page);
 
@@ -157,4 +157,45 @@ test('🔴 主题切换的那一瞬，语言项的文字不许压在旧主题的
   ).toBeGreaterThanOrEqual(AA_BODY);
 
   expect(errors, `控制台报错：${errors.join(' | ')}`).toEqual([]);
+});
+
+test('放大文字并覆盖间距后仍能选择、保存、恢复和管理外观', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 930 });
+  const settings = APP_ZH + '&settings=settings-group-appearance';
+  await page.goto(settings);
+  const mint = page.getByTestId('theme-preset-mint');
+  await expect(mint).toBeVisible();
+  await page.addStyleTag({ content: `
+    html { font-size: 200% !important; }
+    .ht-settings * { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+    .ht-settings p { margin-bottom: 2em !important; }
+  ` });
+  await expect(page.locator('body')).toHaveCSS('font-size', '32px');
+  await mint.click();
+  await page.getByTestId('font-family-serif').click();
+  await page.getByTestId('density-comfortable').click();
+  await page.getByTestId('appearance-edit').click();
+  await page.getByPlaceholder('主题名称').fill('阅读');
+  await page.getByTestId('appearance-save').click();
+  const chooser = page.getByRole('combobox', { name: '我的主题' });
+  await expect(chooser).toHaveValue('阅读');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(settings);
+  await expect(chooser).toHaveValue('阅读');
+  await expect(mint).toBeChecked();
+  await expect(page.getByTestId('font-family-serif')).toBeChecked();
+  await expect(page.getByTestId('density-comfortable')).toBeChecked();
+  await page.getByTestId('theme-preset-iris').click();
+  await page.getByRole('button', { name: '撤销调整' }).click();
+  await expect(mint).toBeChecked();
+  await page.getByTestId('appearance-edit').click();
+  await page.getByPlaceholder('主题名称').fill('阅读副本');
+  await page.getByRole('button', { name: '另存为' }).click();
+  await expect(chooser).toHaveValue('阅读副本');
+  await page.getByTestId('appearance-edit').click();
+  await page.getByTestId('appearance-remove').click();
+  await expect(chooser).toHaveValue('阅读副本');
+  await page.getByTestId('appearance-remove').click();
+  await expect(chooser.locator('option')).toHaveText(['自定义外观', '阅读']);
 });

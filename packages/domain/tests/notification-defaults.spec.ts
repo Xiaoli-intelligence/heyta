@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_NOTIFICATION_DEFAULTS,
   normalizeNotificationDefaults,
+  suggestedReminderTime,
 } from '../src/notification-defaults.js';
 
 describe('normalizeNotificationDefaults：逐字段回落', () => {
@@ -50,4 +51,15 @@ describe('normalizeNotificationDefaults：逐字段回落', () => {
   it('0 是合法值（到点提醒），不能被真值判断当成缺省', () => {
     expect(normalizeNotificationDefaults({ leadMinutes: 0 }).leadMinutes).toBe(0);
   });
+});
+
+it('预填提醒遵循提前量、全天本地日期及已过时间', () => {
+  const now = new Date(2026, 11, 15, 8).getTime();
+  const defaults = DEFAULT_NOTIFICATION_DEFAULTS;
+  expect(suggestedReminderTime(now + 3_600_000, now, defaults)).toBe(now + 3_000_000);
+  expect(suggestedReminderTime(now + 180_000, now, defaults)).toBe(now + 180_000);
+  const midnight = new Date(2026, 11, 17).getTime();
+  expect(suggestedReminderTime(midnight, now, { ...defaults, allDayReminder: 'dayBefore' }))
+    .toBe(new Date(2026, 11, 16, 9).getTime());
+  expect(suggestedReminderTime(undefined, now, defaults)).toBe(now + 3_600_000);
 });

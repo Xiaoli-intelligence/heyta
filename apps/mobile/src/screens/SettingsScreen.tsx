@@ -49,7 +49,8 @@ import {
   shouldRenderSettingsRow,
   type SettingsRowModel,
 } from '@heyta/ui';
-import { formatPrivacyDecisionTime, type PrivacyConsentRecord } from '@heyta/app-host';
+import { telemetryStorage } from '../lib/telemetry-storage';
+import { isTelemetryEnabled, setTelemetryEnabled, isDiagnosticsEnabled, setDiagnosticsEnabled, formatPrivacyDecisionTime, type PrivacyConsentRecord } from '@heyta/app-host';
 
 import {
   Button,
@@ -63,6 +64,7 @@ import {
   TextField,
 } from '../ui/kit';
 import { Icon } from '../ui/icons';
+import { AppearanceSettings } from './AppearanceSettings';
 import { useThemePreference } from '../prefs/theme-preference';
 import { useLocalePreference } from '../i18n/locale-preference';
 import { useTokens } from '../theme';
@@ -358,6 +360,8 @@ export function SettingsScreen({
     ⚠️ `revokeNotPersisted` 是**界面态**（这一次点击有没有落盘），不是同意状态，
     所以它可以住在这里；落盘失败必须当场说出口，否则用户以为撤回是永久的。
   */
+  const [usage, setUsage] = useState(() => isTelemetryEnabled(telemetryStorage));
+  const [diagnostics, setDiagnostics] = useState(() => isDiagnosticsEnabled(telemetryStorage));
   const [consentRecord, setConsentRecord] = useState<PrivacyConsentRecord | null>(() =>
     privacyConsent.current(),
   );
@@ -603,6 +607,22 @@ export function SettingsScreen({
           )}
         </Stack>
       </Card>
+      <SettingsSection variant="card" testID="privacy-telemetry" rows={[
+        {
+          kind: 'toggle', testID: 'privacy-telemetry-toggle', label: t('common.privacy.usage'),
+          checked: usage, onToggle: () => {
+            setTelemetryEnabled(!usage, telemetryStorage);
+            setUsage(isTelemetryEnabled(telemetryStorage));
+          },
+        },
+        {
+          kind: 'toggle', testID: 'privacy-diagnostics-toggle', label: t('common.privacy.diagnostics'),
+          checked: diagnostics, onToggle: () => {
+            setDiagnosticsEnabled(!diagnostics, telemetryStorage);
+            setDiagnostics(isDiagnosticsEnabled(telemetryStorage));
+          },
+        },
+      ]} />
       {consentNotPersisted ? (
         <Text variant="caption" tone="warning">
           {t('common.privacy.consent.notPersisted')}
@@ -786,6 +806,7 @@ export function SettingsScreen({
           testID="settings-theme-choice"
         />
       </SettingsSection>
+      <AppearanceSettings />
       <SectionHeader title={t('mobile.profile.section.language')} />
       <SettingsSection variant="card" testID="profile-language">
         <ChoiceRows
