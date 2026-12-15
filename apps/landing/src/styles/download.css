@@ -72,11 +72,7 @@
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);
 }
-/* 推荐位：主色描边 + 淡淡的底色。它与其它行同一结构，只是"这一端是你的"。 */
-.dl-card[data-recommended='true'] {
-  border: var(--ht-border-width-thick) solid var(--ht-color-primary);
-  background: var(--ht-color-primary-subtle);
-}
+/* 推荐位以标题旁的设备标签标出，整行保留中性背景。 */
 /* 没有出口的两档要**看起来就不是一排按钮**：虚线边框 + 沉下去的底，
    而不是灰掉按钮 —— 灰掉的按钮仍然邀请点击。 */
 .dl-card[data-state='pending'],
@@ -118,8 +114,8 @@
   padding-inline: var(--ht-space-3);
   padding-block: var(--ht-space-1);
   border-radius: var(--ht-radius-full);
-  background: var(--ht-color-primary);
-  color: var(--ht-color-foreground-inverse);
+  background: var(--ht-color-surface-subtle);
+  color: var(--ht-color-foreground-muted);
   font-size: var(--ht-font-size-2xs);
   font-weight: var(--ht-font-weight-semibold);
 }
@@ -138,6 +134,27 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
+}
+.dl-store.lp-btn {
+  padding: 0;
+  flex-wrap: wrap;
+  gap: var(--ht-space-3);
+  border-radius: var(--ht-radius-md);
+}
+.dl-store:hover { text-decoration: none; }
+.dl-store .lp-btn--primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--ht-touch-target-min);
+  padding-inline: var(--ht-space-4);
+  border-radius: var(--ht-radius-full);
+}
+.dl-store:hover .lp-btn--primary { background: var(--ht-color-primary-hover); }
+.dl-testflight-qr {
+  inline-size: calc(2 * var(--ht-space-16));
+  aspect-ratio: 1;
+  border-radius: var(--ht-radius-md);
 }
 .dl-gap {
   margin: 0;
@@ -443,6 +460,8 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: start;
   }
+  .dl-testflight-qr { inline-size: calc(2 * var(--ht-space-10)); }
+  .dl-store .lp-btn--primary { flex: 1; }
   .dl-card__action {
     grid-column: 1 / -1;
     justify-content: flex-start;

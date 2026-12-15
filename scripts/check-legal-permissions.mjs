@@ -217,7 +217,22 @@ for (const perm of declaredAndroidPermissions) {
     );
   }
 }
+// 选图组件包含照片库 API，主应用需要用途串。仅允许系统选图，不授权读库或写入。
+const picker = read('apps/mobile/src/ai/image-attach.ts');
+const photoPurpose = 'NSPhotoLibraryUsageDescription';
+const pickerDeclared = usageDescriptions.some(({ rel, key }) => rel === IOS_PLISTS[0] && key === photoPurpose);
+if (picker.includes('launchImageLibrary') && !pickerDeclared) fail('iOS 系统选图缺少照片用途说明');
+if (pickerDeclared) {
+  if (!picker.includes('launchImageLibrary') || /includeExtra|saveToPhotos|launchCamera/.test(picker)) {
+    fail('选图范围发生变化，需要复核权限清单');
+  }
+  if (!legal.includes('系统选图（NSPhotoLibraryUsageDescription）') ||
+      !legal.includes('System photo picker (NSPhotoLibraryUsageDescription)')) {
+    fail('权限清单需用中英文说明系统选图用途');
+  }
+}
 for (const { rel, key } of usageDescriptions) {
+  if (rel === IOS_PLISTS[0] && key === photoPurpose) continue;
   if (NOTIFICATION_PLIST_KEYS.has(key)) continue; // 通知族，臂 4 判
   const item = PRIVACY_ITEMS.find((i) => i.ios.includes(key));
   if (!item) {

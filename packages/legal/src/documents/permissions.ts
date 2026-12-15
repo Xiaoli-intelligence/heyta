@@ -86,6 +86,13 @@ const zh = [
           ],
           [
             'iOS / iPadOS',
+            '系统选图（NSPhotoLibraryUsageDescription）',
+            '在与 AI 助手对话时选取并发送图片，例如清单截图',
+            '点按添加图片时打开系统选图器。heyta 只接收你选中的图片，不申请浏览整个相册的权限',
+            '取消选择后，可以继续发送文字消息',
+          ],
+          [
+            'iOS / iPadOS',
             '通知授权（UNUserNotificationCenter）',
             '任务到期时的系统本地通知',
             '你主动创建提醒时申请；由系统显示通知授权弹窗，可随时在系统设置关闭',
@@ -273,6 +280,13 @@ const en = [
           ],
           [
             'iOS / iPadOS',
+            'System photo picker (NSPhotoLibraryUsageDescription)',
+            'Select and send images, such as a checklist screenshot, in a conversation with the AI assistant',
+            'Tapping Add image opens the system picker. heyta receives only the images you select and does not request access to your entire photo library',
+            'If you cancel, you can still send text messages',
+          ],
+          [
+            'iOS / iPadOS',
             'Notification authorisation (UNUserNotificationCenter)',
             'System local notifications when tasks are due',
             'Requested when you create a reminder, through the system permission prompt; you can turn it off in system settings',
@@ -394,9 +408,9 @@ const en = [
 
 export const permissions: LegalDocument = {
   id: 'permissions',
-  version: '1.3',
+  version: '1.4',
   status: 'draft',
-  updatedDate: '2026-10-24',
+  updatedDate: '2026-12-15',
   title: {
     'zh-CN': '应用权限清单',
     en: 'App Permissions Inventory',

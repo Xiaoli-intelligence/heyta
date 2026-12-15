@@ -1,6 +1,6 @@
 {
-  "version": "1.0.1-test.20261023.1",
-  "releasedAt": "2026-10-23T17:03:45+00:00",
+  "version": "1.0.2",
+  "releasedAt": "2026-12-15T08:12:12+00:00",
   "files": {
     "android": {
       "name": "heyta-1.0.1-test.20261023.1-android.apk",
@@ -21,13 +21,13 @@
       "releasedAt": "2026-10-23T12:28:16+00:00"
     },
     "macos": {
-      "name": "heyta-1.0.1-test.20261023.1-macos.dmg",
-      "url": "https://dl.waytofuture.cn/app-releases/heyta/latest/heyta-1.0.1-test.20261023.1-macos.dmg",
-      "versionedUrl": "https://dl.waytofuture.cn/app-releases/heyta/1.0.1-test.20261023.1/heyta-1.0.1-test.20261023.1-macos.dmg",
-      "sha256": "839a2a289b9866c0d61fe84c724325f7a61dfa9e52b29ba0f73285be671e9ae3",
-      "size": 4020151,
-      "version": "1.0.1-test.20261023.1",
-      "releasedAt": "2026-10-23T17:03:45+00:00"
+      "name": "heyta-1.0.2-macos.dmg",
+      "url": "https://dl.waytofuture.cn/app-releases/heyta/latest/heyta-1.0.2-macos.dmg",
+      "versionedUrl": "https://dl.waytofuture.cn/app-releases/heyta/1.0.2/heyta-1.0.2-macos.dmg",
+      "sha256": "da496a8472708b3e4cf59ca663d51099699a88ebc22ae83dfd7f3c7327811db1",
+      "size": 6641094,
+      "version": "1.0.2",
+      "releasedAt": "2026-12-15T08:12:12+00:00"
     },
     "windows": {
       "name": "heyta-1.0.1-test.20261023.1-windows.zip",
@@ -37,6 +37,13 @@
       "size": 97640133,
       "version": "1.0.1-test.20261023.1",
       "releasedAt": "2026-10-23T12:28:16+00:00"
+    }
+  },
+  "channels": {
+    "ios": {
+      "url": "https://testflight.apple.com/join/hmMPsDdc",
+      "name": "TestFlight 公开内测",
+      "addedAt": "2026-12-15"
     }
   }
 }

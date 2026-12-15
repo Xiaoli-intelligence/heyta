@@ -41,6 +41,8 @@ import {
 import { useI18n, useLocale, type MessageKey } from '@heyta/i18n/provider';
 
 import '../styles/download.css';
+import testFlightQr from '../site/testflight.svg?url';
+import qrSource from '../site/testflight.svg?raw';
 
 import { AppWindow } from '../mockup/AppWindow.js';
 import { MobileAppWindow, type MobileMockView } from '../mockup/MobileAppWindow.js';
@@ -331,11 +333,17 @@ function DownloadCard({
         ) : null}
         {resolved.state === 'store' ? (
           <a
-            className="lp-btn lp-btn--primary"
+            className="dl-store lp-btn"
             href={resolved.channel.url}
             rel="noopener noreferrer"
           >
-            <KeyText messageKey="site.download.join" />
+            {/* 邀请更新或撤回时不能展示旧码。点击和扫码共用一个入口。 */}
+            {row.id === 'ios' && qrSource.includes(`<metadata>${resolved.channel.url}</metadata>`) && (
+              <img className="dl-testflight-qr" src={testFlightQr} alt="" />
+            )}
+            <span className="lp-btn--primary">
+              <KeyText messageKey="site.download.join" />
+            </span>
           </a>
         ) : null}
         {resolved.state === 'open' && cta.external ? (

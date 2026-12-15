@@ -149,6 +149,8 @@ describe('清单决定出口：三种状态，同一把尺', () => {
     const withChannel = renderPage('download', 'zh-CN', { manifest: PUBLISHED });
     const href = withChannel.querySelector('#dl-ios .lp-btn')?.getAttribute('href');
     expect(href).toBe(PUBLISHED.channels?.ios?.url);
+    // 更换邀请后，旧码必须立即消失。
+    expect(withChannel.querySelector('#dl-ios .dl-testflight-qr')).toBeNull();
 
     const noChannel = renderPage('download', 'zh-CN', {
       manifest: { ...PUBLISHED, channels: undefined },
@@ -156,6 +158,19 @@ describe('清单决定出口：三种状态，同一把尺', () => {
     // 注意是**出口按钮**为空：这一档合法地留着一条"这一端到哪一步了"的说明链接。
     expect(noChannel.querySelector('#dl-ios a.lp-btn')).toBeNull();
     expect(storeExits(noChannel)).toBe(0);
+    expect(noChannel.querySelector('#dl-ios .dl-testflight-qr')).toBeNull();
+  });
+
+  it('公开邀请有对应二维码，扫码和点按使用同一个通道', () => {
+    const manifest = releaseManifest();
+    const invite = manifest.channels?.ios;
+    if (!invite) return;
+    for (const locale of LOCALES) {
+      const view = renderPage('download', locale, { manifest });
+      const qr = view.querySelector('#dl-ios .dl-testflight-qr');
+      expect(qr?.closest('a')?.getAttribute('href')).toBe(invite.url);
+      expect(qr?.closest('a')?.textContent).toContain('TestFlight');
+    }
   });
 
   it('同一份清单里各端可以不同轮：只有正式通道那一端出按钮', () => {

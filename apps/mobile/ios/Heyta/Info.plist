@@ -36,6 +36,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于在与 AI 助手对话时选取并发送图片，例如清单截图。</string>
 	<key>NSUserNotificationsUsageDescription</key>
 	<string>heyta 需要通知权限来按时提醒你的任务。</string>
 	<!-- 只使用标准加密算法（HTTPS/TLS + AES-GCM），属豁免类，免去每次构建的出口合规问询 -->
