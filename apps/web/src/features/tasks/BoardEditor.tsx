@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { MAX_DURATION_MINUTES, MIN_DURATION_MINUTES, classifyQuadrant, quadrantDefaults, toLocalDate, type Quadrant } from '@heyta/domain';
+import { boardDestination, type TaskBoardColumn } from '@heyta/ui';
 import { useI18n } from '@heyta/i18n';
 import { Button } from '../../components/hta/index.js';
 import { WebModalShell } from '../../lib/dialog/WebModalShell.js';
@@ -9,6 +10,7 @@ import { useTaskStore } from './store.js';
 import '../categories/category-create-dialog.css';
 
 type Draft =
+  | { kind: 'kanban'; column: TaskBoardColumn; projectId?: string }
   | { kind: 'quadrant'; quadrant: Quadrant; name: (q: Quadrant) => string }
   | { kind: 'rename'; name: string; save: (name: string) => void }
   | { kind: 'timeline'; at: number; task?: { id: string; title: string } };
@@ -41,7 +43,8 @@ export function BoardEditor({ draft, close }: { draft: Draft; close: () => void 
   });
   const at = new Date(date).getTime();
   const fields = { important: defaults?.important, ...(Number.isFinite(at) ? { dueDate: at } : {}) };
-  const heading = draft.kind === 'quadrant'
+  const heading = draft.kind === 'kanban' ? t('web.kanban.to', { name: draft.column.title })
+    : draft.kind === 'quadrant'
     ? t('web.quadrant.destination', { name: draft.name(classifyQuadrant({
         id: '', title: name, createdAt: now, updatedAt: now, ...fields,
       }, { now })) })
@@ -55,6 +58,14 @@ export function BoardEditor({ draft, close }: { draft: Draft; close: () => void 
     try {
       const store = useTaskStore.getState();
       if (draft.kind === 'rename') draft.save(name.trim());
+      else if (draft.kind === 'kanban') {
+        const destination = boardDestination(draft.column);
+        await store.addTask(name.trim(), {
+          ...(destination.priority !== undefined ? { priority: destination.priority, projectId: draft.projectId } : {}),
+          ...(destination.projectId !== undefined ? { projectId: destination.projectId } : {}),
+          ...(Number.isFinite(at) ? { dueDate: at } : {}),
+        });
+      }
       else if (draft.kind === 'quadrant') await store.addTask(name.trim(), fields);
       else {
         const schedule = { startDate: at, ...(duration ? { durationMinutes: Number(duration) } : {}) };

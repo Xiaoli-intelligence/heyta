@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-15 18:35:33",
+ "generated_at": "2026-12-15 18:38:15",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "5c2d3c29b52cd0719018c89628be22582785c3bbc805477331b92e566b503cde",
+ "tree_hash": "5a615a3ec3b0260bfef9c4e30f762335e0f66f5950dfeae604efda2113980311",
  "file_count": 4155,
- "total_bytes": 55430098,
+ "total_bytes": 55436548,
  "lang_counts": {
   "Shell": 228,
   "TS": 2320,
@@ -22,13 +22,13 @@
   {
    "dir": "apps",
    "files": 1550,
-   "bytes": 16826473,
+   "bytes": 16828509,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1056,
-   "bytes": 15504773,
+   "bytes": 15508869,
    "can_edit": "查项目约定"
   },
   {
@@ -40,7 +40,7 @@
   {
    "dir": "scripts",
    "files": 387,
-   "bytes": 7438053,
+   "bytes": 7437176,
    "can_edit": "查项目约定"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 247,
-   "bytes": 2821849,
+   "bytes": 2823044,
    "can_edit": "查项目约定"
   },
   {
@@ -144,7 +144,7 @@
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 271
+   "imported_by": 272
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -315,6 +315,7 @@
    "focusable",
    "onKey",
    "onKey",
+   "toggleLayout",
    "onKey",
    "onKey",
    "onKey",

@@ -2,8 +2,8 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-15 18:35:33` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`5c2d3c29b52cd0719018c89628be22582785c3bbc805477331b92e566b503cde`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-15 18:38:15` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`5a615a3ec3b0260bfef9c4e30f762335e0f66f5950dfeae604efda2113980311`（按源码与包清单的路径和内容计算）
 
 - 源码文件：**4155** 个 · 约 **52.9 MB**
 - 语言分布：TS 2320、TSX 627、JS 598、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
@@ -12,12 +12,12 @@
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1550 | 16432 KB | 查项目约定 |
-| `packages/` | 1056 | 15141 KB | 查项目约定 |
+| `apps/` | 1550 | 16434 KB | 查项目约定 |
+| `packages/` | 1056 | 15145 KB | 查项目约定 |
 | `server/` | 454 | 6708 KB | 查项目约定 |
-| `scripts/` | 387 | 7264 KB | 查项目约定 |
+| `scripts/` | 387 | 7263 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |
-| `e2e/` | 247 | 2756 KB | 查项目约定 |
+| `e2e/` | 247 | 2757 KB | 查项目约定 |
 | `品牌资料/` | 42 | 472 KB | 查项目约定 |
 | `tmp/` | 22 | 135 KB | 查项目约定 |
 | `docs/` | 16 | 303 KB | 查项目约定 |
@@ -64,7 +64,7 @@
 | `packages/domain/src/index.ts` | 522 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
 | `packages/app-host/src/index.ts` | 323 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/design-system/src/index.ts` | 288 | apps/landing/dist-types/components/AssistantIcon.js, apps/landing/dist-types/components/Capabilities.js, apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js … |
-| `packages/ui/src/index.ts` | 271 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
+| `packages/ui/src/index.ts` | 272 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
 | `packages/sync-core/src/index.ts` | 203 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 167 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `e2e/tests/helpers.ts` | 156 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
@@ -102,7 +102,7 @@
 - `apps/mobile/src/App.tsx` → `GlobalErrorUtils`, `installMobileGlobalErrorHandler`, `handleMobileBoundaryError`, `Shell`, `flush`, `App`, `LocaleHost`, `Root`
 - `apps/node-host/src/index.ts` → （无顶层定义 / 未抽出）
 - `apps/web/dist-types/main.js` → `reportWebErrorBoundary`, `renderFatal`
-- `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `onKey`, `onKey`, `onKey` …(+3)
+- `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `toggleLayout`, `onKey`, `onKey` …(+4)
 - `packages/ai/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/connectors/index.ts` → （无顶层定义 / 未抽出）
 

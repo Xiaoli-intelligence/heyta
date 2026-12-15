@@ -510,8 +510,6 @@ const ROW_ID_EXEMPT = [
   // 选中那一格归共享 `useSelected('task')`（同一文件里就摆着），这两处只决定
   // "播报什么 / 哪一列的边框高亮" —— 与四象限的 `activeId` 同一个类别（dragging），
   // 只是看板需要两个读数（正在拖谁、悬停在哪一列），所以是两行而不是一行。
-  ['apps/web/src/features/kanban/KanbanView.tsx', 'draggingId', 'dragging'],
-  ['apps/web/src/features/kanban/KanbanView.tsx', 'overColumnId', 'dragging'],
   ['apps/web/src/features/settings/PasskeyPanel.tsx', 'confirmingId', 'confirm-gate'],
   ['apps/web/src/features/settings/PasskeyPanel.tsx', 'editingRowId', 'inline-rename'],
   ['apps/web/src/features/settings/MemoryPanel.tsx', 'editingRowId', 'inline-rename'],
@@ -1076,7 +1074,7 @@ const VIEW_STANCES = [
     stance: 'selects',
     kinds: ['task'],
     locus: 'apps/web/src/App.tsx',
-    needle: '<QuadrantBoard onOpenTask={openTask} activeTaskId={selectedTaskId} />',
+    needle: '<QuadrantBoard renderMeta={renderTaskMeta} onOpenTask={openTask} activeTaskId={selectedTaskId} />',
     because: '同一批任务的第二种投影，接的是同一个值（断言 E 那次事故就出在这一行）。',
   },
   {
@@ -1163,7 +1161,7 @@ const VIEW_STANCES = [
     view: 'settings',
     stance: 'not-a-route',
     locus: 'apps/web/src/App.tsx',
-    needle: "const contentView = view === 'settings' || view === 'search' ? settingsBaseView : view;",
+    needle: "const contentView = tourView ?? (view === 'settings' || view === 'search' ? settingsBaseView : view);",
     because: '设置是浮层，底下那一栏还挂着 —— 所以它没有自己的选中语义可交代。',
   },
   {
@@ -1172,14 +1170,7 @@ const VIEW_STANCES = [
     kinds: ['task'],
     locus: 'apps/web/src/features/kanban/KanbanView.tsx',
     needle: "const selectedTaskId = useSelected('task');",
-    because:
-      '🔴 2026-11 由 row-actions-only **升成 selects**（B274 的收口）：看板的行现在由共享 ' +
-      '`TaskList` 渲染，于是它有了一枚真的"在看哪一条"—— `useSelected(\'task\')` 读同一枚共享选中、' +
-      '行的 `active` 高亮与 `aria-current` 由 `TaskRow` 画，点行写 `selection.select(\'task\', id)`。' +
-      '同一批任务的第四种投影，接的是同一个值（与列表/四象限/时间线同一个出口）。' +
-      '⚠️ 登记时的**已知边界**（写在这里免得下一个人以为漏了）：web 的详情列今天只对 ' +
-      '`tasks`/`quadrant`/`timeline` 三族接住面单（`App.tsx` 的 `taskPaneWillShow`），所以看板里' +
-      '选中一条**只画高亮、不出面单** —— 补那一格是 `App.tsx` 里的一行，那一行不在本单白名单。',
+    because: '看板是任务页的布局，读共享选中，点行通过 openTask 打开同一份详情。',
   },
   {
     view: 'rail:project',
