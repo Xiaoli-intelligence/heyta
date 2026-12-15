@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { APP_VERSION_PATHS, appVersionResponseSchema } from '@heyta/shared-schema';
 
+import { HEYTA_DEPLOYED_APP_VERSION } from '../src/app-version/deployed-app-version.generated';
 import {
   compareVersions,
   decideVersionPolicy,
@@ -161,7 +162,7 @@ describe('decideVersionPolicy（强制/可选/灰度）', () => {
 describe('loadAppVersionPolicyConfig', () => {
   it('默认 latestVersion = 部署版本、minSupported=0.0.0、rollout=100', () => {
     const c = loadAppVersionPolicyConfig({} as NodeJS.ProcessEnv);
-    expect(c.latestVersion).toBe('0.1.0'); // 根 package.json 生成常量
+    expect(c.latestVersion).toBe(HEYTA_DEPLOYED_APP_VERSION);
     expect(c.minSupportedVersion).toBe('0.0.0');
     expect(c.rolloutPercent).toBe(100);
     expect(c.downloadUrls).toEqual({});

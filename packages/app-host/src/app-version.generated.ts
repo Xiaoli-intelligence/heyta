@@ -5,4 +5,4 @@
  * 真源、消费者与"为什么不让各宿主自己传"的理由都写在 `scripts/gen-app-version.mjs` 文件头。
  * `pnpm check:app-version`（= 本脚本 `--check`）钉住这份与真源逐字相同。
  */
-export const HEYTA_APP_VERSION = '0.1.0';
+export const HEYTA_APP_VERSION = '0.1.1';

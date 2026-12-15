@@ -6,4 +6,4 @@
  * 真源与理由见 `scripts/gen-server-app-version.mjs` 文件头。
  * `pnpm check:app-version-server`（= 本脚本 `--check`）钉住这份与真源逐字相同。
  */
-export const HEYTA_DEPLOYED_APP_VERSION = '0.1.0';
+export const HEYTA_DEPLOYED_APP_VERSION = '0.1.1';

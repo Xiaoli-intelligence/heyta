@@ -1,7 +1,7 @@
 {
   "name": "heyta",
   "comment:version": "🔴 这一行是**客户端版本号的唯一真源**（G-44b）。各端构建里那个值由 `node scripts/gen-app-version.mjs` 从这里生成到 `packages/app-host/src/app-version.generated.ts`，再由 `createSyncClient()` 随下载请求以 `appVersion` 上报 —— 不许在任何宿主里另写一份，也不许发占位值 `0.0.0`（`check:app-version` 两条都拦）。它低于服务端的 `MIN_CHECKPOINT_SAFE_APP_VERSION`（那是上游 *Super Productivity* 的版本空间），所以 checkpoint 闸门照旧判 old —— 理由见 `server/README.md`「Clients and version coupling」。",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "功能等价于滴答清单的任务 / 习惯 / 专注管理应用 —— 本地优先，全平台",
   "comment:license": "heyta 采用 MIT（见 docs/adr/0001-license-decision.md）。第三方代码归属见 THIRD_PARTY_LICENSES.md。注意：我们是 MIT 不代表可以用 AGPL 依赖 —— 分发物一旦含 AGPL 代码，义务会附着于整体。",
