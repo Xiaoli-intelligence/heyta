@@ -293,3 +293,20 @@ describe('GET /api/app-version（路由）', () => {
     expect(APP_VERSION_RATE_LIMIT.timeWindow).toBe('5 minutes');
   });
 });
+
+describe('发布边界', () => {
+  it('暂停灰度时，匿名设备也不能绕过暂停', () => {
+    expect(decideVersionPolicy({ currentVersion: '1', minSupportedVersion: '1',
+      latestVersion: '2', rolloutPercent: 0 }).updateAvailable).toBe(false);
+  });
+  it('拒绝没有可达目标的强制升级策略', () => {
+    expect(() => loadAppVersionPolicyConfig({ APP_LATEST_VERSION: '1.9', APP_MIN_SUPPORTED_VERSION: '1.10' })).toThrow();
+  });
+  it('各端的版本、构建和灰度独立，避免安卓构建号触发 iOS 更新', () => {
+    const policy = loadAppVersionPolicyConfig({ APP_LATEST_VERSION: '1.0',
+      APP_ANDROID_LATEST_VERSION: '1.2', APP_ANDROID_LATEST_BUILD: '9' });
+    const request = { channel: 'stable', currentVersion: '1.2', currentBuild: 8 };
+    expect(buildAppVersionResponse(policy, { ...request, platform: 'android' }).updateAvailable).toBe(true);
+    expect(buildAppVersionResponse(policy, { ...request, platform: 'ios' }).updateAvailable).toBe(false);
+  });
+});

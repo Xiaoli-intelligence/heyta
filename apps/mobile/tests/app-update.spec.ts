@@ -15,7 +15,7 @@ function body(over: Record<string, unknown> = {}) {
     minSupportedVersion: '0.1.0',
     updateAvailable: true,
     forceUpdate: false,
-    downloadUrl: 'https://apps.apple.com/app/id000',
+    downloadUrl: 'https://apps.apple.com/app/id6817635248',
     releaseNotes: '',
     publishedAt: '',
     rolloutPercent: 100,
@@ -54,11 +54,11 @@ describe('runMobileUpdateCheck', () => {
       serverUrl: 'https://sync.example.com',
       platform: 'android',
       currentVersion: '0.1.5',
-      fetchImpl: fetchOf(() => jsonResponse(body({ platform: 'android', downloadUrl: 'https://dl/app.apk' }))),
+      fetchImpl: fetchOf(() => jsonResponse(body({ platform: 'android', downloadUrl: 'https://dl.waytofuture.cn/app-releases/heyta/0.2.0/heyta-0.2.0-android.apk' }))),
     });
     expect(r.prompt).toBe('optional');
     expect(r.latestVersion).toBe('0.2.0');
-    expect(r.downloadUrl).toBe('https://dl/app.apk');
+    expect(r.downloadUrl).toBe('https://dl.waytofuture.cn/app-releases/heyta/0.2.0/heyta-0.2.0-android.apk');
   });
 
   it('强制 ⇒ force', async () => {
@@ -80,4 +80,22 @@ describe('runMobileUpdateCheck', () => {
     });
     expect(r.prompt).toBe('none');
   });
+});
+
+it('上报原生版本与构建号，不携带登录凭据', async () => {
+  const fetchImpl = fetchOf(() => jsonResponse(body()));
+  await runMobileUpdateCheck({ serverUrl: 'https://sync.example.com', platform: 'ios',
+    currentVersion: '1.2.10', currentBuild: 17, fetchImpl });
+  expect(fetchImpl).toHaveBeenCalledWith(expect.stringContaining('currentVersion=1.2.10&currentBuild=17'),
+    expect.objectContaining({ credentials: 'omit', cache: 'no-store' }));
+});
+
+it('即使要求强制更新也拒绝不可信的安装地址', async () => {
+  const result = await runMobileUpdateCheck({
+    serverUrl: 'https://sync.example.com', platform: 'android', currentVersion: '0.1.5',
+    fetchImpl: fetchOf(() => jsonResponse(body({
+      platform: 'android', downloadUrl: 'https://dl/app.apk', forceUpdate: true,
+    }))),
+  });
+  expect(result).toMatchObject({ prompt: 'none', downloadUrl: '' });
 });

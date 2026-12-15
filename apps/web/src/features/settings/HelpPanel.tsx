@@ -9,7 +9,7 @@ import {
   submitUserFeedback,
   type FeedbackKind,
 } from '@heyta/app-host';
-import { APP_VERSION_PATHS } from '@heyta/shared-schema';
+import { canCheckAppUpdate, checkAppUpdateNow } from '../app-update/detect.js';
 import { OPERATOR, operatorFilingLine } from '@heyta/legal';
 import { siteLink } from '../../lib/site-url.js';
 import { FormField } from '../../lib/form/FormField.js';
@@ -37,8 +37,7 @@ const ENTRIES = [
 export function HelpPanel({ active = true }: { active?: boolean } = {}): React.JSX.Element {
   const { t } = useI18n();
   const serverUrl = useSyncStore((s) => s.baseUrl);
-  const [latestVersion, setLatestVersion] = useState<string | undefined>(undefined);
-  const [updateAvailable, setUpdateAvailable] = useState(false);
+  const [check, setCheck] = useState<'idle' | 'checking' | 'current' | 'failed'>('idle');
   const [kind, setKind] = useState<FeedbackKind>('bug');
   const [title, setTitle] = useState('');
   const [detail, setDetail] = useState('');
@@ -46,34 +45,14 @@ export function HelpPanel({ active = true }: { active?: boolean } = {}): React.J
   const [feedbackStatus, setFeedbackStatus] = useState<FeedbackStatus | null>(null);
 
   useEffect(() => {
-    if (!active || serverUrl.trim() === '') return undefined;
-    let alive = true;
-    const base = serverUrl.replace(/\/+$/, '');
-    const params = new URLSearchParams({
-      platform: 'web',
-      currentVersion: HEYTA_APP_VERSION,
-    });
-    void fetch(`${base}/api/${APP_VERSION_PATHS.public}?${params.toString()}`, {
-      cache: 'no-store',
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data: { updateAvailable?: boolean; latestVersion?: string } | null) => {
-        if (!alive || !data) return;
-        if (data.updateAvailable === true && typeof data.latestVersion === 'string') {
-          setUpdateAvailable(true);
-          setLatestVersion(data.latestVersion);
-        } else {
-          setUpdateAvailable(false);
-          setLatestVersion(HEYTA_APP_VERSION);
-        }
-      })
-      .catch(() => {
-        // Offline or unconfigured host: stay quiet and show local version.
-      });
-    return () => {
-      alive = false;
-    };
-  }, [active, serverUrl]);
+    if (!active) setCheck('idle');
+  }, [active]);
+
+  const checkVersion = async () => {
+    setCheck('checking');
+    const result = await checkAppUpdateNow();
+    setCheck(result === 'available' ? 'idle' : result);
+  };
 
   const links = [
     ...ENTRIES.map(({ path, label, icon }) => ({
@@ -161,15 +140,24 @@ export function HelpPanel({ active = true }: { active?: boolean } = {}): React.J
 
       <section className="ht-settings ht-settings__rows" data-testid="about-version-card">
         <div className="ht-settings__preference-row">
-          <h3 className="ht-settings__h3 ht-type-row-title">{t('web.about.version.label')}</h3>
-          <span className="ht-settings__tag tabular-nums" data-testid="about-version-value" data-settings-readout="true">
-            {`v${HEYTA_APP_VERSION}`}
-            {updateAvailable && latestVersion !== undefined
-              ? ` · ${t('web.about.version.available', { version: latestVersion })}`
-              : latestVersion !== undefined
-                ? ` · ${t('web.about.version.upToDate')}`
-                : ''}
-          </span>
+          <div className="ht-settings__version-copy">
+            <h3 className="ht-settings__h3 ht-type-row-title">
+              {t('web.about.version.label')}{' '}
+              <span className="ht-type-caption tabular-nums" data-testid="about-version-value" data-settings-readout="true">
+                {`v${HEYTA_APP_VERSION}`}
+              </span>
+            </h3>
+            <span role="status" className="ht-type-caption">
+              {check === 'current' ? t('common.update.current') : check === 'failed' ? t('common.update.failed') : null}
+            </span>
+          </div>
+          {canCheckAppUpdate() && (
+            <Button type="button" tone="ghost" data-testid="about-check-update"
+              aria-disabled={check === 'checking'} aria-busy={check === 'checking'}
+              onClick={() => { if (check !== 'checking') void checkVersion(); }}>
+              {t(check === 'checking' ? 'common.update.checking' : 'common.update.check')}
+            </Button>
+          )}
         </div>
       </section>
 

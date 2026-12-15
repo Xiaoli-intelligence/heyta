@@ -23,5 +23,10 @@ class MainActivity : ReactActivity() {
    * which allows you to enable New Architecture with a single boolean flags [fabricEnabled]
    */
   override fun createReactActivityDelegate(): ReactActivityDelegate =
-      DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled)
+      object : DefaultReactActivityDelegate(this, mainComponentName, fabricEnabled) {
+        override fun getLaunchOptions() = android.os.Bundle().apply {
+          putString("nativeVersion", BuildConfig.VERSION_NAME)
+          putString("nativeBuild", BuildConfig.VERSION_CODE.toString())
+        }
+      }
 }

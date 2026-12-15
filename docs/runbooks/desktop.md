@@ -456,8 +456,23 @@ SQLite 3.x, version-valid-for 13, written using SQLite 3.53.4
 | ⚠️ 仍未做：**Linux 产物在 Linux 上运行** | **不是因为没有机器**（`ubuntu-jcli` / `sanjiaozhou` 实测 SSH 可达，见 [本地验证手册](local-server-verification.md) §0），是还没去做。三平台包此前都只在 macOS 上产出过 |
 | 三平台**安装器**（dmg / nsis / AppImage） | ⚠️ **只 macOS 原生壳有**：`apps/desktop-macos/scripts/package-app.sh` 产出已签名的 `.dmg`；nsis / AppImage 未做 |
 | 代码签名 / 公证 | 🔴 **2026-10-24 改口：不再是"等证书"**。本机实测两样都齐 —— `Developer ID Application: Xiaoli Creativity … (V5S2LT9YV8)`（+ `Apple Distribution`）在登录钥匙串，ASC API key `AuthKey_T2H876K8MJ.p8` 在 `~/Library/Private/AppStoreConnect/` ⇒ **macOS 原生壳的签名 + 公证 + 票据装订已由 `package-app.sh` 第 ③⑥ 步实现并可跑**。⚠️ 上面 §4.3 那种"没有证书所以做不了"的说法指的是 **Electron 壳**那条路，对原生壳不成立 |
-| 自动更新 | 🟡 **2026-10-24：发布侧已备、app 侧未集成**。发布侧工具 `scripts/appcast/sparkle-appcast.mjs`（ed25519 密钥 / 签名 / appcast.xml / 验签，`--self-test` 含**负例臂**：改一字节必须验不过）已跑通端到端；生产密钥已生成于 `~/.heyta/sparkle-ed25519.key`（0600，不进仓库），公钥 `SUPublicEDKey=2elBDy0RhX88BEyIGfTMxBhXECMsyzAun+7/gfwZ+Hg=`。⚠️ **还没完**：app 侧要把 Sparkle 链进 `apps/desktop-macos`（SPM 依赖 + `SUFeedURL` + `SUPublicEDKey`）才会真的更新 —— 只发 appcast 而 app 里没 Sparkle，等于铺了路没造车 |
+| 自动更新 | macOS 可选集成 Sparkle，需随新包启用并发布签名 feed。Windows、Linux 与 Electron 提供检测和下载引导。见[各端说明](../plans/app-auto-update.md)。 |
 | 真实服务端同步 | 未在本层做 —— 复用 `@heyta/node-host` 的 `sync()`，见 [`multi-platform-build.md`](multi-platform-build.md) |
+
+### 6.1 macOS 签名更新
+
+常规构建默认不启用 Sparkle。启用时给现有打包命令传入 `HEYTA_SPARKLE=1`、`HEYTA_MAC_VERSION` 和单调递增的正整数 `HEYTA_MAC_BUILD`。打包脚本校验框架链接，嵌入并逐层签名。用户同意联网后，Sparkle 才开始检查。手动入口为应用菜单中的「检查更新…」。安装由用户确认。
+
+在完成签名、公证和装订后，将最终归档单独放入发布目录。文件名可用 `Heyta-<版本>.dmg` 或 `heyta-<版本>-macos.dmg`。以下命令中的版本和构建号应与应用内的值一致，`DIST_DIR` 指向发布目录。
+
+```sh
+node scripts/appcast/sparkle-appcast.mjs --self-test
+node scripts/appcast/sparkle-appcast.mjs appcast --dir "$DIST_DIR" \
+  --base-url "https://dl.waytofuture.cn/app-releases/heyta/$HEYTA_MAC_VERSION" \
+  --version "$HEYTA_MAC_VERSION" --build "$HEYTA_MAC_BUILD"
+```
+
+发布工具核对签名密钥对应的公钥与包内 `SUPublicEDKey`。私钥只保存在授权发布环境。经授权发布时先验证 CDN 版本目录中的归档与签名时的文件字节相同，再发布 `https://dl.waytofuture.cn/app-releases/heyta/latest/appcast.xml`。旧包没有 Sparkle 时须先手动安装一次含框架的包。验收需确认旧版检测到新包、同意后替换并重启、版本递增且数据保留、被改动的包无法安装。
 
 ## 7. 设计门禁的覆盖范围 ✅实测
 

@@ -817,7 +817,7 @@ if (!app.requestSingleInstanceLock()) {
       createWindow();
 
       // 自动更新检测：`HEYTA_UPDATE_BASE_URL` 指向发布服务器时才查；失败/未配置不弹、不阻塞。
-      armDesktopUpdateCheck();
+      app.once('before-quit', armDesktopUpdateCheck());
 
       /**
        * 全局热键 + 托盘（R6）。

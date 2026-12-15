@@ -1928,7 +1928,7 @@ export function TasksScreen({
               */
               emptyComponent={
                 <EmptyState
-                  illustration="tasks"
+                  illustration={scope === 'today' ? 'today' : scope === 'scheduled' ? 'week' : scope === 'flagged' ? 'tags' : 'tasks'}
                   icon="group.inbox"
                   title={
                     scope === 'today'

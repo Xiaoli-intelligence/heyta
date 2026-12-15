@@ -28,7 +28,7 @@ import {
 } from '@heyta/shared-schema';
 
 import { HEYTA_DEPLOYED_APP_VERSION } from './deployed-app-version.generated';
-import { decideVersionPolicy } from './policy';
+import { compareVersions, decideVersionPolicy } from './policy';
 
 export class AppVersionConfigError extends Error {
   constructor(message: string) {
@@ -47,6 +47,7 @@ export interface AppVersionPolicyConfig {
   publishedAt: string;
   /** `platform` 或 `platform/channel` → 下载地址。 */
   downloadUrls: Record<string, string>;
+  perPlatform?: Partial<Record<AppUpdatePlatform, AppVersionPolicyConfig>>;
 }
 
 function requireValidVersion(field: string, value: string): string {
@@ -62,7 +63,7 @@ function requireValidVersion(field: string, value: string): string {
 function parseOptionalInt(field: string, raw: string | undefined): number | undefined {
   if (raw === undefined || raw.trim() === '') return undefined;
   const n = Number.parseInt(raw, 10);
-  if (!Number.isInteger(n) || n < 0 || String(n) !== raw.trim()) {
+  if (!Number.isSafeInteger(n) || n < 0 || String(n) !== raw.trim()) {
     throw new AppVersionConfigError(`${field}=${JSON.stringify(raw)} 不是非负整数`);
   }
   return n;
@@ -93,6 +94,21 @@ function parseDownloadUrls(raw: string | undefined): Record<string, string> {
 export function loadAppVersionPolicyConfig(
   env: NodeJS.ProcessEnv = process.env,
 ): AppVersionPolicyConfig {
+  const common = readPolicy(env);
+  const perPlatform: AppVersionPolicyConfig['perPlatform'] = {};
+  for (const platform of APP_UPDATE_PLATFORMS) {
+    const prefix = `APP_${platform.toUpperCase()}_`;
+    if (env[prefix + 'LATEST_VERSION'] === undefined) continue;
+    // 一旦独立发版，不继承其他端的构建号、强制底线或发布说明。
+    const scoped: NodeJS.ProcessEnv = { APP_DOWNLOAD_URLS: env.APP_DOWNLOAD_URLS };
+    for (const key of ['LATEST_VERSION', 'LATEST_BUILD', 'MIN_SUPPORTED_VERSION', 'MIN_BUILD',
+      'ROLLOUT_PERCENT', 'PUBLISHED_AT', 'RELEASE_NOTES']) scoped['APP_' + key] = env[prefix + key];
+    perPlatform[platform] = readPolicy(scoped);
+  }
+  return { ...common, perPlatform };
+}
+
+function readPolicy(env: NodeJS.ProcessEnv): AppVersionPolicyConfig {
   const latestVersion = requireValidVersion(
     'APP_LATEST_VERSION',
     env.APP_LATEST_VERSION?.trim() || HEYTA_DEPLOYED_APP_VERSION,
@@ -106,17 +122,20 @@ export function loadAppVersionPolicyConfig(
   let rolloutPercent = 100;
   if (rolloutRaw !== undefined && rolloutRaw !== '') {
     const n = Number.parseInt(rolloutRaw, 10);
-    if (!Number.isInteger(n) || n < 0 || n > 100 || String(n) !== rolloutRaw) {
+    if (!Number.isSafeInteger(n) || n < 0 || n > 100 || String(n) !== rolloutRaw) {
       throw new AppVersionConfigError(`APP_ROLLOUT_PERCENT=${JSON.stringify(env.APP_ROLLOUT_PERCENT)} 必须是 0–100 的整数`);
     }
     rolloutPercent = n;
   }
 
+  const latestBuild = parseOptionalInt('APP_LATEST_BUILD', env.APP_LATEST_BUILD);
+  const minBuild = parseOptionalInt('APP_MIN_BUILD', env.APP_MIN_BUILD);
+  const order = compareVersions(minSupportedVersion, latestVersion);
+  if (order > 0 || (order === 0 && minBuild !== undefined && (latestBuild === undefined || latestBuild < minBuild))) {
+    throw new AppVersionConfigError('最低支持版本或构建号不能高于可获取版本');
+  }
   return {
-    latestVersion,
-    minSupportedVersion,
-    latestBuild: parseOptionalInt('APP_LATEST_BUILD', env.APP_LATEST_BUILD),
-    minBuild: parseOptionalInt('APP_MIN_BUILD', env.APP_MIN_BUILD),
+    latestVersion, minSupportedVersion, latestBuild, minBuild,
     rolloutPercent,
     releaseNotes: env.APP_RELEASE_NOTES?.trim() ?? '',
     publishedAt: env.APP_PUBLISHED_AT?.trim() ?? '',
@@ -138,6 +157,7 @@ export function buildAppVersionResponse(
   config: AppVersionPolicyConfig,
   query: AppVersionQuery,
 ): AppVersionResponse {
+  config = config.perPlatform?.[query.platform] ?? config;
   const decision = decideVersionPolicy({
     currentVersion: query.currentVersion,
     currentBuild: query.currentBuild,

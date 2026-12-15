@@ -269,7 +269,16 @@ export default defineConfig({
    * 否则 dev 下预打包产物里仍然留着裸 `global`。
    */
   define: { global: 'globalThis' },
-  plugins: [react(), reactNativeSvgCjsInterop],
+  plugins: [react(), reactNativeSvgCjsInterop, {
+    name: 'heyta-web-update-entry',
+    apply: 'build',
+    generateBundle(_, bundle) {
+      // 比较内容寻址的入口文件，时间戳不能区分重打同一份资源。
+      const entry = Object.values(bundle).find(asset => asset.type === 'chunk' && asset.isEntry && asset.name === 'index');
+      if (!entry) this.error('找不到 Web 应用入口');
+      this.emitFile({ type: 'asset', fileName: 'update-entry.json', source: JSON.stringify({ entry: entry.fileName }) });
+    },
+  }],
   resolve: {
     /**
      * 🔴 `.web.*` 必须排在普通后缀**前面** —— 这是 `react-native-svg` 能跑起来的必要条件。

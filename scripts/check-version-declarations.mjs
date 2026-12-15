@@ -12,7 +12,7 @@
  * | Android | `apps/mobile/android/app/build.gradle` 的 `versionName` | `"1.0"` |
  * | iOS | `…/Heyta.xcodeproj/project.pbxproj` 的 `MARKETING_VERSION` | `1.0` |
  * | macOS | `apps/desktop-macos/scripts/package-app.sh` 的 `VERSION` | `"1.0.0"` |
- * | Windows | `apps/desktop-windows/scripts/package-msix.ps1` 的 `$version` | `'1.0.0.0'` |
+ * | Windows | `apps/desktop-windows/scripts/package-msix.ps1` 的 `$productVersion`（MSIX 安装标识独立递增） | `'1.0.0.0'` |
  * | Linux | `apps/desktop-linux/scripts/package-deb.sh` 的 `VERSION` 默认值 | `${HEYTA_VERSION:-1.0.0}` |
  *
  * 今天这五处**语义上是同一个版本**（`1.0` ≡ `1.0.0` ≡ `1.0.0.0`，见下面的 `sameVersion()`），
@@ -65,12 +65,12 @@ export const SITES = [
   {
     shell: 'macOS',
     file: 'apps/desktop-macos/scripts/package-app.sh',
-    find: /^\s*VERSION=["']?([0-9][0-9.]*)["']?\s*$/m,
+    find: /^\s*VERSION=["']?\$\{HEYTA_MAC_VERSION:-([0-9][0-9.]*)\}["']?\s*$/m,
   },
   {
     shell: 'Windows',
     file: 'apps/desktop-windows/scripts/package-msix.ps1',
-    find: /^\s*\$version\s*=\s*'([0-9][0-9.]*)'/m,
+    find: /^\s*\$productVersion\s*=\s*'([0-9][0-9.]*)'/m,
   },
   {
     // 🔴 **2026-10-16 补的第六个壳**：鸿蒙的版本声明在 `AppScope/app.json5` 里
@@ -265,9 +265,9 @@ function fixture(overrides) {
         : site.shell === 'iOS'
           ? `\t\t\t\tMARKETING_VERSION = ${v};\n`
           : site.shell === 'Windows'
-            ? `$version      = '${v}'\n`
+            ? `$productVersion = '${v}'\n`
             : site.shell === 'macOS'
-              ? `VERSION="${v}"\n`
+              ? `VERSION="\${HEYTA_MAC_VERSION:-${v}}"\n`
               : `        versionName "${v}"\n`;
   }
   for (const key of overrides.missing ?? []) delete sources[key];

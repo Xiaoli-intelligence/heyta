@@ -1,84 +1,100 @@
-/**
- * 移动端（React Native iOS / Android / 鸿蒙）的自动更新检测 —— RN 侧接线。
- * =====================================================================
- *
- * 纯逻辑在 `app-update-core.ts`（可单测）。本文件只放**要 react-native 的两步**：
- * 读 `Platform.OS` 定端、弹 `Alert` 并把「前往更新」交给 `Linking.openURL`。
- *
- * ## 平台硬限制（不承诺做不到的事）
- *
- * - **iOS**：App 不能自更新（审核禁止下载/执行改变功能的代码）—— 只能检测 + 提示 + 跳商店，
- *   强制靠后端底线 + 拦业务入口。这里点击就是 `Linking.openURL(downloadUrl)`（App Store 链接）。
- * - **Android**：可下载 APK 后由系统安装器接管（versionCode 必须单调递增、同签名、
- *   API 26+ 必须用户点安装）；`downloadUrl` 指向 APK 或市场页，`Linking` 打开。
- * - **鸿蒙**：需已上架用 AppGalleryKit；点击同样先跳下载页。不能静默强装。
- *
- * ## 何时查
- *
- * 启动延迟 + 定时；`startMobileUpdateCheck` 幂等（React 严格模式 effect 跑两次也只装一套）。
- */
-
-import { Alert, Linking, Platform } from 'react-native';
-
-import { APP_UPDATE_INTERVAL_MS, APP_UPDATE_START_DELAY_MS, HEYTA_APP_VERSION } from '@heyta/app-host';
-
-import { readSyncConfig } from '../sync/config';
+import { createContext } from 'react';
+import { Alert, AppState, Keyboard, Linking, Platform } from 'react-native';
+import { HEYTA_APP_VERSION, scheduleUpdateChecks } from '@heyta/app-host';
+import { readDevicePref, writeDevicePref } from '../prefs/device-prefs';
+import { privacyConsent, consentFetch, subscribePrivacyConsent } from '../privacy/consent-gate';
+import { DEFAULT_SERVER_URL, readSyncConfig } from '../sync/config';
 import { platformForOs, runMobileUpdateCheck } from './app-update-core';
 
-export interface MobileUpdateWiringOptions {
-  /** 取词（由宿主注入 `t`，保证文案跟着界面语言走）。 */
-  getText: (key: string, vars?: Record<string, string>) => string;
-  /** 打开下载/商店地址（默认 `Linking.openURL`）。 */
-  openUrl?: (url: string) => void;
-  fetchImpl?: typeof fetch;
+export type Installation = { nativeVersion?: string; nativeBuild?: string };
+export const InstallationContext = createContext<Installation>({});
+type CheckResult = 'available' | 'current' | 'failed';
+let manualCheck: (() => Promise<CheckResult | undefined>) | undefined;
+
+export async function checkMobileUpdateNow(): Promise<CheckResult> {
+  return await manualCheck?.() ?? 'failed';
 }
 
-/**
- * 启动检查。返回 stop。幂等由调用方（`useEffect` 单次）保证。
- * `serverUrl` 为空（未登录/未配置）时**一个请求都不发**。
- */
+export interface MobileUpdateWiringOptions {
+  getText: (key: string, vars?: Record<string, string>) => string;
+  openUrl?: (url: string) => void | Promise<unknown>;
+  fetchImpl?: typeof fetch;
+  nativeVersion?: string;
+  nativeBuild?: string;
+}
+
 export function startMobileUpdateCheck(opts: MobileUpdateWiringOptions): () => void {
   const platform = platformForOs(Platform.OS);
-  if (platform === null) return () => {};
-
-  const openUrl = opts.openUrl ?? ((url: string) => void Linking.openURL(url));
+  if (!platform) return () => {};
+  const currentVersion = opts.nativeVersion || HEYTA_APP_VERSION;
+  const currentBuild = opts.nativeBuild && /^\d+$/.test(opts.nativeBuild) ? Number(opts.nativeBuild) : undefined;
+  const source = () => readSyncConfig()?.serverUrl.trim() || DEFAULT_SERVER_URL;
+  const dismissed = 'update.skipped';
+  const t = opts.getText;
   let stopped = false;
-
-  const check = async (): Promise<void> => {
-    const config = readSyncConfig();
-    if (config === undefined) return;
-    try {
-      const outcome = await runMobileUpdateCheck({
-        serverUrl: config.serverUrl,
-        platform,
-        currentVersion: HEYTA_APP_VERSION,
-        fetchImpl: opts.fetchImpl ?? fetch,
-        log: (message) => console.warn(`[app-update] ${message}`),
-      });
-      if (stopped || outcome.prompt === 'none') return;
+  let showing = false;
+  const scheduler = scheduleUpdateChecks({
+    ready: () => privacyConsent.networkAllowed() && AppState.currentState === 'active' &&
+      !showing && !Keyboard.isVisible(),
+    read: async () => {
+      const serverUrl = source();
+      const key = 'update.bucket';
+      let deviceId = readDevicePref(key);
+      if (!deviceId) {
+        deviceId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+        writeDevicePref(key, deviceId);
+      }
+      const outcome = await runMobileUpdateCheck({ serverUrl, platform, currentVersion, currentBuild,
+        deviceId, fetchImpl: opts.fetchImpl ?? consentFetch });
+      return { serverUrl, outcome };
+    },
+    present: ({ serverUrl, outcome }, manual): CheckResult | undefined => {
+      if (serverUrl !== source()) return;
+      if (outcome.prompt === 'none') return outcome.current ? 'current' : 'failed';
+      const url = outcome.downloadUrl;
       const force = outcome.prompt === 'force';
-      const title = opts.getText(force ? 'mobile.appUpdate.forceTitle' : 'mobile.appUpdate.optionalTitle');
-      const body = outcome.latestVersion === '' ? '' : opts.getText('mobile.appUpdate.body', { version: outcome.latestVersion });
-      const go = (): void => {
-        if (outcome.downloadUrl !== '') openUrl(outcome.downloadUrl);
+      const token = JSON.stringify([platform, currentVersion, currentBuild, outcome.latestVersion, outcome.publishedAt, url]);
+      if (!manual && !force && readDevicePref(dismissed) === token) return;
+      const later = () => {
+        showing = false;
+        if (!force) writeDevicePref(dismissed, token);
       };
-      const buttons = force
-        ? [{ text: opts.getText('mobile.appUpdate.download'), onPress: go }]
-        : [
-            { text: opts.getText('mobile.appUpdate.later'), style: 'cancel' as const },
-            { text: opts.getText('mobile.appUpdate.download'), onPress: go },
-          ];
-      Alert.alert(title, body, buttons, { cancelable: !force });
-    } catch (error) {
-      console.warn('[app-update] mobile check crashed', error);
-    }
-  };
-
-  const startTimer = setTimeout(() => void check(), APP_UPDATE_START_DELAY_MS);
-  const intervalTimer = setInterval(() => void check(), APP_UPDATE_INTERVAL_MS);
+      const go = async () => {
+        showing = false;
+        if (stopped || !privacyConsent.networkAllowed() || serverUrl !== source()) return;
+        try {
+          if (opts.openUrl) await opts.openUrl(url);
+          else await Linking.openURL(url);
+        } catch {
+          if (!stopped) Alert.alert(t('mobile.appUpdate.openFailed'));
+        }
+      };
+      showing = true;
+      Alert.alert(t(force ? 'mobile.appUpdate.forceTitle' : 'mobile.appUpdate.optionalTitle'),
+        t('mobile.appUpdate.body', { version: outcome.latestVersion }), [
+          ...(!force ? [{ text: t('mobile.appUpdate.later'), style: 'cancel' as const, onPress: later }] : []),
+          { text: t('mobile.appUpdate.download'), onPress: () => void go() },
+        ], { cancelable: !force, onDismiss: later });
+      return 'available';
+    },
+    onError: () => { showing = false; console.warn('[app-update] mobile check failed'); },
+  });
+  const check = () => scheduler.check(true);
+  manualCheck = check;
+  const subscription = AppState.addEventListener('change', state => {
+    if (state === 'active') scheduler.wake();
+  });
+  const keyboard = Keyboard.addListener('keyboardDidHide', scheduler.wake);
+  const unsubscribe = subscribePrivacyConsent(() => {
+    scheduler.invalidate();
+    if (privacyConsent.networkAllowed()) scheduler.wake();
+  });
   return () => {
+    if (manualCheck === check) manualCheck = undefined;
     stopped = true;
-    clearTimeout(startTimer);
-    clearInterval(intervalTimer);
+    scheduler.stop();
+    subscription.remove();
+    keyboard.remove();
+    unsubscribe();
   };
 }

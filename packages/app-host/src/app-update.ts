@@ -26,11 +26,13 @@
 
 import {
   APP_VERSION_PATHS,
+  isValidAppVersion,
   appVersionResponseSchema,
   type AppUpdatePlatform,
   type AppVersionResponse,
 } from '@heyta/shared-schema';
 
+import { OFFICIAL_SITE_ORIGIN } from './legal-links.js';
 import { joinEndpointUrl } from './endpoint-url.js';
 
 /** 启动后延迟检查，避开首屏阻塞。 */
@@ -80,38 +82,103 @@ export function buildAppVersionUrl(input: {
  * 拖垮应用（它是增强，不是功能前提），但也不能静默（落 `log`）。
  */
 export async function checkAppUpdate(input: AppUpdateCheckInput): Promise<AppUpdateCheckResult> {
-  const url = buildAppVersionUrl(input);
-  let raw: Response;
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const request = async (): Promise<AppUpdateCheckResult> => {
+    const raw = await input.fetchImpl(buildAppVersionUrl(input), {
+      method: 'GET', headers: { accept: 'application/json' }, credentials: 'omit',
+      cache: 'no-store', redirect: 'error', signal: controller.signal,
+    });
+    if (!raw.ok) return { kind: 'failed', reason: `http ${raw.status}` };
+    const parsed = appVersionResponseSchema.safeParse(await raw.json());
+    if (!parsed.success) return { kind: 'failed', reason: 'schema mismatch' };
+    const info = parsed.data;
+    if (info.platform !== input.platform || info.channel !== (input.channel ?? 'stable') ||
+        !isValidAppVersion(info.latestVersion) || !isValidAppVersion(info.minSupportedVersion) ||
+        (info.forceUpdate && !info.updateAvailable)) {
+      return { kind: 'failed', reason: 'inconsistent policy' };
+    }
+    return { kind: 'ok', info };
+  };
   try {
-    raw = await input.fetchImpl(url, { method: 'GET', headers: { accept: 'application/json' } });
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    input.log?.(`app update check failed: ${reason}`);
-    return { kind: 'failed', reason };
+    // 部分宿主不响应 abort，超时仍要解除本次占用，包括卡在读取响应体的情况。
+    const timeout = new Promise<AppUpdateCheckResult>((resolve) => {
+      timer = setTimeout(() => {
+        resolve({ kind: 'failed', reason: 'timeout' });
+        controller.abort();
+      }, 15_000);
+    });
+    const result = await Promise.race([request(), timeout]);
+    if (result.kind === 'failed') input.log?.(`app update: ${result.reason}`);
+    return result;
+  } catch {
+    input.log?.('app update request or decoding failed');
+    return { kind: 'failed', reason: 'request or decoding failed' };
+  } finally {
+    clearTimeout(timer);
   }
+}
 
-  if (!raw.ok) {
-    input.log?.(`app update check http ${raw.status}`);
-    return { kind: 'failed', reason: `http ${raw.status}` };
+/** 同步站点可由用户指定，不能把它返回的任意链接交给系统。只接受产品自己的发布入口。 */
+export function trustedUpdateUrl(platform: AppUpdatePlatform, value: string, version?: string): string | null {
+  if (!value.startsWith('https://') || /[\s\\@#]/.test(value)) return null;
+  // 原生端使用 Hermes，避免依赖不完整的 URL 实现。输入必须整串匹配，拒绝重定向参数。
+  if (platform === 'ios') return /^https:\/\/apps\.apple\.com\/(?:[a-z]{2}\/)?app\/(?:[^/?]+\/)?id6817635248\/?$/.test(value) ? value : null;
+  if (platform === 'android' && value === 'https://play.google.com/store/apps/details?id=com.heyta') return value;
+  if (platform === 'android') {
+    const apk = /^https:\/\/dl\.waytofuture\.cn\/app-releases\/heyta\/(\d+(?:\.\d+){1,3})\/heyta-\1-android\.apk$/.exec(value);
+    if (apk) return !version || apk[1] === version ? value : null;
   }
+  if (platform === 'web') return null;
+  return [OFFICIAL_SITE_ORIGIN + '/download', OFFICIAL_SITE_ORIGIN + '/download/'].includes(value) ? value : null;
+}
 
-  let json: unknown;
-  try {
-    json = await raw.json();
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    input.log?.(`app update check bad json: ${reason}`);
-    return { kind: 'failed', reason };
-  }
-
-  const parsed = appVersionResponseSchema.safeParse(json);
-  if (!parsed.success) {
-    // 形状不对 ⇒ 当成失败，而不是"没有更新"：把坏响应当成最新版本会静默吞掉一次更新。
-    input.log?.('app update check response did not match contract');
-    return { kind: 'failed', reason: 'schema mismatch' };
-  }
-
-  return { kind: 'ok', info: parsed.data };
+/** 多种唤醒源共享一个请求。退到后台、撤回同意或卸载时使在途结果失效。 */
+export function scheduleUpdateChecks<T, R = void>(ports: {
+  ready: () => boolean;
+  read: () => Promise<T>;
+  present: (value: T, manual: boolean) => R | Promise<R>;
+  onError: () => void;
+}) {
+  let stopped = false;
+  let generation = 0;
+  let pending: Promise<R | undefined> | undefined;
+  let requested = false;
+  let lastCheck = -Infinity;
+  const check = (manual = false): Promise<R | undefined> => {
+    if (stopped || !ports.ready()) return Promise.resolve(undefined);
+    if (pending) {
+      requested ||= manual;
+      return pending;
+    }
+    if (!manual && Date.now() - lastCheck < 60_000) return Promise.resolve(undefined);
+    const token = generation;
+    requested = manual;
+    lastCheck = Date.now();
+    pending = Promise.resolve().then(async () => {
+      if (stopped || token !== generation || !ports.ready()) return;
+      const value = await ports.read();
+      if (!stopped && token === generation && ports.ready()) return ports.present(value, requested);
+    }).catch(() => {
+      if (!stopped && token === generation) ports.onError();
+      return undefined;
+    }).finally(() => {
+      if (token === generation) pending = undefined;
+    });
+    return pending;
+  };
+  const wake = () => { void check(); };
+  const startup = setTimeout(wake, APP_UPDATE_START_DELAY_MS);
+  const interval = setInterval(wake, APP_UPDATE_INTERVAL_MS);
+  return {
+    wake, check,
+    invalidate() { generation++; pending = undefined; lastCheck = -Infinity; },
+    stop() {
+      stopped = true;
+      clearTimeout(startup);
+      clearInterval(interval);
+    },
+  };
 }
 
 export type AppUpdatePrompt = 'none' | 'optional' | 'force';

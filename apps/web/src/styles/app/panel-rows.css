@@ -88,6 +88,7 @@
 }
 @media (max-width: 64rem) {
   .ht-app:not([data-settings-standalone]) .ht-settings__layout {
+    align-items: stretch;
     display: flex;
     flex-direction: column;
     gap: var(--ht-space-1);

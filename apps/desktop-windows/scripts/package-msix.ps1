@@ -38,6 +38,8 @@ $facts = @()
 $identityName = 'cloud.finlaw.heyta.desktop'
 $publisher    = 'CN=heyta local build'
 $displayName  = 'heyta'
+# Product version is shared by desktop clients. The MSIX deployment identity below advances independently.
+$productVersion = '1.0.0'
 # Give each local development package a monotonic version for in-place updates.
 $utc = [DateTime]::UtcNow
 $days = ($utc.Date - [DateTime]'2025-01-01').Days
@@ -85,6 +87,7 @@ if (-not (Test-Path (Join-Path $webSrc 'index.html'))) {
 $webTarget = Join-Path $pubDir 'web-dist'
 Remove-Item $webTarget -Recurse -Force -EA SilentlyContinue
 Copy-Item $webSrc $webTarget -Recurse -Force
+@{ version = $productVersion } | ConvertTo-Json -Compress | Set-Content (Join-Path $webTarget 'update-client.json') -Encoding ASCII
 $facts += ('  web-dist files = ' + (Get-ChildItem $webTarget -Recurse -File | Measure-Object).Count)
 $facts += ('  web-dist index.html = ' + (Get-Item (Join-Path $webTarget 'index.html')).Length + ' bytes')
 

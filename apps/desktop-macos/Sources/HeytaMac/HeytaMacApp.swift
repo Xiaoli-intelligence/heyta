@@ -73,6 +73,9 @@ struct HeytaMacApp: App {
          所以窗口里画的就是设置本身，而不是"整个应用 + 一层模态"。
          */
         .commands {
+            #if HEYTA_SPARKLE
+            CommandGroup(after: .appInfo) { MacUpdateCommand() }
+            #endif
             CommandGroup(replacing: .appSettings) {
                 Button("设置…") { SettingsWindow.open() }
                     .keyboardShortcut(",", modifiers: .command)
@@ -610,6 +613,9 @@ struct SharedWebView: NSViewRepresentable {
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        #if HEYTA_SPARKLE
+        config.userContentController.add(context.coordinator, name: "heytaUpdateConsent")
+        #endif
         config.setURLSchemeHandler(HeytaSchemeHandler(root: root), forURLScheme: "heyta-local")
 
         /**
@@ -1102,6 +1108,15 @@ struct SharedWebView: NSViewRepresentable {
             _ controller: WKUserContentController,
             didReceive message: WKScriptMessage
         ) {
+            #if HEYTA_SPARKLE
+            if message.name == "heytaUpdateConsent" {
+                guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
+                      url.scheme == "heyta-local", url.host == "app", url.path == "/index.html",
+                      let allowed = message.body as? Bool else { return }
+                MacUpdates.shared.setAllowed(allowed)
+                return
+            }
+            #endif
             guard message.name == "heytaStorage", let host = storageHost else { return }
 
             guard let body = message.body as? [String: Any],

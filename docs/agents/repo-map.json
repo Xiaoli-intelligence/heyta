@@ -1,101 +1,101 @@
 {
- "generated_at": "2026-12-15 14:57:48",
- "root": "/Users/rocalight/Desktop/All in one Data/01_PROJECTS/heyta",
+ "generated_at": "2026-12-15 15:51:45",
+ "root": ".",
+ "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "a5b5992ad6faadb2",
- "file_count": 12334,
- "total_bytes": 95819494,
+ "tree_hash": "2aa3e3c44801bde654c92267c6619769f40c828ed7b266ebaa37db77e7c0ba44",
+ "file_count": 4112,
+ "total_bytes": 55214424,
  "lang_counts": {
-  "Shell": 232,
-  "JS": 585,
+  "Shell": 228,
+  "TS": 2297,
+  "TSX": 622,
+  "JS": 583,
+  "C": 20,
+  "Swift": 71,
   "Python": 196,
-  "TS": 2296,
-  "C": 6375,
-  "C#": 49,
-  "Swift": 70,
-  "TSX": 620,
-  "Ruby": 1,
-  "C++": 1907,
-  "Kotlin": 3
+  "C#": 41,
+  "Kotlin": 53,
+  "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 9732,
-   "bytes": 57270396,
-   "can_edit": "✅ 可改"
+   "files": 1513,
+   "bytes": 16683521,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1050,
-   "bytes": 15444732,
-   "can_edit": "✅ 可改"
+   "files": 1051,
+   "bytes": 15449639,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "server",
    "files": 454,
-   "bytes": 6864180,
-   "can_edit": "✅ 可改"
+   "bytes": 6866442,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "scripts",
    "files": 387,
-   "bytes": 7436228,
-   "can_edit": "✅ 可改"
+   "bytes": 7436771,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "research",
-   "files": 378,
-   "bytes": 4975338,
-   "can_edit": "✅ 可改"
+   "files": 376,
+   "bytes": 4974946,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "e2e",
    "files": 246,
    "bytes": 2808465,
-   "can_edit": "✅ 可改"
+   "can_edit": "查项目约定"
   },
   {
    "dir": "品牌资料",
    "files": 42,
    "bytes": 483785,
-   "can_edit": "✅ 可改"
+   "can_edit": "查项目约定"
   },
   {
    "dir": "tmp",
    "files": 22,
    "bytes": 138422,
-   "can_edit": "✅ 可改"
+   "can_edit": "查项目约定"
   },
   {
    "dir": "docs",
-   "files": 17,
-   "bytes": 328737,
-   "can_edit": "✅ 可改"
-  },
-  {
-   "dir": "(root)",
-   "files": 2,
-   "bytes": 29181,
-   "can_edit": "✅ 可改"
+   "files": 16,
+   "bytes": 310135,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "design-system",
    "files": 2,
    "bytes": 36810,
-   "can_edit": "✅ 可改"
+   "can_edit": "查项目约定"
   },
   {
-   "dir": "design-demos",
+   "dir": "(root)",
    "files": 1,
-   "bytes": 832,
-   "can_edit": "✅ 可改"
+   "bytes": 22268,
+   "can_edit": "查项目约定"
   },
   {
    "dir": "assets",
    "files": 1,
    "bytes": 2388,
-   "can_edit": "✅ 可改"
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "design-demos",
+   "files": 1,
+   "bytes": 832,
+   "can_edit": "查项目约定"
   }
  ],
  "entry_points": [
@@ -128,63 +128,63 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 562
+   "imported_by": 549
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 544
+   "imported_by": 516
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 348
+   "imported_by": 317
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 297
+   "imported_by": 265
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 280
+   "imported_by": 263
   },
   {
    "file": "packages/sync-core/src/index.ts",
-   "imported_by": 221
-  },
-  {
-   "file": "packages/storage/src/index.ts",
-   "imported_by": 194
+   "imported_by": 203
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 173
-  },
-  {
-   "file": "packages/op-log/src/index.ts",
-   "imported_by": 153
+   "imported_by": 167
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 142
+   "imported_by": 155
+  },
+  {
+   "file": "packages/op-log/src/index.ts",
+   "imported_by": 148
+  },
+  {
+   "file": "packages/storage/src/index.ts",
+   "imported_by": 141
+  },
+  {
+   "file": "apps/web/src/features/sync/store.ts",
+   "imported_by": 106
   },
   {
    "file": "server/src/db.ts",
-   "imported_by": 111
+   "imported_by": 103
+  },
+  {
+   "file": "apps/web/src/components/hta/index.ts",
+   "imported_by": 94
+  },
+  {
+   "file": "apps/web/src/lib/oplog.ts",
+   "imported_by": 93
   },
   {
    "file": "packages/ai/src/index.ts",
-   "imported_by": 95
-  },
-  {
-   "file": "server/src/logger.ts",
-   "imported_by": 74
-  },
-  {
-   "file": "apps/mobile/src/ui/kit.tsx",
-   "imported_by": 66
-  },
-  {
-   "file": "server/src/sync/sync.types.ts",
-   "imported_by": 62
+   "imported_by": 92
   }
  ],
  "key_file_symbols": {
@@ -194,92 +194,61 @@
   "packages/ui/src/index.ts": [],
   "packages/design-system/src/index.ts": [],
   "packages/sync-core/src/index.ts": [],
-  "packages/storage/src/index.ts": [],
   "packages/shared-schema/src/index.ts": [],
-  "packages/op-log/src/index.ts": [],
   "e2e/tests/helpers.ts": [],
+  "packages/op-log/src/index.ts": [],
+  "packages/storage/src/index.ts": [],
+  "apps/web/src/features/sync/store.ts": [
+   "SyncStoreState",
+   "writeEncryptionModeFor",
+   "buildClient",
+   "restartRealtime",
+   "consentGate",
+   "reconfirmGate",
+   "useSyncStore"
+  ],
   "server/src/db.ts": [
    "prisma",
    "disconnectDb"
   ],
+  "apps/web/src/components/hta/index.ts": [],
+  "apps/web/src/lib/oplog.ts": [
+   "StorageBackend",
+   "hostWindow",
+   "resolveStorageBackend",
+   "onEngineChange",
+   "notify",
+   "openStorage",
+   "releaseStorageWorker",
+   "destroyLiveStorage",
+   "migrateLegacyIndexedDb",
+   "migrateLegacyOpfsSqlite",
+   "importIntoEmptyTarget",
+   "awaitWorkerReady",
+   "initOpLog",
+   "hasEngine",
+   "requireEngine",
+   "requireStore",
+   "currentState",
+   "emitEngineChange",
+   "ShareWiring",
+   "attachShareWiring",
+   "MEMORY_OP_WINDOW",
+   "readRecentOps",
+   "dispatchIntent",
+   "dispatchChecked",
+   "applyRemoteOps",
+   "readSnapshot",
+   "persistHistory",
+   "restoreHistoryFromSession",
+   "clearPersistedHistory",
+   "undoLast",
+   "redoLast",
+   "currentHistoryState",
+   "restoreFromExport",
+   "__resetOpLogForTests"
+  ],
   "packages/ai/src/index.ts": [],
-  "server/src/logger.ts": [
-   "writeToFile",
-   "AuditLogEntry",
-   "Logger"
-  ],
-  "apps/mobile/src/ui/kit.tsx": [
-   "TextTone",
-   "TextProps",
-   "Text",
-   "AppBarAction",
-   "AppBar",
-   "IconButton",
-   "Screen",
-   "SectionHeader",
-   "ProgressBar",
-   "Checkbox",
-   "BadgeProps",
-   "Badge",
-   "GapTier",
-   "gapValue",
-   "Stack",
-   "HStack",
-   "CardProps",
-   "Card",
-   "ButtonTone",
-   "ButtonProps",
-   "Button",
-   "Fab",
-   "Divider",
-   "EmptyState",
-   "TextFieldProps",
-   "TextField",
-   "Chip",
-   "ChoiceRows"
-  ],
-  "server/src/sync/sync.types.ts": [
-   "MAX_ACCEPTED_VECTOR_CLOCK_ENTRIES",
-   "CAUSAL_FULL_STATE_OPERATION_WHERE",
-   "latestCausalFullStateSql",
-   "LatestCausalFullStateRow",
-   "agedPrefixCausalFullStateSql",
-   "isFullStateOpType",
-   "SYNC_ERROR_CODES",
-   "STATE_REPLACEMENT_REQUIRED_ERROR",
-   "SyncErrorCode",
-   "ConflictType",
-   "ConflictResult",
-   "OP_TYPES",
-   "OpType",
-   "sanitizeVectorClock",
-   "Operation",
-   "isCausalFullStateOperation",
-   "DuplicateOperationCandidate",
-   "DUPLICATE_OP_SELECT",
-   "LatestEntityOperationRow",
-   "CONFLICT_DETECTION_ENTITY_BATCH_SIZE",
-   "ServerOperation",
-   "UploadOpsRequest",
-   "UploadResult",
-   "createStateReplacementRequiredResults",
-   "ProcessOperationResult",
-   "UploadOpsResponse",
-   "DownloadOpsQuery",
-   "DownloadOpsResponse",
-   "SyncDeviceInfo",
-   "SyncDevicesResponse",
-   "SyncStatusResponse",
-   "SnapshotResult",
-   "PayloadValidationResult",
-   "validatePayload",
-   "SyncConfig",
-   "MS_PER_MINUTE",
-   "MS_PER_HOUR",
-   "MS_PER_DAY",
-   "RETENTION_DAYS",
-   "RETENTION_MS"
-  ],
   "apps/desktop/src/index.ts": [],
   "apps/desktop/src/main.ts": [
    "reportFatal",
@@ -336,8 +305,16 @@
    "onKey",
    "clock"
   ],
-  "apps/web/src/components/hta/index.ts": [],
   "packages/app-host/src/connectors/index.ts": [],
-  "packages/inbound-core/src/index.ts": []
+  "packages/inbound-core/src/index.ts": [],
+  "packages/legal/src/index.ts": [
+   "OPERATOR",
+   "LEGAL_DOCUMENTS",
+   "LegalDocumentId",
+   "legalDocumentById",
+   "legalTitle",
+   "legalSetVersion",
+   "draftDocumentIds"
+  ]
  }
 }

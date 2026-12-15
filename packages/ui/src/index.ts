@@ -190,6 +190,7 @@ export {
   type EmptyStateProps,
   type EmptyStateSlots,
 } from './empty-state/EmptyState.js';
+export { PaperScene } from './empty-state/PaperScene.js';
 export {
   StateIllustration,
   type StateIllustrationLocale,

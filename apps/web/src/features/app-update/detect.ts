@@ -1,49 +1,20 @@
-/**
- * 应用更新检测在 web 的接线。
- * ==============================
- *
- * 判断（要不要更新、弹哪一种）**都不在这里**：请求与契约校验在 `@heyta/app-host` 的
- * `checkAppUpdate`，"该不该弹"在 `decideAppUpdatePrompt`。本文件只回答 web 的两件事：
- *
- * 1. **什么时候查**：启动后延迟一次 + 每 6 小时一次 + 回前台一次 +
- *    新 service worker 接管（`heyta:sw-update-ready`）时立刻查。避开首屏阻塞。
- * 2. **查到了怎么让人知道**：把结果写进 `useAppUpdateStore`，由 `AppUpdateNotice` 画出来。
- *
- * ## 🔴 为什么用版本接口，而不是只靠 SW
- *
- * 这个应用的 service worker 只拦小组件数据请求，**不缓存应用资源**（见 `pwa/sw.ts` 的
- * fetch 处理器）—— 所以"刷新就拿到新构建"是成立的，不会有 stale chunk。但 SW 的
- * `updatefound` 只在**新构建部署**时响，缺失"版本号 + 跳过灰度 + 读服务端底线"这层语义。
- * 所以两路都要：SW 接管给一次"立刻刷新"的提示，版本接口给带版本的、按灰度/强制判定过的提示。
- *
- * ## 匿名 + 同意闸门
- *
- * 版本接口匿名，但这仍是一次"这台应用会不会跟服务端说话"（G-12），所以：
- * 闸门没放行时**一个请求都不发**，走 `consentFetch`。
- */
-
+/** 浏览器检查当前站点，内嵌客户端更新由打包方式决定。 */
 import {
-  APP_UPDATE_INTERVAL_MS,
-  APP_UPDATE_START_DELAY_MS,
-  checkAppUpdate,
-  decideAppUpdatePrompt,
-  HEYTA_APP_VERSION,
+  checkAppUpdate, decideAppUpdatePrompt, HEYTA_APP_VERSION, OFFICIAL_SITE_ORIGIN,
+  scheduleUpdateChecks, trustedUpdateUrl,
 } from '@heyta/app-host';
-
-import { consentFetch, privacyConsent } from '../privacy/consent-gate.js';
+import { consentFetch, privacyConsent, subscribePrivacyConsent } from '../privacy/consent-gate.js';
 import { useSyncStore } from '../sync/store.js';
 import { useAppUpdateStore } from './store.js';
 
-const LAST_PROMPTED_KEY = 'heyta.update.lastPromptedVersion';
+const LAST_PROMPTED_KEY = 'heyta.update.dismissed';
 const DEVICE_ID_KEY = 'heyta.update.deviceId';
-/** 新 SW 接管的页面事件（由 `pwa/register.ts` 派发）。 */
 export const SW_UPDATE_READY_EVENT = 'heyta:sw-update-ready';
-
-let started = false;
-let startTimer: ReturnType<typeof setTimeout> | undefined;
-let intervalTimer: ReturnType<typeof setInterval> | undefined;
-let onVisible: (() => void) | undefined;
-let onSwReady: (() => void) | undefined;
+let stop: (() => void) | undefined;
+type CheckResult = 'available' | 'current' | 'failed';
+let manualCheck: (() => Promise<CheckResult | undefined>) | undefined;
+let pendingId = '';
+let swReady = false;
 
 function readLocal(key: string): string | null {
   try {
@@ -70,72 +41,168 @@ function stableDeviceId(): string {
   return generated;
 }
 
-async function runCheck(): Promise<void> {
-  if (!privacyConsent.networkAllowed()) return;
-  const result = await checkAppUpdate({
-    baseUrl: useSyncStore.getState().baseUrl,
-    platform: 'web',
-    channel: 'stable',
-    currentVersion: HEYTA_APP_VERSION,
-    deviceId: stableDeviceId(),
-    fetchImpl: consentFetch,
-    log: (message) => console.warn(`[app-update] ${message}`),
-  });
-  if (result.kind !== 'ok') return;
-
-  const lastPrompted = readLocal(LAST_PROMPTED_KEY);
-  const prompt = decideAppUpdatePrompt(result.info, lastPrompted);
-  if (prompt === 'none') return;
-
-  useAppUpdateStore
-    .getState()
-    .setPrompt({ prompt, latestVersion: result.info.latestVersion });
-  // 记住"已经提示过这个版本"：可选提示不再重复；强制提示仍会照常弹（判定层不看它）。
-  writeLocal(LAST_PROMPTED_KEY, result.info.latestVersion);
+/** 同版本多次部署也能识别。清单只用于比对，绝不加载其中给出的脚本。 */
+async function changedEntry(): Promise<string | null> {
+  const current = document.querySelector<HTMLScriptElement>('script[type="module"][src]')?.src;
+  if (!current || !import.meta.env.PROD) return null;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10_000);
+  try {
+    const base = new URL(import.meta.env.BASE_URL, window.location.origin);
+    const response = await consentFetch(new URL('update-entry.json', base).href, {
+      cache: 'no-store', redirect: 'error', credentials: 'omit', signal: controller.signal,
+    });
+    if (!response.ok) return null;
+    const data = await response.json() as { entry?: unknown };
+    const entry = data?.entry;
+    if (typeof entry !== 'string' || !/^assets\/index-[\w-]+\.js$/.test(entry)) return null;
+    return new URL(entry, base).href !== current ? entry : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-/** 幂等启动。入口在 `main.tsx`，排在 `initOpLog()` 之后、同意闸门装好之后。 */
+/** MSIX 和 deb 打包时写入本地元数据。没有可信版本的开发壳不冒充 Web 版本。 */
+async function installedVersion(): Promise<string | undefined> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5_000);
+  try {
+    const response = await consentFetch('./update-client.json', { signal: controller.signal, credentials: 'omit' });
+    if (!response.ok) return;
+    const data = await response.json() as { version?: unknown };
+    if (typeof data?.version === 'string' && /^\d+(?:\.\d+){0,3}$/.test(data.version)) return data.version;
+  } catch {
+    return;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export function canCheckAppUpdate(): boolean {
+  return typeof window !== 'undefined' && !('heytaDesktop' in window)
+    && !document.documentElement.classList.contains('heyta-shell--macos')
+    && !(document.documentElement.classList.contains('heyta-shell') && new URLSearchParams(location.search).has('standalone'));
+}
+
 export function startAppUpdate(): void {
-  if (started || typeof window === 'undefined') return;
-  started = true;
-
-  startTimer = setTimeout(() => {
-    void runCheck();
-  }, APP_UPDATE_START_DELAY_MS);
-  intervalTimer = setInterval(() => {
-    void runCheck();
-  }, APP_UPDATE_INTERVAL_MS);
-
-  onVisible = (): void => {
-    if (!document.hidden) void runCheck();
+  if (stop || typeof window === 'undefined') return;
+  const host = window as Window & {
+    webkit?: { messageHandlers?: { heytaUpdateConsent?: { postMessage(allowed: boolean): void } } };
+    heytaDesktop?: unknown;
   };
-  document.addEventListener('visibilitychange', onVisible);
-
-  // 新 SW 接管 = 新构建已部署。给一次"刷新即可"的可选提示（不覆盖已有的强制提示）。
-  onSwReady = (): void => {
-    const state = useAppUpdateStore.getState();
-    if (state.prompt === 'none') state.setPrompt({ prompt: 'optional', latestVersion: '' });
+  const mac = host.webkit?.messageHandlers?.heytaUpdateConsent;
+  if (mac) {
+    const publish = () => mac.postMessage(privacyConsent.networkAllowed());
+    stop = subscribePrivacyConsent(publish);
+    publish();
+    return;
+  }
+  if (!canCheckAppUpdate()) return;
+  const desktop = document.documentElement.classList.contains('heyta-shell');
+  const source = () => desktop ? useSyncStore.getState().baseUrl || OFFICIAL_SITE_ORIGIN : '';
+  const state = useAppUpdateStore.getState;
+  const clear = () => {
+    pendingId = '';
+    state().setPrompt({ prompt: 'none', latestVersion: '' });
   };
-  window.addEventListener(SW_UPDATE_READY_EVENT, onSwReady);
+  const scheduler = scheduleUpdateChecks({
+    ready: () => privacyConsent.networkAllowed() && !document.hidden && navigator.onLine !== false,
+    read: async () => {
+      const baseUrl = source();
+      const currentVersion = desktop ? await installedVersion() : HEYTA_APP_VERSION;
+      if (!currentVersion || !privacyConsent.networkAllowed()) return;
+      const result = await checkAppUpdate({
+        baseUrl, platform: desktop ? 'desktop' : 'web', currentVersion,
+        deviceId: stableDeviceId(), fetchImpl: consentFetch,
+      });
+      const entry = !desktop && result.kind === 'ok' && !result.info.updateAvailable &&
+        result.info.rolloutPercent === 100 && result.info.latestVersion === HEYTA_APP_VERSION
+        ? await changedEntry() : null;
+      return { result, entry, baseUrl };
+    },
+    present: (response, manual): CheckResult | undefined => {
+      if (!response) return;
+      const { result, entry, baseUrl } = response;
+      if (baseUrl !== source() || result.kind !== 'ok') return;
+      const info = result.info;
+      const downloadUrl = desktop ? trustedUpdateUrl('desktop', info.downloadUrl) : '';
+      if (desktop && info.updateAvailable && !downloadUrl) { clear(); return 'failed'; }
+      const fallback = !desktop && info.rolloutPercent === 100 && info.latestVersion === HEYTA_APP_VERSION &&
+        (entry || swReady);
+      if (!info.updateAvailable && !fallback) {
+        clear();
+        return 'current';
+      }
+      const id = JSON.stringify([baseUrl, info.platform, info.latestVersion, info.publishedAt,
+        info.updateAvailable ? downloadUrl : entry ?? 'sw']);
+      const prompt = info.updateAvailable ? decideAppUpdatePrompt(info) : 'optional';
+      if (!manual && prompt === 'optional' && id === readLocal(LAST_PROMPTED_KEY)) {
+        clear();
+        return 'available';
+      }
+      pendingId = info.updateAvailable || entry ? id : '';
+      state().setPrompt({ prompt, latestVersion: info.updateAvailable ? info.latestVersion : '', downloadUrl: downloadUrl ?? '' });
+      return 'available';
+    },
+    onError: () => console.warn('[app-update] check failed'),
+  });
+  const consentChanged = () => {
+    scheduler.invalidate();
+    if (privacyConsent.networkAllowed()) scheduler.wake();
+    else clear();
+  };
+  const unsubscribe = subscribePrivacyConsent(consentChanged);
+  const swChanged = () => {
+    if (desktop || !privacyConsent.networkAllowed()) return;
+    swReady = true;
+    scheduler.invalidate();
+    scheduler.wake();
+  };
+  const visible = () => { if (!document.hidden) scheduler.wake(); };
+  document.addEventListener('visibilitychange', visible);
+  const offline = () => { scheduler.invalidate(); clear(); };
+  window.addEventListener('offline', offline);
+  window.addEventListener('online', scheduler.wake);
+  window.addEventListener(SW_UPDATE_READY_EVENT, swChanged);
+  manualCheck = () => scheduler.check(true);
+  stop = () => {
+    scheduler.stop();
+    unsubscribe();
+    swReady = false;
+    document.removeEventListener('visibilitychange', visible);
+    window.removeEventListener('offline', offline);
+    window.removeEventListener('online', scheduler.wake);
+    window.removeEventListener(SW_UPDATE_READY_EVENT, swChanged);
+  };
 }
 
-/** 只为测试与热重载：拆掉订阅与定时器。 */
 export function stopAppUpdate(): void {
-  if (startTimer !== undefined) clearTimeout(startTimer);
-  if (intervalTimer !== undefined) clearInterval(intervalTimer);
-  if (onVisible) document.removeEventListener('visibilitychange', onVisible);
-  if (onSwReady) window.removeEventListener(SW_UPDATE_READY_EVENT, onSwReady);
-  startTimer = undefined;
-  intervalTimer = undefined;
-  onVisible = undefined;
-  onSwReady = undefined;
-  started = false;
+  stop?.();
+  stop = undefined;
+  manualCheck = undefined;
+  pendingId = '';
 }
 
-/** 用户点「刷新」：整页重载。SW 已 skipWaiting + claim，重载即拿到新构建资源。 */
+export function dismissAppUpdate(): void {
+  const state = useAppUpdateStore.getState();
+  if (state.prompt !== 'optional') return;
+  if (pendingId) writeLocal(LAST_PROMPTED_KEY, pendingId);
+  swReady = false;
+  state.dismiss();
+}
+
 export function applyAppUpdate(): void {
-  window.location.reload();
+  const { prompt, downloadUrl } = useAppUpdateStore.getState();
+  if (prompt === 'none' || !privacyConsent.networkAllowed()) return;
+  if (downloadUrl) {
+    if (trustedUpdateUrl('desktop', downloadUrl)) window.location.assign(downloadUrl);
+    return;
+  }
+  if (navigator.onLine !== false) window.location.reload();
 }
 
-/** 手动触发一次检查（测试与设置页手动重试用）。 */
-export { runCheck as checkAppUpdateNow };
+export async function checkAppUpdateNow(): Promise<CheckResult> {
+  return await manualCheck?.() ?? 'failed';
+}

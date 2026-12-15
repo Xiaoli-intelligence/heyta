@@ -206,8 +206,7 @@ export function ProfileOverview({
       {/*
         🔴 最后两位是「版本 / 退出」（R13a）。它们是"找得到"的锚点：不管上面长了多少内容，
         这两块永远在最后。版本号读 `@heyta/app-host` 的生成物（真源是根 package.json，
-        `check:app-version` 盯着），**不许在这里写死**；也**不做**「检查更新」按钮 ——
-        `web.about.updateNote` 明写这个版本没有该按钮。
+        `check:app-version` 盯着）。手动检查放在设置里的关于区域。
       */}
       <section className="ht-settings__profile-section" aria-labelledby="profile-center-version-title">
         <div className="ht-settings__profile-section-heading">

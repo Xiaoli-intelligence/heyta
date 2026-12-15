@@ -7,7 +7,7 @@
  * 提示判定就去拉起 electron。
  */
 
-import { checkAppUpdate, decideAppUpdatePrompt } from '@heyta/node-host';
+import { checkAppUpdate, decideAppUpdatePrompt, trustedUpdateUrl } from '@heyta/node-host';
 
 /** 更新检查要问的发布服务器（env 配置）。空串 = 不查。 */
 export function resolveUpdateBaseUrl(env: NodeJS.ProcessEnv = process.env): string {
@@ -44,10 +44,12 @@ export async function runDesktopUpdateCheck(ports: DesktopUpdatePorts): Promise<
     log: ports.log,
   });
   if (result.kind !== 'ok') return { prompt: 'none', latestVersion: '', downloadUrl: '' };
+  const url = trustedUpdateUrl('desktop', result.info.downloadUrl);
+  if (!url) return { prompt: 'none', latestVersion: '', downloadUrl: '' };
   const prompt = decideAppUpdatePrompt(result.info, undefined);
   return {
     prompt,
     latestVersion: result.info.latestVersion,
-    downloadUrl: result.info.downloadUrl,
+    downloadUrl: url,
   };
 }

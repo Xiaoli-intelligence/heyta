@@ -6,7 +6,7 @@
 //   node scripts/appcast/sparkle-appcast.mjs verify  <产物> <签名> [--key <私钥文件>]
 //   node scripts/appcast/sparkle-appcast.mjs appcast --dir <dist目录> --base-url <URL> \
 //        --version <CFBundleShortVersionString> --build <CFBundleVersion> \
-//        [--key <私钥文件>] [--out <appcast.xml>] [--notes <release notes html>]
+//        [--key <私钥文件>] [--out <appcast.xml>] [--notes <HTTPS release notes URL>]
 //   node scripts/appcast/sparkle-appcast.mjs --self-test
 //
 // ── 签名算法（🔴 猜错就是坏更新，这一节有出处）────────────────────────────
@@ -31,14 +31,13 @@
 //   公钥（base64 32 字节）才是要打进 app 的 `SUPublicEDKey`。
 //   丢了私钥 = 永远发不出下一个版本（用户端验签不过），要另起一对并让用户重装。
 //
-// ⚠️ 本工具是**发布侧**。app 侧要真的能自动更新，还得把 Sparkle 链进
-//    `apps/desktop-macos`（SPM 依赖 + `SUFeedURL` + `SUPublicEDKey`）——
-//    只生成 appcast 而 app 里没有 Sparkle，等于铺了路但没造车。
+// 启用 HEYTA_SPARKLE 的客户端与发布工具共用以下验签公钥。
 import { createHash, generateKeyPairSync, createPrivateKey, createPublicKey, sign as edSign, verify as edVerify } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, chmodSync, readdirSync, unlinkSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync, chmodSync, readdirSync, lstatSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 
+const PUBLIC_KEY = '2elBDy0RhX88BEyIGfTMxBhXECMsyzAun+7/gfwZ+Hg=';
 const DEFAULT_KEY = join(homedir(), '.heyta', 'sparkle-ed25519.key');
 
 // PKCS#8 / SPKI 的固定前缀（Ed25519 的 OID 1.3.101.112 已含在里面）。
@@ -64,7 +63,11 @@ function privateKeyFromSeed(seed) {
 /** 读私钥文件；兼容"裸 32 字节 seed"与 Sparkle 官方的"64 字节 seed‖public"。 */
 function readKeyFile(path) {
   if (!existsSync(path)) die(`找不到私钥文件：${path}\n   先跑：node scripts/appcast/sparkle-appcast.mjs keygen`);
-  const raw = Buffer.from(readFileSync(path, 'utf8').trim(), 'base64');
+  return parseKey(readFileSync(path, 'utf8'), path);
+}
+
+function parseKey(text, path) {
+  const raw = Buffer.from(text.trim(), 'base64');
   if (raw.length === 32) return privateKeyFromSeed(raw);
   if (raw.length === 64) return privateKeyFromSeed(raw.subarray(0, 32)); // 官方格式：后半是公钥，可丢
   die(`私钥文件解出来 ${raw.length} 字节（要 32 或 64）：${path}`);
@@ -129,14 +132,20 @@ function cmdAppcast(args) {
   for (const k of ['base-url', 'version', 'build']) {
     if (!args[k]) die(`缺少 --${k}`);
   }
-  const privKey = readKeyFile(args.key || DEFAULT_KEY);
-
-  // 🔴 只认 .dmg / .zip：Sparkle 客户端能装的就这两种（.dmg 走 hdiutil 挂载，
-  //    .zip 走 ditto）。把别的格式写进 enclosure 是"feed 看着对、装不上"。
-  const archives = readdirSync(dir).filter((f) => /\.(dmg|zip)$/i.test(f));
-  if (archives.length === 0) die(`${dir} 里没有 .dmg / .zip —— 没有产物就没有 appcast`);
-
+  const build = String(args.build);
+  const version = String(args.version);
   const base = String(args['base-url']).replace(/\/+$/, '');
+  if (!/^\d+(?:\.\d+){1,2}$/.test(version) || !/^[1-9]\d{0,8}$/.test(build)) die('版本号或构建号无效');
+  if (base !== `https://dl.waytofuture.cn/app-releases/heyta/${version}`) die('请使用匹配版本的 CDN 目录');
+  if (args.notes && !/^https:\/\/[^\s]+$/.test(args.notes)) die('发布说明应为 HTTPS 链接');
+  const archives = readdirSync(dir).filter((f) => /\.(dmg|zip)$/i.test(f));
+  const allowed = [`Heyta-${version}.dmg`, `heyta-${version}-macos.dmg`, `heyta-${version}-macos.zip`];
+  if (archives.length !== 1 || !allowed.includes(archives[0])) die('请单独放入一个与版本匹配的 macOS 归档');
+  const archive = lstatSync(join(dir, archives[0]));
+  if (!archive.isFile() || !archive.size) die('更新包必须是非空文件');
+  const privKey = readKeyFile(args.key || DEFAULT_KEY);
+  if (publicKeyBase64(privKey) !== PUBLIC_KEY) die('签名密钥与客户端公钥不匹配');
+
   const items = archives.map((f) => {
     const full = join(dir, f);
     const type = /\.dmg$/i.test(f) ? 'application/x-apple-diskimage' : 'application/zip';
@@ -154,8 +163,6 @@ function cmdAppcast(args) {
 
   // 🔴 `sparkle:version` 是 **build 号**（CFBundleVersion），不是展示版本号。
   //    写成 "1.0.1" 这种展示串会让 Sparkle 的字符串比较给出错误的新旧顺序。
-  const build = String(args.build);
-  const version = String(args.version);
   const minSys = args['min-system'] || '14.0';
   const notes = args.notes || '';
   const pubDate = new Date().toUTCString();
@@ -226,11 +233,8 @@ function cmdSelfTest() {
   // 臂 5：Sparkle 官方的 64 字节（seed‖public）格式也能读。
   const spki = createPublicKey(privateKey).export({ format: 'der', type: 'spki' });
   const official = Buffer.concat([seed, spki.subarray(spki.length - 32)]);
-  const tmp = join(homedir(), '.heyta', `sparkle-selftest-${process.pid}.key`);
-  mkdirSync(resolve(tmp, '..'), { recursive: true });
-  writeFileSync(tmp, official.toString('base64') + '\n');
-  ok('兼容 Sparkle 官方 64 字节私钥格式', publicKeyBase64(readKeyFile(tmp)) === pub);
-  unlinkSync(tmp);
+  ok('兼容 Sparkle 官方 64 字节私钥格式', publicKeyBase64(parseKey(official.toString('base64'), 'test')) === pub);
+  ok('客户端使用固定的 32 字节公钥', Buffer.from(PUBLIC_KEY, 'base64').length === 32 && pub !== PUBLIC_KEY);
 
   console.log(fail === 0 ? '\n✅ 自检通过（含负例臂）' : `\n🔴 自检失败 ${fail} 臂`);
   process.exit(fail === 0 ? 0 : 1);
@@ -243,6 +247,7 @@ if (argv.length === 0 || argv[0] === '--help' || argv[0] === '-h') {
   process.exit(0);
 }
 if (argv[0] === '--self-test') cmdSelfTest();
+else if (argv[0] === 'public-key') console.log(PUBLIC_KEY);
 else {
   const cmd = argv[0];
   const args = { _: [] };

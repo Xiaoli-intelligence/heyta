@@ -39,7 +39,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { HeytaNativeTokens } from '@heyta/design-system';
 import { LOCALES, useI18n } from '@heyta/i18n';
-import { isOfficialHostedInstance } from '@heyta/app-host';
+import { checkMobileUpdateNow, InstallationContext } from '../lib/app-update';
+import { HEYTA_APP_VERSION, isOfficialHostedInstance } from '@heyta/app-host';
 import { OPERATOR, operatorFilingLine } from '@heyta/legal';
 import {
   SettingsInfoTip,
@@ -322,6 +323,13 @@ export function SettingsScreen({
     的 `linkRequest` 同一形状）：连点两次时，第一次的失败回调不能覆盖第二次的
     成功——那会把一条已经发出去的举报显示成失败。
   */
+  const { nativeVersion } = React.useContext(InstallationContext);
+  const [updateState, setUpdateState] = useState<'idle' | 'checking' | 'current' | 'failed'>('idle');
+  const checkVersion = async () => {
+    setUpdateState('checking');
+    const result = await checkMobileUpdateNow();
+    setUpdateState(result === 'available' ? 'idle' : result);
+  };
   const [feedbackFailed, setFeedbackFailed] = useState(false);
   const feedbackRequest = useRef(0);
   const openFeedbackMail = useCallback((): void => {
@@ -796,6 +804,18 @@ export function SettingsScreen({
   /** G7 关于与帮助：反馈、运营者与备案号。 */
   const renderAbout = (): React.JSX.Element => (
     <>
+      <SettingsSection
+        variant="card"
+        testID="settings-version"
+        rows={[{
+          kind: 'action',
+          testID: 'settings-check-update',
+          label: t(updateState === 'checking' ? 'common.update.checking' : 'common.update.check'),
+          hint: updateState === 'failed' ? t('common.update.failed')
+            : `heyta ${nativeVersion || HEYTA_APP_VERSION}${updateState === 'current' ? ' · ' + t('common.update.current') : ''}`,
+          onPress: () => { if (updateState !== 'checking') void checkVersion(); },
+        }]}
+      />
       <SectionHeader title={t('mobile.settings.feedback.section')} />
       <SettingsSection
         variant="card"

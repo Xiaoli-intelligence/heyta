@@ -113,9 +113,9 @@ export function decideVersionPolicy(input: VersionPolicyInput): VersionPolicyDec
     return { updateAvailable: false, forceUpdate: false, inRollout: true, bucket };
   }
 
-  // 可选更新的灰度：100% ⇒ 全量；无 deviceId ⇒ 无法分桶，按「可见」处理（宁可提示，不静默吞掉）。
+  // 可选更新的灰度：100% ⇒ 全量；部分灰度必须有稳定分桶，暂停时匿名设备也不可见。
   const inRollout =
-    input.rolloutPercent >= 100 || input.deviceId == null || bucket! < input.rolloutPercent;
+    input.rolloutPercent >= 100 || (bucket !== null && bucket < input.rolloutPercent);
 
   return { updateAvailable: inRollout, forceUpdate: false, inRollout, bucket };
 }

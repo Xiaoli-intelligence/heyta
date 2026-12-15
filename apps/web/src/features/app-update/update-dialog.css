@@ -1,0 +1,41 @@
+.ht-app__update-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--ht-z-modal-commitment);
+  display: grid;
+  place-items: center;
+  padding: var(--ht-space-5);
+  background: var(--ht-color-overlay);
+}
+
+.ht-app__update-dialog {
+  box-sizing: border-box;
+  inline-size: min(100%, var(--ht-layout-popover-width));
+  max-block-size: calc(100dvh - var(--ht-space-10));
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: var(--ht-space-6);
+  border-radius: var(--ht-radius-dialog);
+  box-shadow: var(--ht-shadow-xl);
+  color: var(--ht-color-foreground);
+  background: var(--ht-color-surface-raised);
+  text-align: center;
+  outline: none;
+}
+
+.ht-app__update-art {
+  display: flex;
+  justify-content: center;
+  margin-block-end: var(--ht-space-3);
+}
+
+.ht-app__update-dialog h2 { margin: 0; font-size: var(--ht-font-size-xl); }
+.ht-app__update-dialog p {
+  margin: var(--ht-space-3) 0 var(--ht-space-6);
+  color: var(--ht-color-foreground-muted);
+  line-height: var(--ht-line-height-relaxed);
+  text-wrap: balance;
+}
+
+.ht-app__update-actions { display: flex; gap: var(--ht-space-3); }
+.ht-app__update-actions .ht-btn { flex: 1; }

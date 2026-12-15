@@ -34,11 +34,19 @@ export const zhCN = {
   // 设置页里每一枚「?」的无障碍名字。给读屏器一句"这是什么"，不是"点我"。
   'common.tip.label': '更多说明',
   // 自动更新（web）：可选 / 强制两种提示的标题与动作。
+  'common.update.check': '检查更新',
+  'common.update.checking': '正在检查…',
+  'common.update.failed': '无法检查更新，请稍后重试',
+  'common.update.current': '已是最新',
   'web.appUpdate.optionalTitle': '有新版本可用',
   'web.appUpdate.forceTitle': '需要更新后才能继续使用',
-  'web.appUpdate.body': '新版本 {version} 已发布。',
-  'web.appUpdate.refresh': '刷新',
+  'web.appUpdate.body': '刷新页面即可使用 {version} 版。',
+  'web.appUpdate.refresh': '立即刷新',
+  'web.appUpdate.refreshHint': '刷新页面即可使用新版。',
+  'web.appUpdate.installHint': '下载 {version} 版并按提示安装。',
   'web.appUpdate.later': '稍后',
+  'mobile.appUpdate.openFailed': '无法打开更新链接，请稍后重试。',
+  'web.appUpdate.download': '查看下载',
   'mobile.appUpdate.optionalTitle': '有新版本可用',
   'mobile.appUpdate.forceTitle': '需要更新后才能继续使用',
   'mobile.appUpdate.body': '新版本 {version} 已发布。',
@@ -5943,7 +5951,7 @@ export const zhCN = {
   'web.settings.cloudBackup.clearDone': '云端同步数据已清空',
   'web.settings.cloudBackup.clearFailed': '清空云端数据失败，请稍后重试',
   'web.settings.syncUx.storageUsage': '云端存储：{used} / {quota}',
-  'web.about.updateNote': '这里没有「检查更新」按钮：应用是 PWA，更新由浏览器在后台决定 —— 一个点了不会生效的按钮比没有按钮更坏。',
+  'web.about.updateNote': '检测到新版本时，应用会提示你更新。',
   'web.sync.help.link': '查看帮助',
 
   // ── 能力清单的「验证方式」（A1-3）──

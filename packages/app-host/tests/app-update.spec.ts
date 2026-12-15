@@ -20,6 +20,7 @@ import {
   buildAppVersionUrl,
   checkAppUpdate,
   decideAppUpdatePrompt,
+  scheduleUpdateChecks, trustedUpdateUrl,
 } from '../src/app-update.js';
 
 function body(over: Partial<AppVersionResponse> = {}): AppVersionResponse {
@@ -150,4 +151,69 @@ describe('检查时机常量', () => {
     expect(APP_UPDATE_START_DELAY_MS).toBe(15_000);
     expect(APP_UPDATE_INTERVAL_MS).toBe(6 * 60 * 60 * 1000);
   });
+});
+
+describe('更新响应只对发起检查的客户端生效', () => {
+  it.each([{ platform: 'ios' }, { channel: 'beta' }, { latestVersion: '1.0-test.1' },
+    { forceUpdate: true, updateAvailable: false }])('拒绝不一致的数据 %j', async (over) => {
+    const result = await checkAppUpdate({ baseUrl: '', platform: 'web', currentVersion: '0.1.0',
+      fetchImpl: fakeFetch(() => jsonResponse(body(over as Partial<AppVersionResponse>))) });
+    expect(result.kind).toBe('failed');
+  });
+});
+
+it('检查卡在响应体时也会超时并取消请求', async () => {
+  vi.useFakeTimers();
+  try {
+    let signal: AbortSignal | null | undefined;
+    const fetchImpl = fakeFetch((_, init) => {
+      signal = init?.signal;
+      expect(init).toMatchObject({ credentials: 'omit', redirect: 'error', cache: 'no-store' });
+      return jsonResponse(new Promise(() => {}));
+    });
+    const task = checkAppUpdate({ baseUrl: '', platform: 'web', currentVersion: '0.1.0', fetchImpl });
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await task).toEqual({ kind: 'failed', reason: 'timeout' });
+    expect(signal?.aborted).toBe(true);
+  } finally { vi.useRealTimers(); }
+});
+
+it('合并并发唤醒，作废旧请求，停用后清空定时器', async () => {
+  vi.useFakeTimers();
+  try {
+    let done!: (value: number) => void;
+    const read = vi.fn(() => new Promise<number>(resolve => { done = resolve; }));
+    const present = vi.fn();
+    const scheduler = scheduleUpdateChecks({ read, ready: () => true, present, onError: vi.fn() });
+    await vi.advanceTimersByTimeAsync(APP_UPDATE_START_DELAY_MS);
+    scheduler.wake();
+    const manual = scheduler.check(true);
+    expect(read).toHaveBeenCalledTimes(1);
+    scheduler.invalidate();
+    done(1);
+    await manual;
+    await vi.advanceTimersByTimeAsync(0);
+    expect(present).not.toHaveBeenCalled();
+    scheduler.wake();
+    await vi.advanceTimersByTimeAsync(0);
+    done(2);
+    await vi.advanceTimersByTimeAsync(0);
+    scheduler.wake();
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(present).toHaveBeenCalledWith(2, false);
+    scheduler.stop();
+    await vi.advanceTimersByTimeAsync(APP_UPDATE_INTERVAL_MS);
+    expect(read).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+  } finally { vi.useRealTimers(); }
+});
+
+it('只打开本应用的商店、官网或版本匹配的 CDN 地址', () => {
+  const apk = 'https://dl.waytofuture.cn/app-releases/heyta/1.2.3/heyta-1.2.3-android.apk';
+  expect(trustedUpdateUrl('android', apk, '1.2.3')).toBe(apk);
+  expect(trustedUpdateUrl('android', apk, '1.2.4')).toBeNull();
+  expect(trustedUpdateUrl('android', apk.replace('https:', 'http:'))).toBeNull();
+  expect(trustedUpdateUrl('ios', 'https://apps.apple.com/app/id000')).toBeNull();
+  expect(trustedUpdateUrl('ios', 'https://apps.apple.com.evil.example/app/id6817635248')).toBeNull();
+  expect(trustedUpdateUrl('desktop', 'https://heyta.waytofuture.cn/download?redirect=x')).toBeNull();
 });

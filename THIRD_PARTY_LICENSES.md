@@ -136,7 +136,7 @@ SwiftPM 引入的原生依赖**（其余原生侧只有随发行版走的系统�
 | 项 | 值 |
 |---|---|
 | 包 | `Sparkle`（sparkle-project/Sparkle） |
-| 引入方式 | SwiftPM，仅 `apps/desktop-macos` |
+| 引入方式 | SwiftPM，仅 `apps/desktop-macos`，固定 [2.11.0](https://github.com/sparkle-project/Sparkle/blob/2.11.0/Package.swift) 的二进制归档与 SHA-256（2026-12-15 核对官方 LICENSE 和发布记录） |
 | **License** | **MIT**（官网与仓库 `LICENSE` 一致；CocoaPods 页亦标 MIT）⇒ 白名单内自动通过 |
 | **可维护性** | ✅ 远超「2021 年后仍在更新」：仓库最后提交 **2026-10-19**，`Package.swift` 随 **2.10.0** 更新于 2026-09-13，CocoaPods 最新 **2.9.4（2026-07）**；9.7k★，未归档 |
 | 平台要求 | macOS 12+；壳的 `LSMinimumSystemVersion` 是 14.0 ⇒ 无冲突 |

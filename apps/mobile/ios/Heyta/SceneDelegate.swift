@@ -31,6 +31,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     // launchOptions 传 nil：场景化后冷启动信息在 connectionOptions 里，
     // RN 0.84 的工厂签名只吃 app 级 launchOptions（可空），深链冷启动
     // 由 RN 自己的 Linking 事件路径覆盖。
-    factory.startReactNative(withModuleName: "heyta", in: window, launchOptions: nil)
+    let info = Bundle.main.infoDictionary ?? [:]
+    factory.startReactNative(withModuleName: "heyta", in: window, initialProperties: [
+      "nativeVersion": info["CFBundleShortVersionString"] as? String ?? "",
+      "nativeBuild": info["CFBundleVersion"] as? String ?? ""
+    ], launchOptions: nil)
   }
 }

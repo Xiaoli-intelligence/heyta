@@ -3115,7 +3115,10 @@ export function App(): React.JSX.Element {
     if (view !== 'search' && view !== 'settings') return;
     const onKey = (event: KeyboardEvent) => {
       if (usePrivacyStore.getState().open || useSyncStore.getState().signInOpen || event.isComposing || event.keyCode === 229) return;
-      if (event.key === 'Escape') closeSecondarySurface();
+      // 设置之上的模态层独占本次 Esc，避免连同设置一起关闭。
+      if (event.key === 'Escape' && !document.getElementById('app-update-title')) {
+        closeSecondarySurface();
+      }
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);

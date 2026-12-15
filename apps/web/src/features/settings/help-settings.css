@@ -38,3 +38,9 @@
   color: var(--ht-color-foreground-muted);
   padding-inline: var(--ht-space-1);
 }
+
+.ht-settings__version-copy { min-inline-size: 0; }
+.ht-settings__version-copy span {
+  color: var(--ht-color-foreground-muted);
+}
+.ht-settings__version-copy + .ht-btn { flex-shrink: 0; }

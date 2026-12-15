@@ -189,3 +189,7 @@ Cookie、CSRF、回调交付和旧身份入口封闭独立实现；官方模式�
 新增真实TLS+PG+WS测试、扩大真实中央双PG脚本，并增加可信签发边界反例门禁。
 没有新增第三方依赖、数据库迁移、E2EE/op-log或客户端UI改动；没有复制AGPL代码。
 当前验收证据、未完成客户端/部署边界只维护在[唯一计划](../docs/plans/archive/unified-central-auth.md)。
+
+## 2026-12-15 · 客户端版本策略
+
+本地扩展 `src/app-version/config.ts` 和 `policy.ts`，支持平台独立版本、最低构建约束和匿名灰度。沿用原接口响应结构，无数据迁移或新增服务端依赖。配置及验证命令见[自动更新机制](../docs/plans/app-auto-update.md)。

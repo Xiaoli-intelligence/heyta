@@ -854,24 +854,14 @@ describe('应用 → 站点：孤岛的另一半', () => {
     vi.unstubAllEnvs();
   });
 
-  it('「关于」面板里没有假的「检查更新」按钮 —— 应用是 PWA，更新不由用户触发', async () => {
+  it('「关于」保留反馈和唯一的检查更新入口，检测未启动时不宣称已是最新', async () => {
     await openSettings();
-    const panel = container!.querySelector('[data-testid="about-panel"]');
-    expect(panel).not.toBeNull();
-    /*
-     * 一个点了不会生效的按钮比没有按钮更坏（同 `Pricing.tsx` 不放"立即购买"）。
-     *
-     * ⚠️ 2026-10-24：这一条只看**有文字的**按钮。设置里现在每句说明都挂一枚
-     * 「?」（`SettingsInfoTip`），它本身是一个 `<button>` 但**没有文字**
-     * （图标 + `aria-label`）。这不是"假按钮"—— 它点了真的会展开。
-     * 原来那条 `toEqual([])` 会把"说明只能走问号"这条禁令判成违规。
-     */
-    expect(panel?.querySelector('[data-testid="about-feedback-form"]')).not.toBeNull();
-    const labelled = [...(panel?.querySelectorAll('button') ?? [])]
-      .filter((b) => b.closest('[data-testid="about-feedback-form"]') === null)
-      .map((b) => b.textContent?.trim() ?? '')
-      .filter((text) => text !== '');
-    expect(labelled).toEqual([]);
+    const panel = container!.querySelector('[data-testid="about-panel"]')!;
+    expect(panel.querySelector('[data-testid="about-feedback-form"]')).not.toBeNull();
+    const actions = panel.querySelectorAll<HTMLButtonElement>('[data-testid="about-check-update"]');
+    expect(actions).toHaveLength(1);
+    await act(async () => actions[0]!.click());
+    expect(panel.querySelector('[data-testid="about-version-card"] [role="status"]')?.textContent).toContain('无法检查更新');
   });
 
   /**

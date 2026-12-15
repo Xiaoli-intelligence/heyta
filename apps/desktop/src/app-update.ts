@@ -11,9 +11,9 @@
  * 🔴 未指向发布服务器（`HEYTA_UPDATE_BASE_URL` 为空）时不查；任何失败都不弹、不阻塞。
  */
 
-import { app, dialog, shell } from 'electron';
+import { app, BrowserWindow, dialog, shell } from 'electron';
 
-import { APP_UPDATE_INTERVAL_MS, APP_UPDATE_START_DELAY_MS } from '@heyta/node-host';
+import { scheduleUpdateChecks, trustedUpdateUrl } from '@heyta/node-host';
 
 import {
   type DesktopUpdateOutcome,
@@ -28,54 +28,45 @@ export type {
   DesktopUpdatePrompt,
 } from './app-update-core.js';
 
-/** 弹原生对话框；点「下载」且有地址时用系统浏览器打开下载页。 */
-async function presentOutcome(outcome: DesktopUpdateOutcome): Promise<void> {
-  if (outcome.prompt === 'none') return;
-  const force = outcome.prompt === 'force';
-  const version = outcome.latestVersion === '' ? '' : ` v${outcome.latestVersion}`;
-  const buttons = force ? ['下载'] : ['下载', '稍后'];
-  const { response } = await dialog.showMessageBox({
-    type: force ? 'warning' : 'info',
-    message: force ? `需要更新后才能继续使用${version}` : `有新版本可用${version}`,
-    detail: force ? '这是一个必须更新到的版本。' : '',
-    buttons,
-    defaultId: 0,
-    // 可选项按 Esc 等同「稍后」；强制项按 Esc 也落在「下载」，不给"关掉照样用"的路。
-    cancelId: force ? 0 : 1,
-    noLink: true,
-  });
-  if (response === 0 && outcome.downloadUrl !== '') {
-    void shell.openExternal(outcome.downloadUrl);
-  }
-}
-
-/**
- * 启动检查：延迟一次 + 定时。在 `app.whenReady()` 之后、`createWindow()` 之后调用。
- * 返回一个 `stop`（测试/退出用）。
- */
+/** 过渡壳只接受显式配置的检查源，外部浏览器只能打开产品下载页。 */
 export function armDesktopUpdateCheck(): () => void {
   const baseUrl = resolveUpdateBaseUrl();
-  if (baseUrl === '') return () => {};
-
-  const check = async (): Promise<void> => {
-    try {
-      const outcome = await runDesktopUpdateCheck({
-        baseUrl,
-        currentVersion: app.getVersion(),
-        fetchImpl: fetch,
-        log: (message) => console.warn(`[app-update] ${message}`),
+  if (!baseUrl) return () => {};
+  let stopped = false;
+  let skipped = '';
+  const scheduler = scheduleUpdateChecks({
+    ready: () => Boolean(BrowserWindow.getFocusedWindow()),
+    read: () => runDesktopUpdateCheck({ baseUrl, currentVersion: app.getVersion(), fetchImpl: fetch }),
+    present: async (outcome: DesktopUpdateOutcome) => {
+      if (outcome.prompt === 'none') return;
+      const url = trustedUpdateUrl('desktop', outcome.downloadUrl);
+      const force = outcome.prompt === 'force';
+      if (!url || (!force && skipped === outcome.latestVersion)) return;
+      const zh = app.getLocale().startsWith('zh');
+      const { response } = await dialog.showMessageBox({
+        type: force ? 'warning' : 'info',
+        message: (zh ? (force ? '需要更新' : '有新版本可用') : (force ? 'Update required' : 'Update available')) +
+          ' · ' + outcome.latestVersion,
+        buttons: zh ? ['查看下载', '稍后'] : ['View downloads', 'Later'],
+        defaultId: 0, cancelId: 1, noLink: true,
       });
-      await presentOutcome(outcome);
-    } catch (error) {
-      // 更新检查是增强，任何异常都不该冒泡到主进程的 uncaughtException 边界。
-      console.warn('[app-update] desktop check crashed', error);
-    }
-  };
-
-  const startTimer = setTimeout(() => void check(), APP_UPDATE_START_DELAY_MS);
-  const intervalTimer = setInterval(() => void check(), APP_UPDATE_INTERVAL_MS);
+      if (stopped) return;
+      if (response !== 0) {
+        if (!force) skipped = outcome.latestVersion;
+        return;
+      }
+      try {
+        await shell.openExternal(url);
+      } catch {
+        if (!stopped) dialog.showErrorBox('heyta', zh ? '无法打开下载页，请稍后重试。' : 'Could not open the download page.');
+      }
+    },
+    onError: () => console.warn('[app-update] desktop check failed'),
+  });
+  app.on('browser-window-focus', scheduler.wake);
   return () => {
-    clearTimeout(startTimer);
-    clearInterval(intervalTimer);
+    stopped = true;
+    app.off('browser-window-focus', scheduler.wake);
+    scheduler.stop();
   };
 }

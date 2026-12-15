@@ -16,7 +16,8 @@ export interface AppUpdateState {
   prompt: AppUpdatePromptState;
   /** 需要提示的目标版本；空串表示"有新构建但不带具体版本号"（如 SW 静默更新）。 */
   latestVersion: string;
-  setPrompt: (next: { prompt: AppUpdatePromptState; latestVersion: string }) => void;
+  downloadUrl: string;
+  setPrompt: (next: { prompt: AppUpdatePromptState; latestVersion: string; downloadUrl?: string }) => void;
   /** 关掉可选提示（强制提示没有关掉的入口）。 */
   dismiss: () => void;
 }
@@ -24,6 +25,7 @@ export interface AppUpdateState {
 export const useAppUpdateStore = create<AppUpdateState>((set) => ({
   prompt: 'none',
   latestVersion: '',
-  setPrompt: (next) => set({ prompt: next.prompt, latestVersion: next.latestVersion }),
-  dismiss: () => set({ prompt: 'none' }),
+  downloadUrl: '',
+  setPrompt: (next) => set({ prompt: next.prompt, latestVersion: next.latestVersion, downloadUrl: next.downloadUrl ?? '' }),
+  dismiss: () => set(s => s.prompt === 'optional' ? { prompt: 'none', downloadUrl: '' } : s),
 }));

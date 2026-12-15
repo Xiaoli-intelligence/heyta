@@ -92,3 +92,12 @@ describe('runDesktopUpdateCheck', () => {
     expect(r.prompt).toBe('none');
   });
 });
+
+it.each(['', 'file:///tmp/package', 'https://heyta.waytofuture.cn.example.org/download/',
+  'https://heyta.waytofuture.cn/download/?next=redirect'])('外部命令不接收不可信下载来源 %s', async downloadUrl => {
+  const outcome = await runDesktopUpdateCheck({
+    baseUrl: 'https://rel.example.com', currentVersion: '0.1.0',
+    fetchImpl: fetchOf(() => jsonResponse(body({ downloadUrl, forceUpdate: true }))),
+  });
+  expect(outcome).toEqual({ prompt: 'none', latestVersion: '', downloadUrl: '' });
+});

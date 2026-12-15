@@ -63,7 +63,7 @@ import { startPrivacyGate } from './privacy/startup';
 import { startAutoSync } from './sync/auto-sync';
 import { useMobileSync } from './sync/store';
 import { startWidgetLifecycle } from './widgets/lifecycle';
-import { startMobileUpdateCheck } from './lib/app-update';
+import { InstallationContext, startMobileUpdateCheck, type Installation } from './lib/app-update';
 import { DEFAULT_SERVER_URL, readSyncConfig } from './sync/config';
 import { hasSeenWelcome, markWelcomeSeen } from './prefs/device-prefs';
 import { reconcileNativeReminders, subscribeNativeReminderWrites } from './lib/native-reminder-scheduler';
@@ -164,7 +164,9 @@ function handleMobileBoundaryError(
   }
 }
 
+
 function Shell(): React.JSX.Element {
+  const { nativeVersion, nativeBuild } = React.useContext(InstallationContext);
   const t = useTokens();
   const { theme, reducedMotion } = useTheme();
   const { tab, setTab, openFromProfile, backToWorkspace } = useMobileNavigation();
@@ -311,18 +313,12 @@ function Shell(): React.JSX.Element {
    */
   useEffect(() => startWidgetLifecycle(), []);
 
-  /**
-   * 自动更新检测（`GET /api/app-version`）：启动延迟 + 定时；未登录 / 未配置 serverUrl
-   * 时**一个请求都不发**。判定在 `@heyta/app-host`，弹窗与跳店在 `lib/app-update.ts`。
-   *
-   * 只装一次（空依赖）：定时器内部用的是启动时那份取词函数；语言切换是罕见事件，
-   * 重开应用即生效 —— 不为它重挂定时器。
-   */
-  useEffect(
-    () => startMobileUpdateCheck({ getText: (key, vars) => tr(key as never, vars as never) }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [],
-  );
+  const updateTranslation = useRef(tr);
+  updateTranslation.current = tr;
+  useEffect(() => startMobileUpdateCheck({
+    nativeVersion, nativeBuild,
+    getText: (key, vars) => updateTranslation.current(key as never, vars as never),
+  }), [nativeVersion, nativeBuild]);
 
   /**
    * 🔴 **欢迎页（首次启动）—— 规范 §3.1 的落点。**
@@ -533,7 +529,7 @@ function LocaleHost(): React.JSX.Element {
  * `apps/mobile/src` 里没有任何主题偏好/持久化，`useColorScheme()` 是唯一来源。
  * 所以"传移动端解析的值"与"不传 `value` 让 Provider 自己解析"结果逐字段相同。
  */
-export function Root(): React.JSX.Element {
+export function Root(installation: Installation = {}): React.JSX.Element {
   return (
     /**
      * 🔴 顶层错误边界（崩溃审计 2026-11-08 · U16 第 1 条 P0）。
@@ -547,7 +543,9 @@ export function Root(): React.JSX.Element {
      */
     <ErrorBoundary onError={handleMobileBoundaryError}>
       <SafeAreaProvider>
-        <LocaleHost />
+        <InstallationContext.Provider value={installation}>
+          <LocaleHost />
+        </InstallationContext.Provider>
       </SafeAreaProvider>
     </ErrorBoundary>
   );

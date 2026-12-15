@@ -34,8 +34,16 @@ SHELL_DIR="$(cd "$HERE/.." && pwd)"
 REPO="$(cd "$SHELL_DIR/../.." && pwd)"
 OUT_DIR="${1:-/tmp/heyta-macos-dist}"
 BUNDLE_ID="cloud.finlaw.heyta.desktop"
-VERSION="1.0.0"
-BUILD_NUM="1"
+VERSION="${HEYTA_MAC_VERSION:-1.0.0}"
+BUILD_NUM="${HEYTA_MAC_BUILD:-1}"
+[[ "$VERSION" =~ ^[0-9]+(\.[0-9]+){1,2}$ && "$BUILD_NUM" =~ ^[1-9][0-9]{0,8}$ ]] || {
+  echo "请使用数字版本与正整数构建号" >&2; exit 1;
+}
+if [[ "${HEYTA_SPARKLE:-0}" == 1 ]]; then
+  [[ -n "${HEYTA_MAC_VERSION:-}" && -n "${HEYTA_MAC_BUILD:-}" ]] || {
+    echo "启用更新须显式指定 HEYTA_MAC_VERSION 和递增的 HEYTA_MAC_BUILD" >&2; exit 1;
+  }
+fi
 DEV_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep -o 'Developer ID Application: .*' | head -1 | sed 's/"$//' || true)"
 # A shared Keychain needs a real signing team. Do not ship a silently disconnected widget.
 [ -n "$DEV_ID" ] || { echo "🔴 原生小组件要求 Developer ID 签名身份"; exit 1; }
@@ -220,6 +228,11 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict>
 </plist>
 PLIST
+
+if [[ "${HEYTA_SPARKLE:-0}" == 1 ]]; then
+  otool -L "$BIN" | grep -F '@rpath/Sparkle.framework/' >/dev/null
+  bash "$HERE/embed-sparkle.sh" "$(dirname "$BIN")" "$APP" "$DEV_ID"
+fi
 
 cat > "$OUT_DIR/entitlements.plist" <<ENT
 <?xml version="1.0" encoding="UTF-8"?>

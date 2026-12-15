@@ -157,6 +157,8 @@ install -m 0644 "$HEYTA_BRIDGE_BUNDLE" "$PKG/usr/lib/heyta/native-bridge.js"
 
 # 共享 UI：**整份**拷进来，不是只拷 index.html（模块脚本按 assets/… 逐级请求，缺一个就是白屏）。
 cp -R "$RD/apps/web/dist" "$PKG/usr/share/heyta/web-dist"
+# Keep native update checks on the installed deb version, independent of the embedded web version.
+printf '{"version":"%s"}\\n' "$VERSION" > "$PKG/usr/share/heyta/web-dist/update-client.json"
 IN_PACKAGE_SHA="$(sha256sum "$PKG/usr/share/heyta/web-dist/index.html" | cut -d' ' -f1)"
 if [ "$IN_PACKAGE_SHA" != "$EXPECTED_DIST_SHA" ]; then
   echo "PKG_FRESHNESS_INPACKAGE=FAIL"

@@ -45,6 +45,8 @@ export {
   APP_UPDATE_INTERVAL_MS,
   buildAppVersionUrl,
   checkAppUpdate,
+  scheduleUpdateChecks,
+  trustedUpdateUrl,
   decideAppUpdatePrompt,
   type AppUpdateCheckInput,
   type AppUpdateCheckResult,

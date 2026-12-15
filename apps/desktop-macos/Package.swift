@@ -1,5 +1,15 @@
 // swift-tools-version:6.0
 import PackageDescription
+import Foundation
+
+// 与 Sparkle 2.11.0 官方 Package.swift 的 binaryTarget 同一份归档和校验值。
+// 无分发配置的本地冒烟、离线构建无需下载更新框架。
+let updates = ProcessInfo.processInfo.environment["HEYTA_SPARKLE"] == "1"
+let sparkle: [Target] = updates ? [
+    .binaryTarget(name: "Sparkle",
+        url: "https://github.com/sparkle-project/Sparkle/releases/download/2.11.0/Sparkle-for-Swift-Package-Manager.zip",
+        checksum: "f5328479d1cc4474e22ee872b4bba05f1db736490aedf9edfa50cf07f98a6c15")
+] : []
 
 // macOS 原生壳（SwiftUI）。分层与 Windows 那边**刻意同构**：
 //
@@ -16,7 +26,7 @@ let package = Package(
     name: "HeytaMac",
     platforms: [.macOS(.v14)],
     dependencies: [.package(path: "../mobile/ios/HeytaWidgetCore")],
-    targets: [
+    targets: sparkle + [
         .target(
             name: "HeytaShellCore",
             linkerSettings: [
@@ -37,6 +47,9 @@ let package = Package(
         .executableTarget(
             name: "HeytaMac",
             dependencies: ["HeytaShellCore", .product(name: "HeytaWidgetBridge", package: "HeytaWidgetCore")]
+                + (updates ? [.target(name: "Sparkle")] : []),
+            swiftSettings: updates ? [.define("HEYTA_SPARKLE")] : [],
+            linkerSettings: updates ? [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])] : []
         ),
     ]
 )
