@@ -138,6 +138,20 @@ describe('W1：rail 主段 + 更多菜单（接线层）', () => {
     ).toBeNull();
   });
 
+  it('任务菜单首项直接进入看板，可原地返回列表', async () => {
+    mount();
+    const click = async (key: string) => act(async () => {
+      document.querySelector<HTMLButtonElement>(`[data-testid="${key}"]`)!.click();
+    });
+    await click('task-menu-open');
+    expect(document.querySelector('[data-testid="task-menu"] [role^="menuitem"]')?.getAttribute('data-testid'))
+      .toBe('task-layout-toggle');
+    await click('task-layout-toggle');
+    expect(document.querySelector('[data-testid="kanban-view"]')).not.toBeNull();
+    await click('board-show-list');
+    expect(document.querySelector('[data-testid="task-list"]')).not.toBeNull();
+  });
+
   it('🔴 打开聚焦第一项；Esc 关闭并把焦点还给「更多」按钮；点菜单项切视图并收起', async () => {
     mount();
     expect(document.querySelector('[data-testid="welcome-tour"]')).toBeNull();
@@ -151,7 +165,7 @@ describe('W1：rail 主段 + 更多菜单（接线层）', () => {
       ...document.querySelectorAll<HTMLButtonElement>('[role="menu"] .ht-rail__more-item'),
     ];
     expect(items.some((item) => item.textContent?.trim() === '看板')).toBe(false);
-    expect(container?.querySelector('[data-testid="task-layout-toggle"]')).not.toBeNull();
+
     expect(items.length, '菜单里必须有可去的目的地').toBeGreaterThan(0);
     expect(document.activeElement, '打开后焦点应在第一项上').toBe(items[0]);
 

@@ -16,7 +16,6 @@ import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowLeft,
   Columns3,
-  List,
   LayoutGrid,
   ListChecks,
   ListFilter,
@@ -3696,7 +3695,7 @@ export function App(): React.JSX.Element {
               浮层关掉时它回到的是**一个还挂在树上的元素**（菜单项在选完那一刻就没了）。
             */}
             {/*
-              列表和看板是同一范围的两种布局，标题栏直接切换。其余动作收进更多菜单。
+              列表和看板共用当前范围，布局入口收在任务菜单里。
 
               ⚠️ 排序那三项在**空列表时也渲染**（原来 gate 在 `visible.length > 0`）：
               排序是视图属性，不该随数据条数出现和消失。
@@ -3705,14 +3704,6 @@ export function App(): React.JSX.Element {
             */}
             {contentView === 'tasks' ? (
               <>
-                {canUseBoard && (
-                  <Button tone="ghost" data-testid="task-layout-toggle" onClick={toggleLayout}
-                    aria-label={showBoard ? t('web.kanban.list') : t('web.kanban.show')}
-                    title={showBoard ? t('web.kanban.list') : t('web.kanban.show')}
-                    leadingIcon={showBoard ? <List size={ICON_SIZE.sm} /> : <Columns3 size={ICON_SIZE.sm} />}>
-                    {showBoard ? t('web.projects.settings.view.list') : t('web.projects.settings.view.board')}
-                  </Button>
-                )}
                 <Button
                   ref={taskMenuTriggerRef}
                   tone="ghost"
@@ -3730,6 +3721,12 @@ export function App(): React.JSX.Element {
                   label={t('web.shell.overflow.label')}
                   testID="task-menu"
                 >
+                  {canUseBoard && !showBoard && (
+                    <MenuItem testID="task-layout-toggle" onSelect={toggleLayout}
+                      icon={<Columns3 size={ICON_SIZE.sm} aria-hidden="true" />}>
+                      {t('web.kanban.show')}
+                    </MenuItem>
+                  )}
                   <MenuSection>{t('web.shell.overflow.sortSection')}</MenuSection>
                   {TASK_SORT_KEYS.map((key) => (
                     <MenuItem
@@ -4223,6 +4220,7 @@ export function App(): React.JSX.Element {
             <KanbanView
               key={currentProject?.id ?? 'all'}
               projectId={currentProject?.id}
+              onShowList={toggleLayout}
               tasks={visible}
               projects={projects.projects}
               onOpenTask={openTask}

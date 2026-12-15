@@ -13,7 +13,7 @@ import {
   useSensors,
 } from '@dnd-kit/core';
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Flag, Folder, GripVertical, Inbox, Plus } from 'lucide-react';
+import { Flag, Folder, GripVertical, Inbox, List, Plus } from 'lucide-react';
 import {
   BOARD_INBOX as INBOX,
   priorityBoardColumns,
@@ -55,6 +55,7 @@ interface KanbanViewProps {
   tasks: readonly Task[];
   projects: readonly Project[];
   projectId?: string;
+  onShowList?: () => void;
   dueDisplay?: DueDisplayMode;
   onOpenTask?: (id: string) => void;
   onMoveTask: (taskId: string, projectId: string | undefined) => void | Promise<void>;
@@ -208,7 +209,7 @@ function MoveIllustration() {
   );
 }
 
-export function KanbanView({ tasks, projects, projectId, dueDisplay = 'date', onOpenTask, onMoveTask }: KanbanViewProps) {
+export function KanbanView({ tasks, projects, projectId, onShowList, dueDisplay = 'date', onOpenTask, onMoveTask }: KanbanViewProps) {
   const { t } = useI18n();
   const store = useTaskStore();
   const selectedTaskId = useSelected('task');
@@ -287,6 +288,10 @@ export function KanbanView({ tasks, projects, projectId, dueDisplay = 'date', on
   return (
     <section className="ht-content__board">
       <div className="ht-content__board-tools">
+        {onShowList && <Button tone="ghost" size="sm" leadingIcon={<List size={ICON_SIZE.sm} />}
+          data-testid="board-show-list" aria-label={t('web.kanban.list')} onClick={onShowList}>
+          {t('web.projects.settings.view.list')}
+        </Button>}
         {!projectId && <Tabs value={group} label={t('web.kanban.group')} panelId="board-lanes" testID="board-group"
           tabs={(['priority', 'project'] as const).map((key) => ({ key, label: t(`web.kanban.${key}`) }))}
           onChange={(key) => {
