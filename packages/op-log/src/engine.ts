@@ -175,6 +175,20 @@ function lastUndoable(stack: HistoryEntry[]): HistoryEntry | undefined {
 }
 
 export class OpLogEngine {
+  private readonly commitListeners = new Set<() => void>();
+
+  /** 仅个人日志本次新增并已落盘的本地操作。远端、恢复、重复提交和空决策都不通知。 */
+  onLocalCommit(listener: () => void): () => void {
+    this.commitListeners.add(listener);
+    return () => this.commitListeners.delete(listener);
+  }
+
+  private emitLocalCommit(): void {
+    for (const listener of this.commitListeners) {
+      try { listener(); } catch { /* 订阅失败不能让已提交的用户操作报错。 */ }
+    }
+  }
+
   private state: MaterializedState;
   /** 本地向量时钟。每次本地写入递增自己的分量。 */
   private clock: VectorClock = {};
@@ -540,6 +554,7 @@ export class OpLogEngine {
         this.trackLocalCreateOrEdit(entry);
       }
       await this.maybeCheckpoint(this.appliedSeq);
+      if (ops.length) this.emitLocalCommit();
       return { ops, seqs };
     });
   }
@@ -846,6 +861,7 @@ export class OpLogEngine {
      * 新动作发生时**清空 redo** —— 这是撤销栈的常规语义：分叉之后旧的重做路径失效。
      */
     if (historyEntry) this.trackLocalCreateOrEdit(historyEntry);
+    this.emitLocalCommit();
 
     return { ops: [cloneOperation(op)], seqs };
   }

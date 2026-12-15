@@ -7,7 +7,7 @@
  *
  *   · "同步进行中又改了一次" → 那次改动要等到下次前台才出去
  *     （用户看到的是"我明明改了，另一台设备上没有"）；
- *   · "离线时自动重排"      → 每 15 秒打一次服务端的热循环；
+ *   · "离线时立即重复请求"   → 没有退避的热循环；
  *   · "未配置也去同步"      → 每次回到前台刷一条吓人的错误，
  *     而用户只是还没填凭据。
  *
@@ -20,8 +20,6 @@ import { describe, expect, it } from 'vitest';
 import {
   createAutoSyncScheduler,
   FAILURE_BACKOFF_MS,
-  MIN_GAP_MS,
-  WRITE_DEBOUNCE_MS,
 } from '../src/sync/auto-sync-core';
 
 /**
@@ -104,27 +102,14 @@ function harness(options: { ready?: boolean; throwing?: boolean } = {}) {
 }
 
 describe('自动同步：什么时候排', () => {
-  it('本地写入后**不立刻**同步，等防抖期满', async () => {
+  it('落盘后下一轮事件就上传，同一轮写入只排一次', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-
-    await h.advance(WRITE_DEBOUNCE_MS - 1);
-    expect(h.syncAt).toEqual([]);
-
-    await h.advance(1);
-    expect(h.syncAt).toEqual([WRITE_DEBOUNCE_MS]);
-  });
-
-  it('连续写入合并成一次（防抖被重置）', async () => {
-    const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS - 1);
-    h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS - 1);
-    expect(h.syncAt).toEqual([]);
-
-    await h.advance(1);
-    expect(h.syncAt).toHaveLength(1);
+    await h.advance(0);
+    expect(h.syncAt).toEqual([0]);
+    await h.finish(true);
+    expect(h.scheduler.debugState().dirty).toBe(false);
   });
 
   it('回到前台立刻同步（不防抖）——用户切回来就是要看最新的', async () => {
@@ -141,20 +126,27 @@ describe('自动同步：什么时候排', () => {
     expect(h.syncAt).toEqual([0]);
   });
 
-  it('两次自动同步之间有最小间隔（写入很密也不会打满）', async () => {
+  it('上次成功后再次写入，无固定等待', async () => {
     const h = harness();
     h.scheduler.notifyForeground();
     await h.advance(0);
     await h.finish(true);
-    expect(h.syncAt).toEqual([0]);
-
-    // 紧接着又写一次：要等 MIN_GAP 之后才跑。
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
-    expect(h.syncAt).toEqual([0]);
+    await h.advance(0);
+    expect(h.syncAt).toEqual([0, 0]);
+  });
 
-    await h.advance(MIN_GAP_MS);
-    expect(h.syncAt).toHaveLength(2);
+  it('同步中错过的远端信号合并补跑，即使没有本地写入', async () => {
+    const h = harness();
+    h.scheduler.notifyConfigured();
+    await h.advance(0);
+    h.scheduler.notifyForeground();
+    h.scheduler.notifyForeground();
+    await h.advance(100);
+    expect(h.syncAt).toEqual([0]);
+    await h.finish(true);
+    await h.advance(0);
+    expect(h.syncAt).toEqual([0, 100]);
   });
 });
 
@@ -162,20 +154,20 @@ describe('自动同步：并发与丢数据（本文件的核心）', () => {
   it('🔴 同步进行中又写入 → 结束后**必须**再同步一次（否则那次写入静默丢掉）', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
-    expect(h.syncAt).toEqual([WRITE_DEBOUNCE_MS]);
+    await h.advance(0);
+    expect(h.syncAt).toEqual([0]);
     expect(h.pendingCount()).toBe(1);
 
     // 同步还挂着的时候，用户又改了一次。
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
+    await h.advance(0);
 
     // 第一趟结束（成功）。
     await h.finish(true);
     expect(h.scheduler.debugState().dirty).toBe(true);
 
     // 于是必须再排一次 —— 而且要在最小间隔之后真的跑起来。
-    await h.advance(MIN_GAP_MS + WRITE_DEBOUNCE_MS);
+    await h.advance(0);
     expect(h.syncAt).toHaveLength(2);
     await h.finish(true);
     expect(h.scheduler.debugState().dirty).toBe(false);
@@ -184,46 +176,55 @@ describe('自动同步：并发与丢数据（本文件的核心）', () => {
   it('同步期间没有新写入 → 结束后不再排（不会空转）', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
+    await h.advance(0);
     await h.finish(true);
     expect(h.scheduler.debugState().dirty).toBe(false);
 
-    await h.advance(MIN_GAP_MS * 4);
+    await h.advance(10_000 * 4);
     expect(h.syncAt).toHaveLength(1);
   });
 
   it('同步进行中连写多次 → 也只再排一次（合并）', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
+    await h.advance(0);
 
     h.scheduler.notifyLocalWrite();
     h.scheduler.notifyLocalWrite();
     h.scheduler.notifyLocalWrite();
     await h.finish(true);
 
-    await h.advance(MIN_GAP_MS + WRITE_DEBOUNCE_MS);
+    await h.advance(0);
     expect(h.syncAt).toHaveLength(2);
   });
 });
 
 describe('自动同步：失败与离线不许变成热循环', () => {
-  it('没结算（离线）→ 保留 dirty，但**不自动重排**', async () => {
+  it('临时失败指数退避，网络恢复立即补发，成功后停止', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
+    await h.advance(0);
     await h.finish(false);
-
     expect(h.scheduler.debugState().dirty).toBe(true);
-    // 离线时不该自己一遍遍重试。
-    await h.advance(FAILURE_BACKOFF_MS * 10);
-    expect(h.syncAt).toHaveLength(1);
+    await h.advance(FAILURE_BACKOFF_MS);
+    await h.finish(false);
+    await h.advance(2 * FAILURE_BACKOFF_MS - 1);
+    expect(h.syncAt).toHaveLength(2);
+    await h.advance(1);
+    expect(h.syncAt).toHaveLength(3);
+    await h.finish(false);
+    h.scheduler.notifyReachable();
+    await h.advance(0);
+    expect(h.syncAt).toHaveLength(4);
+    await h.finish(true);
+    await h.advance(120_000);
+    expect(h.syncAt).toHaveLength(4);
   });
 
   it('失败冷却期内的新触发要被推迟到冷却结束', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
+    await h.advance(0);
     await h.finish(false);
 
     // 冷却是 15 秒，而最小间隔是 5 秒 —— 取更晚的那个。
@@ -238,11 +239,11 @@ describe('自动同步：失败与离线不许变成热循环', () => {
   it('结算成"有冲突"也算结算 —— 不自动重试（冲突要人去选）', async () => {
     const h = harness();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS);
+    await h.advance(0);
     await h.finish(true);
 
     expect(h.scheduler.debugState().dirty).toBe(false);
-    await h.advance(MIN_GAP_MS * 4);
+    await h.advance(10_000 * 4);
     expect(h.syncAt).toHaveLength(1);
   });
 
@@ -257,7 +258,7 @@ describe('自动同步：失败与离线不许变成热循环', () => {
     // 🔴 关键：`running` 在 `finally` 里复位了，所以还能再排。
     //    只在成功路径复位的话，一次异常会让自动同步**永久停摆**，
     //    而表现是"从此再也不自动同步了"，没有任何一处会报错。
-    //    ⚠️ 异常走的是"没结算"那条路，冷却按 FAILURE_BACKOFF_MS 算（不是 MIN_GAP_MS）——
+    //    ⚠️ 异常走的是"没结算"那条路，冷却按 FAILURE_BACKOFF_MS 算——
     //    这里必须等够冷却，否则测的其实是"冷却没生效"。
     h.scheduler.notifyForeground();
     await h.advance(FAILURE_BACKOFF_MS - 1);
@@ -272,7 +273,7 @@ describe('自动同步：未配置 / 后台不排', () => {
   it('未就绪（没凭据 / 不在前台）时，写入不排同步，但 dirty 留着', async () => {
     const h = harness({ ready: false });
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS * 5);
+    await h.advance(1_000 * 5);
     expect(h.syncAt).toEqual([]);
     expect(h.scheduler.debugState().dirty).toBe(true);
   });
@@ -280,7 +281,7 @@ describe('自动同步：未配置 / 后台不排', () => {
   it('后台写入 → 回到前台时把它带出去', async () => {
     const h = harness({ ready: false });
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS * 2);
+    await h.advance(1_000 * 2);
     expect(h.syncAt).toEqual([]);
 
     h.setReady(true);
@@ -294,7 +295,7 @@ describe('自动同步：未配置 / 后台不排', () => {
   it('未配置时回到前台**不**同步（否则会刷一条注定失败的错）', async () => {
     const h = harness({ ready: false });
     h.scheduler.notifyForeground();
-    await h.advance(MIN_GAP_MS * 2);
+    await h.advance(10_000 * 2);
     expect(h.syncAt).toEqual([]);
   });
 
@@ -302,7 +303,7 @@ describe('自动同步：未配置 / 后台不排', () => {
     const h = harness();
     h.scheduler.dispose();
     h.scheduler.notifyLocalWrite();
-    await h.advance(WRITE_DEBOUNCE_MS * 5);
+    await h.advance(1_000 * 5);
     expect(h.syncAt).toEqual([]);
   });
 });

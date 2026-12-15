@@ -326,6 +326,30 @@ describe('createRealtimeClient — 重连纪律', () => {
     client.dispose();
   });
 
+  it('每次真正连接只补拉一次，过期连接的延迟消息不触发', async () => {
+    const timer = createManualSleep();
+    let count = 0;
+    const client = createRealtimeClient({
+      ...BASE_OPTIONS, getToken: () => 't', WebSocketImpl: FakeWebSocket,
+      sleep: timer.sleep, onConnected: () => { count++; },
+    });
+    const message = JSON.stringify({ type: 'connected', userId: 1 });
+    client.connect();
+    await flush();
+    const first = FakeWebSocket.instances[0]!;
+    first.emitMessage(message);
+    first.emitMessage(message);
+    expect(count).toBe(1);
+    first.emitClose(1006);
+    await flush();
+    timer.release();
+    await flush();
+    first.emitMessage(message);
+    FakeWebSocket.instances[1]!.emitMessage(message);
+    expect(count).toBe(2);
+    client.dispose();
+  });
+
   it('收到服务端 connected 后归零退避（会话真正建立才算成功）', async () => {
     const timer = createManualSleep();
     const client = createRealtimeClient({

@@ -20,6 +20,8 @@ export interface PayloadModeReadOptions {
   baseUrl: string;
   token: string;
   fetchImpl?: typeof fetch;
+  /** 区分保守回退与服务端确认的加密模式，避免把短暂故障缓存成永久配置。 */
+  onUnavailable?: (status?: number) => void;
   authTransport?: 'bearer' | 'cookie';
 }
 
@@ -38,11 +40,12 @@ export async function readRemotePayloadMode(
         : { accept: 'application/json', authorization: `Bearer ${options.token}` },
       credentials: options.authTransport === 'cookie' ? 'include' : 'same-origin',
     });
-    if (!response.ok) return 'e2ee';
+    if (!response.ok) { options.onUnavailable?.(response.status); return 'e2ee'; }
     const parsed = syncPayloadModeResponseSchema.safeParse(await response.json());
-    if (!parsed.success) return 'e2ee';
+    if (!parsed.success) { options.onUnavailable?.(); return 'e2ee'; }
     return parsed.data.mode === 'readable' ? 'plain' : 'e2ee';
   } catch {
+    options.onUnavailable?.();
     return 'e2ee';
   }
 }

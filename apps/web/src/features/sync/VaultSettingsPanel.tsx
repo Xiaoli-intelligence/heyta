@@ -329,11 +329,14 @@ export function VaultSettingsPanel({ active = true }: { active?: boolean }): Rea
   useEffect(() => {
     let cancelled = false;
     if (sync.baseUrl.trim() === '' || sync.token === undefined) return undefined;
-    void readRemotePayloadMode({ baseUrl: sync.baseUrl, token: sync.token })
+    let confirmed = true;
+    void readRemotePayloadMode({
+      baseUrl: sync.baseUrl, token: sync.token, onUnavailable: () => { confirmed = false; },
+    })
       .then((mode) => {
         if (cancelled) return;
         setPayloadMode(mode);
-        useSyncStore.setState({ payloadMode: mode, payloadModeLoaded: true });
+        if (confirmed) useSyncStore.setState({ payloadMode: mode, payloadModeLoaded: true });
       })
       .catch(() => { /* fail-closed 已在读取层处理 */ })
       .finally(() => { if (!cancelled) setModeKnown(true); });

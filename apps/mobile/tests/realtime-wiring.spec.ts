@@ -352,7 +352,9 @@ describe('调用点存在（不是"实现齐全但没人调"）', () => {
 
   it('🔴 `notifyConfigured()` 里真的起了实时通道', () => {
     expect(
-      callsInCode(/^\s*void startRealtime\(\);\s*$/),
+      callsInCode(/^\s*void startRealtime\(syncSignals\);\s*$/) &&
+        callsInCode(/^\s*syncNow: async \(\) => scheduler\?\.notifyForeground\(\),\s*$/) &&
+        callsInCode(/^\s*onConnected: \(\) => scheduler\?\.notifyReachable\(\),\s*$/),
       '保存凭据之后没有起实时通道 —— 那正是"另一台设备改了这边要等很久"的原因',
     ).toBe(true);
   });

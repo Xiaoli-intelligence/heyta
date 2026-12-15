@@ -2,18 +2,18 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-15 18:37:00` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`564a5a7e724f490c5acda0b064866cbde13fcb724020d62c677023737ff1c1dc`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-15 18:47:41` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`b686e5de767ef06760d960fb44ba2c03215a644e272b8cc315eaaa3fb93195ad`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4625** 个 · 约 **50.7 MB**
-- 语言分布：TS 2655、JS 883、TSX 620、Shell 196、Python 105、Swift 70、Kotlin 53、C# 22、C 20、Ruby 1
+- 源码文件：**4626** 个 · 约 **50.7 MB**
+- 语言分布：TS 2656、JS 883、TSX 620、Shell 196、Python 105、Swift 70、Kotlin 53、C# 22、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 2125 | 17025 KB | 查项目约定 |
-| `packages/` | 1050 | 13362 KB | 查项目约定 |
+| `apps/` | 2125 | 17024 KB | 查项目约定 |
+| `packages/` | 1051 | 13368 KB | 查项目约定 |
 | `server/` | 454 | 6706 KB | 查项目约定 |
 | `scripts/` | 387 | 7263 KB | 查项目约定 |
 | `research/` | 372 | 4856 KB | 查项目约定 |
@@ -59,10 +59,10 @@
 |---|---|---|
 | `packages/i18n/src/index.ts` | 717 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/domain/src/index.ts` | 653 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/app-host/src/index.ts` | 438 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/app-host/src/index.ts` | 439 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 377 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
 | `packages/design-system/src/index.ts` | 342 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
-| `packages/sync-core/src/index.ts` | 206 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
+| `packages/sync-core/src/index.ts` | 207 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 180 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `packages/op-log/src/index.ts` | 156 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
 | `e2e/tests/helpers.ts` | 154 | e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts, e2e/lang-shots/language-switcher.spec.ts, e2e/legal-links/legal-links.spec.ts … |
@@ -88,7 +88,7 @@
 - `e2e/tests/helpers.ts` → （无顶层定义 / 未抽出）
 - `packages/storage/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/ai/src/index.ts` → （无顶层定义 / 未抽出）
-- `apps/web/src/features/sync/store.ts` → `SyncStoreState`, `writeEncryptionModeFor`, `buildClient`, `restartRealtime`, `consentGate`, `reconfirmGate`, `useSyncStore`
+- `apps/web/src/features/sync/store.ts` → `SyncStoreState`, `writeEncryptionModeFor`, `buildClient`, `active`, `fetchImpl`, `applyRemote`, `stopSyncSession`, `armAutomatic`, `onVisible`, `onOffline`, `restartRealtime`, `consentGate` …(+3)
 - `server/src/db.ts` → `prisma`, `disconnectDb`
 - `apps/web/dist-types/components/hta/index.js` → （无顶层定义 / 未抽出）
 - `apps/web/src/components/hta/index.ts` → （无顶层定义 / 未抽出）

@@ -60,6 +60,7 @@ export interface RealtimeDeps {
   readConfig: () => SyncConfig | undefined;
   makeClient: (options: RealtimeWiringOptions) => RealtimeClient;
   syncNow: () => Promise<unknown>;
+  onConnected?: () => void;
   /**
    * 🔴 同意闸门（计划 **G-12**）。默认取进程里那一个闸门实例。
    *
@@ -130,6 +131,7 @@ function resolveDeps(over: Partial<RealtimeDeps>): RealtimeDeps {
      * 传死值的那一份在第一次建连之后就再也不反映真实裁决。
      */
     dataEgressAllowed: over.dataEgressAllowed ?? (() => legalRecheck.dataEgressAllowed()),
+    onConnected: over.onConnected,
     syncNow:
       over.syncNow ??
       (async () => {
@@ -221,6 +223,7 @@ export async function startRealtime(over: Partial<RealtimeDeps> = {}): Promise<v
       // 🔴 **活取值器**：令牌可能在会话中途被换掉（重新登录），
       // 而静态传一次的结果是"换过令牌之后实时永远连不上"。
       getToken: async () => deps.readConfig()?.token,
+      onConnected: deps.onConnected,
       onNewOps: () => {
         if (inFlight) return;
         inFlight = true;

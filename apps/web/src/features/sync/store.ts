@@ -38,6 +38,7 @@ import {
 // 🔴 接线只有一份。见下方 `buildClient` 的说明。
 import {
   claimLibraryOwner,
+  createAutoSyncScheduler,
   readLibraryOwner,
   readRemotePayloadMode,
   createHostRealtimeClient,
@@ -301,7 +302,20 @@ function buildClient(
   const { baseUrl, token, authTransport } = get();
   if (baseUrl.trim() === '' || token === undefined || token.trim() === '') return undefined;
 
-  const fetchImpl = consentFetch;
+  const revision = credentialRevision;
+  const engine = requireEngine();
+  const active = () => revision === credentialRevision && hasEngine() && requireEngine() === engine &&
+    privacyConsent.networkAllowed() && legalRecheck.dataEgressAllowed();
+  const fetchImpl: typeof consentFetch = async (input, init) => {
+    if (!active()) throw new Error('sync session ended');
+    const response = await consentFetch(input, init);
+    if (!active()) throw new Error('sync session ended');
+    return response;
+  };
+  const applyRemote: typeof applyRemoteOps = async (ops) => {
+    if (!active()) throw new Error('sync session ended');
+    await applyRemoteOps(ops);
+  };
 
   const accountId = get().accountId;
   if (accountId !== undefined && accountId !== '') {
@@ -313,11 +327,11 @@ function buildClient(
         engine: requireEngine(),
         store: requireStore(),
         baseUrl,
-        getToken: async () => get().token,
+        getToken: async () => active() ? token : undefined,
         authTransport,
         getPassword: async () => undefined,
         encryptionMode: 'plain',
-        applyRemote: applyRemoteOps,
+        applyRemote,
         fetchImpl,
       });
     }
@@ -325,7 +339,7 @@ function buildClient(
       engine: requireEngine(),
       store: requireStore(),
       baseUrl,
-      getToken: async () => get().token,
+      getToken: async () => active() ? token : undefined,
       authTransport,
       getPassword: async () => undefined,
       encryptionMode: 'vault',
@@ -345,7 +359,7 @@ function buildClient(
         );
         return session.getPayloadCipher();
       },
-      applyRemote: applyRemoteOps,
+      applyRemote,
       fetchImpl,
     });
   }
@@ -354,13 +368,13 @@ function buildClient(
     engine: requireEngine(),
     store: requireStore(),
     baseUrl,
-    getToken: async () => get().token,
+    getToken: async () => active() ? token : undefined,
     authTransport,
     getPassword: async () => get().password,
     // 🔴 Web 宿主特有的那一步：应用完远端 op 必须通知订阅者。
     // 不通知的话数据到了、界面不动 —— 而原生宿主没有这层订阅，
     // 所以它是**注入项**而不是接线内部的固定行为。
-    applyRemote: applyRemoteOps,
+    applyRemote,
     /**
      * 🔴 带同意闸门的 `fetch`（G-12）。
      *
@@ -392,14 +406,62 @@ function buildClient(
  * 2. **把信号翻成一次普通同步**：`onNewOps` → `syncNow()`。
  *    🔴 契约见 `realtime.ts` 文件头：**这条通道只传"有新 op 了"，不传内容**，
  *    真正的 op 密文仍走 `/api/sync/ops`。不要顺手把内容搬进来。
- * 3. **合并并发**：实时信号仍用 `syncInFlight` 合并重复通知；真正的同步请求
+ * 3. **合并并发**：写入和实时信号共用一份调度，忙时合并到下一轮；真正的同步请求
  *    还要经过 `withWebSyncMutationExclusive`，与 root migration 共用同一条
  *    进程内队列。否则 inventory/stage/commit 窗口中的本地上传会制造自发的
  *    `stale_latest_seq`，把本来可以完成的迁移变成用户可见的失败。
  */
 let realtime: RealtimeClient | undefined;
-/** 在途同步标记（见上面第 3 条）。 */
-let syncInFlight = false;
+let stopAutomatic: (() => void) | undefined;
+
+function stopSyncSession(): void {
+  stopAutomatic?.();
+  stopAutomatic = undefined;
+  realtime?.dispose();
+  realtime = undefined;
+}
+
+// HTTP 与推送共用调度，推送不可用也能上传。只监听当前个人库的已提交写入。
+function armAutomatic(get: () => SyncStoreState) {
+  const engine = requireEngine();
+  const revision = credentialRevision;
+  const scheduler = createAutoSyncScheduler({
+    now: Date.now,
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+    ready: () => revision === credentialRevision && hasEngine() && engine === requireEngine() &&
+      globalThis.navigator?.onLine !== false && privacyConsent.networkAllowed() &&
+      legalRecheck.dataEgressAllowed() && get().status.kind !== 'conflict',
+    sync: async () => {
+      const status = await get().syncNow();
+      return status.kind !== 'offline' && !(status.kind === 'error' && status.retryable);
+    },
+    onError: () => console.warn('[sync] 自动同步暂时失败，将重试'),
+  });
+  const unsubscribe = engine.onLocalCommit(scheduler.notifyLocalWrite);
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') scheduler.notifyForeground();
+  };
+  const onOffline = () => {
+    const { kind } = get().status;
+    if (kind === 'idle' || kind === 'synced') {
+      useSyncStore.setState({ status: { kind: 'offline', since: Date.now() } });
+    }
+  };
+  if (globalThis.navigator?.onLine === false) onOffline();
+  globalThis.window?.addEventListener('offline', onOffline);
+  globalThis.window?.addEventListener('online', scheduler.notifyReachable);
+  globalThis.document?.addEventListener('visibilitychange', onVisible);
+  stopAutomatic = () => {
+    scheduler.dispose();
+    unsubscribe();
+    globalThis.window?.removeEventListener('offline', onOffline);
+    globalThis.window?.removeEventListener('online', scheduler.notifyReachable);
+    globalThis.document?.removeEventListener('visibilitychange', onVisible);
+  };
+  scheduler.notifyConfigured();
+  return scheduler;
+}
 
 /**
  * 按**当前**凭据重建实时连接。
@@ -410,8 +472,7 @@ let syncInFlight = false;
  * `dispose()` 之后那个客户端**绝不再连**（realtime.ts 的既定语义）。
  */
 function restartRealtime(get: () => SyncStoreState): void {
-  realtime?.dispose();
-  realtime = undefined;
+  stopSyncSession();
 
   /**
    * 🔴 **闸门关闭就不连，而且这条必须排在 `dispose()` 之后**（G-12）。
@@ -451,6 +512,7 @@ function restartRealtime(get: () => SyncStoreState): void {
    * 所以"现在没连上"迟早会被补上，而在这里 sleep/重试只是多一条要维护的路径。
    */
   if (!hasEngine()) return;
+  const scheduler = armAutomatic(get);
 
   // 🔴 **实时是增强，不是功能前提。**
   //
@@ -471,15 +533,8 @@ function restartRealtime(get: () => SyncStoreState): void {
       // 🔴 活取值器，不是当下的值。
       getToken: async () => get().token,
       authTransport,
-      onNewOps: () => {
-        if (syncInFlight) return;
-        syncInFlight = true;
-        void get()
-          .syncNow()
-          .finally(() => {
-            syncInFlight = false;
-          });
-      },
+      onNewOps: scheduler.notifyForeground,
+      onConnected: scheduler.notifyReachable,
       // 🔴 共享清单那条信号**不触发个人全量同步**：它说的是"某一份 share 有动静"，
       // 要做的只有按 shareId 去下载那一份（`share-signal-sink` 那边注册消费者）。
       // 把它并进 `onNewOps` 会让一条别人发的评论变成全设备重跑一次同步。
@@ -694,6 +749,7 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
   },
 
   applyAuthToken: (baseUrl, token, email, accountId) => {
+    stopSyncSession();
     credentialRevision += 1;
     invalidateWebVaultSession();
     const previous = get();
@@ -733,12 +789,14 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
     syncLegalRecheckCredentials({ token, baseUrl });
     // ADR-0084：登录之后先问一句"这个库是不是你的"，再开始实时连接。
     // 顺序有意义：实时通道一建立就会拉数据，而归属不符时连一次都不该拉。
+    const revision = credentialRevision;
     void get().verifyLibraryOwner().then((result) => {
-      if (result !== 'mismatch') restartRealtime(get);
+      if (revision === credentialRevision && result !== 'mismatch') restartRealtime(get);
     });
   },
 
   adoptConsoleSession: (baseUrl, token, email) => {
+    stopSyncSession();
     // 见接口说明：后台页无本地库，只写认证绑定与凭据，不启动任何需要引擎的东西。
     credentialRevision += 1;
     set({
@@ -765,11 +823,9 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
     retry = undefined;
     // 🔴 登出必须断开实时通道 —— 否则那个连接会**带着已失效的令牌**继续重连，
     // 而 realtime.ts 的退避会让它在后台一直撞（服务端的重连冷却正是为这种客户端准备的）。
-    realtime?.dispose();
-    realtime = undefined;
+    stopSyncSession();
     // 🔴 G-27：登出要把补签状态一起清掉 —— 不许留着**上一个人**的版本与答案，
     // 否则下一个人（可能是另一次登录的另一个账号）会看到不相干的面板。
-    clearLegalRecheckCredentials();
     set({
       token: undefined,
       authTransport: 'bearer',
@@ -784,6 +840,8 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
       // 地址留着（与上面 `baseUrl` 不进 `set` 同一条理由：换账号不必重填服务器）。
       syncDraft: { baseUrl: get().baseUrl, token: '', password: '' },
     });
+    // 清空凭据后再通知补签订阅者，避免按旧账号重建连接。
+    clearLegalRecheckCredentials();
     // 🔴 W4：登出必须把**落盘的那份**也清掉。
     // 只清内存的话，刷新一次令牌就"活"回来了 —— 用户以为登出了，其实没有。
     clearStoredCredentials();
@@ -852,6 +910,7 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
   },
 
   verifyLibraryOwner: async () => {
+    const revision = credentialRevision;
     const { accountId, baseUrl } = get();
     if (accountId === undefined || accountId.trim() === '' || baseUrl.trim() === '') return 'anonymous';
     let serverOrigin: string;
@@ -864,8 +923,10 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
     // 但下一次同步会再问一次。
     if (!hasEngine()) return 'anonymous';
     const claim = await claimLibraryOwner(requireStore(), { accountId, serverOrigin });
+    if (revision !== credentialRevision) return 'mismatch';
     if (claim === 'mismatch') {
       const owner = await readLibraryOwner(requireStore());
+      if (revision !== credentialRevision) return 'mismatch';
       // 先撤凭据：留着新账号的令牌，界面会以新账号的身份继续画旧账号的数据，
       // 而下一次上传就等于把 A 的数据交给 B。
       get().clearCredentials();
@@ -894,13 +955,26 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
       set({ payloadMode: undefined, payloadModeLoaded: false });
       return;
     }
-    const mode = await readRemotePayloadMode({ baseUrl, token, authTransport, fetchImpl: consentFetch });
-    // 期间凭据变过就丢弃这次结果。
-    if (get().accountId !== accountId || get().token !== token) return;
+    const revision = credentialRevision;
+    let unavailable = false;
+    let unauthorized = false;
+    const mode = await readRemotePayloadMode({
+      baseUrl, token, authTransport, fetchImpl: consentFetch,
+      onUnavailable: (status) => { unavailable = true; unauthorized = status === 401 || status === 403; },
+    });
+    if (revision !== credentialRevision || get().accountId !== accountId || get().token !== token) return;
+    if (unavailable) {
+      set({ status: unauthorized
+        ? { kind: 'error', reason: 'unauthorized', retryable: false }
+        : { kind: 'offline', since: Date.now() } });
+      return;
+    }
     set({ payloadMode: mode, payloadModeLoaded: true });
   },
 
   syncNow: async () => {
+    const revision = credentialRevision;
+    const stale = () => revision !== credentialRevision;
     /**
      * 🔴 归属不符 ⇒ **一个请求都不发**。
      *
@@ -909,12 +983,19 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
      * 这里返回 `idle`（"什么都没做"是事实），界面由那条专门的冲突提示负责说话 ——
      * 不编一个新的失败原因去污染同步状态词表。
      */
-    if (await get().verifyLibraryOwner() === 'mismatch') return { kind: 'idle' };
+    if (await get().verifyLibraryOwner() === 'mismatch' || stale()) return { kind: 'idle' };
 
     // 先确认这个账号是明文还是加密（服务端权威）。没确认前 buildClient 按 e2ee 处理。
     const accountIdNow = get().accountId;
+    if (accountIdNow && (!privacyConsent.networkAllowed() || !legalRecheck.dataEgressAllowed())) {
+      const blocked = consentGate() ?? await reconfirmGate();
+      if (stale()) return { kind: 'idle' };
+      if (blocked) { set({ status: blocked }); return blocked; }
+    }
     if (accountIdNow !== undefined && accountIdNow.trim() !== '' && !get().payloadModeLoaded) {
       await get().refreshPayloadMode();
+      if (stale()) return { kind: 'idle' };
+      if (!get().payloadModeLoaded) return get().status;
     }
 
     const c = buildClient(get, set);
@@ -936,14 +1017,17 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
 
     // 🔴 第二道闸（G-27）。两处出站动作都要过，一处理由见 `reconfirmGate()`。
     const reconfirm = await reconfirmGate();
+    if (stale()) return { kind: 'idle' };
     if (reconfirm !== null) {
       set({ status: reconfirm });
       return reconfirm;
     }
 
-    const status = await withWebSyncMutationExclusive(async () => c.sync((s) => {
-      set({ status: s });
-    }));
+    const status = await withWebSyncMutationExclusive(async (): Promise<SyncStatus> => {
+      if (stale() || !privacyConsent.networkAllowed() || !legalRecheck.dataEgressAllowed()) return { kind: 'idle' };
+      return c.sync((next) => { if (!stale()) set({ status: next }); });
+    });
+    if (stale()) return { kind: 'idle' };
 
     // 出现冲突就自动打开一次 —— 否则用户只会看到状态栏变了字，
     // 不知道需要自己去点一下

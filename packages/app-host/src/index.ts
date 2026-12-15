@@ -15,6 +15,7 @@
  * 任何"这个平台要怎么建任务"的代码出现在 `apps/` 里，都是分层的失败。
  */
 
+export { createAutoSyncScheduler, FAILURE_BACKOFF_MS, type AutoSyncScheduler, type TimerHandle } from './auto-sync.js';
 export { HEYTA_APP_VERSION } from './app-version.generated.js';
 
 export {

@@ -21,7 +21,7 @@
  * | 触发 | 为什么 |
  * |---|---|
  * | **回到前台** | 手机上最自然的同步时机。用户切回来就是要看最新的；拉取也靠它。|
- * | **本地写入之后**（防抖） | 这才是"我记下来了，它就同步了"。写一条推一条。|
+ * | **本地写入之后**（同轮合并） | 这才是"我记下来了，它就同步了"。写一条推一条。|
  * | **刚填完凭据** | 用户刚配置完，此刻不同步的话他要自己再点一次按钮。|
  *
  * ⚠️ **不在这里做"每 N 秒轮询"**：那会在后台白耗电，而 iOS 挂起时定时器本来就不准。
@@ -93,6 +93,12 @@ let unsubscribeLegalRecheck: (() => void) | undefined;
  * 后台切回前台时它会读磁盘偏好（同步、廉价），不值得为省一次读
  * 把闸门挪到后面去。
  */
+// 推送与本地写入进入同一个队列，避免在途时丢掉后到的信号。
+const syncSignals = {
+  syncNow: async () => scheduler?.notifyForeground(),
+  onConnected: () => scheduler?.notifyReachable(),
+};
+
 function ready(): boolean {
   if (!privacyConsent.networkAllowed()) return false;
   if (!legalRecheck.dataEgressAllowed()) return false;
@@ -215,7 +221,7 @@ export function startAutoSync(): () => void {
   unsubscribeLegalRecheck = legalRecheck.subscribe(() => {
     if (legalRecheck.dataEgressAllowed()) {
       scheduler?.notifyConfigured();
-      void startRealtime();
+      void startRealtime(syncSignals);
     } else {
       stopRealtime();
     }
@@ -275,5 +281,5 @@ export function notifyConfigured(): void {
    * ⚠️ 不 `await`：起不来只是"暂时靠前台/写入触发同步"，不是功能坏掉；
    * 而 `notifyConfigured` 的调用点在保存凭据那条路上，不该被一次连接拖住。
    */
-  void startRealtime();
+  void startRealtime(syncSignals);
 }

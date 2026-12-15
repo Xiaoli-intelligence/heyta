@@ -1,13 +1,13 @@
 {
- "generated_at": "2026-12-15 18:37:00",
+ "generated_at": "2026-12-15 18:47:41",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "564a5a7e724f490c5acda0b064866cbde13fcb724020d62c677023737ff1c1dc",
- "file_count": 4625,
- "total_bytes": 53195356,
+ "tree_hash": "b686e5de767ef06760d960fb44ba2c03215a644e272b8cc315eaaa3fb93195ad",
+ "file_count": 4626,
+ "total_bytes": 53200975,
  "lang_counts": {
-  "TS": 2655,
+  "TS": 2656,
   "TSX": 620,
   "Shell": 196,
   "C": 20,
@@ -22,13 +22,13 @@
   {
    "dir": "apps",
    "files": 2125,
-   "bytes": 17433240,
+   "bytes": 17432188,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1050,
-   "bytes": 13682480,
+   "files": 1051,
+   "bytes": 13689151,
    "can_edit": "查项目约定"
   },
   {
@@ -118,7 +118,7 @@
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 438
+   "imported_by": 439
   },
   {
    "file": "packages/ui/src/index.ts",
@@ -130,7 +130,7 @@
   },
   {
    "file": "packages/sync-core/src/index.ts",
-   "imported_by": 206
+   "imported_by": 207
   },
   {
    "file": "packages/shared-schema/src/index.ts",
@@ -185,10 +185,18 @@
    "SyncStoreState",
    "writeEncryptionModeFor",
    "buildClient",
+   "active",
+   "fetchImpl",
+   "applyRemote",
+   "stopSyncSession",
+   "armAutomatic",
+   "onVisible",
+   "onOffline",
    "restartRealtime",
    "consentGate",
    "reconfirmGate",
-   "useSyncStore"
+   "useSyncStore",
+   "stale"
   ],
   "server/src/db.ts": [
    "prisma",

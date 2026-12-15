@@ -45,7 +45,7 @@
  *    在 openOnce/settle 处各发一次。
  *
  * 3. **只处理 `connected` / `new_ops` / `new_share_ops` / `share_roster_changed`**。
- *    `connected` 只用来重置退避；`presence_state` / `presence_cmd` 直接忽略 ——
+ *    `connected` 重置退避并通知宿主补拉；`presence_state` / `presence_cmd` 直接忽略 ——
  *    追踪 presence 是另一个功能（宿主还一行没接），在这里顺手解析只会制造一份没人消费的
  *    解析代码。未知类型**一律不崩**（前向兼容 —— 这条正是 ADR-0070 加一类事件而不动
  *    `CURRENT_SCHEMA_VERSION` 的依据：老客户端把新事件当未知类型忽略，降级不是破坏）。
@@ -124,6 +124,8 @@ export interface RealtimeClientOptions {
   clientId: string;
   /** 收到"有新 op"信号时调用，参数是服务端的 `latestSeq`。宿主据此触发一次同步。 */
   onNewOps: (latestSeq: number) => void;
+  /** 已通过服务端握手，可补拉断线期间错过的变化。 */
+  onConnected?: () => void;
   /**
    * 收到"某份共享清单有新 op"时调用（服务端 `new_share_ops`，ADR-0062 决策 7）。
    *
@@ -249,6 +251,7 @@ class RealtimeClientImpl implements RealtimeClient {
   private readonly getToken: TokenGetter;
   private readonly authTransport: 'bearer' | 'cookie';
   private readonly clientId: string;
+  private readonly onConnected: (() => void) | undefined;
   private readonly onNewOps: (latestSeq: number) => void;
   private readonly onNewShareOps: ((shareId: string, latestSeq: number) => void) | undefined;
   private readonly onShareRosterChanged: ((shareId: string) => void) | undefined;
@@ -279,6 +282,7 @@ class RealtimeClientImpl implements RealtimeClient {
     this.getToken = options.getToken;
     this.authTransport = options.authTransport ?? 'bearer';
     this.clientId = options.clientId;
+    this.onConnected = options.onConnected;
     this.onNewOps = options.onNewOps;
     this.onNewShareOps = options.onNewShareOps;
     this.onShareRosterChanged = options.onShareRosterChanged;
@@ -415,9 +419,14 @@ class RealtimeClientImpl implements RealtimeClient {
         // 4008/4009 把我们关掉。真正建立会话的信号是下面的 `connected` 消息 ——
         // 用它归零，才不会在"连上就被踢"时退化成固定间隔重连风暴。
       };
+      let acknowledged = false;
       ws.onmessage = (event) => {
+        if (settled || this.ws !== ws) return;
         this.handleMessage(event, () => {
           this.attempt = 0;
+          if (acknowledged) return;
+          acknowledged = true;
+          try { this.onConnected?.(); } catch { /* 宿主异常不打断连接。 */ }
         });
       };
       ws.onclose = (event) => {

@@ -186,6 +186,28 @@ describe('OpLogEngine', () => {
     idSeq = 0;
   });
 
+  it('只在本地操作已持久化后唤醒同步，回放、失败、空决策不唤醒', async () => {
+    const engine = makeEngine();
+    let count = 0;
+    const off = engine.onLocalCommit(() => { count++; });
+    await engine.applyRemote([makeOp({ id: 'remote' })]);
+    await engine.recover();
+    await engine.dispatchChecked(() => ({ value: false }));
+    const create = { entityType: 'TASK', entityId: 'b', opType: OpType.Create, payload: { title: 'B' } } as const;
+    await expect(engine.dispatchNewEntities(() => [create, create])).rejects.toThrow();
+    expect(count).toBe(0);
+    await engine.dispatchNewEntities(() => [create, { ...create, entityId: 'c' }]);
+    expect(count).toBe(1);
+    expect(await store.countPendingUpload()).toBe(2);
+    await engine.dispatch({ ...create, entityId: 'd' });
+    await engine.undo();
+    await engine.redo();
+    expect(count).toBe(4);
+    off();
+    await engine.dispatch({ ...create, entityId: 'e' });
+    expect(count).toBe(4);
+  });
+
   it('多实体导入先整体校验，再一次追加，重放与精确撤销不影响其它操作', async () => {
     const engine = makeEngine();
     const create = { entityType: 'TASK', entityId: 'a', opType: OpType.Create, payload: { title: 'A' } } as const;

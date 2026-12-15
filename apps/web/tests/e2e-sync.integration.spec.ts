@@ -41,6 +41,19 @@ const URL_BASE = process.env['HEYTA_E2E_URL'];
 const PASSWORD = 'e2e-correct-horse-battery-staple';
 const KEY = 'lastServerSeq';
 
+// 下方客户端使用口令时代的密文。ADR-0081 之后新账号默认明文，需显式准备密文夹具。
+async function legacyFixture(response: Response) {
+  expect(response.ok).toBe(true);
+  const body = await response.json() as Record<string, unknown>;
+  const prepared = await fetch(`${URL_BASE}/api/test/payload-mode`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ userId: body['userId'], mode: 'e2ee' }),
+  });
+  expect(prepared.ok).toBe(true);
+  return body;
+}
+
 /** 建一台"设备"：真引擎 + 真 IndexedDB 存储 + 真同步客户端。 */
 async function makeDevice(
   clientId: string,
@@ -92,7 +105,7 @@ describe.skipIf(URL_BASE === undefined)('端到端同步（真实服务端）', 
       body: JSON.stringify({ email, password: 'heyta-p1-password' }),
     });
     expect(reg.ok).toBe(true);
-    const regBody = (await reg.json()) as Record<string, unknown>;
+    const regBody = (await legacyFixture(reg)) as Record<string, unknown>;
     const token = (regBody['token'] ??
       regBody['accessToken'] ??
       (regBody['data'] as Record<string, unknown> | undefined)?.['token']) as string;
@@ -160,7 +173,7 @@ describe.skipIf(URL_BASE === undefined)('端到端同步（真实服务端）', 
       body: JSON.stringify({ email: `heyta-aed-${Date.now()}@example.com`, password: 'heyta-p1-password' }),
     });
     expect(reg.ok).toBe(true);
-    const { token } = await reg.json() as { token: string };
+    const { token } = await legacyFixture(reg) as { token: string };
     const source = await makeDevice('aed-source', token);
     const target = await makeDevice('aed-target', token);
     created.push(source, target);
@@ -204,7 +217,7 @@ describe.skipIf(URL_BASE === undefined)('端到端同步（真实服务端）', 
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email, password: 'heyta-p1-password' }),
     });
-    const regBody = (await reg.json()) as Record<string, unknown>;
+    const regBody = (await legacyFixture(reg)) as Record<string, unknown>;
     const token = (regBody['token'] ??
       regBody['accessToken'] ??
       (regBody['data'] as Record<string, unknown> | undefined)?.['token']) as string;
@@ -249,7 +262,7 @@ describe.skipIf(URL_BASE === undefined)('端到端同步（真实服务端）', 
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email, password: 'heyta-p1-password' }),
     });
-    const regBody = (await reg.json()) as Record<string, unknown>;
+    const regBody = (await legacyFixture(reg)) as Record<string, unknown>;
     const token = (regBody['token'] ??
       regBody['accessToken'] ??
       (regBody['data'] as Record<string, unknown> | undefined)?.['token']) as string;
@@ -306,7 +319,7 @@ describe.skipIf(URL_BASE === undefined)('P1 验收：离线合并与崩溃恢复
         password: 'heyta-p1-password',
       }),
     });
-    const body = (await reg.json()) as Record<string, unknown>;
+    const body = (await legacyFixture(reg)) as Record<string, unknown>;
     return (body['token'] ??
       body['accessToken'] ??
       (body['data'] as Record<string, unknown> | undefined)?.['token']) as string;
@@ -582,7 +595,7 @@ describe.skipIf(URL_BASE === undefined)('冲突解决：用户选完之后双端
         password: 'heyta-p1-password',
       }),
     });
-    const body = (await reg.json()) as Record<string, unknown>;
+    const body = (await legacyFixture(reg)) as Record<string, unknown>;
     return (body['token'] ??
       body['accessToken'] ??
       (body['data'] as Record<string, unknown> | undefined)?.['token']) as string;
@@ -750,7 +763,8 @@ describe.skipIf(URL_BASE === undefined)(
       container?.remove();
       root = undefined;
       container = undefined;
-      // store 是模块单例，用例之间必须清干净，否则冲突状态会互相污染
+      // 同时销毁当前会话的推送连接与自动同步计时器。
+      useSyncStore.getState().clearCredentials();
       useSyncStore.setState({
         status: { kind: 'idle' },
         conflictDialogOpen: false,
@@ -775,7 +789,7 @@ describe.skipIf(URL_BASE === undefined)(
         }),
       });
       expect(reg.ok).toBe(true);
-      const body = (await reg.json()) as Record<string, unknown>;
+      const body = (await legacyFixture(reg)) as Record<string, unknown>;
       return (body['token'] ??
         body['accessToken'] ??
         (body['data'] as Record<string, unknown> | undefined)?.['token']) as string;
@@ -835,7 +849,8 @@ describe.skipIf(URL_BASE === undefined)(
       await B.client.sync();
       expect(B.engine.getState().tasks['c']!.title).toBe('base');
 
-      // A 本地改，但先不同步
+      // 暂停 A 的同步会话，确保两端从同一版独立编辑，不依赖网络或定时器先后顺序。
+      useSyncStore.getState().clearCredentials();
       await A.dispatch({
         entityType: 'TASK',
         entityId: 'c',
@@ -853,7 +868,9 @@ describe.skipIf(URL_BASE === undefined)(
       const bStatus = await B.client.sync();
       expect(bStatus.kind).toBe('synced');
 
-      // A 现在经**真实 store action** 同步 —— 服务端判定并发冲突
+      // 恢复 A 的会话，服务端判定并发冲突。
+      useSyncStore.getState().configure(URL_BASE!, token, PASSWORD);
+      await legalRecheck.settled();
       const status = await useSyncStore.getState().syncNow();
       return { A, B, status };
     }

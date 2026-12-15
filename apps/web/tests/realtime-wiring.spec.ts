@@ -308,3 +308,42 @@ it('🔴 补签完成 ⇒ **当场**建连，不需要刷新（与点「同意�
 
   expect(FakeWebSocket.instances, '确认之后没建连（要等刷新才有实时同步）').toHaveLength(1);
 });
+
+describe('已落盘写入自动同步', () => {
+  it('登录自动补齐，写入立即触发，忙时追加与推送合为一轮，登出后停止', async () => {
+    const { requireEngine } = await import('../src/lib/oplog.js');
+    const { OpType } = await import('@heyta/sync-core');
+    const write = (id: string) => requireEngine().dispatch({
+      entityType: 'TASK', entityId: id, opType: OpType.Create, payload: { title: id },
+    });
+    const original = useSyncStore.getState().syncNow;
+    const sync = vi.fn<typeof original>().mockResolvedValue({ kind: 'synced', at: 1 });
+    useSyncStore.setState({ syncNow: sync });
+    try {
+      await write('unconfigured');
+      expect(sync).not.toHaveBeenCalled();
+      useSyncStore.getState().applyAuthToken('http://127.0.0.1:3000', 'auto');
+      await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(1));
+      let release!: () => void;
+      sync.mockImplementationOnce(() => new Promise((resolve) => {
+        release = () => resolve({ kind: 'synced', at: 2 });
+      }));
+      await write('first');
+      await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(2));
+      await write('second');
+      await write('third');
+      FakeWebSocket.instances.at(-1)?.onmessage?.({ data: JSON.stringify({ type: 'new_ops', latestSeq: 7 }) });
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(2);
+      release();
+      await vi.waitFor(() => expect(sync).toHaveBeenCalledTimes(3));
+      useSyncStore.getState().clearCredentials();
+      await write('local');
+      window.dispatchEvent(new Event('online'));
+      await flush();
+      expect(sync).toHaveBeenCalledTimes(3);
+    } finally {
+      useSyncStore.setState({ syncNow: original });
+    }
+  });
+});
