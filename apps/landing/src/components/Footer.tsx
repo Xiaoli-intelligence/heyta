@@ -129,7 +129,7 @@ export function Footer(): React.JSX.Element {
                 <li key={link.key}>
                   <a
                     className="lp-footer__link"
-                    href={link.href}
+                    href={link.href === SELF_HOST_GUIDE_URL ? siteHref(pageById('selfhost'), locale) : link.href}
                     rel="noopener noreferrer"
                   >
                     {t(link.key)}

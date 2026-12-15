@@ -299,7 +299,7 @@ describe('首页（原有断言，一个都不放松）', () => {
     expect(text).toContain('¥12');
     expect(text).toContain('$5');
     expect(text).toContain('$12');
-    expect(text).toContain('都不阉割功能');
+    expect(text).toContain('两档托管都包含完整的任务功能');
     expect(text).toContain('云端 AI');
 
     // 唯一的可点元素是免费档的 CTA，指向自建那一节；托管档没有任何按钮/链接。
@@ -366,8 +366,9 @@ describe('首页（原有断言，一个都不放松）', () => {
     const buys = ctas.filter(({ url }) => url.searchParams.has('settings'));
     const plainCtas = ctas.filter(({ url }) => !url.searchParams.has('settings'));
 
-    // 两个意图：导航一条 + 收尾 CTA 一条（都不带 settings）。
-    expect(plainCtas.length).toBe(2);
+    // 导航、首屏网页版和收尾 CTA 各有一条不带 settings 的入口。
+    expect(plainCtas.length).toBe(3);
+    expect(plainCtas.filter(({ a }) => a.closest('.lp-hero'))).toHaveLength(1);
     // 付费两档：托管 + 托管含 AI，各一条，都必须精确落在订阅那一节。
     expect(buys.length).toBe(2);
     for (const { url } of buys) {
@@ -381,7 +382,7 @@ describe('首页（原有断言，一个都不放松）', () => {
       expect(url.searchParams.get('lang')).toBe('zh-CN');
     }
     for (const { a: anchor } of plainCtas) {
-      expect(anchor.textContent).toContain('立即使用');
+      expect(anchor.textContent).toContain(anchor.closest('.lp-hero') ? '打开网页版' : '立即使用');
     }
     for (const { a: anchor } of buys) {
       expect(anchor.textContent).toContain('立即订阅');

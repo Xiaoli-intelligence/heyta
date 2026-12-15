@@ -22,7 +22,7 @@ import { waitHeadRevealed } from './head-reveal';
  * 🔴 2026-10-18：产物主机改成 `dl.waytofuture.cn`（COS 默认域名不许公开分发 .apk）。
  * 判据写死主机的话，换域名那天会**假装通过**（定位器空集）。按路径匹配就没有这个洞。
  */
-const ARTIFACT_PATH = '/app-releases/heyta/latest/';
+const ARTIFACT_PATH = '/app-releases/heyta/';
 const ROW_IDS = ['web', 'macos', 'ios', 'android', 'windows', 'linux', 'harmony', 'selfhost'];
 
 function attachConsole(page: Page): string[] {
@@ -133,8 +133,8 @@ test('已发布那一档要把版本、大小与校验值一起给出来（只�
   await page.goto('/download/');
   const [platform, file] = ready[0]!;
   const card = page.locator(`#dl-${platform}`);
-  await expect(card.locator('a.lp-btn')).toHaveAttribute('href', file.url);
-  await expect(card).toContainText(manifest.version);
+  await expect(card.locator('a.lp-btn')).toHaveAttribute('href', file.versionedUrl);
+  await expect(card).toContainText(file.version ?? manifest.version);
   await expect(card.locator('.dl-hash__value')).toHaveText(file.sha256);
 });
 
@@ -142,7 +142,7 @@ test('已发布那一档要把版本、大小与校验值一起给出来（只�
 
 import { readFileSync } from 'node:fs';
 
-interface SnapshotFile {url: string; sha256: string; size: number; version?: string}
+interface SnapshotFile {versionedUrl: string; sha256: string; size: number; version?: string}
 
 function readSnapshot(): {version: string; files: Record<string, SnapshotFile>; channels?: Record<string, {url: string}>} {
   const path = new URL('../../apps/landing/src/site/release-manifest.json', import.meta.url);

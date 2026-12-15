@@ -393,8 +393,7 @@
 /* 窄屏的「文档目录」三件套：触发钮 + 遮罩 + 抽屉。
    🔴 **宽屏默认不出现**（`display: none`），而不是"渲染了但看不见" ——
    侧栏在主栏里本来就完整地摆着，再给一份只是多一倍 tab 键。
-   ⚠️ 三条都是 `position: fixed`（打开时才生效），所以它们**不进栅格**：
-   抽屉如果占一格，正文会掉进 15rem 那根侧栏轨道里。 */
+   触发钮排在正文之前，只有抽屉和遮罩覆盖页面。 */
 .lp-docs__menu,
 .lp-docs__scrim,
 .lp-docs__drawer {
@@ -429,21 +428,17 @@
   }
 
   .lp-docs__menu {
-    position: fixed;
-    inset-block-end: var(--ht-space-5);
-    inset-inline-end: var(--ht-space-5);
     display: inline-flex;
+    justify-self: start;
     align-items: center;
     gap: var(--ht-space-2);
-    padding-block: var(--ht-space-3);
-    padding-inline: var(--ht-space-4);
-    border: var(--ht-border-width-thin) solid var(--ht-color-border);
-    border-radius: var(--ht-radius-full);
-    background: var(--ht-color-surface);
-    color: var(--ht-color-foreground);
+    min-block-size: var(--ht-touch-target-min);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--ht-color-primary);
     font-size: var(--ht-font-size-sm);
-    box-shadow: var(--ht-shadow-md);
-    z-index: var(--ht-z-dropdown);
+    cursor: pointer;
   }
 
   /* 遮罩是一整颗可聚焦的按钮：点它关闭，`aria-label` 说的就是"关闭文档目录"。

@@ -69,9 +69,6 @@ export function DocsLayout({
     <>
       <div className={toc ? 'lp-docs lp-docs--with-toc' : 'lp-docs'}>
         <DocsNav page={page} collapsed={collapsed} onToggle={toggleGroup} />
-        {children}
-        {toc}
-
         <button
           type="button"
           ref={triggerRef}
@@ -83,6 +80,9 @@ export function DocsLayout({
           <Menu size={ICON_SIZE.sm} aria-hidden="true" />
           <span>{t('site.docs.nav.title')}</span>
         </button>
+
+        {children}
+        {toc}
 
         {drawerOpen ? (
           <>

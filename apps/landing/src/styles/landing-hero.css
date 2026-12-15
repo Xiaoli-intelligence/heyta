@@ -476,3 +476,68 @@
   color: var(--ht-color-foreground-muted);
   line-height: var(--ht-line-height-normal);
 }
+
+.lp-hero .lp-h1 em {
+  display: block;
+  font-style: normal;
+  margin-block-start: var(--ht-space-1);
+}
+
+.lp-hero__links,
+.lp-hero__links a {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+}
+
+.lp-hero__links {
+  gap: var(--ht-space-6);
+  font-size: var(--ht-font-size-sm);
+}
+
+.lp-hero__links a { color: var(--ht-color-foreground-muted); }
+.lp-hero .lp-lede { text-wrap: balance; }
+
+/* 手机首屏留出阅读空间，产品预览只取任务主栏，避免缩小整张桌面。 */
+@media (max-width: 40rem) {
+  .lp-nav { padding-inline: var(--ht-space-4); }
+  .lp-nav__bar { padding-inline: var(--ht-space-4) var(--ht-space-2); gap: var(--ht-space-1); }
+  .lp-nav__actions { gap: var(--ht-space-1); }
+  .lp-nav__actions > a.lp-iconbtn,
+  .lp-nav__actions .lp-nav__signin,
+  .lp-hero__copy .lp-eyebrow,
+  .lp-hero__links a[href='#showcase'] { display: none; }
+  .lp-brand { flex-shrink: 0; }
+  .lp .lp-hero {
+    padding: calc(var(--ht-layout-header-height) + var(--ht-space-16)) var(--ht-space-6) var(--ht-space-16);
+    gap: var(--ht-space-10);
+  }
+  .lp-hero__copy { gap: var(--ht-space-6); }
+  .lp-hero .lp-h1 { font-size: clamp(2.5rem, 11vw, 3.25rem); }
+  .lp-hero .lp-lede { line-height: 1.8; }
+  .lp-hero__ctas { gap: var(--ht-space-4); }
+  .lp-hero__ctas .lp-btn { padding-inline: var(--ht-space-4); }
+  .lp-hero__card .mk-frame { aspect-ratio: auto; box-shadow: var(--ht-shadow-lg); }
+  .lp-hero__card .mk-stage {
+    position: relative;
+    inline-size: 100%;
+    block-size: auto;
+    transform: none;
+  }
+  .lp-hero__card .mk-app { display: block; }
+  .lp-hero__card :is(.mk-rail, .mk-sidebar, .mk-detail, .mk-header__actions, .mk-iconbtn),
+  .lp-hero__card .mk-content > :not(.mk-tasklist),
+  .lp-hero__card .mk-task:nth-child(n+4) { display: none; }
+  .lp-hero__card .mk-content { padding: var(--ht-space-4); }
+  .lp-hero__card .mk-tasklist { gap: var(--ht-space-3); }
+  .lp-hero__card .mk-task { gap: var(--ht-space-3); }
+  .lp-hero__card .mk-header { padding-inline: var(--ht-space-5); }
+  .lp-hero__glow { opacity: 0.52; }
+  .lp-facts .lp-facts__grid { gap: var(--ht-space-8) var(--ht-space-5); padding-block: var(--ht-space-12); }
+  .lp-fact__value { font-size: var(--ht-font-size-xl); }
+  .lp-fact__label { line-height: var(--ht-line-height-relaxed); }
+}
+@media (max-width: 23rem) {
+  .lp-nav__actions .lp-nav__cta { display: none; }
+  .lp-hero__ctas .lp-btn { padding-inline: var(--ht-space-3); font-size: var(--ht-font-size-sm); }
+}

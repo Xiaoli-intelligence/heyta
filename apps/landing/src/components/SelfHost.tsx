@@ -33,12 +33,14 @@ import { useMemo } from 'react';
 import { motion } from 'motion/react';
 import { ArrowUpRight, Container, Globe, Lock } from 'lucide-react';
 
-import { useI18n } from '@heyta/i18n/provider';
+import { useI18n, useLocale } from '@heyta/i18n/provider';
 
-import { SELF_HOST_GUIDE_URL } from '../lib/repo.js';
+import { pageById } from '../site/pages.js';
+import { siteHref } from '../site/paths.js';
 import { revealVariants, staggerContainer, useMotionPreset, VIEWPORT } from '../lib/motion.js';
 
 export function SelfHost(): React.JSX.Element {
+  const locale = useLocale();
   const preset = useMotionPreset();
   const { t } = useI18n();
 
@@ -109,7 +111,7 @@ export function SelfHost(): React.JSX.Element {
             <p className="lp-selfhost__guide-body">{t('landing.selfhost.guide.body')}</p>
             <a
               className="lp-btn lp-btn--secondary"
-              href={SELF_HOST_GUIDE_URL}
+              href={siteHref(pageById('selfhost'), locale)}
               rel="noopener noreferrer"
             >
               {t('landing.selfhost.guide.link')}

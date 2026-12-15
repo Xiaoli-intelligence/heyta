@@ -12,8 +12,13 @@
 import { useMemo } from 'react';
 import { motion } from 'motion/react';
 
-import { useI18n } from '@heyta/i18n/provider';
+import { useI18n, useLocale } from '@heyta/i18n/provider';
 
+import { ArrowDown, Download } from 'lucide-react';
+import { ICON_SIZE } from '@heyta/design-system';
+import { startCta } from '../lib/app-url.js';
+import { pageById } from '../site/pages.js';
+import { siteHref } from '../site/paths.js';
 import { AppWindow } from '../mockup/AppWindow.js';
 import { Magnetic } from './Magnetic.js';
 import {
@@ -29,6 +34,9 @@ export function Hero(): React.JSX.Element {
   const preset = useMotionPreset();
   const { t } = useI18n();
 
+  const locale = useLocale();
+  const start = startCta(locale);
+  const download = siteHref(pageById('download'), locale);
   const copy = revealVariants(preset.reduced, preset.ui, '1rem');
 
   return (
@@ -63,21 +71,22 @@ export function Hero(): React.JSX.Element {
           {t('landing.hero.lede')}
         </motion.p>
 
-        {/*
-          主 CTA 指向界面、次 CTA 指向价格 —— 大众先问「好不好用」「多少钱」，
-          不会先问「我怎么自建」。自建的入口留在 SelfHost 一节与底部，
-          那是愿意往下读的人才到的地方（理由写在 i18n 的 hero 词条上）。
-          磁性只给主 CTA：全页到处都"吸"就不是磁性了，是抖。
-        */}
         <motion.div className="lp-hero__ctas" variants={copy}>
           <Magnetic>
-            <a className="lp-btn lp-btn--primary lp-btn--lg" href="#showcase">
-              {t('landing.hero.ctaShowcase')}
+            <a className="lp-btn lp-btn--primary lp-btn--lg"
+              href={start.external ? start.href : '#showcase'}
+              rel={start.external ? 'noopener noreferrer' : undefined}>
+              {t(start.external ? 'site.download.finder.web' : 'landing.hero.ctaShowcase')}
             </a>
           </Magnetic>
-          <a className="lp-btn lp-btn--secondary lp-btn--lg" href="#pricing">
-            {t('landing.hero.ctaPricing')}
+          <a className="lp-btn lp-btn--secondary lp-btn--lg" href={download}>
+            <Download size={ICON_SIZE.sm} aria-hidden="true" />
+            {t('site.nav.download')}
           </a>
+        </motion.div>
+        <motion.div className="lp-hero__links" variants={copy}>
+          <a href="#sync"><ArrowDown size={ICON_SIZE.sm} aria-hidden="true" />{t('landing.story.link')}</a>
+          {start.external && <a href="#showcase">{t('landing.story.try')}</a>}
         </motion.div>
       </motion.div>
 

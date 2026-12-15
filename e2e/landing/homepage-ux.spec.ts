@@ -64,3 +64,57 @@ test('首页减少动效时隐私演示直接显示设备明文与服务端密�
     );
   }
 });
+
+test('三幕故事可点选、可倒放并能直接跳到示例清单', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('.lp-hero a[href="#sync"]').click();
+  await expect(page.locator('.lp-sync__canvas')).toBeVisible();
+  const chapters = page.locator('.lp-sync__legend button');
+  for (const index of [0, 1, 2, 0]) {
+    await chapters.nth(index).click();
+    await expect(chapters.nth(index)).toHaveAttribute('aria-current', 'step');
+    await page.screenshot({ path: `landing-results/story-${index}.png` });
+    await expect(page.locator('.lp-sync__task')).toHaveAttribute('data-done', String(index === 2));
+  }
+  await page.locator('.lp-sync__try').click();
+  await expect(page.locator('#showcase-title')).toBeInViewport();
+});
+
+test('减少动态效果时不加载 Three，英文故事保留全部三步和下载入口', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 375, height: 812 });
+  const three: string[] = [];
+  page.on('request', request => { if (/\/three-.*\.js/.test(request.url())) three.push(request.url()); });
+  await page.goto('/en/');
+  await page.locator('.lp-hero a[href="#sync"]').click();
+  await page.screenshot({ path: 'landing-results/story-static.png' });
+  await expect(page.locator('.lp-sync__fallback')).toBeVisible();
+  await expect(page.locator('.lp-sync__legend li')).toHaveCount(3);
+  await expect(page.locator('.lp-sync__canvas')).toHaveCount(0);
+  await expect(page.locator('.lp-hero a[href="/en/download/"]')).toHaveCount(1);
+  expect(three).toEqual([]);
+  await assertNoHorizontalOverflow(page);
+});
+
+test('小屏用户能从首页直达下载和对应语言的自建指南，长命令不撑宽页面', async ({ page }) => {
+  for (const [prefix, width] of [['', 390], ['/en', 320]] as const) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(prefix + '/');
+    const download = page.locator('.lp-hero a[href$="/download/"]');
+    await expect(download).toBeInViewport();
+    await download.click();
+    await expect(page).toHaveURL(new RegExp(prefix + '/download/$'));
+    const guide = page.locator('.lp-page__cta a[href$="/docs/selfhost/"]');
+    await expect(guide).toBeInViewport();
+    await guide.click();
+    await expect(page).toHaveURL(new RegExp(prefix + '/docs/selfhost/$'));
+    await page.locator('#difficulty').waitFor();
+    const menu = await page.locator('.lp-docs__menu').boundingBox();
+    const body = await page.locator('.lp-docs__body').boundingBox();
+    expect(menu && body && menu.y + menu.height <= body.y).toBe(true);
+    await page.screenshot({ path: `landing-results/setup-${width}.png` });
+    await assertNoHorizontalOverflow(page);
+    await expect(page.locator('#difficulty .lp-command')).toContainText('cp env.example .env');
+  }
+});

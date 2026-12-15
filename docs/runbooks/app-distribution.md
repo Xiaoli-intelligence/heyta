@@ -79,10 +79,10 @@ scripts/upload-dist.sh --version <batch> \
 产物 URL 形态：
 
 ```
-https://heyta-dist-1380503169.cos.ap-guangzhou.myqcloud.com/app-releases/heyta/latest/heyta-<version>-<platform>.<ext>
+https://dl.waytofuture.cn/app-releases/heyta/<version>/heyta-<version>-<platform>.<ext>
 ```
 
-落地页下载按钮指向 `latest/`（固定名）或解析 `latest/latest.json`（含 version / sha256 / size / 双 URL）。
+落地页读取 `latest/latest.json` 的构建期快照，按钮指向各文件的 `versionedUrl`。
 版本化 URL 不可变（`Cache-Control: immutable`），`latest/` 短缓存（300s）。
 
 **收尾流程里的位置**：`pnpm reinstall:all` 负责证明"四端装的是当前产物"；
@@ -142,8 +142,12 @@ caveat 写的就是"我们验过解包后能起真界面，还没有人在自己
 - **最优先的省流量手段是瘦产物**：Android APK 63MB 含全 ABI，开 arm64-only 拆分一般能砍
   30-40%。⚠️ 改 `apps/mobile/android/app/build.gradle` 的 `splits` 会改变产物路径，
   动之前先确认 `reinstall-all.sh` / 各 verify 脚本引用的是哪个路径 —— **本轮没做**，留作已知优化。
-- 量级判据：月下行 > ~50GB 再在桶前挂腾讯云 CDN（流量单价约省一半）；
-  现阶段挂 CDN 纯属增加复杂度。
+- 官网只为正式包生成下载按钮。清单中的 `versionedUrl` 指向按版本隔离的文件，缓存期一年，
+  同一版本的文件不可覆盖。可变的 `latest/` 与 `latest.json` 保持五分钟缓存。
+- 下载域名接入 CDN 时保留 HTTPS、原始路径、Range 和上述缓存策略。用
+  `dig +short dl.waytofuture.cn` 核对解析，运行 `pnpm verify:downloads-live` 对照清单，
+  再对每个 `versionedUrl` 执行 `curl -sS -r 0-0 -D - -o /dev/null "$url"`，检查 206、
+  `Content-Range` 总长和 `Cache-Control`。缓存策略只说明允许缓存，实际命中需查看边缘响应或分发日志。
 - 已验证的试传：`0.0.0-dev`（macOS zip + Android APK，2026-09-30），匿名 200，
   可随时 `coscli rm` 清掉。⚠️ 那枚 macOS zip 是**没有共享 UI 产物的那一轮**（装上打不开，
   AGENTS §7 第 82 条那一族），所以它虽然能下载也**不算对外发布** —— 落地页对
@@ -209,7 +213,7 @@ node scripts/tools/cos-api.mjs --bucket heyta-dist-1380503169 \
 | iOS | TestFlight 1.0 (3) | Apple 处理 VALID，加入既有内部组；没有公开测试邀请链接 |
 
 - [GitHub 测试版与校验和](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.1)
-- [国内下载清单](https://heyta-dist-1380503169.cos.ap-guangzhou.myqcloud.com/app-releases/heyta/latest/latest.json)
+- [国内下载清单](https://dl.waytofuture.cn/app-releases/heyta/latest/latest.json)
 - [TestFlight 管理入口（需相应账号权限）](https://appstoreconnect.apple.com/apps/6817635248/testflight/ios)
 - [本批产物校验记录](../../apps/web/evidence/ux-closeout/release-2026-10-08/release.json)
 
@@ -227,7 +231,7 @@ node scripts/tools/cos-api.mjs --bucket heyta-dist-1380503169 \
 - Linux：DEB 包内共享 UI 字节对账及解包启动通过；尚未系统安装，验证机沙箱限制仍保留。
 - Web：已部署；390/1440 下登录、注册确认密码与强度、帮助首页/文章导航通过。未发送验证码邮件，不代表生产 SMTP 已验收。
 
-[国内下载清单](https://heyta-dist-1380503169.cos.ap-guangzhou.myqcloud.com/app-releases/heyta/latest/latest.json) 已切换 `1.0.1-test.20261008.2`，四端文件匿名可读，大小及清单 SHA-256 与本机一致。[GitHub 第二批测试版](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.2) 已公开，五个资产 SHA-256 与本机一致。完整校验读数见 [第二批分发证据](../../apps/web/evidence/ux-closeout/release-2026-10-08-b2/release.json)。
+[国内下载清单](https://dl.waytofuture.cn/app-releases/heyta/latest/latest.json) 已切换 `1.0.1-test.20261008.2`，四端文件匿名可读，大小及清单 SHA-256 与本机一致。[GitHub 第二批测试版](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.2) 已公开，五个资产 SHA-256 与本机一致。完整校验读数见 [第二批分发证据](../../apps/web/evidence/ux-closeout/release-2026-10-08-b2/release.json)。
 
 ## 9. 2026-10-08 第三批测试（历史）
 
@@ -235,7 +239,7 @@ node scripts/tools/cos-api.mjs --bucket heyta-dist-1380503169 \
 
 iOS **1.0 (5)** 已上传 TestFlight，Apple 状态 VALID，既有内部测试组关联已 API 回读确认，附中文测试说明。没有创建公开邀请链接，也没有实体 iPhone 安装证据。其余四个平台的第三批下载包已上传，GitHub五个资产的大小及SHA-256均与本机一致，COS latest清单已切换第三批且逐项对账通过。源码快照 `8a7332c365250d1c8136eb8ef7b9d4d31c1839e9` 的22个workspace依赖清单已通过离线冻结锁文件校验；快照修正未覆盖工作树中的服务端开发改动，也未改动用户Git索引或HEAD。
 
-[下载第三批测试版](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.3) · [国内下载清单](https://heyta-dist-1380503169.cos.ap-guangzhou.myqcloud.com/app-releases/heyta/latest/latest.json)。
+[下载第三批测试版](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.3) · [国内下载清单](https://dl.waytofuture.cn/app-releases/heyta/latest/latest.json)。
 
 本批不部署服务端，仍保留 `3880bdd1fd5e8fe3710bd19c5f753947ea89c468`。另一任务的 inbound automation 服务端修改不纳入本次客户端发布；共享包中的可选 worker 接线不表示公网回调功能已交付。该批发布时仅证实小组件 descriptor 注册；后续第五轮已通过 iOS 系统面板添加“今日任务”小组件，见产品 UX 计划的续验证据，尚不代表全部模板与实时刷新通过。
 
@@ -250,7 +254,7 @@ iOS **1.0 (5)** 已上传 TestFlight，Apple 状态 VALID，既有内部测试�
 
 发布来源边界：另一项入站自动化工作在构建期间继续改动客户端接线；本批分别记录实际传输包和安装包哈希，**不声称所有端来自同一个冻结提交**。Git标签记录实施快照，不能代替各端构建输入。本批没有部署服务端，也不表示公网入站自动化已经上线。完整跨端交互矩阵和下一次隔离冻结发布仍在活动Goal清单中。
 
-[国内下载清单](https://heyta-dist-1380503169.cos.ap-guangzhou.myqcloud.com/app-releases/heyta/latest/latest.json) · [TestFlight管理入口](https://appstoreconnect.apple.com/apps/6817635248/testflight/ios) · [第四批发布证据](../../apps/web/evidence/ux-closeout/release-2026-10-08-b4/release.json) · [构建输入边界](../../apps/web/evidence/ux-closeout/release-2026-10-08-b4/source-provenance.json)。[GitHub第四批测试版](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.4)已公开，五个资产大小与SHA-256均与本机一致。
+[国内下载清单](https://dl.waytofuture.cn/app-releases/heyta/latest/latest.json) · [TestFlight管理入口](https://appstoreconnect.apple.com/apps/6817635248/testflight/ios) · [第四批发布证据](../../apps/web/evidence/ux-closeout/release-2026-10-08-b4/release.json) · [构建输入边界](../../apps/web/evidence/ux-closeout/release-2026-10-08-b4/source-provenance.json)。[GitHub第四批测试版](https://github.com/Xaiver03/heyta/releases/tag/v1.0.1-test.20261008.4)已公开，五个资产大小与SHA-256均与本机一致。
 
   ⚠️ 但"传得上去"不等于"能发布"：这两端各自还差**访客装得上**那一格
   （Windows 自签名要先信任证书、Linux 的 `dpkg -i` 未验）。落地页读清单，

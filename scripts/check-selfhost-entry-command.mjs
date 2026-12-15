@@ -505,11 +505,6 @@ const NON_COPIES = [
     reason: 'override 文件自己的头注释，教的是**怎么把镜像 build 出来**（`build`，不是 `up`）。',
   },
   {
-    file: 'server/docker-compose.test.yml',
-    needle: 'docker-compose.build.yml',
-    reason: '内部验收用的 test override 的用法示例（三文件里第三枚是 test 那份，不是 migrate-once）。',
-  },
-  {
     file: 'server/scripts/migrate-deploy.sh',
     needle: 'PRISMA_RECOVERY_CMD=',
     reason: 'CONCURRENTLY 失败后打印的**带外恢复命令**，它是 R7 那条对账的另一端' +

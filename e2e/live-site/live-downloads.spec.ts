@@ -48,17 +48,17 @@ const MANIFEST_HOST = 'heyta-dist-1445543984.cos.ap-guangzhou.myqcloud.com';
  * ⇒ 判据若写死主机，换域名那天会**假装通过**（定位器找不到任何链接 ⇒ 空集相等 ⇒ 绿）。
  * 按路径匹配，**换哪个主机都要求链接在同一条目录下**。
  */
-const ARTIFACT_PATH = '/app-releases/heyta/latest/';
+const ARTIFACT_PATH = '/app-releases/heyta/';
 const TRUTH_URL =
   process.env['HEYTA_LIVE_MANIFEST_URL'] ??
-  `https://${MANIFEST_HOST}${ARTIFACT_PATH}latest.json`;
+  `https://${MANIFEST_HOST}${ARTIFACT_PATH}latest/latest.json`;
 const ROW_IDS = ['web', 'macos', 'ios', 'android', 'windows', 'linux', 'harmony', 'selfhost'];
 /** 注册表里 `via: 'file'` 的那几行；行 id 与清单 key 同名（臂 C 钉住登记）。 */
 const FILE_ROWS = ['macos', 'android', 'windows', 'linux'];
 
 interface Truth {
   readonly version: string;
-  readonly files: Record<string, {name: string; url: string; version?: string; size: number}>;
+  readonly files: Record<string, {name: string; versionedUrl: string; version?: string; size: number}>;
   readonly channels?: Record<string, {url: string}>;
 }
 
@@ -85,7 +85,7 @@ test('线上 /download 的直链集合等于桶里 latest.json 的正式通道�
   await expect(page.locator('.dl-body'), '正文容器是空的').not.toBeEmpty();
 
   const expected = publishedRows(truth);
-  const expectedHrefs = expected.map((id) => truth.files[id]!.url).sort();
+  const expectedHrefs = expected.map((id) => truth.files[id]!.versionedUrl).sort();
   const actualHrefs = (await page.locator(`a[href*="${ARTIFACT_PATH}"]`).evaluateAll((els) =>
     els.map((el) => (el as HTMLAnchorElement).href),
   )).sort();

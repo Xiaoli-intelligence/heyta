@@ -686,36 +686,14 @@ describe('公页指向的仓库文档', () => {
     ).toBeGreaterThanOrEqual(3);
   });
 
-  it('首页与页脚渲染出来的 href 就是那个常量，且没有一个 a 直连内部验收手册', () => {
-    // 🔴 前三条读的都是常量；这条读**DOM**。缺陷的真实形状是"常量改了、某个组件自己抄了一份旧路径"
-    //（页脚的文档分组以前就自己抄过一遍路径，于是"指南搬家"要改两处而漏一处）。
-    const renderedHrefs = ['zh-CN', 'en'].flatMap((locale) => {
-      const view = renderPage('home', locale as Locale);
-      return [...view.querySelectorAll<HTMLAnchorElement>('a[href]')].map((a) => a.getAttribute('href') ?? '');
+  it('首页与页脚都使用当前语言的自建指南，且不直连内部手册', () => {
+    const renderedHrefs = (['zh-CN', 'en'] as const).flatMap((locale) => {
+      const view = renderPage('home', locale);
+      const expected = locale === 'en' ? '/en' + SELF_HOST_GUIDE_URL : SELF_HOST_GUIDE_URL;
+      const hrefs = [...view.querySelectorAll<HTMLAnchorElement>('a[href]')].map((a) => a.getAttribute('href') ?? '');
+      expect(hrefs.filter(h => !h.startsWith('#') && /selfhost/i.test(h))).toEqual([expected, expected]);
+      return hrefs;
     });
-
-    const toGuide = renderedHrefs.filter((h) => h === SELF_HOST_GUIDE_URL);
-    expect(
-      toGuide.length,
-      `渲染出来的页面上一个指向自建指南的链接都没有（中英两版共 ${String(renderedHrefs.length)} 个 a）` +
-        ' ⇒ 常量没被渲染出来，这条判据会变成空转',
-    ).toBeGreaterThan(0);
-
-    // 🔴 上面那一条**单独是不够的**：2026-10-03 实测，把 `Footer.tsx` 改成自己抄一份
-    // `/docs/selfhost`（少一个尾斜杠）时它照样绿 —— 因为自建区那一处仍然用的常量，
-    // "至少有一个链接等于常量"就成立了。真正要判的是**集合**：
-    // 页面上所有指向自建指南的 href，只许有常量这一个值。
-    const guideish = [
-      ...new Set(
-        renderedHrefs.filter((h) => !h.startsWith('#') && /selfhost/i.test(h)),
-      ),
-    ].sort();
-    expect(
-      guideish,
-      `公页上指向自建指南的 href 不止一个值（实得 ${guideish.join(' , ')}）` +
-        ` ⇒ 有组件自己抄了一份路径，而"指南搬家"就又要改两处了`,
-    ).toEqual([SELF_HOST_GUIDE_URL]);
-
     const internal = [...new Set(renderedHrefs.filter((h) => h.includes('local-server-verification')))];
     expect(
       internal,

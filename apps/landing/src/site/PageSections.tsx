@@ -80,7 +80,15 @@ export function RichText({ text }: { text: string }): React.JSX.Element {
       {tokenize(text).map((token, index) => {
         const key = `${index}-${token.kind}`;
         if (token.kind === 'strong') return <strong key={key}>{token.value}</strong>;
-        if (token.kind === 'code') return <code key={key}>{token.value}</code>;
+        if (token.kind === 'code') {
+          const command = token.value.includes('\n') || token.value.startsWith('docker compose ');
+          if (!command) return <code key={key}>{token.value}</code>;
+          // 只在路径分隔处增加可选断行，复制后仍是完整的一条命令。
+          const parts = token.value.split(/(?=\/[\w.-])/);
+          return <code key={key} className="lp-command">
+            {parts.flatMap((part, i) => i === 0 ? [part] : [<wbr key={i} />, part])}
+          </code>;
+        }
         return <span key={key}>{token.value}</span>;
       })}
     </>
@@ -192,19 +200,15 @@ export function PageHead({
   visual,
   cta = true,
   primaryCta,
+  secondaryCta,
 }: {
   page: SitePage;
   visual?: ReactNode;
   /**
-   * 覆盖页头那颗主行动按钮的落点与文案。
-   *
-   * 🔴 只有 `/download` 会传它，理由与"主 CTA 按访问者这台机器挑那一端"是同一件事：
-   * 下载页的第一行动点应当落在**访客自己那一端**，而不是一个通用的应用入口。
-   * 落点仍然是**页内锚点**（指向下面那条平台行 / 全部下载），不新增任何外部直链 ——
-   * 外链的唯一来源照旧是发布清单（`scripts/check-downloads.mjs` 臂 A）。
-   * 其余页面不传，行为与本改动之前逐字相同。
+   * 下载页可优先展示当前平台的获取入口，缺包时转到已配置的网页版。
    */
   primaryCta?: { href: string; label: string; external?: boolean };
+  secondaryCta?: { href: string; label: string };
   /**
    * 页头要不要那颗主行动按钮。**默认 `true`**（所有子页面照旧）。
    *
@@ -279,6 +283,9 @@ export function PageHead({
                   {ctaLabel}
                 </a>
               </Magnetic>
+              {secondaryCta && (
+                <a className="lp-btn lp-btn--secondary" href={secondaryCta.href}>{secondaryCta.label}</a>
+              )}
             </motion.p>
           ) : null}
         </motion.div>
@@ -441,6 +448,7 @@ export function SiteSubPage({
   notes,
   visual,
   primaryCta,
+  secondaryCta,
   children,
 }: {
   page: SitePage;
@@ -449,11 +457,12 @@ export function SiteSubPage({
   visual?: ReactNode;
   /** 透传页头主行动按钮的覆盖（只有 `/download` 用，见 `PageHead` 的说明）。 */
   primaryCta?: { href: string; label: string; external?: boolean };
+  secondaryCta?: { href: string; label: string };
   children?: ReactNode;
 }): React.JSX.Element {
   return (
     <>
-      <PageHead page={page} visual={visual} primaryCta={primaryCta} />
+      <PageHead page={page} visual={visual} primaryCta={primaryCta} secondaryCta={secondaryCta} />
       <div className="lp-section">
         <PageSections sections={sections} notes={notes}>
           {children}

@@ -23,7 +23,7 @@
  *   ④ 三步开始。
  *   ⑤ 安全与校验（官方渠道 + 版本/大小/SHA + 校验值）。
  *
- * 铁律：Hero 的主 CTA 落点是**页内锚点**（指向下面那条平台行 / 全部下载），不是文件直链 ——
+ * Hero 仅跳到有产物的平台行、全部平台或已配置的网页版。
  * 直链的唯一来源照旧是发布清单；这里多一条外链就等于给这一页加了第二个事实源。
  */
 
@@ -45,7 +45,6 @@ import '../styles/download.css';
 import { AppWindow } from '../mockup/AppWindow.js';
 import { MobileAppWindow, type MobileMockView } from '../mockup/MobileAppWindow.js';
 import {
-  DOWNLOAD_ROWS,
   detectRow,
   formatReleaseDate,
   formatSize,
@@ -56,7 +55,7 @@ import {
   type ResolvedRow,
 } from '../site/downloads.js';
 import { KeyText, RichText, SiteSubPage } from '../site/PageSections.js';
-import { siteCta, useSelfHostHref } from '../site/cta.js';
+import { siteCta } from '../site/cta.js';
 import { pageById, type SitePage } from '../site/pages.js';
 import { siteHref } from '../site/paths.js';
 
@@ -88,7 +87,8 @@ export function DownloadPage({
   const locale = useLocale();
   const rows = resolveRows(manifest);
   const cta = siteCta(page, locale);
-  const selfHostHref = useSelfHostHref();
+  const selfHostHref = siteHref(pageById('selfhost'), locale);
+  const hasFiles = rows.some(({ state }) => state === 'file-ready');
   const detected = detectRow(window.navigator.userAgent);
   const recommendedId = detected?.id ?? null;
   const recommended =
@@ -96,17 +96,19 @@ export function DownloadPage({
   const heroCta = resolveHeroCta(recommended, cta, t);
 
   return (
-    <SiteSubPage page={page} sections={[]} visual={<HeroStage />} primaryCta={heroCta}>
+    <SiteSubPage
+      page={page}
+      sections={[]}
+      visual={<HeroStage />}
+      primaryCta={heroCta}
+      secondaryCta={{ href: selfHostHref, label: t('site.download.selfhost.cta') }}
+    >
       <div className="dl-body">
         <Finder
-          labelKey={
-            recommendedId === null
-              ? null
-              : (DOWNLOAD_ROWS.find((row) => row.id === recommendedId)?.labelKey ??
-                ('site.download.row.web.name' as MessageKey))
-          }
+          labelKey={recommended?.row.labelKey ?? null}
           confident={detected?.confident ?? false}
-          webHref={cta.href}
+          webHref={cta.external ? cta.href : null}
+          unavailable={recommended?.state === 'pending' || recommended?.state === 'none'}
         />
 
         <section id="download-all" className="dl-block" aria-labelledby="dl-rows-title">
@@ -131,9 +133,7 @@ export function DownloadPage({
 
         <ScreensShowcase />
 
-        <StepsSection />
-
-        <VerifyBlock version={manifest.version} releasedAt={manifest.releasedAt} locale={locale} />
+        {hasFiles && <><StepsSection /><VerifyBlock /></>}
 
         <p className="lp-note">
           <RichText text={t('site.download.note')} />{' '}
@@ -146,34 +146,22 @@ export function DownloadPage({
   );
 }
 
-/**
- * Hero 主 CTA 落点 —— **只落在页内锚点**。
- *
- * 规则：认出你这一端就落到那条平台行（真实出口就在那一行里），认不出就落到"全部下载"。
- * 全程不产生第二条文件/商店直链 —— 那是发布清单的事，见文件头铁律。
- */
+// 有包时先让用户查看架构和安装条件，否则直达可用的网页版。
 function resolveHeroCta(
   recommended: ResolvedRow | undefined,
   cta: ReturnType<typeof siteCta>,
   t: (key: MessageKey) => string,
 ): { href: string; label: string; external?: boolean } {
-  if (recommended === undefined) {
-    return { href: '#download-all', label: t('site.download.hero.ctaAll') };
+  if (recommended?.state === 'file-ready' || recommended?.state === 'store') {
+    return {
+      href: `#dl-${recommended.row.id}`,
+      label: `${t('site.download.hero.ctaView')} ${t(recommended.row.labelKey)}`,
+      external: false,
+    };
   }
-  const { row } = recommended;
-  const name = t(row.labelKey);
-  switch (recommended.state) {
-    case 'file-ready':
-      return { href: `#dl-${row.id}`, label: `${t('site.download.get')} ${name}` };
-    case 'store':
-      return { href: `#dl-${row.id}`, label: `${t('site.download.join')} ${name}` };
-    case 'open':
-      return { href: cta.href, label: t(cta.labelKey), external: cta.external };
-    case 'guide':
-      return { href: `#dl-${row.id}`, label: t('site.download.selfhost.cta') };
-    default:
-      return { href: `#dl-${row.id}`, label: t('site.download.hero.ctaView') };
-  }
+  return cta.external
+    ? { href: cta.href, label: t('site.download.finder.web'), external: true }
+    : { href: '#download-all', label: t('site.download.hero.ctaAll'), external: false };
 }
 
 /**
@@ -186,10 +174,12 @@ function Finder({
   labelKey,
   confident,
   webHref,
+  unavailable,
 }: {
   readonly labelKey: MessageKey | null;
   readonly confident: boolean;
-  readonly webHref: string;
+  readonly webHref: string | null;
+  readonly unavailable: boolean;
 }): React.JSX.Element {
   if (labelKey === null) {
     return (
@@ -204,8 +194,8 @@ function Finder({
         <KeyText messageKey={labelKey} />
       </span>
       {/* sure 与 ask 的区别只有一句：Mac 那一行既读不出芯片，iPad 也自称 Macintosh。 */}
-      <KeyText messageKey={confident ? 'site.download.finder.sure' : 'site.download.finder.ask'} />
-      {!confident && (
+      <KeyText messageKey={unavailable ? 'site.download.unavailable' : confident ? 'site.download.finder.sure' : 'site.download.finder.ask'} />
+      {webHref && !unavailable && !confident && (
         <a className="dl-link" href={webHref}>
           <KeyText messageKey="site.download.finder.web" />
         </a>
@@ -277,7 +267,7 @@ function DownloadCard({
   const hasExit =
     resolved.state === 'file-ready' ||
     resolved.state === 'store' ||
-    resolved.state === 'open' ||
+    (resolved.state === 'open' && cta.external) ||
     resolved.state === 'guide';
 
   return (
@@ -303,11 +293,13 @@ function DownloadCard({
           ) : null}
         </div>
 
-        <p className="lp-prose dl-card__body">
+        {hasExit && <p className="lp-prose dl-card__body">
           <KeyText messageKey={row.bodyKey} />
-        </p>
+        </p>}
+        {resolved.state === 'open' && !cta.external &&
+          <p className="dl-gap"><KeyText messageKey="site.download.webMissing" /></p>}
 
-        {row.archKey === undefined ? null : (
+        {!hasExit || row.archKey === undefined ? null : (
           <p className="dl-arch">
             <KeyText messageKey="site.download.arch" />
             <KeyText messageKey={row.archKey} />
@@ -315,7 +307,7 @@ function DownloadCard({
         )}
 
         {resolved.state === 'file-ready' ? (
-          <FileMeta file={resolved.file} version={version} releasedAt={releasedAt} locale={locale} />
+          <FileMeta file={resolved.file} version={resolved.file.version ?? version} releasedAt={resolved.file.releasedAt ?? releasedAt} locale={locale} />
         ) : null}
 
         {resolved.state === 'pending' || resolved.state === 'none' ? (
@@ -333,7 +325,7 @@ function DownloadCard({
 
       <div className="dl-card__action">
         {resolved.state === 'file-ready' ? (
-          <a className="lp-btn lp-btn--primary" href={resolved.file.url} rel="noopener noreferrer">
+          <a className="lp-btn lp-btn--primary" href={resolved.file.versionedUrl} rel="noopener noreferrer">
             <KeyText messageKey="site.download.get" />
           </a>
         ) : null}
@@ -346,7 +338,7 @@ function DownloadCard({
             <KeyText messageKey="site.download.join" />
           </a>
         ) : null}
-        {resolved.state === 'open' ? (
+        {resolved.state === 'open' && cta.external ? (
           <a
             className="lp-btn lp-btn--primary"
             href={cta.href}
@@ -547,21 +539,8 @@ function StepsSection(): React.JSX.Element {
   );
 }
 
-/**
- * 安全与校验：「页面上这个版本号是从哪来的」。
- *
- * 没有这一块，`1.0.0` 就是一个无来源的数字：访客无法判断它是否与桶里那份字节同一轮，
- * 而我们自己在评审时也看不出它漂了。
- */
-function VerifyBlock({
-  version,
-  releasedAt,
-  locale,
-}: {
-  readonly version: string;
-  readonly releasedAt: string;
-  readonly locale: 'zh-CN' | 'en';
-}): React.JSX.Element {
+// 版本与日期归属单个文件，不展示混合清单的批次号。
+function VerifyBlock(): React.JSX.Element {
   return (
     <section id="verify" className="dl-verify" aria-labelledby="dl-verify-title">
       <h2 id="dl-verify-title" className="lp-h2 dl-h2">
@@ -572,12 +551,6 @@ function VerifyBlock({
       </p>
       <p className="dl-verify__official">
         <KeyText messageKey="site.download.verify.official" />
-      </p>
-      <p className="dl-verify__stamp">
-        <KeyText messageKey="site.download.verify.channel" />
-        <code>{version}</code>
-        <KeyText messageKey="site.download.verify.at" />
-        <time dateTime={releasedAt}>{formatReleaseDate(releasedAt, locale)}</time>
       </p>
     </section>
   );

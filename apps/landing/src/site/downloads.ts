@@ -44,6 +44,7 @@ export interface ReleaseFile {
    * 旧快照没有这个字段时回落到批次号（`upload-dist.sh` 从这一轮起会写它）。
    */
   readonly version?: string;
+  readonly releasedAt?: string;
   readonly url: string;
   readonly versionedUrl: string;
   readonly sha256: string;
@@ -82,7 +83,7 @@ export type ManifestKey = 'macos' | 'windows' | 'linux' | 'android';
 export type DownloadVia =
   /** 不装任何东西：打开就用（网页版）。 */
   | 'open'
-  /** 自己架一套：落点在首页那一节，不另建第二份说明。 */
+  /** 自建入口直接打开对应语言的站内指南。 */
   | 'guide'
   /** 装一个文件：只有清单里真有这一项时才给按钮。 */
   | 'file'
@@ -341,8 +342,16 @@ export function releaseManifest(raw: unknown = manifestJson): ReleaseManifest {
     // 混进上一轮的字节的形状是"URL 与版本号都好看，但那是别的构建"。
     if (typeof file?.name === 'string' && typeof manifest.version === 'string') {
       const own = file.version ?? manifest.version;
-      if (!file.name.startsWith(`heyta-${own}-`) || !file.url?.endsWith(`/${file.name}`)) {
+      if (!file.name.startsWith(`heyta-${own}-`) || typeof file.url !== 'string' || !file.url.endsWith(`/${file.name}`)) {
         problems.push(`${key}: name/url 与 version 对不上（${file.name}）`);
+      }
+      // 下载用同一发布域名的版本目录，以免 latest 的短缓存覆盖各端版本。
+      if (typeof file.url !== 'string' || !file.url.endsWith(`/latest/${file.name}`) ||
+          file.versionedUrl !== file.url.replace(`/latest/${file.name}`, `/${own}/${file.name}`)) {
+        problems.push(`${key}: versionedUrl 与发布地址或文件版本不符`);
+      }
+      if (file.releasedAt !== undefined && !Number.isFinite(Date.parse(file.releasedAt))) {
+        problems.push(`${key}: releasedAt 无效`);
       }
     }
   }

@@ -10,6 +10,8 @@
     min-block-size: auto;
   }
 
+  .lp-nav__bar { justify-content: space-between; }
+
   .lp-nav__links {
     display: none;
   }
@@ -208,99 +210,122 @@
    同步：全宽 WebGL 场景
    ════════════════════════════════════════════════════════════ */
 
+/* 故事用原生滚动。占位与动效高度相同，点击后面的锚点无需等画布加载。 */
+#sync .lp-deferred:empty,
+.lp-sync-loading,
+.lp-sync[data-animated='true'] { block-size: 220svh; }
 .lp-sync {
-  padding-block-start: calc(var(--ht-space-16) * 1.75);
+  background: radial-gradient(ellipse at 72% 46%, color-mix(in srgb, var(--ht-color-primary) 11%, transparent), transparent 56%),
+    var(--ht-color-surface);
 }
-
-.lp-sync__head {
-  max-inline-size: var(--ht-layout-prose-max);
-  margin-block-end: var(--ht-space-12);
+.lp-sync[data-animated='false'] .lp-sync__stage { padding-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-8)); }
+.lp-sync__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  padding-block: var(--ht-space-12);
 }
-
+.lp-sync[data-animated='true'] .lp-sync__stage {
+  position: sticky;
+  inset-block-start: 0;
+  block-size: 100svh;
+  padding-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-8));
+}
+.lp-sync__head { position: relative; }
+.lp-sync__legend {
+  padding: 0;
+  margin-block: var(--ht-space-6);
+  list-style: none;
+}
+.lp-sync__legend button,
+.lp-sync[data-animated='false'] li {
+  display: flex;
+  gap: var(--ht-space-4);
+  color: var(--ht-color-foreground-muted);
+  padding-block: var(--ht-space-3);
+  text-align: start;
+  font-size: var(--ht-font-size-lg);
+  line-height: var(--ht-line-height-relaxed);
+}
+.lp-sync__legend button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  padding-inline: 0;
+  width: 100%;
+  font-family: inherit;
+}
+.lp-sync__legend button[aria-current],
+.lp-sync__legend button:hover,
+.lp-sync__legend li > span strong { color: var(--ht-color-foreground); }
+.lp-sync__index {
+  font-variant-numeric: tabular-nums;
+  border-block-start: var(--ht-border-width-thin) solid currentColor;
+  min-inline-size: 2em;
+}
+.lp-sync__legend button[aria-current] .lp-sync__index,
+.lp-sync__legend button[aria-current] strong,
+.lp-sync__try { color: var(--ht-color-primary); }
+.lp-sync__detail {
+  display: block;
+  font-size: var(--ht-font-size-sm);
+  margin-block-start: var(--ht-space-1);
+}
 .lp-sync__holder {
   position: relative;
-  inline-size: 100%;
-  /* 用 vh 而不是固定高度：3D 场景的观感与视口高度强相关，
-     固定高度在矮屏上会把场景压扁。 */
-  block-size: 68vh;
-  min-block-size: 24rem;
-  max-block-size: 44rem;
+  block-size: min(65svh, 35rem);
+  min-inline-size: 0;
 }
-
-.lp-sync__canvas {
+.lp-sync__canvas, .lp-sync__fallback {
+  display: block;
   inline-size: 100%;
   block-size: 100%;
-  display: block;
 }
-
-.lp-sync__legend {
-  position: absolute;
-  inset-block-end: var(--ht-space-6);
-  inset-inline-start: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: var(--ht-space-5);
-  padding: var(--ht-space-2) var(--ht-space-4);
-  border-radius: var(--ht-radius-full);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border);
-  background: var(--ht-material-chrome-tint);
-  backdrop-filter: blur(var(--ht-blur-chrome));
-  -webkit-backdrop-filter: blur(var(--ht-blur-chrome));
-  font-size: var(--ht-font-size-xs);
-  color: var(--ht-color-foreground-muted);
-  white-space: nowrap;
-}
-
-.lp-sync__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ht-space-2);
-}
-
-.lp-sync__dot {
-  inline-size: var(--ht-space-2);
-  block-size: var(--ht-space-2);
-  border-radius: var(--ht-radius-full);
-  background: var(--ht-color-primary);
-}
-
-.lp-sync__dot--plain {
-  background: var(--ht-color-foreground);
-}
-
-/* ── WebGL 拿不到上下文时的静态替代 ──────────────────────────
-   与 canvas 同一套呈现语言（节点 + 连线 + 数据包），只是不画 3D。
-   位置与 canvas 一致（填满 holder），所以降级不会改变页面高度。 */
 .lp-sync__fallback {
-  position: absolute;
-  inset: 0;
+  color: var(--ht-color-primary);
   display: grid;
   place-items: center;
 }
-
-.lp-sync__graph {
-  inline-size: min(100%, 42rem);
-  block-size: auto;
-  /* 让 SVG 里的 `currentColor` 跟着主题走 */
-  color: var(--ht-color-primary);
+.lp-sync__fallback svg { inline-size: 84%; }
+.lp-sync__task {
+  position: absolute;
+  inset-block-end: 4%;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-3);
+  padding: var(--ht-space-3) var(--ht-space-5);
+  background: var(--ht-color-surface);
+  box-shadow: var(--ht-shadow-md);
+  border-radius: var(--ht-radius-lg);
+  white-space: nowrap;
+  font-size: var(--ht-font-size-base);
 }
-
-.lp-sync__graph-edges line {
-  stroke: var(--ht-color-border);
-  stroke-width: var(--ht-border-width-thin);
+.lp-sync__task span {
+  display: grid;
+  place-items: center;
+  color: var(--ht-color-on-primary);
+  inline-size: 1.1em;
+  block-size: 1.1em;
+  border: var(--ht-border-width-thin) solid var(--ht-color-primary);
+  border-radius: var(--ht-radius-full);
 }
-
-.lp-sync__graph-nodes circle {
-  fill: var(--ht-material-chrome-tint);
-  stroke: currentColor;
-  stroke-width: var(--ht-border-width-thin);
+.lp-sync__task[data-done='true'] { text-decoration: line-through; }
+.lp-sync__task[data-done='true'] span { background: var(--ht-color-primary); }
+@media (max-width: 48rem) {
+  .lp-sync__stage { grid-template-columns: 1fr; align-content: center; }
+  .lp-sync__legend { margin-block: var(--ht-space-2); }
+  .lp-sync__legend button, .lp-sync[data-animated='false'] li {
+    font-size: var(--ht-font-size-base);
+    gap: var(--ht-space-2);
+    padding-block: var(--ht-space-2);
+  }
+  .lp-sync__holder { block-size: min(39svh, 24rem); }
+  .lp-sync__task { inset-block-end: 0; font-size: var(--ht-font-size-sm); }
+  .lp-sync__stage { padding-block-end: var(--ht-space-4); }
 }
-
-/* 数据包用实心，和空心的设备节点区分开 —— 这也是图例里两个点色差的由来。 */
-.lp-sync__graph-packets circle {
-  fill: currentColor;
-}
-
 /* ════════════════════════════════════════════════════════════
    隐私：逐字加密
    ════════════════════════════════════════════════════════════ */
@@ -772,7 +797,6 @@
 
 @media (max-width: 640px) {
   .lp-section,
-  .lp-sync,
   .lp-footer {
     padding-block-start: calc(var(--ht-space-16) * 1.1);
   }
@@ -800,10 +824,6 @@
   .lp-footer__brand {
     grid-column: auto;
   }
-
-  .lp-sync__holder {
-    block-size: 50vh;
-  }
 }
 
 .lp-nav__signin {
@@ -815,4 +835,72 @@
   padding: var(--ht-space-1) var(--ht-space-4);
   block-size: 2.25rem;
   white-space: nowrap;
+}
+
+.lp-sync__step, .lp-sync__current { display: none; }
+@media (max-width: 48rem) {
+  .lp-sync .lp-sync__stage { padding-inline: var(--ht-space-6); }
+  .lp-sync .lp-h2 { font-size: var(--ht-font-size-2xl); }
+  .lp-sync[data-animated='true'] .lp-sync__stage {
+    align-content: center;
+    row-gap: var(--ht-space-4);
+  }
+  .lp-sync[data-animated='true'] .lp-sync__legend {
+    display: flex;
+    gap: var(--ht-space-3);
+    margin-block: var(--ht-space-6);
+  }
+  .lp-sync__legend li { flex: 1; }
+  .lp-sync__legend button {
+    justify-content: center;
+    align-items: center;
+    min-block-size: var(--ht-touch-target-min);
+    font-size: var(--ht-font-size-sm);
+    border-block-start: var(--ht-border-width-thick) solid var(--ht-color-border);
+  }
+  .lp-sync__legend button[aria-current] {
+    color: var(--ht-color-primary);
+    border-color: currentColor;
+  }
+  .lp-sync__legend button .lp-sync__summary { display: none; }
+  .lp-sync__legend button .lp-sync__index { min-inline-size: auto; border: 0; }
+  .lp-sync__step, .lp-sync__current { display: block; }
+  .lp-sync__current { min-block-size: 8.25rem; }
+  .lp-sync__current h3 {
+    font-weight: var(--ht-font-weight-semibold);
+    font-size: var(--ht-font-size-xl);
+    line-height: var(--ht-line-height-tight);
+  }
+  .lp-sync__current p {
+    text-wrap: balance;
+    margin-block-start: var(--ht-space-3);
+    line-height: 1.75;
+    color: var(--ht-color-foreground-muted);
+  }
+  .lp-sync__try { font-size: var(--ht-font-size-sm); }
+  .lp-sync[data-animated='false'] li { padding-block: var(--ht-space-4); gap: var(--ht-space-4); }
+  .lp-sync__detail { line-height: 1.75; margin-block-start: var(--ht-space-2); }
+  .lp-sync[data-animated='false'] .lp-sync__stage { padding-block-end: var(--ht-space-12); }
+}
+@media (max-width: 48rem) and (max-height: 46rem) {
+  .lp-sync__holder { block-size: 31svh; }
+  .lp-sync__canvas { transform: translateY(calc(-1 * var(--ht-space-4))); }
+  .lp-sync[data-animated='true'] .lp-sync__legend { margin-block: var(--ht-space-3); }
+  .lp-sync__current { min-block-size: 7.5rem; }
+  .lp-sync__current p { font-size: var(--ht-font-size-sm); }
+}
+@media (max-width: 40rem) {
+  .lp #showcase, .lp #selfhost, .lp #pricing, .lp #privacy {
+    scroll-margin-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-4));
+  }
+  .lp-section > .lp-wrap, .lp-showcase-interactive > .lp-wrap { padding-inline: var(--ht-space-6); }
+  .lp-showcase-interactive .lp-showcase-interactive__eyebrow { display: none; }
+  .lp-showcase-interactive .lp-section__lede { margin-block-start: 0; }
+  .lp-showcase-interactive .lp-showcase-interactive__inner { gap: var(--ht-space-8); }
+  .lp-section__head .lp-h2, #showcase-title { line-height: 1.35; font-size: var(--ht-font-size-2xl); }
+  .lp-section__head .lp-section__lede { line-height: 1.75; text-wrap: balance; }
+  .lp-selfhost .lp-step { grid-template-columns: auto 1fr; gap: var(--ht-space-4); }
+  .lp-selfhost .lp-step__index { display: none; }
+  .lp-step__body { margin-block-start: var(--ht-space-2); line-height: 1.75; }
+  .lp-selfhost .lp-steps { gap: var(--ht-space-6); }
 }

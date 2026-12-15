@@ -20,7 +20,7 @@
 .lp-docs-site .lp-docs__body { max-inline-size: var(--ht-layout-prose-max); align-content: start; }
 .lp-docs__page-head { margin-block-end: var(--ht-space-4); }
 .lp-docs__page-head h1 { margin: 0; }
-.lp-docs__page-head p { margin-block: var(--ht-space-3) 0; color: var(--ht-color-foreground-muted); }
+.lp-docs__page-head p { text-wrap: balance; margin-block: var(--ht-space-3) 0; color: var(--ht-color-foreground-muted); }
 .lp-docs-site .lp-docs__toc { inset-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-6)); }
 .lp-docs-site .lp-docs__nav { max-block-size: calc(100dvh - var(--ht-layout-header-height) - var(--ht-space-8)); overflow-y: auto; }
 .lp-docs-site .lp-docs__body .lp-page__section { padding-block: var(--ht-space-5); }
@@ -35,14 +35,50 @@
   .lp-docs-site .lp-docs > .lp-docs__nav { display: none; }
   .lp-docs-site .lp-docs__drawer .lp-docs__nav { display: grid; max-block-size: none; }
   .lp-docs-site #main { padding-block: var(--ht-space-5) var(--ht-space-8); }
-  /* The fixed "文档目录" trigger sits over the lower-right edge of the page.
-     Keep a real reading safe-area below the article so it never covers the last
-     paragraph or link, including devices with a home-indicator inset. */
-  .lp-docs-site .lp-docs__body {
-    max-inline-size: 100%;
-    padding-block-end: calc(var(--ht-space-16) + var(--ht-space-8) + env(safe-area-inset-bottom));
-  }
+  .lp-docs-site .lp-docs { row-gap: var(--ht-space-4); }
+  .lp-docs-site .lp-docs__body { max-inline-size: 100%; }
 }
 
 .lp-docs__drawer-close { display: flex; align-items: center; justify-content: center; margin-inline-start: auto; min-block-size: var(--ht-touch-target-min); min-inline-size: var(--ht-touch-target-min); color: var(--ht-color-foreground); background: transparent; border: 0; border-radius: var(--ht-radius-md); }
 .lp-docs__drawer-close:hover { background: var(--ht-color-hover); }
+
+/* 长命令和仓库地址在正文宽度内换行，保留完整可复制的内容。 */
+.lp-docs-site .lp-docs__body {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 40rem) {
+  .lp-docs-site .lp-list { gap: var(--ht-space-4); }
+  .lp-docs-site :is(.lp-prose, .lp-list li) { line-height: 1.8; }
+}
+
+.lp-docs-site .lp-prose .lp-command {
+  display: block;
+  margin-block: var(--ht-space-4);
+  padding: var(--ht-space-4);
+  background: var(--ht-color-surface);
+  color: var(--ht-color-foreground);
+  font-size: var(--ht-font-size-sm);
+  border-radius: var(--ht-radius-md);
+  white-space: pre-wrap;
+  user-select: all;
+}
+@media (max-width: 32rem) {
+  .lp-docs-site .lp-docs-topnav { position: relative; }
+  .lp-docs-site .lp-docs-topnav__inner {
+    flex-wrap: wrap;
+    gap: var(--ht-space-1) var(--ht-space-2);
+    padding-block: var(--ht-space-3) var(--ht-space-1);
+  }
+  .lp-docs-site .lp-docs-topnav__actions { gap: var(--ht-space-2); }
+  .lp-docs-site .lp-docs-topnav .lp-docs__search {
+    order: 1;
+    flex-basis: 100%;
+    max-inline-size: none;
+  }
+}
+@media (max-width: 23rem) {
+  .lp-docs-site .lp-docs-topnav__inner { padding-inline: var(--ht-space-4); }
+  .lp-docs-site .lp-docs-topnav__cta { padding-inline: var(--ht-space-2); }
+  .lp-docs-site .lp-docs-topnav__home { padding-inline: 0; }
+}

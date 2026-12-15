@@ -11,7 +11,7 @@
  * 而不是各自 `createRoot` 一次：脚手架的三个前提只住在一处（见那个文件头）。
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { CATALOGS } from '@heyta/i18n';
 import { LOCALES, type MessageKey } from '@heyta/i18n/provider';
@@ -33,7 +33,7 @@ installPageRenderer();
 /** 分发桶的域名。**这一条字符串只许出现在测试里**：源码里出现就意味着有人手写了直链。 */
 const BUCKET = 'heyta-dist-1380503169.cos.ap-guangzhou.myqcloud.com';
 /** 产物直链的路径前缀（与主机无关；主机为什么换过见 bucketLinks 的注释）。 */
-const ARTIFACT_PATH = '/app-releases/heyta/latest/';
+const ARTIFACT_PATH = '/app-releases/heyta/';
 
 function fileAt(platform: string, version: string) {
   const name = `heyta-${version}-${platform}.bin`;
@@ -111,7 +111,7 @@ function cardCount(view: HTMLElement): number {
 describe('清单决定出口：三种状态，同一把尺', () => {
   it('正向对照：已发布时每一条产物都在页面上给出逐字相同的直链', () => {
     const view = renderPage('download', 'zh-CN', { manifest: PUBLISHED });
-    const expected = Object.values(PUBLISHED.files).map((file) => file.url);
+    const expected = Object.values(PUBLISHED.files).map((file) => file.versionedUrl);
     expect(bucketLinks(view).sort()).toEqual([...expected].sort());
   });
 
@@ -177,7 +177,7 @@ describe('清单决定出口：三种状态，同一把尺', () => {
       },
     };
     const view = renderPage('download', 'zh-CN', { manifest: mixed });
-    expect(bucketLinks(view)).toEqual([publishedFile('macos').url]);
+    expect(bucketLinks(view)).toEqual([publishedFile('macos').versionedUrl]);
     expect(view.querySelector('#dl-android a.lp-btn')).toBeNull();
     // 正向对照：另一端的按钮真的画出来了 —— 否则"只有一条"会因为整页没按钮而恒绿。
     expect(view.querySelector('#dl-macos a.lp-btn')).not.toBeNull();
@@ -374,5 +374,40 @@ describe('发布清单的校验（错了要响亮，不要安静地画出一个�
   it('阳性对照：白名单本身不是空的，且合法通道不会误抛', () => {
     expect(OFFICIAL_STORE_HOSTS.length).toBeGreaterThan(0);
     expect(() => releaseManifest(PUBLISHED)).not.toThrow();
+  });
+});
+
+describe('获取路径和缓存', () => {
+  it('只有测试包时直接打开网页版，不显示测试批次与安装步骤', () => {
+    vi.stubEnv('VITE_APP_URL', 'https://app.example.com/app/');
+    const view = renderPage('download', 'zh-CN', { manifest: DEV_CHANNEL });
+    expect(view.querySelector('.lp-page__cta a')?.getAttribute('href')).toBe('https://app.example.com/app?lang=zh-CN');
+    expect(view.querySelector('#verify')).toBeNull();
+    expect(view.textContent).not.toContain(DEV_CHANNEL.version);
+    expect(view.querySelector('#dl-selfhost a')?.getAttribute('href')).toBe('/docs/selfhost/');
+  });
+
+  it('未配置应用时不把自建冒充网页版，英文用户直达英文指南', () => {
+    vi.stubEnv('VITE_APP_URL', '');
+    const view = renderPage('download', 'en', { manifest: EMPTY });
+    expect(view.querySelector('#dl-web a')).toBeNull();
+    expect(view.querySelector('#dl-selfhost a')?.getAttribute('href')).toBe('/en/docs/selfhost/');
+    expect(view.querySelector('.lp-page__cta a')?.getAttribute('href')).toBe('#download-all');
+  });
+
+  it('混合发版时显示每个文件对应的版本和日期', () => {
+    const macos = { ...fileAt('macos', '2.0.0'), version: '2.0.0', releasedAt: '2026-11-12T00:00:00Z' };
+    const manifest = { ...PUBLISHED, files: { ...PUBLISHED.files, macos } };
+    const view = renderPage('download', 'zh-CN', { manifest });
+    expect(view.querySelector<HTMLTimeElement>('#dl-macos time')?.dateTime).toBe(macos.releasedAt);
+    expect(view.querySelector('#dl-macos .dl-meta__row:nth-child(2) dd')?.textContent).toBe(macos.version);
+    expect(view.querySelector('#dl-macos a')?.getAttribute('href')).toBe(macos.versionedUrl);
+  });
+
+  it('版本链接必须与清单同源，且目录与文件版本一致', () => {
+    const macos = publishedFile('macos');
+    for (const versionedUrl of [macos.url, macos.versionedUrl.replace(BUCKET, 'example.invalid'), '']) {
+      expect(() => releaseManifest({ ...PUBLISHED, files: { macos: { ...macos, versionedUrl } } })).toThrow(/versionedUrl/);
+    }
   });
 });
