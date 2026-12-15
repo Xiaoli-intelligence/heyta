@@ -60,7 +60,10 @@ const CASES = [
     name: '自建指南「完整步骤在哪」段',
     section: '#full-steps',
     path: { 'zh-CN': '/docs/selfhost/', en: '/en/docs/selfhost/' },
-    anchor: { 'zh-CN': '逐字是同一条', en: 'byte-for-byte the same one' },
+    anchor: {
+      'zh-CN': '请查阅源码仓库中的自建手册 docs/runbooks/self-host.md',
+      en: 'see docs/runbooks/self-host.md in the source repository',
+    },
     forbidden: ['每句都对得上', 'they agree with every sentence'],
     removed: '「跟这一页讲的每句都对得上」那句无门禁的全称承诺（G-71）',
   },

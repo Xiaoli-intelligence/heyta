@@ -16,7 +16,7 @@
  *
  * ## 判据的形状
  *
- * 1. **正向锚点先立**：八张卡渲染了、页眉有字、批次号读得到 —— 否则下面那条集合相等
+ * 1. **正向锚点先立**：八张卡渲染了、页眉有字、各端的版本号读得到 —— 否则下面那条集合相等
  *    会在"SPA 没渲染 / 被兜底成一张壳"时无条件成立（AGENTS §7 元规则 2）。
  * 2. **集合相等，不是子集**：桶里有而页面没有 = 漏发（这一条抓的就是那笔代价）；
  *    页面有而桶里没有 = 页面上有个点了会 404 的按钮。两个方向都必须是红的。
@@ -111,6 +111,9 @@ test('线上 /download 的直链集合等于桶里 latest.json 的正式通道�
       card.locator('.dl-meta__name'),
       `${id} 卡里没有那枚文件的真名`,
     ).toHaveText(truth.files[id]!.name);
+    // 合并发布时各平台版本独立，以下载按钮所属卡片里的版本为准。
+    const version = truth.files[id]!.version ?? truth.version;
+    await expect(card.locator('.dl-meta').getByText(version, {exact: true})).toBeVisible();
   }
 
   // 没有产物的一端：只许有原因，不许有出口。
@@ -118,11 +121,18 @@ test('线上 /download 的直链集合等于桶里 latest.json 的正式通道�
     await expect(page.locator(`#dl-${id} a.lp-btn`), `${id} 没有产物却画了按钮`).toHaveCount(0);
     await expect(page.locator(`#dl-${id} .dl-gap`), `${id} 没写差在哪一步`).toBeVisible();
   }
-  if (truth.channels?.ios === undefined) {
-    await expect(page.locator('#dl-ios a.lp-btn'), '清单没有 ios 通道，页面上却有了 TestFlight 入口')
-      .toHaveCount(0);
+  const ios = page.locator('#dl-ios');
+  const invite = truth.channels?.ios;
+  if (invite === undefined) {
+    await expect(ios.locator('a.lp-btn')).toHaveCount(0);
+    await expect(ios.locator('.dl-testflight-qr')).toHaveCount(0);
+  } else {
+    const join = ios.locator('a.lp-btn');
+    await expect(join).toHaveAttribute('href', invite.url);
+    const qr = join.locator('.dl-testflight-qr');
+    await expect(qr).toBeVisible();
+    await expect(qr).toHaveJSProperty('complete', true);
+    expect(await qr.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   }
-
-  // 页面自己声明的批次号 = 清单批次号（访客核对的是"哪一轮"）。
-  await expect(page.locator('.dl-verify')).toContainText(truth.version);
+  await expect(page.locator('.dl-verify')).toContainText('SHA-256');
 });

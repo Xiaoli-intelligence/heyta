@@ -611,11 +611,11 @@ test('自托管文案：线上不许再印那句已被现量否证的话', async
   const bodyText = await page.locator('body').innerText();
   const hits = (needle: string) => bodyText.split(needle).length - 1;
   console.log(
-    `正文：章节标题=${String(hits('先把难度说清楚'))}  旧句=${String(hits('服务自己不在启动时动表结构'))}  ` +
-      `新句=${String(hits('首次开机由那份一次性迁移服务'))}`,
+    `正文：章节标题=${String(hits('部署前的准备'))}  旧句=${String(hits('服务自己不在启动时动表结构'))}  ` +
+      `新句=${String(hits('首次部署需要初始化数据库。升级前备份数据，按下方升级步骤运行迁移。'))}`,
   );
   // 对照：这一页真的渲染完了（hydration 没做时正文也会是"0 命中"）。
-  expect(hits('先把难度说清楚'), '正文里连本节标题都没有 —— 页面没渲染完，下面的 0 命中不算证据').toBeGreaterThan(0);
+  expect(hits('部署前的准备'), '正文里连本节标题都没有 —— 页面没渲染完，下面的 0 命中不算证据').toBeGreaterThan(0);
   expect(
     hits('服务自己不在启动时动表结构'),
     '线上正文仍写着「服务自己不在启动时动表结构」，而同一页 §7 给的入口命令带着 ' +
@@ -623,7 +623,7 @@ test('自托管文案：线上不许再印那句已被现量否证的话', async
       '词条已改（`site.docs.selfhost.s1i2`），要**重新发一次落地页**才会变。',
   ).toBe(0);
   expect(
-    hits('首次开机由那份一次性迁移服务'),
+    hits('首次部署需要初始化数据库。升级前备份数据，按下方升级步骤运行迁移。'),
     '旧句已停，但 §1 的新表述没渲染出来 —— 发出去的可能是旧 bundle（缓存/没重构建）',
   ).toBeGreaterThan(0);
 
