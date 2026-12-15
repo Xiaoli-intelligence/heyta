@@ -43,7 +43,9 @@ export function TaskRowMeta({
   row,
   mode,
   now,
+  groupedBy,
 }: {
+  groupedBy?: 'priority' | 'project';
   row: SharedTaskRow;
   mode: DueDisplayMode;
   now: number;
@@ -60,12 +62,12 @@ export function TaskRowMeta({
   const time = task.dueDate !== undefined && task.dueDateLocal === undefined && mode === 'date'
     ? localTimeOf(task.dueDate) : undefined;
   const due = time && task.dueDate !== undefined && toLocalDate(task.dueDate) === toLocalDate(now) ? time : date;
-  const priority = priorityBadgeText(task.priority, t);
+  const priority = groupedBy === 'priority' ? null : priorityBadgeText(task.priority, t);
 
   return (
     <TaskBadges
       testID="task-meta"
-      list={listNameFor(projects, task.projectId, t('web.organize.inbox'))}
+      list={groupedBy === 'project' ? null : listNameFor(projects, task.projectId, t('web.organize.inbox'))}
       due={
         due === null ? null : { text: due, overdue: computeCountdown(task, { now }).overdue }
       }

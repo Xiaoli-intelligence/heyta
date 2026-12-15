@@ -15,6 +15,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useShallow } from 'zustand/react/shallow';
 import {
   ArrowLeft,
+  Columns3,
+  List,
   LayoutGrid,
   ListChecks,
   ListFilter,
@@ -40,7 +42,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { buildTaskTree, searchNotes, searchTasks } from '@heyta/domain';
+import { projectViewModeOf, buildTaskTree, searchNotes, searchTasks } from '@heyta/domain';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 
 import {
@@ -596,6 +598,14 @@ export function App(): React.JSX.Element {
    * （它依赖 `detailColumnShown` 与 `contentView`）。声明顺序跟着依赖走。
    */
   const [detailDialogOpen, setDetailDialogOpen] = useState(false);
+  const [allBoard, setAllBoard] = useState(() => {
+    try {
+      return localStorage.getItem('heyta.lastView') === 'kanban' || localStorage.getItem('heyta.tasks.board') === '1';
+    } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('heyta.tasks.board', allBoard ? '1' : '0'); } catch { /* session only */ }
+  }, [allBoard]);
   const [view, setView] = useState<ViewKey>(() => {
     try {
       const saved = localStorage.getItem('heyta.lastView');
@@ -603,7 +613,6 @@ export function App(): React.JSX.Element {
         'tasks',
         'calendar',
         'quadrant',
-        'kanban',
         'habits',
         'focus',
         'timeline',
@@ -621,7 +630,6 @@ export function App(): React.JSX.Element {
       'tasks',
       'calendar',
       'quadrant',
-      'kanban',
       'habits',
       'focus',
       'timeline',
@@ -2636,6 +2644,14 @@ export function App(): React.JSX.Element {
    * L2 那一格实测抓到：实时信号只在"有人新写"时响，加入之前就在清单里的东西没人带）。
    */
   useShareOpenPull(currentProject?.shareId);
+  const canUseBoard = enabledModules.has('kanban') && !tourView &&
+    (store.filter.kind === 'all' || currentProject !== undefined);
+  const showBoard = contentView === 'tasks' && canUseBoard && !bulkSelecting &&
+    (currentProject ? projectViewModeOf(currentProject) === 'board' : allBoard);
+  const toggleLayout = () => {
+    if (currentProject) void projects.setProjectViewMode(currentProject.id, showBoard ? 'list' : 'board');
+    else setAllBoard(!allBoard);
+  };
   const syncConfigured = !syncNeedsSignIn;
 
   /**
@@ -2653,6 +2669,7 @@ export function App(): React.JSX.Element {
         (v) =>
           v.key !== 'settings' &&
           v.key !== 'trash' &&
+          v.key !== 'kanban' &&
           // 「任务」与「搜索」常驻（不给关）；其余视图由功能模块开关决定。
           (v.key === 'tasks' || v.key === 'search' || enabledModules.has(v.key as ShellModuleKey)),
       ),
@@ -3285,7 +3302,7 @@ export function App(): React.JSX.Element {
         //    而它带着未决的订阅/授权状态（与上面那段 Provider 理由同源）。
         data-settings-standalone={settingsStandalone ? '' : undefined}
         data-assistant-workspace={assistantWorkspace ? '' : undefined}
-        data-detail-agent={contentView === 'tasks' && selectedTaskId === null ? '' : undefined}
+        data-detail-agent={contentView === 'tasks' && !showBoard && selectedTaskId === null ? '' : undefined}
         // 🔴 而这一条管的是"这一栏此刻有没有要画的东西"（与"用户收没收"是两回事，
         // 理由与算法见上面 `detailHasContent` 那段）。零内容的列不许占位。
         data-detail-empty={detailHasContent ? undefined : ''}
@@ -3749,6 +3766,12 @@ export function App(): React.JSX.Element {
             */}
             {contentView === 'tasks' ? (
               <>
+                {canUseBoard && (
+                  <Button tone="ghost" data-testid="task-layout-toggle" onClick={toggleLayout}
+                    aria-label={showBoard ? t('web.kanban.list') : t('web.kanban.show')}
+                    title={showBoard ? t('web.kanban.list') : t('web.kanban.show')}
+                    leadingIcon={showBoard ? <List size={ICON_SIZE.md} /> : <Columns3 size={ICON_SIZE.md} />} />
+                )}
                 <Button
                   ref={taskMenuTriggerRef}
                   tone="ghost"
@@ -3948,7 +3971,7 @@ export function App(): React.JSX.Element {
             草稿状态在组件内部，卸载即清 —— 换视图丢草稿是**可接受的**
             （切回来正要重新想的那句话，值不上一个跨视图的全局状态）。
           */}
-          {contentView === 'tasks' && (
+          {contentView === 'tasks' && !showBoard && (
             /*
               🔴 **这里不再有任何 AI 配置**（2026-11 产品裁决）。
 
@@ -4003,7 +4026,7 @@ export function App(): React.JSX.Element {
             而分组后 `TaskList` 一屏会有多个 —— 重复的 testid 会把
             Playwright 的 strict mode 打红。
           */}
-          {contentView === 'tasks' &&
+          {contentView === 'tasks' && !showBoard &&
             (visible.length === 0 && !schedule.size ? (
             /*
               🔴 空态**包在 `task-list` 这个锚点里**，而不是另起一个名字。
@@ -4255,11 +4278,15 @@ export function App(): React.JSX.Element {
           {contentView === 'quadrant' && (
             <QuadrantBoard renderMeta={renderTaskMeta} onOpenTask={openTask} activeTaskId={selectedTaskId} />
           )}
-          {contentView === 'kanban' && (
+          {showBoard && (
             <KanbanView
-              tasks={Object.values(store.entities.tasks)}
+              key={currentProject?.id ?? 'all'}
+              projectId={currentProject?.id}
+              tasks={visible}
               projects={projects.projects}
-              onMoveTask={(taskId, projectId) => { void store.moveToProject(taskId, projectId); }}
+              onOpenTask={openTask}
+              dueDisplay={dueDisplay}
+              onMoveTask={store.moveToProject}
             />
           )}
           {contentView === 'habits' && <HabitsView paneInColumn={detailColumnShown} />}
@@ -5064,7 +5091,7 @@ export function App(): React.JSX.Element {
               openRowMenuAt(taskId, anchor.x, anchor.y);
             }}
           />
-        ) : contentView === 'tasks' ? (
+        ) : contentView === 'tasks' && !showBoard ? (
           /* 兜底那一格是 AI 面（2026-10-04 拍板：无选中时默认显示 Chatbot；
              2026-10-06 第二刀才真的兑现它，判据 = `ai-row-layout.spec.ts` 的落点那一支）。
              🔴 它排在**最后**：上面四面任一成立时这一栏已被占，AI 面不叠第二处。

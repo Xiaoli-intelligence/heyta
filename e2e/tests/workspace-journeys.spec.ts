@@ -25,8 +25,7 @@ for (const key of Object.keys(labels) as (keyof typeof labels)[])
     await page.setViewportSize({ width: 1440, height: 900 });
     await openReturningApp(page);
     if (key === 'kanban') {
-      await page.locator('.ht-rail__more button').click();
-      await page.getByRole('menuitem', { name: labels[key] }).click({ timeout: 4000 });
+      await page.getByTestId('task-layout-toggle').click();
     } else if (key !== 'tasks') await switchView(page, labels[key]);
     for (const [width, height] of sizes) {
       await page.setViewportSize({ width, height });

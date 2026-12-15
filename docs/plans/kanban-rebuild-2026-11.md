@@ -1,5 +1,7 @@
 # 看板重建在 `TaskRow` 上（2026-11，B274 的收口）
 
+Web 端看板已并入任务页。在全部任务或清单标题栏切换布局，单个清单按优先级分列，全部任务也可按清单分列。拖动卡片或点握把选择目标列，移动后可撤销。清单沿用已有的视图设置，全部任务的布局与分列偏好保存在本机。
+
 > 立案文书：[`BLOCKED.md` 的 B274](../../BLOCKED.md)（这一单不是新债，是那三条旧债的**同根一次性收口**）。
 > 参照实现：[`apps/web/src/features/quadrant/QuadrantBoard.tsx`](../../apps/web/src/features/quadrant/QuadrantBoard.tsx)
 > （它复用共享行，所以天生没有这四笔债）。

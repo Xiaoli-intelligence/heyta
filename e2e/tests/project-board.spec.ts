@@ -34,8 +34,8 @@ for (const mode of ['鼠标', '触摸', '侧栏'] as const) {
       await expect(page.getByRole('heading', { name: '进行中', exact: true })).toBeVisible();
       await expect(page.getByTestId('task-list')).toContainText('归档会议纪要');
     } else {
-      await page.locator('.ht-rail__more button').click();
-      await page.getByRole('menuitem', { name: '看板' }).click();
+      await page.getByRole('button', { name: /^收集箱/ }).first().click();
+      await page.getByTestId('task-layout-toggle').click();
       const from = page.getByTestId('kanban-col-inbox');
       const to = page.locator('[data-testid^="kanban-col-"]').filter({ hasText: '进行中' }).first();
       const handle = from.locator('[data-testid^=kanban-drag-]').first();
@@ -70,8 +70,7 @@ for (const mode of ['鼠标', '触摸', '侧栏'] as const) {
     await page.screenshot({ path: info.outputPath('moved.png') });
     await page.reload();
     if (mode === '侧栏') {
-      await page.locator('.ht-rail__more button').click();
-      await page.getByRole('menuitem', { name: '看板' }).click();
+      await page.getByTestId('task-layout-toggle').click();
     }
     const destination = page.getByRole('region', { name: '进行中 1', exact: true });
     await expect(destination).toContainText('归档会议纪要');
@@ -79,3 +78,27 @@ for (const mode of ['鼠标', '触摸', '侧栏'] as const) {
     await page.screenshot({ path: info.outputPath('reloaded.png') });
   });
 }
+
+test('任务页切换布局保留当前清单，列内添加后可调优先级并撤销', async ({ page }) => {
+  await openReturningApp(page);
+  const id = (key: string) => page.getByTestId(key);
+  await page.getByRole('button', { name: '新建清单', exact: true }).click();
+  await page.locator('#ht-category-create-name').fill('选题');
+  await page.locator('#ht-category-create-name').press('Enter');
+  await expect(page.getByRole('heading', { name: '选题', exact: true })).toBeVisible();
+  await id('task-layout-toggle').click();
+  await expect(id('board-group-project')).toHaveCount(0);
+  await id('kanban-add-priority-0').click();
+  await page.locator('#board-name').fill('列出提纲');
+  await id('board-save').click();
+  const from = id('kanban-col-priority-0');
+  await expect(from).toContainText('列出提纲');
+  await from.locator('[data-testid^=kanban-drag-]').press('Enter');
+  await page.locator('.ht-row__board-choices button').first().click();
+  await expect(id('kanban-col-priority-3')).toContainText('列出提纲');
+  await id('board-undo-action').click();
+  await expect(from).toContainText('列出提纲');
+  await id('task-layout-toggle').click();
+  await expect(id('task-list')).toContainText('列出提纲');
+  await expect(page.getByRole('heading', { name: '选题', exact: true })).toBeVisible();
+});

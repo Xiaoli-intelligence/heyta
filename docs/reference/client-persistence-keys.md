@@ -58,6 +58,8 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.detailPane` | `apps/web/src/features/shell/detail-pane-pref.ts:24` | 详情栏开合 | 布局状态 |
 | `heyta.fontScale` | `apps/web/src/lib/font-scale.ts:13` | 全站字号 | 三档字号比例（`compact` / `standard` / `comfortable`）。默认 `compact`（基准 ×0.88）。**零 op**：改它只写本机 |
 | `heyta.shell.rail` | `apps/web/src/features/shell/rail-pref.ts:16` | `splitRailTabs` 的主段/更多 | rail 编排 |
+| `heyta.tasks.board` | `apps/web/src/App.tsx` | Web 任务 | 全部任务的看板布局偏好，兼容旧版独立看板 |
+| `heyta.kanban.group` | `apps/web/src/features/kanban/KanbanView.tsx` | Web 看板 | 用户上次选择的分列方式，仅保存在本机 |
 | `heyta.quadrant.display` | `apps/web/src/features/quadrant/QuadrantHeader.tsx` | Web 四象限 | 本机的象限名称与排序，不影响任务分类 |
 | `heyta.accent` | `apps/web/src/lib/accent.ts:23` | `App.tsx` 的 `<html>` inline `--ht-color-primary*` | 强调色（`default` / `emerald` / `sky` / `amber`）。`default` = **清空覆盖**、回到基准蓝白。**零 op**：改它只写本机 |
 | `heyta.appIcon` | `apps/web/src/lib/app-icon.ts:35` | `App.tsx` 的 `<link rel="icon">` | Web 标签页图标变体（`default` / `emerald` / `sky` / `amber`）。**零 op**：改它只写本机 |

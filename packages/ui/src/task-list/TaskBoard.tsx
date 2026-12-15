@@ -64,7 +64,7 @@ import React, { forwardRef, useMemo } from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import type { HeytaNativeTokens } from '@heyta/design-system';
-import type { Task } from '@heyta/domain';
+import type { Priority, Task } from '@heyta/domain';
 
 import { useHeytaText, useHeytaTokens } from '../theme.js';
 import type { TaskRow } from './model.js';
@@ -73,6 +73,8 @@ import { TaskList, type TaskListLabels } from './TaskList.js';
 /** 一列。`id` 是稳定 key（清单 id，收集箱用 `'inbox'` 之类的宿主常量）。 */
 export interface TaskBoardColumn {
   readonly id: string;
+  /** Present only for a lane grouped by priority. Zero is a valid value. */
+  readonly priority?: Priority;
   /** 列名（宿主已措辞：清单名 / 「收集箱」）。 */
   readonly title: string;
   /** 这一列里的任务。**顺序由宿主给**（本层不重排：看板顺序是宿主的语义）。 */
@@ -112,6 +114,9 @@ export interface TaskBoardProps {
   /** 行级无障碍文案，原样转给 `TaskList`。 */
   readonly taskLabels?: TaskListLabels;
   /** 标题下方的元信息行，原样转给 `TaskList`（内容归宿主）。 */
+  readonly renderColumnHeader?: (column: TaskBoardColumn) => React.ReactNode;
+  readonly renderEmptyColumn?: (column: TaskBoardColumn) => React.ReactNode;
+  readonly renderSubline?: (row: TaskRow) => React.ReactNode;
   readonly renderMeta?: (row: TaskRow) => React.ReactNode;
   /** 行尾的动作，原样转给 `TaskList`（web 拿它注入拖拽握把）。 */
   readonly renderTrailing?: (row: TaskRow) => React.ReactNode;
@@ -197,6 +202,19 @@ function makeStyles(tokens: HeytaNativeTokens) {
       backgroundColor: tokens['color.surface'],
     },
     /** 拖拽悬停：只换边框色，不动几何（动几何会让整列抖一下）。 */
+    lanes: {
+      gap: tokens['space.4'],
+      minHeight: tokens['layout.quadrant-min-height'],
+    },
+    lane: {
+      flexGrow: 1,
+      flexBasis: tokens['layout.sidebar-width'],
+      flexShrink: 0,
+      maxWidth: tokens['layout.sidebar-max-width'],
+      borderRadius: tokens['radius.lg'],
+      padding: tokens['space.1'],
+    },
+    laneTarget: { backgroundColor: tokens['color.primary-subtle'] },
     columnHighlighted: {
       borderColor: tokens['color.primary'],
     },
@@ -274,6 +292,9 @@ export function TaskBoard({
   onOpenTask,
   activeTaskId,
   taskLabels,
+  renderColumnHeader,
+  renderEmptyColumn,
+  renderSubline,
   renderMeta,
   renderTrailing,
   renderRowWrapper,
@@ -288,7 +309,7 @@ export function TaskBoard({
   const styles = useMemo(() => makeStyles(tokens), [tokens]);
 
   return (
-    <View style={styles.board} testID={testID}>
+    <View style={[styles.board, renderColumnHeader && styles.lanes]} testID={testID}>
       {columns.map((column) => {
         const highlighted = highlightedColumnId === column.id;
         /**
@@ -310,6 +331,7 @@ export function TaskBoard({
             activeTaskId={activeTaskId}
             labels={taskLabels}
             renderMeta={renderMeta}
+            renderSubline={renderSubline}
             renderTrailing={renderTrailing}
             renderRowWrapper={renderRowWrapper}
             density="compact"
@@ -319,23 +341,27 @@ export function TaskBoard({
         return (
           <View
             key={column.id}
-            style={[styles.column, highlighted ? styles.columnHighlighted : null]}
+            style={renderColumnHeader
+              ? [styles.lane, highlighted && styles.laneTarget]
+              : [styles.column, highlighted && styles.columnHighlighted]}
             testID={columnTestID?.(column)}
             // 整列一句话交给读屏（列名 + 条数）—— 与四象限每格的 `cellA11y` 同一路数。
             accessibilityRole="summary"
             accessibilityLabel={labels.columnA11y(column)}
           >
-            <View style={styles.header}>
+            {renderColumnHeader ? renderColumnHeader(column) : <View style={styles.header}>
               <Text style={[text['section-title'], styles.title]} numberOfLines={1}>
                 {column.title}
               </Text>
               {/* 计数是纯数字：数字不是文案，不需要词条（`QuadrantCountBadge` 同一先例）。 */}
               <Text style={[text.caption, styles.count]}>{String(column.tasks.length)}</Text>
-            </View>
+            </View>}
 
             <View style={styles.list}>
               {/* 省略插槽 ⇒ 原样返回那一段（移动端不传，DOM 逐字节不变）。 */}
-              {renderColumnWrapper === undefined ? list : renderColumnWrapper(column, list)}
+              {column.tasks.length === 0 && renderEmptyColumn
+                ? renderEmptyColumn(column)
+                : renderColumnWrapper === undefined ? list : renderColumnWrapper(column, list)}
             </View>
 
             {/*
