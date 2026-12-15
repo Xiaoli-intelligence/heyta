@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type RefObject } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n } from '@heyta/i18n/provider';
@@ -13,11 +13,13 @@ export function usePlayback<T extends HTMLElement>(
 ) {
   const meter = useRef<T>(null);
   const position = useRef(0);
-  const [active, setActive] = useState(0);
+  const [slide, setSlide] = useState({ active: 0, previous: -1 });
   const [paused, setPaused] = useState(false);
   const paint = useCallback((value: number) => {
     const next = (value + count) % count;
-    if (Math.floor(position.current) !== Math.floor(next)) setActive(Math.floor(next));
+    const previous = Math.floor(position.current);
+    const active = Math.floor(next);
+    if (previous !== active) setSlide({ active, previous });
     position.current = next;
     meter.current?.style.setProperty('--lp-played', String(next % 1));
     draw?.current?.(next);
@@ -60,7 +62,7 @@ export function usePlayback<T extends HTMLElement>(
     };
   }, [enabled, paused, paint, seconds, viewport]);
 
-  return { active, meter, paused, setPaused, seek: paint };
+  return { ...slide, meter, paused, setPaused, seek: paint };
 }
 
 export function PlaybackButton({ paused, onToggle }: {
@@ -73,4 +75,45 @@ export function PlaybackButton({ paused, onToggle }: {
   return <button type="button" className="lp-playback" aria-label={label} title={label} onClick={onToggle}>
     <Icon size={ICON_SIZE.sm} fill="currentColor" aria-hidden="true" />
   </button>;
+}
+
+/** 只接管横向手势，纵向滚动交由浏览器处理。 */
+export function useSwipe(enabled: boolean, onSwipe: (direction: number) => void) {
+  const start = useRef<{ id: number; x: number; y: number } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  function begin(event: PointerEvent<HTMLDivElement>) {
+    if (!enabled || !event.isPrimary || event.button !== 0 ||
+      (event.target as Element).closest('a, button')) return;
+    start.current = { id: event.pointerId, x: event.clientX, y: event.clientY };
+    event.currentTarget.setPointerCapture(event.pointerId);
+    setDragging(true);
+  }
+  function move(event: PointerEvent<HTMLDivElement>) {
+    const p = start.current;
+    if (p?.id !== event.pointerId) return;
+    const delta = event.clientX - p.x;
+    if (Math.abs(delta) > Math.abs(event.clientY - p.y)) {
+      event.currentTarget.style.setProperty('--lp-drag', String(Math.max(-1, Math.min(1, delta / 180))));
+    }
+  }
+  function end(event: PointerEvent<HTMLDivElement>) {
+    const p = start.current;
+    if (p?.id !== event.pointerId) return;
+    start.current = null;
+    setDragging(false);
+    event.currentTarget.style.removeProperty('--lp-drag');
+    const delta = event.clientX - p.x;
+    if (event.type === 'pointerup' && Math.abs(delta) > Math.max(36, Math.abs(event.clientY - p.y))) {
+      onSwipe(-Math.sign(delta));
+    }
+  }
+
+  return {
+    dragging,
+    handlers: {
+      'data-dragging': dragging,
+      onPointerDown: begin, onPointerMove: move, onPointerUp: end,
+      onPointerCancel: end, onLostPointerCapture: end,
+    },
+  };
 }

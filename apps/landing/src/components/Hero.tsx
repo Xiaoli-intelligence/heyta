@@ -1,25 +1,15 @@
-/**
- * 英雄区
- * ========
- *
- * 版面：**非对称 5/7 分栏**（左文右景）。taste skill 的规则 ——
- * `DESIGN_VARIANCE > 4` 时避免居中英雄区；居中版会立刻读成"模板"。
- *
- * 产品界面是证据，不是装饰。首屏只做一次轻量入场，避免指针倾斜让文字
- * 变形、让用户误以为这个窗口可以直接操作，也把动效预算留给后面的真实视图切换。
- */
-
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { motion } from 'motion/react';
 
 import { useI18n, useLocale } from '@heyta/i18n/provider';
 
-import { ArrowDown, Check, Download } from 'lucide-react';
+import { ArrowDown, Download } from 'lucide-react';
 import { ICON_SIZE } from '@heyta/design-system';
 import { startCta } from '../lib/app-url.js';
 import { pageById } from '../site/pages.js';
 import { siteHref } from '../site/paths.js';
 import { AppWindow } from '../mockup/AppWindow.js';
+import { PlaybackButton, usePlayback, useSwipe } from './Playback.js';
 import { Magnetic } from './Magnetic.js';
 import {
   HERO_ENTRANCE_DELAY,
@@ -29,6 +19,56 @@ import {
   useMotionPreset,
   VIEWPORT,
 } from '../lib/motion.js';
+
+const previews = [
+  ['tasks', 'landing.feature.tasks'],
+  ['quadrant', 'landing.feature.quadrant'],
+  ['habits', 'landing.feature.habits'],
+  ['focus', 'landing.feature.focus'],
+  ['timeline', 'web.shell.views.timeline'],
+] as const;
+
+/** 首屏独立播放。转场仅保留前后两景，滑动后从选中的视图重新计时。 */
+function HeroPreview({ reduced }: { reduced: boolean }): React.JSX.Element {
+  const { t } = useI18n();
+  const viewport = useRef<HTMLDivElement>(null);
+  const { dragging, handlers } = useSwipe(true, direction => seek(active + direction));
+  const { active, previous, meter, paused, setPaused, seek } = usePlayback<HTMLDivElement>(
+    viewport, previews.length, 4, !reduced && !dragging,
+  );
+  const backwards = (active - previous + previews.length) % previews.length > previews.length / 2;
+  return (
+    <div className="lp-hero__player" ref={viewport} data-paused={paused || dragging}
+      onKeyDown={event => {
+        if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+        event.preventDefault();
+        seek(active + (event.key === 'ArrowRight' ? 1 : -1));
+      }}>
+      <div className="lp-hero__card" {...handlers}
+        data-direction={previous < 0 ? 'initial' : backwards ? 'back' : 'forward'}>
+        {previews.map(([view], index) => {
+          if (index !== active && (reduced || index !== previous)) return null;
+          return (
+            <div className="lp-hero__slide" key={view} aria-hidden={index !== active} data-view={view}>
+              <AppWindow view={view} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="lp-hero__controls">
+        <div className="lp-hero__chapters" ref={meter}>
+          {previews.map(([view, label], index) => (
+            <button key={view} type="button" aria-label={t(label)} onClick={() => seek(index)}
+              aria-current={active === index ? 'step' : undefined}>
+              <span>{t(label)}</span>
+            </button>
+          ))}
+        </div>
+        {!reduced && <PlaybackButton paused={paused} onToggle={() => setPaused(!paused)} />}
+      </div>
+    </div>
+  );
+}
 
 export function Hero(): React.JSX.Element {
   const preset = useMotionPreset();
@@ -110,14 +150,7 @@ export function Hero(): React.JSX.Element {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ ...preset.sheet, delay: preset.reduced ? 0 : HERO_ENTRANCE_DELAY }}
         >
-          <motion.div className="lp-hero__card">
-            {/* 真实界面的复现。见 mockup/ 的文件头：这是复现，不是应用本身。 */}
-            <AppWindow view="tasks" />
-            <div className="lp-hero__reminder" aria-hidden="true">
-              <span><Check size={ICON_SIZE.sm} /></span>
-              <strong>{t('landing.mock.task.quote')}</strong>
-            </div>
-          </motion.div>
+          <HeroPreview reduced={preset.reduced} />
         </motion.div>
       </div>
     </section>

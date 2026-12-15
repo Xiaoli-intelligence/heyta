@@ -437,7 +437,7 @@
   z-index: var(--ht-z-base);
 }
 
-/* 一条任务从列表中浮出，勾选后在列表里留下相同的完成状态。 */
+/* 产品窗口与底部行动区共用点阵背景。 */
 .lp-hero__stage::before, .lp-cta::before {
   content: '';
   pointer-events: none;
@@ -456,90 +456,149 @@
   pointer-events: none;
   overflow: visible;
 }
-.lp-hero__card .mk-frame { box-shadow: var(--ht-shadow-lg); }
-.lp-hero__reminder {
-  display: flex;
-  position: absolute;
-  inset-block-end: -6%;
-  inset-inline-start: -5%;
-  align-items: center;
-  gap: var(--ht-space-3);
-  padding: var(--ht-space-4) var(--ht-space-5);
-  max-inline-size: 95%;
+.lp-hero__card {
+  aspect-ratio: 16 / 10;
+  overflow: clip;
   border-radius: var(--ht-radius-xl);
   box-shadow: var(--ht-shadow-lg);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   background: var(--ht-color-surface);
-  font-size: var(--ht-font-size-base);
-  pointer-events: none;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+  --lp-enter: 100%;
 }
-.lp-hero__reminder strong {
-  min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-weight: var(--ht-font-weight-medium);
+.lp-hero__card[data-direction='back'] { --lp-enter: -100%; }
+.lp-hero__card[data-dragging='true'] { cursor: grabbing; }
+.lp-hero__slide {
+  position: absolute;
+  inset: 0;
+  translate: calc(var(--lp-drag, 0) * 20%) 0;
+  transition: translate var(--ht-duration-normal) var(--ht-ease-standard);
+}
+.lp-hero__card[data-dragging='true'] .lp-hero__slide { transition: none; }
+.lp-hero__slide[aria-hidden='true'] { visibility: hidden; }
+.lp-hero__controls, .lp-hero__chapters {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-3);
+}
+.lp-hero__controls {
   position: relative;
+  max-inline-size: 34rem;
+  margin: var(--ht-space-5) auto 0;
+  gap: var(--ht-space-5);
+}
+.lp-hero__chapters { flex: 1; }
+.lp-hero__chapters button {
+  flex: 1;
+  position: relative;
+  border: 0;
+  padding: 0;
+  min-block-size: var(--ht-touch-target-min);
+  color: var(--ht-color-foreground-muted);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--ht-font-size-sm);
   white-space: nowrap;
 }
-.lp-hero__reminder strong::after {
+.lp-hero__chapters button[aria-current], .lp-hero__chapters button:hover {
+  color: var(--ht-color-primary);
+}
+.lp-hero__chapters button::before, .lp-hero__chapters button[aria-current]::after {
   content: '';
   position: absolute;
-  inset: 50% 0 auto;
-  block-size: var(--ht-border-width-thin);
-  background: currentColor;
-  transform-origin: left;
-}
-.lp-hero__reminder span, .lp-hero__card .mk-task:first-child .mk-task__check {
-  color: var(--ht-color-on-primary);
-  background: var(--ht-color-primary);
-  border: var(--ht-border-width-thin) solid var(--ht-color-primary);
-}
-.lp-hero__reminder span {
-  display: grid;
-  place-items: center;
-  flex: none;
+  inset: auto 0 0;
   border-radius: var(--ht-radius-full);
-  inline-size: var(--ht-icon-lg);
-  block-size: var(--ht-icon-lg);
+  block-size: var(--ht-border-width-thick);
+  background: var(--ht-color-border);
 }
-.lp-hero__card .mk-task:first-child .mk-task__title { text-decoration: line-through; }
+.lp-hero__chapters button[aria-current]::after {
+  background: var(--ht-color-primary);
+  transform-origin: left;
+  transform: scaleX(var(--lp-played, 1));
+}
 @media (prefers-reduced-motion: no-preference) {
-  .lp-hero__card { --lp-hero-duration: calc(var(--ht-duration-slow) * 16); }
-  .lp-hero__reminder { animation: lp-task-rise var(--lp-hero-duration) var(--ht-ease-standard) both; }
-  .lp-hero__reminder span, .lp-hero__card .mk-task:first-child .mk-task__check {
-    animation: lp-task-complete var(--lp-hero-duration) var(--ht-ease-standard) both;
+  .lp-hero__card:not([data-direction='initial']) .lp-hero__slide {
+    animation: lp-hero-in var(--ht-duration-splash-enter) var(--ht-ease-standard) both;
   }
-  .lp-hero__reminder strong::after { animation: lp-strike var(--lp-hero-duration) var(--ht-ease-standard) both; }
-  .lp-hero__card .mk-task:first-child .mk-task__title {
-    animation: lp-list-done var(--lp-hero-duration) linear both;
+  .lp-hero__card:not([data-direction='initial']) .lp-hero__slide[aria-hidden='true'] {
+    animation-name: lp-hero-out;
   }
-  .lp-hero__spark { animation: lp-orbit calc(var(--ht-duration-slow) * 16) var(--ht-ease-standard) both; }
-  @keyframes lp-orbit { from { stroke-dashoffset: -100; } }
-  @keyframes lp-task-rise {
-    0%, 15% { opacity: 0; transform: translate(28%, -80%) scale(0.76); }
-    31%, 64% { opacity: 1; transform: none; }
-    69% { transform: translateY(-6%); }
+  @keyframes lp-hero-in { from { transform: translateX(var(--lp-enter)); } }
+  @keyframes lp-hero-out {
+    from { transform: none; visibility: visible; }
+    to { transform: translateX(calc(-1 * var(--lp-enter))); visibility: hidden; }
+  }
+  .lp-hero__spark { animation: lp-orbit calc(var(--ht-duration-slow) * 36) linear infinite; }
+  @keyframes lp-orbit { to { stroke-dashoffset: -100; } }
+  .lp-hero__slide .mk-task:first-child .mk-task__check {
+    animation: lp-task-complete calc(8 * var(--ht-duration-slow)) var(--ht-ease-standard) both;
+  }
+  .lp-hero__slide .mk-task:first-child .mk-task__title {
+    animation: lp-task-line calc(8 * var(--ht-duration-slow)) linear both;
   }
   @keyframes lp-task-complete {
-    0%, 62% { color: transparent; background: transparent; }
-    69% { transform: scale(1.13); }
-    76% { transform: none; }
+    62% { color: transparent; background: transparent; }
+    78% { transform: scale(1.22); }
+    78%, 100% { color: var(--ht-color-on-primary); background: var(--ht-color-primary); }
   }
-  @keyframes lp-strike { 0%, 67% { transform: scaleX(0); } 77% { transform: scaleX(1); } }
-  @keyframes lp-list-done { 0%, 70% { text-decoration: none; } 71%, 100% { text-decoration: line-through; } }
-}
-@media (max-width: 64rem) {
-  .lp-hero__reminder { inset-inline-start: auto; inset-inline-end: var(--ht-space-4); }
+  @keyframes lp-task-line { 0%, 74% { text-decoration: none; } 75%, 100% { text-decoration: line-through; } }
+  .lp-hero__slide .mk-timeline__bar {
+    transform-origin: left;
+    animation: lp-estimate calc(5 * var(--ht-duration-slow)) var(--ht-ease-standard) both;
+  }
+  .lp-hero__slide :is(.mk-habit, .mk-quad__card) {
+    animation: lp-hero-reveal calc(3 * var(--ht-duration-slow)) var(--ht-ease-standard) both;
+  }
+  .lp-hero__slide :is(.mk-habit, .mk-quad__card):nth-child(2) { animation-delay: var(--ht-duration-normal); }
+  .lp-hero__slide :is(.mk-habit, .mk-quad__card):nth-child(3) { animation-delay: var(--ht-duration-slow); }
+  @keyframes lp-hero-reveal { from { opacity: 0; transform: translateY(var(--ht-space-4)); } }
+  .lp-hero__slide .mk-focus__ring circle:last-child {
+    animation: lp-hero-focus calc(12 * var(--ht-duration-slow)) var(--ht-ease-standard) both;
+  }
+  @keyframes lp-hero-focus { to { stroke-dashoffset: 0; } }
+  .lp-hero__player[data-paused='true'] .lp-hero__slide .mk-frame * { animation-play-state: paused; }
 }
 @media (max-width: 40rem) {
-  .lp-hero__reminder {
-    font-size: clamp(var(--ht-font-size-xs), 3.5vw, var(--ht-font-size-sm));
-    padding: var(--ht-space-3);
-    gap: var(--ht-space-2);
-  }
   .lp-hero__orbits { inset: -10% -8%; inline-size: 116%; block-size: 120%; }
+  .lp-hero__player { display: flex; flex-direction: column-reverse; gap: var(--ht-space-3); }
+  .lp-hero__controls { margin: 0; gap: var(--ht-space-2); }
+  .lp-hero__chapters { gap: var(--ht-space-1); }
+  .lp-hero__chapters button { font-size: var(--ht-font-size-xs); }
+  .lp-hero__card { aspect-ratio: auto; block-size: 19rem; }
+  .lp-hero__card .mk-quad { min-block-size: 6.5rem; padding: var(--ht-space-2); }
+  .lp-hero__card :is(.mk-quad__hint, .mk-quad__card:not(:first-child), .mk-habit:not(:first-child),
+    .mk-focus__settings, .mk-focus__stat, .mk-timeline__legend) { display: none; }
+  .lp-hero__card .mk-quad__empty { padding-block: var(--ht-space-2); }
+  .lp-hero__card .mk-quad__card { overflow-wrap: anywhere; border: none; font-size: var(--ht-font-size-xs); padding: 0; }
+  .lp-hero__card .mk-habit { overflow: clip; }
+  /* 手机展示最近 14 周，保留完整列。 */
+  .lp-hero__card .mk-heat { grid-auto-columns: 1fr; }
+  .lp-hero__card .mk-heat .mk-heat__cell { inline-size: 100%; max-inline-size: 1em; }
+  .lp-hero__card .mk-heat .mk-heat__cell:nth-last-child(n+99) { display: none; }
+  .lp-hero__card .mk-focus { padding: 0; gap: var(--ht-space-2); }
+  .lp-hero__card .mk-focus__task { font-size: var(--ht-font-size-xs); overflow: hidden; white-space: nowrap; }
+  .lp-hero__card .mk-task__body { padding-block: var(--ht-space-2); }
+  .lp-hero__card .mk-task__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lp-hero__card .mk-timeline { gap: var(--ht-space-6); }
+  .lp-hero__card .mk-focus__ring svg { inline-size: 7rem; block-size: 7rem; }
+  .lp-hero__card :is(.mk-timeline__axis, .mk-timeline__row) { grid-template-columns: 35% minmax(0, 1fr); }
+  .lp-hero__card .mk-timeline__label { font-size: var(--ht-font-size-xs); }
+  .lp-hero__card .mk-timeline__axis-days:lang(en) { display: flex; justify-content: space-between; }
+  .lp-hero__card .mk-timeline__axis-days:lang(en) span:not(:first-child, :last-child) { display: none; }
 }
-
+@media (max-width: 25rem) {
+  .lp-hero__chapters:lang(en) button:not([aria-current]) span { display: none; }
+  .lp-hero__chapters:lang(en) button[aria-current] { flex: 2; }
+}
+@media (max-width: 40rem) and (max-height: 43rem) {
+  .lp .lp-hero#top { padding-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-10)); gap: var(--ht-space-5); }
+  .lp .lp-hero__copy { gap: var(--ht-space-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-hero__chapters button[aria-current]::after { transform: none; }
+}
 /* ── 事实条（"信任"区块，但用可核实的事实而不是假 logo）──────
    taste skill 禁止在英雄区里塞信任条 —— 所以它是英雄区**下方**的独立区块。 */
 
@@ -595,7 +654,7 @@
 .lp-hero__links a { color: var(--ht-color-foreground-muted); }
 .lp-hero .lp-lede { text-wrap: balance; }
 
-/* 手机首屏留出阅读空间，产品预览只取任务主栏，避免缩小整张桌面。 */
+/* 手机首屏留出阅读空间，产品预览只取当前主栏，避免缩小整张桌面。 */
 @media (max-width: 40rem) {
   .lp-nav { padding-inline: var(--ht-space-4); }
   .lp-nav__bar { padding-inline: var(--ht-space-4) var(--ht-space-2); gap: var(--ht-space-1); }
@@ -614,19 +673,19 @@
   .lp-hero .lp-lede { line-height: 1.8; }
   .lp-hero__ctas { gap: var(--ht-space-4); }
   .lp-hero__ctas .lp-btn { padding-inline: var(--ht-space-4); }
-  .lp-hero__card .mk-frame { aspect-ratio: auto; box-shadow: var(--ht-shadow-lg); }
+  .lp-hero__card .mk-frame { aspect-ratio: auto; block-size: 100%; }
   .lp-hero__card .mk-stage {
     position: relative;
     inline-size: 100%;
-    block-size: auto;
+    block-size: 100%;
     transform: none;
   }
   .lp-hero__card .mk-app { display: block; }
   .lp-hero__card :is(.mk-rail, .mk-sidebar, .mk-detail, .mk-header__actions, .mk-iconbtn),
-  .lp-hero__card .mk-content > :not(.mk-tasklist),
+  .lp-hero__slide[data-view='tasks'] .mk-content > :not(.mk-tasklist),
   .lp-hero__card .mk-task:nth-child(n+4) { display: none; }
   .lp-hero__card .mk-content { padding: var(--ht-space-4); }
-  .lp-hero__card .mk-tasklist { gap: var(--ht-space-3); }
+  .lp-hero__card .mk-tasklist { gap: var(--ht-space-2); }
   .lp-hero__card .mk-task { gap: var(--ht-space-3); }
   .lp-hero__card .mk-header { padding-inline: var(--ht-space-5); }
   .lp-hero__glow { opacity: 0.52; }

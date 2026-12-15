@@ -190,3 +190,30 @@ test('离开故事后停在当前进度，回来续播，键盘可以逐幕回�
   await expect(meter.locator('[aria-current]')).toContainText('完成');
   await expect(stage.getByRole('button', { name: '播放演示' })).toBeVisible();
 });
+
+test('Hero 首屏自行横滑，暂停后可以反向拖动，继续播放能跨过最后一页', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const hero = page.locator('#top');
+  const card = hero.locator('.lp-hero__card');
+  const active = hero.locator('.lp-hero__slide[aria-hidden="false"]');
+  await expect(card).toBeInViewport();
+  await expect(active.locator('.mk-tasklist')).toBeVisible({ timeout: 2500 });
+  await expect(active.locator('.mk-quadrant')).toBeVisible({ timeout: 6500 });
+  await hero.getByRole('button', { name: '暂停演示' }).click();
+  const box = (await card.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  for (const expected of ['tasks', 'timeline']) {
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 125, y, { steps: 8 });
+    await page.mouse.up();
+    await expect(active).toHaveAttribute('data-view', expected);
+  }
+  await page.waitForTimeout(500);
+  await expect(active.locator('.mk-timeline')).toBeVisible();
+  await hero.getByRole('button', { name: '播放演示' }).click();
+  await expect(active.locator('.mk-tasklist')).toBeVisible({ timeout: 6500 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+});
