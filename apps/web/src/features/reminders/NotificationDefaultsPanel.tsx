@@ -125,6 +125,14 @@ export function NotificationDefaultsPanel({
           />
         </span>
       </div>
+      <div className="ht-settings__preference-row">
+        <h3 className="ht-settings__h3 ht-type-row-title">{t('common.notice.infoBanner')}</h3>
+        <span className="ht-settings__switch-cell">
+          <input type="checkbox" role="switch" aria-label={t('common.notice.infoBanner')}
+            checked={defaults.showInfoBanner ?? true}
+            onChange={event => onChange({ ...defaults, showInfoBanner: event.target.checked })} />
+        </span>
+      </div>
     </section>
   );
 }

@@ -93,6 +93,7 @@ grep -rnoE "'heyta\.[A-Za-z0-9._]+'" apps/web/src apps/mobile/src packages/*/src
 | `heyta.onboarded` | `apps/web/src/features/onboarding/first-run.ts:19` | Web 首启导览（`WelcomeTour`） | 这台设备是否已看过首启导览。**零 op**：写本机 |
 | `heyta.appLock` | `apps/web/src/lib/app-lock.ts:27` | `LockScreen` / `AppLockPanel` | 本地应用锁 PIN 派生记录（`{ v, salt, iter, hash }`，不存明文 PIN）。**零 op**：纯客户端门禁，不同步 |
 | `heyta.reminders.defaults` | `apps/web/src/features/reminders/notification-defaults-pref.ts:14` | 提醒调度与设置 | 提醒行为默认值的本机持久化（见该文件头） |
+| `heyta.diagnostics.enabled` | `packages/app-host/src/telemetry-client.ts` | 异常诊断 | 设备上的错误与交互异常诊断开关 |
 | `heyta.telemetry.enabled` | `packages/app-host/src/telemetry-client.ts:17` | 遥测客户端 | 可选产品遥测开关（opt-out，与 `heyta.shell.modules` 功能开关同档） |
 
 ### D · 基础设施（不是偏好）

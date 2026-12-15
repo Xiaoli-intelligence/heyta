@@ -47,18 +47,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   formatCompactDate,
-  parseNotificationPayload,
-  type ReferralActivatedPayload,
+  notificationCopy,
 } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
 import { EmptyState, ErrorState, HeytaUiProvider, Skeleton } from '@heyta/ui';
-import { Bell, CheckCheck, X } from 'lucide-react';
+import { Bell, CheckCheck, Megaphone, X } from 'lucide-react';
 
-import type { AccountNotificationItem, CampaignItem } from '@heyta/app-host';
+import { toRenderableNotifications, type RenderableNotification, type AccountNotificationItem, type CampaignItem } from '@heyta/app-host';
+import { useAnnouncementStore } from '../announcements/store.js';
+import { useSyncStore } from '../sync/store.js';
 
 import { InviteActivityCard } from './InviteActivityCard.js';
 import { useInboxStore } from './store.js';
-import { privacyConsent, subscribePrivacyConsent } from '../privacy/consent-gate.js';
+import { privacyConsent } from '../privacy/consent-gate.js';
+import { useNetworkAllowed } from '../privacy/use-network-allowed.js';
+import { useForegroundRefresh } from './use-foreground-refresh.js';
 
 type InboxTab = 'notifications' | 'activity';
 
@@ -70,33 +73,6 @@ const TAB_LABEL_KEY = {
   activity: 'web.inbox.tab.activity',
 } as const;
 
-/** 一条"能渲染出来"的通知：kind 已知且载荷通过了边界校验。 */
-interface RenderableNotification {
-  readonly item: AccountNotificationItem;
-  readonly payload: ReferralActivatedPayload;
-}
-
-/**
- * 把原始列表过滤成**能渲染的**那些。
- *
- * 🔴 未知 `kind`（服务端新加的事件，老客户端看不懂）与坏载荷都**整条丢掉**，
- * 而不是画出一张标题正文全空的卡片 —— 那看起来像界面坏了，
- * 而真实原因只是"这条我看不懂"。
- *
- * ⚠️ 因此**不能拿 `notifications.length` 当"有没有内容"的判据**：
- * 一个全是未知 kind 的列表长度是 3，而屏幕上一条都渲染不出来。
- */
-function toRenderable(
-  notifications: readonly AccountNotificationItem[],
-): readonly RenderableNotification[] {
-  const out: RenderableNotification[] = [];
-  for (const item of notifications) {
-    const payload = parseNotificationPayload(item.kind, item.payload);
-    if (payload !== null) out.push({ item, payload });
-  }
-  return out;
-}
-
 function NotificationRow({
   entry,
   testID,
@@ -107,13 +83,7 @@ function NotificationRow({
   const { t } = useI18n();
   const { item, payload } = entry;
 
-  const body =
-    payload.displayName === null
-      ? t('web.inbox.notification.referral.bodyUnknownActor', { days: payload.days })
-      : t('web.inbox.notification.referral.body', {
-          name: payload.displayName,
-          days: payload.days,
-        });
+  const notice = notificationCopy(payload, 'web');
 
   return (
     <li
@@ -127,13 +97,13 @@ function NotificationRow({
       <div className="ht-inbox__item-main">
         <div className="ht-inbox__item-head">
           <span className="ht-inbox__item-title">
-            {t('web.inbox.notification.referral.title')}
+            {t(notice.title)}
           </span>
           <span className="ht-inbox__item-date">
             {formatCompactDate(item.createdAt, Date.now())}
           </span>
         </div>
-        <p className="ht-inbox__item-body">{body}</p>
+        <p className="ht-inbox__item-body">{t(notice.body, notice.vars)}</p>
       </div>
     </li>
   );
@@ -195,11 +165,15 @@ function NotificationsTab({
 }): React.JSX.Element {
   const { t } = useI18n();
 
-  if (state === 'unconfigured' || state === 'unavailable') {
-    return <LoadNotice state={state} testID={testID} onRetry={onRetry} />;
-  }
+  const announcements = useAnnouncementStore(s => s.items);
+  const networkAllowed = useNetworkAllowed();
+  const accountError = state === 'unconfigured' || state === 'unavailable'
+    ? <LoadNotice state={state} testID={testID} onRetry={onRetry} />
+    : null;
+  const hasAnnouncements = networkAllowed && Boolean(announcements?.length);
+  if (accountError && !hasAnnouncements) return accountError;
 
-  if (state === null && loading) {
+  if (state === null && loading && !hasAnnouncements) {
     /*
       🔴 **条数未知 ⇒ 骨架**（R11，PRD 那条切分的一半）。原来这里是一句纯文字，
       而"条数未知"正是骨架的判据：还不知道有几条要画，所以画"若干条等宽占位"。
@@ -210,9 +184,9 @@ function NotificationsTab({
     return <Skeleton rows={3} testID={`${testID}-skeleton`} />;
   }
 
-  const rows = toRenderable(notifications);
+  const rows = accountError ? [] : toRenderableNotifications(notifications);
 
-  if (rows.length === 0) {
+  if (rows.length === 0 && !hasAnnouncements) {
     // 🔴 空态走**共享那一个实现**（`packages/ui` 的 `EmptyState`），
     // 不在视图里手写骨架与文案（`check:empty-state` 的判据 3）。
     // ⚠️ 这里传的是共享组件的 `testID` **属性**，不是自己写的 testid 字面量：
@@ -233,15 +207,30 @@ function NotificationsTab({
   }
 
   return (
-    <ul className="ht-inbox__list" data-testid={`${testID}-list`}>
-      {rows.map((entry) => (
-        <NotificationRow
-          key={entry.item.id}
-          entry={entry}
-          testID={`${testID}-item-${String(entry.item.id)}`}
-        />
-      ))}
-    </ul>
+    <>
+      {accountError}
+      <ul className="ht-inbox__list" data-testid={`${testID}-list`}>
+        {rows.map((entry) => (
+          <NotificationRow
+            key={entry.item.id}
+            entry={entry}
+            testID={`${testID}-item-${String(entry.item.id)}`}
+          />
+        ))}
+        {networkAllowed && announcements?.map(item => (
+          <li key={`notice-${item.id}`} className="ht-inbox__item" data-testid="inbox-announcement">
+            <span className="ht-inbox__item-icon" aria-hidden="true"><Megaphone size={ICON_SIZE.md} /></span>
+            <div className="ht-inbox__item-main">
+              <div className="ht-inbox__item-head">
+                <strong className="ht-inbox__item-title">{item.title}</strong>
+                <span className="ht-inbox__item-date">{t('common.notice.announcement')}</span>
+              </div>
+              <p className="ht-inbox__item-body">{item.body}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
@@ -321,28 +310,21 @@ export function InboxBell({
     void refreshNotifications();
   }, [refreshNotifications]);
 
-  // 挂载时拉一次：**徽标在面板关着的时候也要显示未读数**。
+  const allowed = useNetworkAllowed();
+  const baseUrl = useSyncStore(s => s.baseUrl);
+  const token = useSyncStore(s => s.token);
   useEffect(() => {
     pollNotifications();
-  }, [pollNotifications]);
+  }, [pollNotifications, baseUrl, token, allowed]);
+  useForegroundRefresh(pollNotifications, allowed && !!token && !!baseUrl);
 
-  // 每次打开都刷新一次通知（面板是用户主动打开的，看到旧数据没有意义）。
   useEffect(() => {
     if (!open) return;
     pollNotifications();
-  }, [open, pollNotifications]);
-
-  /**
-   * 同意之后**补拉一次**：首启时这道闸是关的，上面那两个 effect 什么都没做，
-   * 于是徽标会一直空着 —— 那正是本仓库反复记过的"点了同意但没反应"。
-   */
-  useEffect(
-    () =>
-      subscribePrivacyConsent(() => {
-        pollNotifications();
-      }),
-    [pollNotifications],
-  );
+    if (allowed && useAnnouncementStore.getState().items !== null) {
+      void useAnnouncementStore.getState().load();
+    }
+  }, [open, pollNotifications, allowed]);
 
   // 🔴 活动**只在「活动」Tab 真的被打开时**才拉。服务端那次 GET 会惰性创建
   //    这个账号的邀请码，所以"每个用户每次打开应用都拉一次活动"等于

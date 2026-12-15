@@ -33,7 +33,23 @@
  */
 import { joinEndpointUrl } from './endpoint-url.js';
 
-/** 服务端端点。放在常量里，因为测试会拿它们当断言目标。 */
+import { trackProductEvent } from './product-events.js';
+import { parseNotificationPayload, type NotificationPayload } from '@heyta/domain';
+
+export interface RenderableNotification {
+  readonly item: AccountNotificationItem;
+  readonly payload: NotificationPayload;
+}
+
+export function toRenderableNotifications(
+  notifications: readonly AccountNotificationItem[],
+): readonly RenderableNotification[] {
+  return notifications.flatMap(item => {
+    const payload = parseNotificationPayload(item.kind, item.payload);
+    return payload === null ? [] : [{ item, payload }];
+  });
+}
+
 export const NOTIFICATIONS_PATH = '/api/notifications';
 export const NOTIFICATIONS_READ_PATH = '/api/notifications/read';
 export const ACTIVITY_PATH = '/api/activity';
@@ -359,6 +375,7 @@ export async function markNotificationsRead(
     return { kind: 'unavailable', cause: 'malformed' };
   }
 
+  if (updated > 0) trackProductEvent('notifications_read');
   return { kind: 'ok', updated, unreadCount };
 }
 

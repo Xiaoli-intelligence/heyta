@@ -2,19 +2,19 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-15 18:25:20` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`270dd81086556b69e5dfd2040a7358df0d281f7130ba0b372de3a4f4cc0c95f6`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-15 18:26:03` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`c3608eb5fc962ef33d4d8573ab947b4bc566a6c815075c4026ca78577ba65178`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4151** 个 · 约 **52.8 MB**
-- 语言分布：TS 2316、TSX 627、JS 598、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
+- 源码文件：**4155** 个 · 约 **52.9 MB**
+- 语言分布：TS 2320、TSX 627、JS 598、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1548 | 16424 KB | 查项目约定 |
-| `packages/` | 1054 | 15119 KB | 查项目约定 |
-| `server/` | 454 | 6706 KB | 查项目约定 |
+| `apps/` | 1550 | 16432 KB | 查项目约定 |
+| `packages/` | 1056 | 15141 KB | 查项目约定 |
+| `server/` | 454 | 6708 KB | 查项目约定 |
 | `scripts/` | 387 | 7264 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |
 | `e2e/` | 247 | 2754 KB | 查项目约定 |
@@ -61,8 +61,8 @@
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
 | `packages/i18n/src/index.ts` | 562 | apps/landing/dist-types/components/Capabilities.js, apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js, apps/landing/dist-types/components/Playback.js … |
-| `packages/domain/src/index.ts` | 518 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/app-host/src/index.ts` | 321 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/domain/src/index.ts` | 522 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
+| `packages/app-host/src/index.ts` | 323 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/design-system/src/index.ts` | 288 | apps/landing/dist-types/components/AssistantIcon.js, apps/landing/dist-types/components/Capabilities.js, apps/landing/dist-types/components/Footer.js, apps/landing/dist-types/components/Hero.js … |
 | `packages/ui/src/index.ts` | 271 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
 | `packages/sync-core/src/index.ts` | 203 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
@@ -70,7 +70,7 @@
 | `e2e/tests/helpers.ts` | 156 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
 | `packages/op-log/src/index.ts` | 148 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
 | `packages/storage/src/index.ts` | 142 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
-| `apps/web/src/features/sync/store.ts` | 106 | apps/web/src/App.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/store.ts, apps/web/src/features/ai/managed-transport.ts … |
+| `apps/web/src/features/sync/store.ts` | 107 | apps/web/src/App.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/store.ts, apps/web/src/features/ai/managed-transport.ts … |
 | `server/src/db.ts` | 103 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
 | `apps/web/src/components/hta/index.ts` | 96 | apps/web/src/App.tsx, apps/web/src/dev/universal-slice.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/formatters.ts … |
 | `apps/web/src/lib/oplog.ts` | 94 | apps/web/src/App.tsx, apps/web/src/features/ai/AssistantPanel.tsx, apps/web/src/features/ai/cloud-harness.ts, apps/web/src/features/calendar/CalendarHubPanel.tsx … |
@@ -99,7 +99,7 @@
 - `apps/desktop/src/main.ts` → `reportFatal`, `guardedLoad`, `armReminders`, `bootHost`, `settingsSectionFromEnv`, `resolveWebRoot`, `sendToMainWindow`, `flushPendingCommands`, `showMainWindow`, `hideMainWindow`, `toggleMainWindow`, `showToday` …(+10)
 - `apps/landing/src/pages/index.ts` → `PAGE_COMPONENTS`
 - `apps/mobile/index.js` → （无顶层定义 / 未抽出）
-- `apps/mobile/src/App.tsx` → `GlobalErrorUtils`, `installMobileGlobalErrorHandler`, `handleMobileBoundaryError`, `Shell`, `App`, `LocaleHost`, `Root`
+- `apps/mobile/src/App.tsx` → `GlobalErrorUtils`, `installMobileGlobalErrorHandler`, `handleMobileBoundaryError`, `Shell`, `flush`, `App`, `LocaleHost`, `Root`
 - `apps/node-host/src/index.ts` → （无顶层定义 / 未抽出）
 - `apps/web/dist-types/main.js` → `reportWebErrorBoundary`, `renderFatal`
 - `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `onKey`, `onKey`, `onKey` …(+3)

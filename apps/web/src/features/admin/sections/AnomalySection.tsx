@@ -120,6 +120,16 @@ export function AnomalySection({ store }: { store: AdminStoreState }): React.JSX
       render: (r) => r.platform,
     },
     {
+      key: 'version',
+      header: t('web.admin.events.version'),
+      render: (r) => r.appVersion ?? '—',
+    },
+    {
+      key: 'code',
+      header: t('web.admin.events.code'),
+      render: (r) => r.errorCode ?? '—',
+    },
+    {
       key: 'route',
       header: t('web.admin.anomalies.client.col.route'),
       render: (r) => r.route ?? '—',

@@ -19,6 +19,7 @@ import { NodeSqliteDriver } from '@heyta/storage/sqlite/node';
 import { OpType, type Operation } from '@heyta/sync-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { bindProductTelemetry } from '../src/product-events.js';
 import { createTaskActions, type TaskActions } from '../src/actions.js';
 
 let adapter: SqliteAdapter;
@@ -564,4 +565,28 @@ describe('postponeToToday（分组「顺延」的写路径）', () => {
   it('任务不存在时 throw（界面接住显示，动作层不吞）', async () => {
     await expect(actions.postponeToToday('no-such-task')).rejects.toThrow(/找不到任务/);
   });
+});
+
+it('任务统计只来自成功的本机动作，重放和另一端应用同一批 op 不重复产生事件', async () => {
+  const events: string[] = [];
+  const peer = new SqliteAdapter({ schema: INDEXEDDB_SCHEMA, driverFactory: () => new NodeSqliteDriver(':memory:') });
+  await peer.init();
+  bindProductTelemetry({ track: event => events.push(event.eventName), reportAnomaly: () => {} });
+  try {
+    await expect(actions.create('  ')).rejects.toThrow();
+    const id = await actions.create('private title');
+    await actions.toggleCompleted(id);
+    await actions.setCompleted(id, true);
+    await actions.setCompleted(id, false);
+    const expected = ['task_created', 'task_completed', 'task_reopened'];
+    expect(events).toEqual(expected);
+    await engine.recover();
+    const remote = new OpLogEngine({ store: new DbOpLogStore<Operation<string>>(peer), clientId: 'peer', now });
+    await remote.applyRemote(await engine.getPendingUpload());
+    expect(remote.getState().tasks[id]?.title).toBe('private title');
+    expect(events).toEqual(expected);
+  } finally {
+    bindProductTelemetry(undefined);
+    peer.close();
+  }
 });

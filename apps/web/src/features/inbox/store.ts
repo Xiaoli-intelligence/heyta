@@ -87,6 +87,7 @@ const credentials = (): { baseUrl: string; getToken: () => Promise<string | unde
   return { baseUrl, getToken: async () => token };
 };
 
+let generation = 0;
 export const useInboxStore = create<InboxStoreState>((set) => ({
   notifications: [],
   unreadCount: 0,
@@ -97,9 +98,11 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
   loadingActivity: false,
 
   refreshNotifications: async () => {
+    const request = ++generation;
     set({ loadingNotifications: true });
     const reading = await fetchAccountNotifications(credentials());
 
+    if (generation !== request) return;
     if (reading.kind === 'ready') {
       set({
         notifications: reading.notifications,
@@ -120,7 +123,9 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
 
   refreshActivity: async () => {
     set({ loadingActivity: true });
+    const session = useSyncStore.getState();
     const reading = await fetchActivityFeed(credentials());
+    if (session.token !== useSyncStore.getState().token || session.baseUrl !== useSyncStore.getState().baseUrl) return;
 
     if (reading.kind === 'ready') {
       set({
@@ -142,12 +147,16 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
   markAllRead: async () => {
     // 先把**已经读到的**那些 id 记下来：失败时它们不该被标成已读。
     const { unreadCount } = useInboxStore.getState();
+    const session = useSyncStore.getState();
     const outcome = await markNotificationsRead(credentials());
+    if (session.token !== useSyncStore.getState().token || session.baseUrl !== useSyncStore.getState().baseUrl) return;
     if (outcome.kind !== 'ok') {
       // 失败什么都不改。徽标继续亮着，用户能再点一次。
       return;
     }
 
+    // 点击前发出的列表请求可能在已读写入之后才返回。
+    generation++;
     const now = Date.now();
     set((state) => ({
       notifications: state.notifications.map((n) =>
@@ -155,6 +164,7 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
       ),
       // 用服务端回来的未读数，而不是本地减一：它是权威值，而且能顺带
       // 修正"本地漏了一条"这类偏差。
+      loadingNotifications: false,
       unreadCount: outcome.unreadCount,
     }));
 
@@ -167,13 +177,9 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
   },
 }));
 
-/**
- * 测试用重置。
- *
- * 命名与 `__resetSubscriptionForTests` 一致（仓库惯例）——
- * 跨用例残留的状态是"随机变红"最常见的来源。
- */
-export function __resetInboxForTests(): void {
+// 切换服务器或身份即失效，包括尚未返回的旧请求。
+function resetInbox(): void {
+  generation++;
   useInboxStore.setState({
     notifications: [],
     unreadCount: 0,
@@ -186,3 +192,9 @@ export function __resetInboxForTests(): void {
     loadingActivity: false,
   });
 }
+
+useSyncStore.subscribe((next, prev) => {
+  if (next.token !== prev.token || next.baseUrl !== prev.baseUrl) resetInbox();
+});
+
+export const __resetInboxForTests = resetInbox;

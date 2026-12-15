@@ -38,6 +38,7 @@
  * ─────────────────────────────────────────────────────────────────────────
  */
 
+import { trackProductEvent } from './product-events.js';
 import { canNotifyTask } from './reminder-scheduler.js';
 import {
   MAX_REMINDERS_PER_TASK,
@@ -303,6 +304,7 @@ export function createReminderActions(
       opType: OpType.Update,
       payload: { snoozedUntil: untilMs },
     });
+    trackProductEvent('reminder_snoozed');
     return true;
   }
 
@@ -366,6 +368,7 @@ export function createReminderActions(
           ...(over.offsetMs === undefined ? {} : { offsetMs: over.offsetMs }),
         },
       });
+      trackProductEvent('reminder_created');
       return entityId;
     });
   }

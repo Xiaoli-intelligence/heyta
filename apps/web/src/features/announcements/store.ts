@@ -54,13 +54,17 @@ interface AnnouncementStoreState {
   dismiss: (id: number) => void;
 }
 
+let request = 0;
 export const useAnnouncementStore = create<AnnouncementStoreState>((set, get) => ({
   items: null,
   dismissed: readDismissed(),
 
   load: async () => {
     const { baseUrl, token } = useSyncStore.getState();
+    const generation = ++request;
     const result = await fetchActiveAnnouncements({ baseUrl, getToken: async () => token });
+    const current = useSyncStore.getState();
+    if (generation !== request || current.token !== token || current.baseUrl !== baseUrl) return;
     // 拉不到就**什么都不画**：一条"服务器出错了"的红条会把这个横条变成故障现场，
     // 而它承载的不是用户的数据，坏了也不该打扰他。
     if (!result.ok) {

@@ -14,6 +14,7 @@ import {
   isNotificationKind,
   normalizeInviteCode,
   parseNotificationPayload,
+  selectAnnouncementBanner,
   parseReferralActivatedPayload,
 } from '../src/activity.js';
 
@@ -279,4 +280,21 @@ describe('isNotificationKind / parseNotificationPayload', () => {
       { displayName: 'a', days: 1 },
     );
   });
+});
+
+it('公告按警告优先、忽略和普通横幅开关筛选，不判断服务端有效期', () => {
+  const info = { id: 1, level: 'info' } as const;
+  const warning = { id: 2, level: 'warning' } as const;
+  expect(selectAnnouncementBanner([info, warning], [])).toBe(warning);
+  expect(selectAnnouncementBanner([info, warning], [2], false)).toBeUndefined();
+  expect(selectAnnouncementBanner([info, warning], [2])).toBe(info);
+});
+
+it('订阅通知拒绝错误天数和无效时间，仅保留白名单字段', () => {
+  const valid = { action: 'grant', days: 3, periodEnd: 12345678 };
+  expect(parseNotificationPayload('subscription-changed', { ...valid, reason: 'private' })).toEqual(valid);
+  for (const change of [{ action: 'refund' }, { days: 0 }, { days: 1.5 }, { days: '3' },
+    { periodEnd: null }, { periodEnd: Infinity }, { action: 'upgrade' }]) {
+    expect(parseNotificationPayload('subscription-changed', { ...valid, ...change })).toBeNull();
+  }
 });

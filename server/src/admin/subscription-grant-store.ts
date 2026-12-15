@@ -36,7 +36,8 @@
  * "他到哪天到期"是审计事实，测试必须能钉住它，不能让写入时刻渗进判定里。
  */
 
-import type { PrismaClient } from '@prisma/client';
+import { createNotification } from '../activity/notifications';
+import type { Prisma, PrismaClient } from '@prisma/client';
 
 import { extendSubscriptionPeriod } from '@heyta/domain';
 
@@ -295,6 +296,20 @@ const toAuditRow = (row: {
   };
 };
 
+// 所有发放入口共享这个事务出口。只投影收件人需要的参数，永不转发内部备注或操作者。
+async function finishGrant(
+  tx: Prisma.TransactionClient,
+  subscription: GrantSubscriptionView,
+  audit: GrantAuditRow,
+): Promise<GrantOutcome> {
+  const { userId, action, days, afterPeriodEnd, createdAt } = audit;
+  await createNotification(tx, {
+    userId, kind: 'subscription-changed', createdAt,
+    payload: { action, days, periodEnd: afterPeriodEnd },
+  });
+  return { subscription, audit };
+}
+
 // ---------------------------------------------------------------------------
 // 闸门
 // ---------------------------------------------------------------------------
@@ -502,7 +517,7 @@ export async function grantSubscription(
       },
     });
 
-    return { subscription: toGrantView(row), audit: toAuditRow(audit) };
+    return finishGrant(tx, toGrantView(row), toAuditRow(audit));
   });
 }
 
@@ -573,7 +588,7 @@ export async function upgradeSubscriptionGrant(
       },
     });
 
-    return { subscription: toGrantView(row), audit: toAuditRow(audit) };
+    return finishGrant(tx, toGrantView(row), toAuditRow(audit));
   });
 }
 
@@ -638,7 +653,7 @@ export async function revokeSubscriptionGrant(
       },
     });
 
-    return { subscription: toGrantView(row), audit: toAuditRow(audit) };
+    return finishGrant(tx, toGrantView(row), toAuditRow(audit));
   });
 }
 
@@ -709,6 +724,6 @@ export async function extendSubscriptionGrant(
       },
     });
 
-    return { subscription: toGrantView(row), audit: toAuditRow(audit) };
+    return finishGrant(tx, toGrantView(row), toAuditRow(audit));
   });
 }

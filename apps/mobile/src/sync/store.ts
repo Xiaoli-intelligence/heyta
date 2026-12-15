@@ -12,6 +12,7 @@
  * 于是用户以为没同步成功、再点一次 —— 而这正是最不该发生的事。
  */
 
+import { reportSyncFailure } from '@heyta/app-host';
 import { useSyncExternalStore } from 'react';
 import type { ConflictInfo, SyncStatus } from '@heyta/sync-client';
 
@@ -194,6 +195,7 @@ export async function syncNow(): Promise<SyncStatus> {
   try {
     const host = await openTaskHost();
     const status = await host.sync();
+    reportSyncFailure(status);
 
     set({
       status,
@@ -206,6 +208,7 @@ export async function syncNow(): Promise<SyncStatus> {
     // 所以必须**如实报出来**，不能吞掉变成一句"同步失败"。
     const message = error instanceof Error ? error.message : String(error);
     const status: SyncStatus = { kind: 'error', reason: 'unexpected', message, retryable: true };
+    reportSyncFailure(status);
     set({ status });
     return status;
   } finally {

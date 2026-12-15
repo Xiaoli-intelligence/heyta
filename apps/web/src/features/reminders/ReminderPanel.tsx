@@ -42,7 +42,8 @@
 
 import { useMemo, useState } from 'react';
 import { useI18n, type I18nValue, type Locale } from '@heyta/i18n';
-import { localDateTimeToEpoch, reminderRejection, toLocalDate, type Task } from '@heyta/domain';
+import { loadNotificationDefaults } from './notification-defaults-pref.js';
+import { suggestedReminderTime, localDateTimeToEpoch, reminderRejection, toLocalDate, type Task } from '@heyta/domain';
 import { Button } from '../../components/hta/index.js';
 import { ReminderNotifyPanel } from './ReminderNotifyPanel.js';
 import './reminder-time.css';
@@ -197,7 +198,7 @@ export function ReminderField({ task }: { task: Task }): React.JSX.Element {
     <HeytaUiProvider>
       <ReminderList
         customAction={editing ? null : (
-          <Button tone="ghost" size="sm" data-testid="reminder-custom" onClick={() => openTime(Date.now() + ABSOLUTE_LEAD_MS)}>
+          <Button tone="ghost" size="sm" data-testid="reminder-custom" onClick={() => openTime(suggestedReminderTime(task.dueDate, Date.now(), loadNotificationDefaults()))}>
             {t('web.reminder.custom')}
           </Button>
         )}

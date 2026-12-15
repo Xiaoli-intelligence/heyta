@@ -11,6 +11,7 @@
  * 关闭标签页即失效）。这是一个刻意的取舍：便利性让位于安全性。
  */
 
+import { reportSyncFailure } from '@heyta/app-host';
 import { create } from 'zustand';
 
 import { publishWidgetPlaceholders } from '../../pwa/publish.js';
@@ -945,6 +946,7 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
       set({ status: s });
     }));
 
+    reportSyncFailure(status);
     // 出现冲突就自动打开一次 —— 否则用户只会看到状态栏变了字，
     // 不知道需要自己去点一下
     if (status.kind === 'conflict') set({ conflictDialogOpen: true });

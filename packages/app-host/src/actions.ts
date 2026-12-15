@@ -64,6 +64,7 @@ import {
   type Task,
 } from '@heyta/domain';
 import { repeatPresetRule, type RepeatPresetId } from './repeat-presets.js';
+import { trackProductEvent } from './product-events.js';
 import { createReminderActions } from './reminder-actions.js';
 import type { MaterializedState, OpIntent } from '@heyta/op-log';
 import type { EntityType } from '@heyta/shared-schema';
@@ -590,12 +591,22 @@ export function createTaskActions(
   };
 
   const update = async (entityId: string, payload: Record<string, unknown>): Promise<void> => {
+    const changesCompletion = 'completedAt' in payload || payload.heytaTaskRepeatCompletion === 1;
+    const before = changesCompletion ? taskOf(entityId) : undefined;
     await ctx.dispatch({
       entityType: 'TASK' as EntityType,
       entityId,
       opType: OpType.Update,
       payload,
     });
+    if (!before) return;
+    const after = taskOf(entityId);
+    if (!after) return;
+    if (payload.heytaTaskRepeatCompletion === 1 && before.dueDate !== after.dueDate) {
+      trackProductEvent('task_completed');
+    } else if ((before.completedAt === undefined) !== (after.completedAt === undefined)) {
+      trackProductEvent(after.completedAt === undefined ? 'task_reopened' : 'task_completed');
+    }
   };
 
   /**
@@ -727,6 +738,7 @@ export function createTaskActions(
       opType: OpType.Create,
       payload: { title: trimmed, priority: Priority.None, ...over },
     });
+    trackProductEvent('task_created');
     return entityId;
   };
 

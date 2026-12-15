@@ -17,7 +17,7 @@ import { createRoot } from 'react-dom/client';
 
 import { StorageError } from '@heyta/storage';
 
-import { createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
+import { bindProductTelemetry, trackProductEvent, runtimeDiagnostic, createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
 
 import { App } from './App.js';
 import { armBootSplashDismiss } from './boot-splash.js';
@@ -87,21 +87,24 @@ registerLocalEraser(eraseWebLocalData);
  */
 installConsentGatedFetch();
 
+const mode = startupMode(window.location.search, window.location.pathname);
+const platform = bootstrapDesktopChrome();
 const webTelemetryReporter = createTelemetryReporter({
   baseUrl: () => useSyncStore.getState().baseUrl,
   getToken: () => useSyncStore.getState().token,
   fetchImpl: consentFetch,
   canSend: () => privacyConsent.networkAllowed(),
-  platform: 'web',
+  accountId: () => useSyncStore.getState().accountId,
+  platform: platform === 'other' ? 'web' : platform,
   appVersion: HEYTA_APP_VERSION,
-  getRoute: () => (typeof window !== 'undefined' ? window.location.pathname : undefined),
+  getRoute: () => mode,
 });
+bindProductTelemetry(webTelemetryReporter);
 
 function reportWebErrorBoundary(error: unknown, info: { componentStack?: string | null }): void {
   webTelemetryReporter.reportAnomaly({
     kind: 'js_error',
-    route: typeof window !== 'undefined' ? window.location.pathname : undefined,
-    message: error instanceof Error ? error.message : String(error),
+    ...runtimeDiagnostic(error, 'boundary'),
     ...(info.componentStack ? { meta: { hasComponentStack: true } } : {}),
     occurredAt: Date.now(),
   });
@@ -140,15 +143,6 @@ if (container === null) {
 }
 
 /**
- * 🔴 桌面壳标题栏融合的**首帧前**标记。
- *
- * 放在所有渲染分支之前：无论在原生壳里走哪一条入口（`?shell=` / `?slice=` / 主应用 /
- * 管理后台），标记都先就位。浏览器 / PWA 里 `isNativeShellHost` 为假 ⇒ 整段不进入，
- * 不往 `<html>` 加任何类 ⇒ 布局与移动端完全一致。
- */
-bootstrapDesktopChrome();
-
-/**
  * 按下扩散的原点（`lib/press-origin.ts`）。
  *
  * 与 `bootstrapDesktopChrome` 同一条位置理由：四条渲染出口**共用**这一个装配点，
@@ -177,8 +171,7 @@ installFatalErrorHooks({
   onFatal: (record) => {
     webTelemetryReporter.reportAnomaly({
       kind: record.kind === 'unhandledrejection' ? 'unhandled_rejection' : 'js_error',
-      route: typeof window !== 'undefined' ? window.location.pathname : undefined,
-      message: record.message,
+      ...runtimeDiagnostic(record.raw, record.kind === 'error' ? 'global' : 'promise'),
       occurredAt: record.at,
     });
     void webTelemetryReporter.flush();
@@ -238,20 +231,15 @@ function renderFatal(error: unknown, label: string): void {
  */
 armBootSplashDismiss(container);
 
-const mode = startupMode(window.location.search, window.location.pathname);
-
 if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   installInteractionTelemetry({
     reporter: webTelemetryReporter,
     rootElement: container,
-    getRoute: () => window.location.pathname,
+    getRoute: () => mode,
   });
-  webTelemetryReporter.track({
-    eventName: 'app_opened',
-    category: 'lifecycle',
-    route: window.location.pathname,
-    props: { mode },
-    clientOccurredAt: Date.now(),
+  if (mode === 'app') trackProductEvent('app_opened');
+  subscribePrivacyConsent(() => {
+    if (!privacyConsent.networkAllowed()) webTelemetryReporter.clearOutbox();
   });
   webTelemetryReporter.start();
 }

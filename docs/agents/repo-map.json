@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-15 18:25:20",
+ "generated_at": "2026-12-15 18:26:03",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "270dd81086556b69e5dfd2040a7358df0d281f7130ba0b372de3a4f4cc0c95f6",
- "file_count": 4151,
- "total_bytes": 55394712,
+ "tree_hash": "c3608eb5fc962ef33d4d8573ab947b4bc566a6c815075c4026ca78577ba65178",
+ "file_count": 4155,
+ "total_bytes": 55428479,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2316,
+  "TS": 2320,
   "TSX": 627,
   "JS": 598,
   "C": 20,
@@ -21,20 +21,20 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1548,
-   "bytes": 16818012,
+   "files": 1550,
+   "bytes": 16826207,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1054,
-   "bytes": 15482100,
+   "files": 1056,
+   "bytes": 15504773,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
    "files": 454,
-   "bytes": 6866524,
+   "bytes": 6869423,
    "can_edit": "查项目约定"
   },
   {
@@ -132,11 +132,11 @@
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 518
+   "imported_by": 522
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 321
+   "imported_by": 323
   },
   {
    "file": "packages/design-system/src/index.ts",
@@ -168,7 +168,7 @@
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
-   "imported_by": 106
+   "imported_by": 107
   },
   {
    "file": "server/src/db.ts",
@@ -295,6 +295,7 @@
    "installMobileGlobalErrorHandler",
    "handleMobileBoundaryError",
    "Shell",
+   "flush",
    "App",
    "LocaleHost",
    "Root"

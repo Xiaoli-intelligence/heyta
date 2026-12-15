@@ -26,6 +26,7 @@ import { useEffect, useState } from 'react';
 import { useI18n } from '@heyta/i18n';
 import {
   formatPrivacyDecisionTime,
+  isDiagnosticsEnabled, setDiagnosticsEnabled,
   isTelemetryEnabled,
   setTelemetryEnabled,
   type PrivacyConsentRecord,
@@ -50,6 +51,7 @@ export function PrivacyPanel({ active = true }: { active?: boolean }): React.JSX
    */
   const [record, setRecord] = useState<PrivacyConsentRecord | null>(() => privacyConsent.current());
   const [consentNotPersisted, setConsentNotPersisted] = useState(() => !readPrivacyConsentPersistence());
+  const [diagnostics, setDiagnostics] = useState(() => isDiagnosticsEnabled());
   const [telemetryEnabled, setTelemetryState] = useState<boolean>(() => isTelemetryEnabled());
 
   useEffect(() => {
@@ -58,6 +60,7 @@ export function PrivacyPanel({ active = true }: { active?: boolean }): React.JSX
     // 隐藏期间不订阅，恢复时读取最后一次真实保存回执；切换页面不能抹去失败。
     setConsentNotPersisted(!readPrivacyConsentPersistence());
     setTelemetryState(isTelemetryEnabled());
+    setDiagnostics(isDiagnosticsEnabled());
     return subscribePrivacyConsent(({ persisted }) => {
       setRecord(privacyConsent.current());
       // 只有新的决定确实写入设备后，才清掉上一条失败提示；再次失败时保留提示。
@@ -149,30 +152,27 @@ export function PrivacyPanel({ active = true }: { active?: boolean }): React.JSX
             text={t('common.privacy.telemetry.hint')}
           />
         </legend>
-        <SettingsNotice
-          title={
-            telemetryEnabled
-              ? t('common.privacy.telemetry.enabled')
-              : t('common.privacy.telemetry.disabled')
-          }
-          tone={telemetryEnabled ? 'success' : 'info'}
-          testId="privacy-telemetry-state"
-        />
-        <div className="privacy-settings__actions">
-          <Button
-            tone={telemetryEnabled ? 'ghost' : 'primary'}
-            data-testid="privacy-telemetry-toggle"
-            aria-pressed={telemetryEnabled}
-            onClick={() => {
-              const next = !telemetryEnabled;
-              setTelemetryEnabled(next);
-              setTelemetryState(next);
-            }}
-          >
-            {telemetryEnabled
-              ? t('common.privacy.telemetry.disable')
-              : t('common.privacy.telemetry.enable')}
-          </Button>
+        <div className="ht-settings__preference-row">
+          <span className="ht-type-row-title">{t('common.privacy.usage')}</span>
+          <span className="ht-settings__switch-cell">
+            <input type="checkbox" role="switch" aria-label={t('common.privacy.usage')}
+              data-testid="privacy-telemetry-toggle" checked={telemetryEnabled}
+              onChange={event => {
+                setTelemetryEnabled(event.target.checked);
+                setTelemetryState(isTelemetryEnabled());
+              }} />
+          </span>
+        </div>
+        <div className="ht-settings__preference-row">
+          <span className="ht-type-row-title">{t('common.privacy.diagnostics')}</span>
+          <span className="ht-settings__switch-cell">
+            <input type="checkbox" role="switch" aria-label={t('common.privacy.diagnostics')}
+              data-testid="privacy-diagnostics-toggle" checked={diagnostics}
+              onChange={event => {
+                setDiagnosticsEnabled(event.target.checked);
+                setDiagnostics(isDiagnosticsEnabled());
+              }} />
+          </span>
         </div>
       </fieldset>
     </section>
