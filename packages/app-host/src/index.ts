@@ -1550,3 +1550,5 @@ export { assistantChange } from './ai-confirmation.js';
 export * from './screenshot-import.js';
 
 export * from './task-row-context.js';
+
+export * from './task-planning.js';

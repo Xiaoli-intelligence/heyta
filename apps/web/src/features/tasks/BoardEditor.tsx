@@ -1,6 +1,8 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { MAX_DURATION_MINUTES, MIN_DURATION_MINUTES, classifyQuadrant, quadrantDefaults, toLocalDate, type Quadrant } from '@heyta/domain';
 import { boardDestination, type TaskBoardColumn } from '@heyta/ui';
+import { canApplySlot, createTaskPlanner, snapshotSchedule, type ScheduleSnapshot, type TaskSlot } from '@heyta/app-host';
+import { useSyncStore } from '../sync/store.js';
 import { useI18n } from '@heyta/i18n';
 import { Button } from '../../components/hta/index.js';
 import { WebModalShell } from '../../lib/dialog/WebModalShell.js';
@@ -36,6 +38,16 @@ export function BoardEditor({ draft, close }: { draft: Draft; close: () => void 
   const saving = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const task = draft.kind === 'timeline' ? draft.task : undefined;
+  const entities = useTaskStore(state => task ? state.entities : undefined);
+  const account = useSyncStore(state => state.accountId);
+  const [suggested, setSuggested] = useState<{ slot: TaskSlot; before: ScheduleSnapshot }>();
+  const [stale, setStale] = useState(false);
+  const proposal = useMemo(() => {
+    const item = task && entities?.tasks[task.id];
+    if (!entities || !item) return undefined;
+    const slot = createTaskPlanner(entities, now, account).inspect(item, duration ? Number(duration) : undefined).slots[0];
+    return slot && { slot, before: snapshotSchedule(item) };
+  }, [entities, now, task, duration, account]);
   const { requestDismiss, guard } = useDirtyDismissGuard({
     overlay: 'modal-dirty-form',
     isDirty: () => name !== initialName || date !== initialDate || duration !== '',
@@ -69,6 +81,12 @@ export function BoardEditor({ draft, close }: { draft: Draft; close: () => void 
       else if (draft.kind === 'quadrant') await store.addTask(name.trim(), fields);
       else {
         const schedule = { startDate: at, ...(duration ? { durationMinutes: Number(duration) } : {}) };
+        if (task && suggested && !canApplySlot(store.entities, Date.now(), task.id, suggested.before,
+          suggested.slot, useSyncStore.getState().accountId)) {
+          store.refreshNow();
+          setStale(true);
+          return;
+        }
         if (task) await store.setSchedule(task.id, schedule);
         else await store.addTask(name.trim(), schedule);
       }
@@ -96,11 +114,21 @@ export function BoardEditor({ draft, close }: { draft: Draft; close: () => void 
         {draft.kind !== 'rename' && <FormField id="board-date" required={draft.kind === 'timeline'}
           label={draft.kind === 'timeline' ? t('web.ai.inbound.field.startDate') : t('web.due.trigger')}>
           {(field) => <input {...field} ref={task ? input : undefined} type="datetime-local"
-            value={date} onChange={(e) => setDate(e.target.value)} />}
+            value={date} onChange={(e) => { setSuggested(undefined); setStale(false); setDate(e.target.value); }} />}
         </FormField>}
         {draft.kind === 'timeline' && <FormField id="board-duration" label={t('web.board.duration')}>
-          {(field) => <input {...field} type="number" step="1" min={MIN_DURATION_MINUTES} max={MAX_DURATION_MINUTES} value={duration} onChange={(e) => setDuration(e.target.value)} />}
+          {(field) => <input {...field} type="number" step="1" min={MIN_DURATION_MINUTES} max={MAX_DURATION_MINUTES} value={duration} onChange={(e) => { setSuggested(undefined); setStale(false); setDuration(e.target.value); }} />}
         </FormField>}
+        {proposal && <Button type="button" tone="ghost" data-testid="board-use-slot" disabled={busy}
+          onClick={() => {
+            setSuggested(proposal);
+            setDate(dateInput(proposal.slot.start));
+            setDuration(String(proposal.slot.minutes));
+            setStale(false);
+          }}>
+          {t('web.plan.use')} · {dateInput(proposal.slot.start).replace('T', ' ')}
+        </Button>}
+        {stale && <p role="alert">{t('web.plan.stale')}</p>}
         {failed && <p role="alert">{t('web.board.failed')}</p>}
         <div className="ht-category-create-dialog__actions">
           <Button tone="ghost" disabled={busy} onClick={() => requestDismiss('escape')}>{t('mobile.common.cancel')}</Button>

@@ -176,7 +176,7 @@ interface TaskState {
    * 排期（时间线 P2，ADR-0043）。时间线板的拖拽出口：泳道拖上轴 / 拖条移动 /
    * 拖边改时长都汇到这里 —— 一次调用 = 一条 op（动作层钉死，见 `TaskActions.setSchedule`）。
    */
-  setSchedule: (id: string, schedule: { startDate?: number; durationMinutes?: number }) => Promise<void>;
+  setSchedule: (id: string, schedule: { startDate?: number; startDateLocal?: string; durationMinutes?: number }) => Promise<void>;
   /**
    * 顺延：把**逾期**任务推到今天、保留时刻（滴答分组「顺延」同款）。
    *

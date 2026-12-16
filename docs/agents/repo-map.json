@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-16 00:00:12",
+ "generated_at": "2026-12-16 15:51:18",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "377e7078c92fd90d6716fb322011dd0d295a61923a5013e763ab67bb1aee0664",
- "file_count": 4042,
- "total_bytes": 53629252,
+ "tree_hash": "ddab72b089997288b67a10da50e33833adbe09c5a1d284d35e0cd6af166612b2",
+ "file_count": 4055,
+ "total_bytes": 54004838,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2285,
-  "TSX": 628,
-  "JS": 519,
+  "TS": 2291,
+  "TSX": 629,
+  "JS": 525,
   "C": 20,
   "Swift": 71,
   "Python": 196,
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1433,
-   "bytes": 15000213,
+   "files": 1443,
+   "bytes": 15343978,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1059,
-   "bytes": 15524897,
+   "files": 1061,
+   "bytes": 15550661,
    "can_edit": "查项目约定"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
    "dir": "e2e",
-   "files": 248,
-   "bytes": 2826063,
+   "files": 249,
+   "bytes": 2832120,
    "can_edit": "查项目约定"
   },
   {
@@ -127,24 +127,24 @@
  ],
  "hubs": [
   {
-   "file": "packages/i18n/src/index.ts",
-   "imported_by": 508
+   "file": "packages/domain/src/index.ts",
+   "imported_by": 513
   },
   {
-   "file": "packages/domain/src/index.ts",
-   "imported_by": 503
+   "file": "packages/i18n/src/index.ts",
+   "imported_by": 513
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 307
+   "imported_by": 316
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 250
+   "imported_by": 253
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 242
+   "imported_by": 247
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -152,15 +152,15 @@
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 167
+   "imported_by": 168
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 157
+   "imported_by": 158
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 148
+   "imported_by": 152
   },
   {
    "file": "packages/storage/src/index.ts",
@@ -168,7 +168,7 @@
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
-   "imported_by": 107
+   "imported_by": 109
   },
   {
    "file": "server/src/db.ts",
@@ -176,7 +176,7 @@
   },
   {
    "file": "apps/web/src/components/hta/index.ts",
-   "imported_by": 96
+   "imported_by": 97
   },
   {
    "file": "apps/web/src/lib/oplog.ts",
@@ -184,12 +184,12 @@
   },
   {
    "file": "apps/web/src/features/tasks/store.ts",
-   "imported_by": 92
+   "imported_by": 93
   }
  ],
  "key_file_symbols": {
-  "packages/i18n/src/index.ts": [],
   "packages/domain/src/index.ts": [],
+  "packages/i18n/src/index.ts": [],
   "packages/app-host/src/index.ts": [],
   "packages/ui/src/index.ts": [],
   "packages/design-system/src/index.ts": [],

@@ -68,6 +68,7 @@ import { DueField } from './DueEditor.js';
 import { TagChips, TagPickerField, useProjectMoveModel } from './TaskOrganizer.js';
 import { ReminderField } from '../reminders/ReminderPanel.js';
 import { useTaskStore } from './store.js';
+import { DependencyPicker, TaskPlanning } from './TaskPlanning.js';
 
 type DetailPopoverKind = 'due' | 'reminder' | 'repeat' | 'tags' | 'subtask';
 
@@ -732,6 +733,8 @@ function TaskDetailCardInner({
           }}
         />
 
+        <TaskPlanning key={`plan-${task.id}`} task={task} />
+
         <ChecklistEditor
           key={`checklist-${task.id}`}
           forceOpen={checklistOpen}
@@ -822,11 +825,14 @@ function TaskDetailCardInner({
             />
           ) : null}
           {activePanel === 'subtask' ? (
+            <>
             <SubtaskField
               key={`subtask-${task.id}`}
               task={task}
               onSetParent={(parentId) => store.setParent(task.id, parentId)}
             />
+            <DependencyPicker task={task} close={() => setActivePanel(null)} />
+            </>
           ) : null}
         </div>
       ) : null}
@@ -905,6 +911,7 @@ function TaskDetailCardInner({
             aria-label={t('web.subtask.trigger.aria', { title: task.title })}
             aria-pressed={activePanel === 'subtask'}
             aria-expanded={activePanel === 'subtask'}
+            title={t('web.plan.relations')}
             data-testid="task-detail-subtask-trigger"
             onClick={() => togglePanel('subtask')}
           >

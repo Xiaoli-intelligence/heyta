@@ -598,7 +598,6 @@
 }
 
 .ht-settings__console-content .ht-input,
-.ht-settings__console-content .hta-select__trigger,
 .ht-settings__console-content .ht-settings__admin-input {
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
   border-radius: var(--ht-radius-control);
@@ -944,55 +943,6 @@
 
 .ht-settings__admin-revenueBarRefunded {
   fill: var(--ht-color-danger);
-}
-
-/* ── Radix Select & DangerConfirmDialog 弹层 ────────────────── */
-.hta-select__trigger {
-  min-block-size: var(--ht-touch-target-min);
-  padding-inline: var(--ht-space-3);
-  font: inherit;
-  font-size: var(--ht-font-size-sm);
-  text-align: start;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--ht-space-2);
-  inline-size: 100%;
-}
-
-.hta-select__content {
-  z-index: var(--ht-z-popover);
-  min-inline-size: var(--radix-select-trigger-width, auto);
-  background: var(--ht-color-surface);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border);
-  border-radius: var(--ht-radius-md);
-  box-shadow: var(--ht-shadow-xl);
-  padding: var(--ht-space-1);
-}
-
-.hta-select__item {
-  display: flex;
-  align-items: center;
-  gap: var(--ht-space-2);
-  padding: var(--ht-space-2) var(--ht-space-3);
-  border-radius: var(--ht-radius-sm);
-  font-size: var(--ht-font-size-sm);
-  color: var(--ht-color-foreground);
-  cursor: pointer;
-  user-select: none;
-}
-
-.hta-select__item[data-highlighted] {
-  background: var(--ht-color-surface-subtle);
-}
-
-.hta-select__item[data-disabled] {
-  opacity: var(--ht-state-disabled-opacity);
-  cursor: default;
-}
-
-.hta-select__check {
-  display: inline-flex;
 }
 
 .hta-visually-hidden {

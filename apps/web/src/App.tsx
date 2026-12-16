@@ -234,6 +234,8 @@ import { GrowthView } from './features/motivation/GrowthView.js';
 import { CountdownView } from './features/countdown/CountdownView.js';
 import { NotesView } from './features/notes/NotesView.js';
 import { NoteDraftProvider, NoteEditorCard } from './features/notes/NoteEditorCard.js';
+import { createTaskPlanner } from '@heyta/app-host';
+import { DaySuggestions, PlanPreviewContext, type PlanPreview } from './features/tasks/TaskPlanning.js';
 import { TaskDetailCard } from './features/tasks/TaskDetailCard.js';
 import { useDetailPlacement } from './features/shell/detail-pane-visible.js';
 import { AnchoredMenu, MenuItem, MenuSection, MenuSeparator } from './lib/menu/AnchoredMenu.js';
@@ -2639,6 +2641,11 @@ export function App(): React.JSX.Element {
         setScopeDrawerOpen(false);
       }} />
   ) : undefined;
+  const [planPreview, setPlanPreview] = useState<PlanPreview>();
+  const planVisible = !tourView && !bulkSelecting && (contentView === 'timeline' ||
+    (contentView === 'tasks' && store.filter.kind === 'today'));
+  const dayPlan = useMemo(() => planVisible ? createTaskPlanner(store.entities, store.now, syncAccountId).next() : undefined,
+    [planVisible, store.entities, store.now, syncAccountId]);
   const syncConfigured = !syncNeedsSignIn;
 
   /**
@@ -3281,6 +3288,7 @@ export function App(): React.JSX.Element {
         挂在 `aiPanels` 那一份 JSX 里等于没有 —— 两份子树会各得一个 Provider 实例。
       */}
       <NoteDraftProvider>
+      <PlanPreviewContext.Provider value={setPlanPreview}>
       <PanelEphemeralProvider>
       <AiSettingsNavigationContext.Provider value={openAiSettings}>
       <div
@@ -3972,6 +3980,7 @@ export function App(): React.JSX.Element {
             而分组后 `TaskList` 一屏会有多个 —— 重复的 testid 会把
             Playwright 的 strict mode 打红。
           */}
+          {dayPlan && <DaySuggestions preview={planPreview} plan={dayPlan} now={store.now} today={contentView === 'tasks'} onOpen={openTask} />}
           {contentView === 'tasks' && !showBoard &&
             (visible.length === 0 && !schedule.size ? (
             /*
@@ -3983,7 +3992,7 @@ export function App(): React.JSX.Element {
               **空 inbox 会被判成白屏** —— 一个只在用户什么都没做时才红的假红。
             */
             <div data-testid="task-list">
-              <EmptyState filter={store.filter} />
+              {!dayPlan?.pick && !dayPlan?.conflict && !dayPlan?.todaySchedule.length && <EmptyState filter={store.filter} />}
             </div>
           ) : sectionGroups !== undefined ? (
               <div data-testid="task-list">
@@ -5096,6 +5105,7 @@ export function App(): React.JSX.Element {
       ) : null}
       </AiSettingsNavigationContext.Provider>
       </PanelEphemeralProvider>
+      </PlanPreviewContext.Provider>
       </NoteDraftProvider>
     </HeytaUiProvider>
   );
