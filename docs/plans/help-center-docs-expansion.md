@@ -1,6 +1,14 @@
 # 帮助中心 → SSOS 式文档中心（结构搬运 + 内容写满 + 双语）
 
-> 状态：**进行中**
+> 2026-12-16 已完成本地实现与浏览器验收。下文保留早期方案，当前入口和截图以本节及注册表为准。
+
+## 现行操作指南
+
+首页图解直接跳到添加任务。入门按打开收集箱、输入任务、选择日期排列，账号和同步单列说明。文章的分区标题进入搜索和页内目录，链接保留原有锚点。订阅先说明当前状态，再解释购买选项。每张图都可以打开原图，说明文字在图外，替代文本描述可见控件与结果。
+
+- 以 [Google 操作步骤指南](https://developers.google.com/style/procedures) 和[图片指南](https://developers.google.com/style/images)复核顺序、图文关系与替代文本。参考 [Todoist 快速添加](https://www.todoist.com/zh-CN/help/todoist/features/customize-quick-add-in-todoist-eqRRlZJNN)按实际平台入口写操作。
+- 先构建客户端。在本地静态预览上执行 [截图流程](../../screenshots/README.md)，用隔离示例走 [操作步骤](../../scripts/screenshots/guide.mjs)，逐一核对同一操作在两种语言下的效果。要拍摄的目标从 [配图注册表](../../apps/landing/src/site/helpFigures.ts) 读取。
+- 运行 `node apps/landing/scripts/gen-help-figures.mjs`，随后加 `--check` 复核。2026-12-16 该命令逐张核对 32 张 PNG 的 SHA-256。运行 `pnpm screenshot:verify` 检查尺寸和空白，使用 `e2e/landing/docs-centre.spec.ts` 与 `docs-layout-ux.spec.ts` 验证原图、链接、主题和窄屏。
 
 ## 0. 这活为什么干
 
@@ -82,18 +90,8 @@ SSOS 的帮助中心已经跑通了那个形态（hub → 分类 → 文章 → 
 
 正面能力（每条都有代码证据，2026-09-30 复核）：
 
-- **实时通道已接**：`apps/web/src/features/sync/store.ts:252` 调 `createHostRealtimeClient`，
-  `apps/web/src/main.tsx:133` 冷启动起连，`onNewOps → syncNow()`；移动端同
-  （`apps/mobile/src/sync/realtime.ts:83`）。⇒ 可以写"**另一台设备的改动会自己出现在这边**"。
-  ⚠️ `AGENTS.md` §9 里"没有任何宿主 `createRealtimeClient()`"这句**已过期**，别照它写。
-- **本地写入自动上传只有移动端**：`startAutoSync` 调用点仅 `apps/mobile/src/App.tsx:84`，
-  `apps/web|desktop*|node-host` **0 处**；web 的 `syncNow()` 只有手动按钮
-  （`apps/web/src/features/sync/SyncBar.tsx:228/365`）与实时信号两个来源，
-  `startAutoRetry` 是失败重试不是写入去抖。⇒ **不许**写"你的改动会自动上传"。
-- **服务端看得到什么**：`server/prisma/schema.prisma` 的 `Operation` 表里
-  `actionType / opType / entityType / entityId / entityIds[] / vectorClock / clientTimestamp /
-  payloadBytes / isPayloadEncrypted` 都是**明文列**，只有 `payload` 是密文。
-  ⇒ 诚实说法：看得见"动了哪类实体、多少条、什么时候、多大"，看不见内容明文。
+- **同步时机**。Web 与桌面在已配置且允许联网等条件满足后，监听本地提交并调度自动同步。见 [同步调度](../../apps/web/src/features/sync/store.ts) 中的 `armAutomatic`。同步状态应区分本机已保存、正在上传和被拒绝后停止重传。
+- **同步内容**。默认模式下服务器可读取内容。用户开启端到端加密后，任务内容在设备上加密，服务器仍处理设备、时间、操作类型等元数据。见 [ADR-0081](../adr/0081-encryption-is-opt-in-not-default.md)。
 - **模块开关是设备本地偏好**：`apps/web/src/features/shell/modules.ts:24-33` 明写
   不进 op-log、不跨设备同步。
 - **导入只能还原到空库**：`packages/app-host/src/import-dump.ts:18/40/91`
@@ -109,7 +107,7 @@ SSOS 的帮助中心已经跑通了那个形态（hub → 分类 → 文章 → 
 1. 🔴 不许把**托管/云端 AI** 说成端到端加密（ADR-0005/0006；词条已写：
    `packages/i18n/src/locales/zh-CN.ts:209`、`:1047`；门禁 `scripts/check-ai-coverage.mjs`）。
 2. 🔴 不许说"服务端完全看不到你做了什么" —— 见 §4 的明文列。
-3. 🔴 不许说"改动自动上传到云端"（web/桌面不做写入去抖）。
+3. 不承诺所有改动都已上传。上传结果以同步状态为准。
 4. 🔴 不许出现"一键退出所有设备"：`/api/replace-token` 的真实调用点只有
    `server/public/app.js:253`（服务端找回页），`apps/`、`packages/` **0 处**。
 5. 🔴 不许说导入能合并到已有数据的库。

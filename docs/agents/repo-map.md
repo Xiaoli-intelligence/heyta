@@ -2,22 +2,22 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-16 22:33:07` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`236b42fb845319bf20c2bcca5a046806c502ae8306d9411f42e7a1eb9cdf49bd`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-16 22:48:43` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`8cfaeede9559c7c353704bf8f77fc283209efee994a8277504d2832240b7d37a`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4072** 个 · 约 **51.6 MB**
-- 语言分布：TS 2303、TSX 632、JS 527、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
+- 源码文件：**4081** 个 · 约 **51.7 MB**
+- 语言分布：TS 2305、TSX 632、JS 534、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1449 | 15008 KB | 查项目约定 |
+| `apps/` | 1457 | 15110 KB | 查项目约定 |
 | `packages/` | 1066 | 15222 KB | 查项目约定 |
 | `server/` | 454 | 6722 KB | 查项目约定 |
-| `scripts/` | 387 | 7264 KB | 查项目约定 |
+| `scripts/` | 388 | 7267 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |
-| `e2e/` | 255 | 2805 KB | 查项目约定 |
+| `e2e/` | 255 | 2803 KB | 查项目约定 |
 | `品牌资料/` | 42 | 472 KB | 查项目约定 |
 | `tmp/` | 22 | 135 KB | 查项目约定 |
 | `docs/` | 16 | 303 KB | 查项目约定 |
@@ -60,11 +60,11 @@
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
+| `packages/i18n/src/index.ts` | 524 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/mockup/app-shell-shape.d.ts, apps/landing/dist-types/site/PageSections.js, apps/landing/dist-types/site/help-search.js … |
 | `packages/domain/src/index.ts` | 519 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/i18n/src/index.ts` | 519 | apps/landing/pitch/main.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
 | `packages/app-host/src/index.ts` | 317 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 258 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 250 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/design-system/src/index.ts` | 252 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/site/help-search.js, apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx … |
 | `packages/sync-core/src/index.ts` | 204 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 168 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `e2e/tests/helpers.ts` | 163 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
@@ -80,8 +80,8 @@
 
 ## 4. 关键文件里定义了什么（枢纽 + 入口）
 
-- `packages/domain/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/i18n/src/index.ts` → （无顶层定义 / 未抽出）
+- `packages/domain/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/ui/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/design-system/src/index.ts` → （无顶层定义 / 未抽出）

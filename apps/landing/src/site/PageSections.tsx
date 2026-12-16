@@ -393,7 +393,7 @@ export function PageSections({
                   在这里补一份"1440×900"就是第二个源 —— 而截图改分辨率是常事。
                   画面比例由样式表负责。
                 */}
-                <div className="lp-figure__media">
+                <a className="lp-figure__media" href={figure.src} title={t('site.docs.openImage')}>
                   <img
                     className="lp-figure__img"
                     src={figure.src}
@@ -401,7 +401,8 @@ export function PageSections({
                     loading="lazy"
                     decoding="async"
                   />
-                </div>
+                  <span className="lp-figure__zoom">{t('site.docs.openImage')}</span>
+                </a>
                 <figcaption className="lp-figure__caption">
                   <span className="lp-figure__number">
                     {t(figure.labelKey)} {figure.number}

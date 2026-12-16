@@ -19,25 +19,8 @@
  * 源图重新截过而没重跑生成器，门禁就红（这道闸跟 `check:entries` 同一个理由）。
  *
  * ─────────────────────────────────────────────────────────────────────────
- * **为什么只有五张**
- *
- * 判据是**这张图能不能解释它上面那段话**（规格 §6 的装饰图禁令）。
- * 十七个分区里能过这条的只有五处：首屏、习惯、四象限、时间线、回收站 ——
- * 它们回答的都是"那个东西长什么样"，看一眼就懂，不必读三段字。
- * 其余的分区回答的是"这件事怎么办"（口令丢了、冲突判给谁、服务端看得到什么），
- * 那些地方配任何截图都是装饰，而装饰图会让访客学会**跳过图**。
- *
- * ⚠️ **`W08-设置` 与 `L07-登录` 是人眼挑出来排除的，不是没找到位置**：
- * 设置页那张把本机 API 的**配置文件绝对路径与生成 token 的命令**渲染在了界面上，
- * 属于规格 §5 第 16 条那一类（内部标识）；登录页那张是公开站自己的页面，
- * 拿去给产品文章配图是自我指涉。两条都记在 BLOCKED.md。
- *
- * ⚠️ **配图按界面语言成对**（zh / en 各一张，见 `HelpFigure.locale`）。
- * 曾经英文版整片不挂图（BLOCKED.md B1）：不是不想挂，是缺**英文界面的
- * 采集能力**——`capture.mjs` 把 `locale: 'zh-CN'` 写死。那道闸已解：
- * 目标注册表支持按目标声明 locale，en 目标走 `?lang=` 参数截英文界面。
- * 挂中文界面图进英文正文，仍然是错的（访客要脑补"我那个英文按钮在哪儿"），
- * e2e 的反向对照钉着这一点。
+ * 操作图只用隔离环境的示例任务。先执行脚本中的操作，再核对界面与题注。
+ * 每组同时提供中文和英文截图，文章顺序与分区的阅读顺序一致。
  */
 
 import type { MessageKey } from '@heyta/i18n/provider';
@@ -66,115 +49,54 @@ export interface HelpFigure {
   readonly altKey: MessageKey;
 }
 
-/**
- * 配图清单。**总量 = 文章数**（`Record<DocsArticleId, …>`），没有图的文章写空数组。
- *
- * 🔴 之所以要求逐篇表态：新加一篇文章时若这张表是"可选的"，
- * 它就会一直空着 —— 而"这一篇该不该配图"这个问题只有作者能回答，
- * 编译器只能保证**它被问到过**。
- *
- * 🔴 每篇文章里 **zh 与 en 成对出现**（同一节、同一对词条 key、同一 slug，
- * 只有 `locale` 与 `targetId` 不同——英文目标在 `targets.mjs` 里是独立的 id）。
- * 只加 zh 不加 en，`--check` 不会红，但英文页会回到"整篇没有一张图"的旧缺陷
- * —— B1 就是这么来的，所以这里写成**结构上看得出来**的成对形状。
- */
+type FigureTitle = Exclude<Extract<MessageKey, `${string}.fig.${string}`>, `${string}.alt`>;
+
+function pair(sectionId: string, targetId: string, slug: string, captionKey: FigureTitle): HelpFigure[] {
+  const altKey: MessageKey = `${captionKey}.alt`;
+  const common = { sectionId, slug, captionKey, altKey };
+  return [
+    { ...common, locale: 'zh-CN', targetId },
+    { ...common, locale: 'en', targetId: targetId + '-en' },
+  ];
+}
+
 export const HELP_FIGURES: Record<DocsArticleId, readonly HelpFigure[]> = {
   'first-run': [
-    {
-      locale: 'zh-CN',
-      sectionId: 'first-screen',
-      targetId: 'W01',
-      slug: 'tasks',
-      captionKey: 'site.docs.first-run.fig.tasks',
-      altKey: 'site.docs.first-run.fig.tasks.alt',
-    },
-    {
-      locale: 'en',
-      sectionId: 'first-screen',
-      targetId: 'W01-en',
-      slug: 'tasks',
-      captionKey: 'site.docs.first-run.fig.tasks',
-      altKey: 'site.docs.first-run.fig.tasks.alt',
-    },
+    ...pair('first-screen', 'W01', 'tasks', 'site.docs.first-run.fig.tasks'),
+    ...pair('quick-add', 'W10', 'capture', 'site.docs.first-run.fig.capture'),
+    ...pair('due-date', 'W11', 'due', 'site.docs.first-run.fig.due'),
+    ...pair('appearance', 'W15', 'appearance', 'site.docs.first-run.fig.appearance'),
+    ...pair('device-only-toggles', 'W16', 'modules', 'site.docs.first-run.fig.modules'),
   ],
-  concepts: [
-    {
-      locale: 'zh-CN',
-      sectionId: 'habits',
-      targetId: 'W03',
-      slug: 'habits',
-      captionKey: 'site.docs.concepts.fig.habits',
-      altKey: 'site.docs.concepts.fig.habits.alt',
-    },
-    {
-      locale: 'en',
-      sectionId: 'habits',
-      targetId: 'W03-en',
-      slug: 'habits',
-      captionKey: 'site.docs.concepts.fig.habits',
-      altKey: 'site.docs.concepts.fig.habits.alt',
-    },
+  'concepts': [
+    ...pair('task-fields', 'W12', 'priority', 'site.docs.concepts.fig.priority'),
+    ...pair('tags', 'W18', 'tags', 'site.docs.concepts.fig.tags'),
+    ...pair('habits', 'W03', 'habits', 'site.docs.concepts.fig.habits'),
   ],
-  how: [],
-  account: [],
+  how: [
+    ...pair('local-first', 'W20', 'sync', 'site.docs.how.fig.sync'),
+  ],
+  'account': [
+    ...pair('subscription', 'W19', 'subscription', 'site.docs.account.fig.subscription'),
+  ],
   passphrase: [],
   conflict: [],
-  views: [
-    {
-      locale: 'zh-CN',
-      sectionId: 'quadrant',
-      targetId: 'W02',
-      slug: 'quadrant',
-      captionKey: 'site.docs.views.fig.quadrant',
-      altKey: 'site.docs.views.fig.quadrant.alt',
-    },
-    {
-      locale: 'zh-CN',
-      sectionId: 'timeline',
-      targetId: 'W05',
-      slug: 'timeline',
-      captionKey: 'site.docs.views.fig.timeline',
-      altKey: 'site.docs.views.fig.timeline.alt',
-    },
-    {
-      locale: 'en',
-      sectionId: 'quadrant',
-      targetId: 'W02-en',
-      slug: 'quadrant',
-      captionKey: 'site.docs.views.fig.quadrant',
-      altKey: 'site.docs.views.fig.quadrant.alt',
-    },
-    {
-      locale: 'en',
-      sectionId: 'timeline',
-      targetId: 'W05-en',
-      slug: 'timeline',
-      captionKey: 'site.docs.views.fig.timeline',
-      altKey: 'site.docs.views.fig.timeline.alt',
-    },
+  'views': [
+    ...pair('quadrant', 'W02', 'quadrant', 'site.docs.views.fig.quadrant'),
+    ...pair('calendar', 'W17', 'calendar', 'site.docs.views.fig.calendar'),
+    ...pair('timeline', 'W05', 'timeline', 'site.docs.views.fig.timeline'),
   ],
-  repeat: [],
-  reminders: [],
+  'repeat': [
+    ...pair('standard-rrule', 'W13', 'repeat', 'site.docs.repeat.fig.repeat'),
+  ],
+  'reminders': [
+    ...pair('not-a-toggle', 'W14', 'reminder', 'site.docs.reminders.fig.reminder'),
+  ],
   selfhost: [],
   automation: [],
   transfer: [],
-  trash: [
-    {
-      locale: 'zh-CN',
-      sectionId: 'what-the-trash-holds',
-      targetId: 'W07',
-      slug: 'trash',
-      captionKey: 'site.docs.trash.fig.trash',
-      altKey: 'site.docs.trash.fig.trash.alt',
-    },
-    {
-      locale: 'en',
-      sectionId: 'what-the-trash-holds',
-      targetId: 'W07-en',
-      slug: 'trash',
-      captionKey: 'site.docs.trash.fig.trash',
-      altKey: 'site.docs.trash.fig.trash.alt',
-    },
+  'trash': [
+    ...pair('what-the-trash-holds', 'W07', 'trash', 'site.docs.trash.fig.trash'),
   ],
   privacy: [],
   loss: [],

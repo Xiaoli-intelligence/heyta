@@ -151,6 +151,7 @@ export function RenewPanel({
   entitled?: boolean;
 } = {}): React.JSX.Element {
   const { t, locale } = useI18n();
+  const plansTitle = entitled ? t('web.subscription.renew.tierTitle') : t('web.subscription.plans.title');
   const [couponCode, setCouponCode] = useState('');
   const [tierId, setTierId] = useState<CheckoutTierId>(DEFAULT_CHECKOUT_TIER_ID);
   const [pending, setPending] = useState(false);
@@ -226,11 +227,11 @@ export function RenewPanel({
           */}
           <div className="ht-settings__sub-block-head">
             <p className="ht-settings__h3 ht-type-body-sm">
-              {t(entitled ? 'web.subscription.renew.tierTitle' : 'web.subscription.plans.title')}
+              {plansTitle}
               {/* 计费规则（一次性 30 天 / 不自动扣款）是"这怎么算"，不是状态 —— 进 `?`。 */}
               <SettingsInfoTip
                 testId="tip-subscription-plans"
-                label={t(entitled ? 'web.subscription.renew.tierTitle' : 'web.subscription.plans.title')}
+                label={plansTitle}
                 text={t('web.subscription.plans.hint')}
               />
             </p>
@@ -238,7 +239,7 @@ export function RenewPanel({
 
           <fieldset className="ht-settings__sub-plans" data-testid="renew-tier">
             {/* legend 只给读屏：两档卡片已经各写了自己的名字。 */}
-            <legend className="sr-only">{t(entitled ? 'web.subscription.renew.tierTitle' : 'web.subscription.plans.title')}</legend>
+            <legend className="sr-only">{plansTitle}</legend>
             {CHECKOUT_TIERS.map((id) => (
               <label key={id} className="ht-settings__sub-plan" data-checked={tierId === id ? 'true' : undefined}>
                 <span className="ht-settings__sub-plan-top">

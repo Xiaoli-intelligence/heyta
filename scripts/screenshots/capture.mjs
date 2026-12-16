@@ -23,6 +23,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import process from 'node:process';
 
+import { prepareGuide } from './guide.mjs';
 import { chromium } from 'playwright';
 
 import { inspectPng, looksBlank } from './png-stats.mjs';
@@ -159,6 +160,8 @@ async function dismissOverlays(page, texts) {
    * ⚠️ 它是**产品行为**，不是遮挡物：真实用户点「先自己写」它就不再出现，
    * 这里走的是同一个按钮，没有注入 localStorage、也没有改 React 状态。
    */
+  const skip = page.getByTestId('welcome-skip');
+  if (await skip.isVisible()) await skip.click();
   const firstRunSkip = page.getByTestId('first-run-dismiss');
   if (await firstRunSkip.count() && await firstRunSkip.first().isVisible().catch(() => false)) {
     await firstRunSkip.first().click({ force: true }).catch(() => {});
@@ -462,7 +465,9 @@ for (const job of jobs) {
     if (target.seed) {
       await applySeed(page, site, target);
     }
-    if (target.openVia === 'tab') {
+    if (target.openVia === 'guide') {
+      await page.goto(site.baseUrl + langQuery, { waitUntil: 'domcontentloaded' });
+    } else if (target.openVia === 'tab') {
       // 🔴 视图是 React state：必须先落到应用，再点导航标签。
       //
       // ⚠️ 视图切换器是 `<button role="tab">` —— **角色是 `tab` 不是 `button`**，
@@ -637,6 +642,7 @@ for (const job of jobs) {
     if (target.seed) {
       await assertSeededTitles(page, target);
     }
+    if (target.guide) await prepareGuide(page, target);
     const settled = await settleForShot(page);
     await page.screenshot({ path: outPath, fullPage: target.fullPage });
 

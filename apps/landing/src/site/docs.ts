@@ -123,6 +123,30 @@ const DOCS_ENTRIES: Record<DocsArticleId, DocsEntry> = {
     moduleId: 'start',
     sections: [
       {
+        id: 'first-screen',
+        titleKey: 'site.docs.first-run.s4',
+        bodyKeys: [
+          'site.docs.first-run.s4p1',
+          'site.docs.first-run.s4p2',
+          'site.docs.first-run.s4p3',
+        ],
+      },
+      {
+        id: 'quick-add',
+        titleKey: 'site.docs.first-run.capture',
+        bodyKeys: ['site.docs.first-run.capturep1', 'site.docs.first-run.capturep2'],
+      },
+      {
+        id: 'due-date',
+        titleKey: 'site.docs.first-run.due',
+        bodyKeys: ['site.docs.first-run.duep1', 'site.docs.first-run.duep2'],
+      },
+      {
+        id: 'appearance',
+        titleKey: 'site.docs.first-run.appearance',
+        bodyKeys: ['site.docs.first-run.appearancep1', 'site.docs.first-run.appearancep2'],
+      },
+      {
         id: 'works-without-account',
         titleKey: 'site.docs.first-run.s1',
         bodyKeys: [
@@ -149,15 +173,6 @@ const DOCS_ENTRIES: Record<DocsArticleId, DocsEntry> = {
           'site.docs.first-run.s3i1',
           'site.docs.first-run.s3i2',
           'site.docs.first-run.s3i3',
-        ],
-      },
-      {
-        id: 'first-screen',
-        titleKey: 'site.docs.first-run.s4',
-        bodyKeys: [
-          'site.docs.first-run.s4p1',
-          'site.docs.first-run.s4p2',
-          'site.docs.first-run.s4p3',
         ],
       },
     ],
@@ -242,6 +257,11 @@ const DOCS_ENTRIES: Record<DocsArticleId, DocsEntry> = {
   account: {
     moduleId: 'sync',
     sections: [
+      {
+        id: 'subscription',
+        titleKey: 'site.docs.account.subscription',
+        bodyKeys: ['site.docs.account.subscriptionp1', 'site.docs.account.subscriptionp2'],
+      },
       {
         id: 'three-fields',
         titleKey: 'site.docs.account.s1',

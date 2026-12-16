@@ -603,6 +603,7 @@ describe('#7 页头右侧：登记处 ⟷ 真应用 `.ht-header__actions`', () =
       'bulk-toolbar',
       'bulk-complete',
       'bulk-repeat-warning',
+      'bulk-move',
       'bulk-delete',
       'bulk-exit',
       // ⌘Z 撤销回执（R19，`5bc42d31`）：全局的，住在这一段里，
@@ -615,8 +616,7 @@ describe('#7 页头右侧：登记处 ⟷ 真应用 `.ht-header__actions`', () =
       // R8 标签管理（B 包 `e69f08f5`）：住在 `⋯` 里
       'manage-tags-open',
       'task-select-open',
-      // 下面两枚住在 `⋯` 里（详情列收起时才渲染）：助手回退 + 展开详情列
-      'assistant-open',
+      // 选择可共享的清单后出现。
       'share-open-button',
       // 结构性开关
       'detail-pane-toggle',

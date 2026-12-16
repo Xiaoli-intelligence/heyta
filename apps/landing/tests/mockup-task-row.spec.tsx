@@ -159,22 +159,15 @@ describe('任务行的形状 = 共享契约', () => {
     }
   });
 
-  it('那两处**真实发生过的**漂移不许回来', () => {
+  it('默认任务标题和勾选框与客户端一致', () => {
     const css = taskSection();
-
-    // 勾选框曾经抄的是 `--ht-icon-md`（20px）；共享行是 `size.checkbox`（22px）。
-    // 圆角自 `c9cf0242`（R3a，对齐提醒事项）起两边**都是**圆形（`radius.full`），
-    // 所以"圆形"不再是漂移 —— 上面的契约比对已经钉住了 `var(--ht-radius-full)` 必须在。
-    expect(css, '勾选框又抄成 --ht-icon-md 了（共享行用的是 size.checkbox）').not.toContain(
-      'var(--ht-icon-md)',
-    );
-
-    // 标题曾经抄成 `--ht-font-size-sm`；`row-title` 是 `font-size.base`。
-    //（`--ht-font-size-sm` 仍然合法 —— 它是 `row-meta` 的字号，用在元信息那一行。）
+    const box = ruleBody(css, '.mk-task__check');
+    expect(box).toContain('inline-size: var(--ht-icon-sm)');
+    expect(box).toContain('border-radius: var(--ht-radius-sm)');
     const title = ruleBody(css, '.mk-task__title');
-    expect(title, '标题又抄成 --ht-font-size-sm 了（row-title 用的是 font-size.base）').not.toContain(
-      'var(--ht-font-size-sm)',
-    );
+    expect(title).toContain('font-size: var(--ht-font-size-sm)');
+    expect(title).not.toContain('var(--ht-font-size-base)');
+    expect(css).not.toContain('.mk-prio');
   });
 });
 

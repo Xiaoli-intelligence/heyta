@@ -646,9 +646,10 @@ describe('子页面的正文真的挂上了', () => {
    */
   it('文档中心那篇「账号、令牌与登录方式」把每一节真的挂上了', () => {
     const view = renderPage('account');
-    // 七节：三个框 / 三条登录方式 / 桌面壳跳浏览器 / 条款归谁 / 为什么登录在应用里 /
+    // 八节：订阅 / 三个框 / 三条登录方式 / 桌面壳跳浏览器 / 条款归谁 / 为什么登录在应用里 /
     // 换绑邮箱 / 登录设备（后两节 2026-10-08 工单 W4 加）。
-    expect(view.querySelectorAll('.lp-row').length).toBe(7);
+    expect(view.querySelectorAll('.lp-row').length).toBe(8);
+    expect(view.querySelector('#subscription')?.textContent).toContain('选择续费方案');
     // 取一句**只可能来自那段说明**的话做 needle（措辞改了要跟着改这里，这是刻意的：
     // 它意味着"这段内容真的在页面上"这件事有一个会红的判据）。
     expect(view.textContent).toContain('对着 A 服务器登录');

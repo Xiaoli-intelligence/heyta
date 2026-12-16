@@ -12,7 +12,7 @@ import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, useLocale, type Locale, type MessageKey } from '@heyta/i18n/provider';
 import { Search, X } from 'lucide-react';
 
-import { docsSearchHits, docsOutline, type DocsSearchHit } from './docs.js';
+import { docsArticleById, docsFiguresOf, docsSearchHits, docsOutline, type DocsSearchHit } from './docs.js';
 import type { FaqPair, HelpModule } from './content.js';
 import type { SitePage } from './pages.js';
 import { siteHref } from './paths.js';
@@ -204,12 +204,20 @@ export function HelpQuickLinks({ page }: { page: SitePage }): React.JSX.Element 
   const { t } = useI18n();
   const locale = useLocale();
   const modules = useMemo(() => docsOutline(), []);
+  const guide = docsArticleById('first-run');
+  const preview = docsFiguresOf(guide, locale).find((f) => f.sectionId === 'quick-add');
 
   return (
     <section className="lp-help-discovery__quick" aria-labelledby="lp-help-quick-title">
       <h2 id="lp-help-quick-title" className="lp-h2">
         {t('site.help.topics.title')}
       </h2>
+      {preview && (
+        <a className="lp-help-discovery__guide" href={`${siteHref(guide, locale)}#${preview.sectionId}`}>
+          <img src={preview.src} alt={t(preview.altKey)} />
+          <span>{t('site.docs.guide')}<small>{t('site.docs.guide.hint')}</small></span>
+        </a>
+      )}
       <ul className="lp-help-discovery__quick-list">
         {modules.map(({ module }) => {
           const firstQuestion = module.pairs[0];

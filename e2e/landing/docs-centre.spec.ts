@@ -847,50 +847,29 @@ test('五个分类页都真的可达：卡片恰好是这一组的文章，侧�
   expectCleanConsole(hits);
 });
 
-/**
- * 文档中心此刻应有的五张配图：**`图 <文章注册序>-<该篇第几张>` + 文件名 + 挂在哪个分区**。
- *
- * 🔴 这张表与 `ARTICLE_IDS` 同理，是**独立重述**的：图号由 `docs.ts` 的 `docsFiguresOf()`
- * 从 `pages.ts` 的注册表顺序现算（`first-run` 是第 15 个页面 ⇒ `图 15-1`），
- * 测试里再 import 一遍就成了自我印证。加一篇没配图的文章、或把某篇在注册表里挪个位置，
- * 这张表必须跟着改 —— 而浏览器里那行字面必须对上，对不上就红。
- *
- * 🔴 **2026-10-07 就发生了一次**：新增 `/download`（[ADR-0058](../../docs/adr/0058-download-page-and-manifest-single-source.md)）插在 `features` 与 `platforms` 之间，
- *    于是每一篇文章的注册序整体 +1，`first-run` 从 `图 14-1` 变 `图 15-1`。
- *    这一批编号因此**按新顺序重述**，而不是把注册表挪回去 —— 规则本身没改：
- *    图号仍然由注册表顺序现算，挪动任何一页仍然会让这一条红。
- *
- * 🔴 **2026-10-16 同一张表的第二次重述，形状不同**：`8bbc50b1`（"跨会话 union 合流 —— 追加型文件两侧都保留"）
- *    把两个分支各自的这张表**都留了下来** —— 一侧按"没有 `/download`、有 `/docs/automation`"算
- *    （`图 14/15/20/20/26`），另一侧按"有 `/download`、没有 automation"算（`图 15/16/21/21/26`）。
- *    合流后的注册表**两页都有**，于是同一张图同时被写成 `图 14-1` 与 `图 15-1`，而两个号都不对（`trash` 也从 26 变 27）。
- *    这里按现注册表逐页现量（`first-run` 15 / `concepts` 16 / `views` 21 / `trash` 27）重述一次，
- *    并删掉被 union 抄成两份的那一半。规则与 `2026-10-07` 那次一个字没变：**编号是派生的，注册表动了就重述**。
- *
- * ⚠️ `file` 不是装饰：它是 `gen-help-figures.mjs` 落盘的复制品名。
- * 渲染器与生成器共用 `helpFigures.ts` 那一条命名规则，这里第三个视图对不上，
- * 说明有一处悄悄改了规则。
- */
-const FIGURES: readonly {
-  readonly article: string;
-  readonly locale: 'zh-CN' | 'en';
-  readonly sectionId: string;
-  readonly number: string;
-  readonly file: string;
-}[] = [
-  { article: 'first-run', locale: 'zh-CN', sectionId: 'first-screen', number: '图 15-1', file: 'W01-tasks.png' },
-  { article: 'concepts', locale: 'zh-CN', sectionId: 'habits', number: '图 16-1', file: 'W03-habits.png' },
-  { article: 'views', locale: 'zh-CN', sectionId: 'quadrant', number: '图 21-1', file: 'W02-quadrant.png' },
-  { article: 'views', locale: 'zh-CN', sectionId: 'timeline', number: '图 21-2', file: 'W05-timeline.png' },
-  { article: 'trash', locale: 'zh-CN', sectionId: 'what-the-trash-holds', number: '图 27-1', file: 'W07-trash.png' },
-  // 🔴 英文版挂**英文界面**的截图（B1 解决后的新产品事实）：同一节、同一图号，
-  //    文件是 `*-en-*.png` 那一批 —— 与 zh 行逐行成对，顺序也一致。
-  { article: 'first-run', locale: 'en', sectionId: 'first-screen', number: 'Figure 15-1', file: 'W01-en-tasks.png' },
-  { article: 'concepts', locale: 'en', sectionId: 'habits', number: 'Figure 16-1', file: 'W03-en-habits.png' },
-  { article: 'views', locale: 'en', sectionId: 'quadrant', number: 'Figure 21-1', file: 'W02-en-quadrant.png' },
-  { article: 'views', locale: 'en', sectionId: 'timeline', number: 'Figure 21-2', file: 'W05-en-timeline.png' },
-  { article: 'trash', locale: 'en', sectionId: 'what-the-trash-holds', number: 'Figure 27-1', file: 'W07-en-trash.png' },
-];
+// 手工验收基准独立于生产注册表，覆盖文章、分区、图号和两种语言的文件。
+const FIGURE_CASES = [
+  ['first-run', 'first-screen', '15-1', 'W01', 'tasks'],
+  ['first-run', 'quick-add', '15-2', 'W10', 'capture'],
+  ['first-run', 'due-date', '15-3', 'W11', 'due'],
+  ['first-run', 'appearance', '15-4', 'W15', 'appearance'],
+  ['first-run', 'device-only-toggles', '15-5', 'W16', 'modules'],
+  ['concepts', 'task-fields', '16-1', 'W12', 'priority'],
+  ['concepts', 'tags', '16-2', 'W18', 'tags'],
+  ['concepts', 'habits', '16-3', 'W03', 'habits'],
+  ['how', 'local-first', '17-1', 'W20', 'sync'],
+  ['account', 'subscription', '18-1', 'W19', 'subscription'],
+  ['views', 'quadrant', '21-1', 'W02', 'quadrant'],
+  ['views', 'calendar', '21-2', 'W17', 'calendar'],
+  ['views', 'timeline', '21-3', 'W05', 'timeline'],
+  ['repeat', 'standard-rrule', '22-1', 'W13', 'repeat'],
+  ['reminders', 'not-a-toggle', '23-1', 'W14', 'reminder'],
+  ['trash', 'what-the-trash-holds', '27-1', 'W07', 'trash'],
+] as const;
+const FIGURES = FIGURE_CASES.flatMap(([article, sectionId, n, id, slug]) => [
+  { article, sectionId, locale: 'zh-CN', number: `图 ${n}`, file: `${id}-${slug}.png` },
+  { article, sectionId, locale: 'en', number: `Figure ${n}`, file: `${id}-en-${slug}.png` },
+]);
 
 const FIGURED_ARTICLE_IDS = [...new Set(FIGURES.map((figure) => figure.article))];
 
@@ -946,7 +925,7 @@ async function readFigures(page: Page, path: string) {
   });
 }
 
-test('五张配图真的挂在指定分区上：图号是「图 注册序-序」、图真的解码出来、alt 与说明都有字', async ({
+test('操作配图真的挂在指定分区上：图号是「图 注册序-序」、图真的解码出来、alt 与说明都有字', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -1000,7 +979,7 @@ test('五张配图真的挂在指定分区上：图号是「图 注册序-序」
   expectCleanConsole(hits);
 });
 
-test('反向对照：没配图的十篇一张都不许多画，英文版挂的是英文界面的图、一张中文产物都不许出现', async ({ page }) => {
+test('反向对照：没配图的文章一张都不许多画，英文版挂的是英文界面的图、一张中文产物都不许出现', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const hits = watchConsole(page);
 
@@ -1459,4 +1438,20 @@ test('自建指南文章给的是完整可抄的一条命令，且与仓库指�
   }
 
   expectCleanConsole(hits);
+});
+
+
+test('帮助首页直达添加任务步骤，配图可打开对应语言原图', async ({ page }) => {
+  for (const locale of ['', '/en']) {
+    await page.goto(`${locale}/docs/`);
+    await page.locator('.lp-help-discovery__guide').click();
+    await expect(page).toHaveURL(new RegExp(`${locale}/docs/first-run/#quick-add$`));
+    const photo = page.locator('#quick-add .lp-figure__media');
+    const src = await photo.locator('img').getAttribute('src');
+    expect(src).toBe(`/assets/docs/first-run/W10${locale ? '-en' : ''}-capture.png`);
+    await expect(photo).toHaveAttribute('href', src!);
+    await photo.click();
+    await expect(page).toHaveURL(new URL(src!, page.url()).href);
+    await expect.poll(() => page.locator('img').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  }
 });

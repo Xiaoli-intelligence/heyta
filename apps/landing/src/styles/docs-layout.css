@@ -27,7 +27,7 @@
 .lp-docs-site .lp-docs__body .lp-h2,
 .lp-docs-site .lp-help__module > .ht-type-section-title {
   font-size: var(--ht-font-size-lg);
-  font-weight: var(--ht-font-weight-semibold);
+  font-weight: var(--ht-font-weight-medium);
   line-height: var(--ht-line-height-tight);
   letter-spacing: var(--ht-tracking-title);
 }

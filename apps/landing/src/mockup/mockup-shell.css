@@ -333,16 +333,14 @@ button.mk-nav__item:focus-visible {
   border-radius: var(--ht-radius-lg);
 }
 
-/* 勾选框：尺寸 / 圆角 / 描边宽度 = `TASK_ROW_SHAPE` 的对应项。
-   共享行自 `c9cf0242`（R3a，对齐提醒事项）起勾选框是**圆形**（`radius.full`），
-   尺寸是 `size.checkbox`（22px）。这里原来抄的 `--ht-icon-md`（20px）那处漂移已收。 */
+/* 共享任务行的勾选框尺寸、圆角与描边。 */
 .mk-task__check {
-  inline-size: var(--ht-size-checkbox);
-  block-size: var(--ht-size-checkbox);
+  inline-size: var(--ht-icon-sm);
+  block-size: var(--ht-icon-sm);
   flex: none;
   border-style: solid;
   border-width: var(--ht-border-width-thin);
-  border-radius: var(--ht-radius-full);
+  border-radius: var(--ht-radius-sm);
   border-color: var(--ht-color-border-strong);
   display: grid;
   place-items: center;
@@ -397,20 +395,11 @@ button.mk-task__body:focus-visible {
   outline-offset: calc(var(--ht-space-1) * -1);
 }
 
-/* 标题：**语义文字样式** `TASK_ROW_TEXT.title`（= `row-title`）的四个 token。
-   这里原来抄的是 `--ht-font-size-sm`，而 `row-title` 是 `font-size.base` ——
-   另一处实测漂移。 */
-/*
- * 🔴 这两格必须**跟着 `TASK_ROW_TEXT` 走**（判据：`tests/mockup-task-row.spec.tsx`
- * 逐项比对语义样式）。2026-11 的排印调整把它们各推了一档：
- *   · `row-title` 400 → **500**：正文与标题同字重时，一眼扫列表分不出哪一行是标题；
- *   · `row-meta`  14 → **12**：与标题的比从 1.14 拉到 1.33，密度一高才不会"两行字差不多大"。
- * 落地页这张模拟图如果停在旧值，它就是一张**画着已不存在排版**的图。
- */
+/* 由 mockup-task-row.spec.tsx 逐项对照 TASK_ROW_TEXT。 */
 .mk-task__title {
-  font-size: var(--ht-font-size-base);
+  font-size: var(--ht-font-size-sm);
   font-weight: var(--ht-font-weight-medium);
-  line-height: var(--ht-line-height-relaxed);
+  line-height: var(--ht-line-height-normal);
   letter-spacing: var(--ht-tracking-body);
   min-inline-size: 0;
   overflow: hidden;
@@ -459,13 +448,11 @@ button.mk-task__body:focus-visible {
 }
 
 .mk-due--today {
-  color: var(--ht-color-warning-strong);
+  color: var(--ht-color-primary);
   font-weight: var(--ht-font-weight-medium);
 }
 
-.mk-prio {
-  padding: 0 var(--ht-space-1);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border);
-  border-radius: var(--ht-radius-sm);
-  font-size: var(--ht-font-size-2xs);
-}
+.mk-task:not(.mk-task--done)[data-priority="1"] .mk-task__check { border-color: var(--ht-color-priority-low); }
+.mk-task:not(.mk-task--done)[data-priority="2"] .mk-task__check { border-color: var(--ht-color-priority-medium); }
+.mk-task:not(.mk-task--done)[data-priority="3"] .mk-task__check { border-color: var(--ht-color-priority-high); }
+.mk-task--done .mk-due { color: var(--ht-color-foreground-muted); }

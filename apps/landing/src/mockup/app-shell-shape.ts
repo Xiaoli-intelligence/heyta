@@ -264,11 +264,10 @@ export type ShellHeaderActionKind =
   /** 页头那枚 `⋯`（2026-11-02）。排序、选择任务、共享都收在它里面。 */
   | 'overflow-menu'
   | 'detail-toggle'
-  | 'assistant-toggle'
   | 'share-open';
 
 export type ShellHeaderAction = {
-  readonly id: 'bulk-toolbar' | 'task-menu' | 'detail-pane-toggle' | 'assistant-open' | 'share-open-button';
+  readonly id: 'bulk-toolbar' | 'task-menu' | 'detail-pane-toggle' | 'share-open-button';
   readonly kind: ShellHeaderActionKind;
   /** 图上读到的名字（产品用它当可访问名 / 可见标签）。 */
   readonly labelKey: MessageKey;
@@ -297,7 +296,7 @@ export const SHELL_HEADER_ACTIONS: readonly ShellHeaderAction[] = [
      * ⚠️ 因此 `mockedInLanding: false` 只盖住批量栏本身 —— 见本项的 `kind`，
      * 展厅画的是"选择任务"那条，回执是瞬态，静态图上没有它的位置。
      */
-    anchors: ['bulk-toolbar', 'bulk-complete', 'bulk-repeat-warning', 'bulk-undo', 'history-notice', 'bulk-delete', 'bulk-exit', 'task-select-open'],
+    anchors: ['bulk-toolbar', 'bulk-complete', 'bulk-repeat-warning', 'bulk-move', 'bulk-undo', 'history-notice', 'bulk-delete', 'bulk-exit', 'task-select-open'],
     onlyForView: 'tasks',
     /**
      * 🔴 不在展厅画：它是**模式**，不是默认态控件。
@@ -325,14 +324,6 @@ export const SHELL_HEADER_ACTIONS: readonly ShellHeaderAction[] = [
     onlyForView: 'tasks',
   },
   {
-    id: 'assistant-open',
-    kind: 'assistant-toggle',
-    labelKey: 'web.ai.assistant.title',
-    anchors: ['assistant-open'],
-    onlyForView: 'tasks',
-    mockedInLanding: false,
-  },
-  {
     id: 'share-open-button',
     kind: 'share-open',
     /**
@@ -346,7 +337,7 @@ export const SHELL_HEADER_ACTIONS: readonly ShellHeaderAction[] = [
     anchors: ['share-open-button'],
     // 产品那边条件是 `currentProject !== undefined && syncConfigured` —— 只在选中自己的
     // 清单且同步已配置时出现。静态展厅没有"选中的清单"这一态，也不该画一枚点了没行为的
-    // 共享按钮（同 `assistant-open` 那枚的理由），故登记锚点但不在图上画。
+    // 共享按钮只在特定清单下可见，故仅登记锚点。
     mockedInLanding: false,
   },
   {

@@ -23,7 +23,7 @@ for (const width of [390, 1024, 1440]) {
           item: item ? [getComputedStyle(item).fontSize, getComputedStyle(item).fontWeight] : null,
         };
       });
-      expect(typeScale).toEqual({ group: ['16px', '600'], item: ['14px', '400'] });
+      expect(typeScale).toEqual({ group: ['16px', '500'], item: ['14px', '400'] });
       const layout = await page.evaluate(() => {
         const body = document.querySelector('.lp-docs__body')!.getBoundingClientRect();
         const heading = document.querySelector('h1')!.getBoundingClientRect();

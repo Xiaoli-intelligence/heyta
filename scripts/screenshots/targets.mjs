@@ -224,6 +224,23 @@ export const TARGETS = [
       dataSectionLabel: 'Data & sync',
     },
   },
+  // 操作指南按语言复现相同的点击路径，独立于商店截图。
+  ...[
+    ['W10', 'capture', '添加任务', 'Capture'],
+    ['W11', 'due', '选择日期', 'Date picker'],
+    ['W12', 'priority', '优先级', 'Priority'],
+    ['W13', 'repeat', '设置重复', 'Repeat'],
+    ['W14', 'reminder', '设置提醒', 'Reminder'],
+    ['W15', 'appearance', '个性化', 'Appearance'],
+    ['W16', 'feature-modules', '功能模块', 'Modules'],
+    ['W17', 'calendar', '日历安排', 'Schedule'],
+    ['W18', 'tag', '添加标签', 'Tags'],
+    ['W19', 'subscription', '订阅管理', 'Subscription'],
+    ['W20', 'data', '同步设置', 'Sync'],
+  ].flatMap(([id, guide, zh, en]) => [
+    { id, name: zh, guide, site: 'web', openVia: 'guide', readyText: '收集箱' },
+    { id: id + '-en', locale: 'en', name: en, guide, site: 'web', openVia: 'guide', readyText: 'Inbox' },
+  ]),
 ].map((target) => {
   const merged = {
     device: 'desktop',

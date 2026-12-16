@@ -340,6 +340,9 @@
 }
 
 .lp-figure__media {
+  display: block;
+  position: relative;
+  cursor: zoom-in;
   aspect-ratio: 8 / 5;
   overflow: hidden;
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
@@ -418,4 +421,18 @@
    ⚠️ 只给"相邻的两块"加顶距（`+` 选择器），最后一段不会多出留白。 */
 .lp-help__module + .lp-help__module {
   margin-block-start: calc(var(--ht-space-12) * 1.15);
+}
+
+.lp-figure__zoom {
+  position: absolute;
+  inset-inline-end: var(--ht-space-2);
+  inset-block-end: var(--ht-space-2);
+  padding: var(--ht-space-1) var(--ht-space-2);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-color-surface);
+  color: var(--ht-color-primary);
+  font-size: var(--ht-font-size-xs);
+}
+.lp-figure__media:is(:hover, :focus-visible) {
+  border-color: var(--ht-color-primary);
 }

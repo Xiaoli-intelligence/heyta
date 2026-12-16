@@ -1,22 +1,30 @@
 {
-  "capturedAt": "2026-11-16T14:22:40.517Z",
-  "targets": 2,
+  "capturedAt": "2026-12-16T14:46:41.740Z",
+  "targets": 3,
   "artifacts": [
     {
-      "path": "screenshots/web-desktop/W07-回收站.png",
+      "path": "screenshots/web-desktop/W01-en-Tasks.png",
       "width": 1440,
       "height": 900,
-      "contentRatio": 0.0745,
+      "contentRatio": 0.2706,
       "colorSpan": 228,
-      "sha256": "758f83986507e3fc728d74f4608f17a195e8c00de888a2eec0d082be2feae1a5"
+      "sha256": "86c78d5b471921f4d3a083aa3a0b42250f9ce24e04a2a4185b4fc736c8db6bf3"
     },
     {
-      "path": "screenshots/web-desktop/W07-en-Trash.png",
+      "path": "screenshots/web-desktop/W02-en-Quadrants.png",
       "width": 1440,
       "height": 900,
-      "contentRatio": 0.0837,
+      "contentRatio": 0.1328,
       "colorSpan": 228,
-      "sha256": "701cb7e10821f9bb94ddc7e76a178f557c3843978c33c9ba5cdf1d4414871f27"
+      "sha256": "a3a2fffb79f3e3bd6960d6952e4a55d59f37a5d5518d3e05c9e74dd172393ea7"
+    },
+    {
+      "path": "screenshots/web-desktop/W03-en-Habits.png",
+      "width": 1440,
+      "height": 900,
+      "contentRatio": 0.0514,
+      "colorSpan": 228,
+      "sha256": "5fa03d7e234922dc61d0aed1a78ef6b209264d16648f38b3d1227e969653bc88"
     }
   ]
 }

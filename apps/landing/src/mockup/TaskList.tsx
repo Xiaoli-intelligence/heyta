@@ -36,9 +36,6 @@ import { ICON_SIZE } from '@heyta/design-system';
  * `docs/research/dida-view-unification.md` §4.5 说的正是这个形状：
  * 落地页画的是**旧样子**，而它不会报错。
  *
- * 实测那次已经漂了两处（见 `packages/design-system/src/task-row-shape.ts` 的表）：
- * 勾选框抄成 20px 的圆、标题抄成 `font-size-sm`，而共享行是 22px 圆角方 + `row-title`。
- *
  * 现在这一行的**几何与排版不再自己挑 token**：用的是
  * `@heyta/design-system` 的 `TASK_ROW_SHAPE` / `TASK_ROW_TEXT` 登记的那一组，
  * 而共享行（`packages/ui/src/task-list/TaskList.tsx`）**从同一份常量取值**；
@@ -127,22 +124,22 @@ export function TaskList({
   return (
     <div className="mk-tasklist">
       {rows.map(({ demo, title }) => {
+          const priority = demo.priority && t(({
+            1: 'web.capture.priority.low',
+            2: 'web.capture.priority.medium',
+            3: 'web.capture.priority.high',
+          } as const)[demo.priority]);
           const body = (
             <>
               <span className="mk-task__title">
                 {title}
               </span>
 
-              {demo.dueKey === undefined && demo.priority === undefined ? null : (
+              {demo.dueKey && (
                 <span className="mk-task__meta">
-                  {demo.dueKey === undefined ? null : (
-                    <span className={`mk-due${URGENCY_CLASS[demo.dueTone ?? 'later']}`}>
-                      {t(demo.dueKey)}
-                    </span>
-                  )}
-                  {demo.priority === undefined ? null : (
-                    <span className="mk-prio">P{demo.priority}</span>
-                  )}
+                  <span className={`mk-due${URGENCY_CLASS[demo.dueTone ?? 'later']}`}>
+                    {t(demo.dueKey)}
+                  </span>
                 </span>
               )}
             </>
@@ -150,6 +147,8 @@ export function TaskList({
           return (
             <div
               key={demo.id}
+              data-priority={demo.priority}
+              title={priority}
               className={`mk-task${(completedIds?.has(demo.id) ?? demo.done === true) ? ' mk-task--done' : ''}${selectedId === demo.id ? ' mk-task--selected' : ''}`}
             >
               {onTaskToggle === undefined ? (
@@ -161,7 +160,7 @@ export function TaskList({
                   type="button"
                   className="mk-task__check"
                   role="checkbox"
-                  aria-label={title}
+                  aria-label={priority ? [title, priority].join(' ') : title}
                   aria-checked={completedIds?.has(demo.id) ?? demo.done === true}
                   onClick={() => onTaskToggle(demo.id)}
                 >
