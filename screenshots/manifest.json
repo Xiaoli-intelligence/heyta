@@ -1,30 +1,38 @@
 {
-  "capturedAt": "2026-12-16T14:46:41.740Z",
-  "targets": 3,
+  "capturedAt": "2026-12-16T16:00:00.364Z",
+  "targets": 4,
   "artifacts": [
     {
-      "path": "screenshots/web-desktop/W01-en-Tasks.png",
+      "path": "screenshots/web-desktop/W21-新建清单.png",
       "width": 1440,
       "height": 900,
-      "contentRatio": 0.2706,
+      "contentRatio": 0.9382,
       "colorSpan": 228,
-      "sha256": "86c78d5b471921f4d3a083aa3a0b42250f9ce24e04a2a4185b4fc736c8db6bf3"
+      "sha256": "6141d13db9f5a69a1d03059dfa4f987b8e9aeb1f87a7fbbe13fed1fd8ff51cae"
     },
     {
-      "path": "screenshots/web-desktop/W02-en-Quadrants.png",
+      "path": "screenshots/web-desktop/W21-en-List.png",
       "width": 1440,
       "height": 900,
-      "contentRatio": 0.1328,
+      "contentRatio": 0.9392,
       "colorSpan": 228,
-      "sha256": "a3a2fffb79f3e3bd6960d6952e4a55d59f37a5d5518d3e05c9e74dd172393ea7"
+      "sha256": "0e812b0d7d40dfb26c9ff06e9d80f087eb17d84ee5fc3be9f8de834bfcf3047a"
     },
     {
-      "path": "screenshots/web-desktop/W03-en-Habits.png",
+      "path": "screenshots/web-desktop/W22-新建筛选器.png",
       "width": 1440,
       "height": 900,
-      "contentRatio": 0.0514,
+      "contentRatio": 0.859,
       "colorSpan": 228,
-      "sha256": "5fa03d7e234922dc61d0aed1a78ef6b209264d16648f38b3d1227e969653bc88"
+      "sha256": "14faa5b2b3112c6deecd0c5571b15b7d23adf5ae736e6afdb8c69d34728462eb"
+    },
+    {
+      "path": "screenshots/web-desktop/W22-en-Filter.png",
+      "width": 1440,
+      "height": 900,
+      "contentRatio": 0.8599,
+      "colorSpan": 228,
+      "sha256": "23d68842ea1a750b5c7ef9607880e890e590f43745f0b247727575758b607823"
     }
   ]
 }

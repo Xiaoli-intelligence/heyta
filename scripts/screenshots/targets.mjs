@@ -237,6 +237,8 @@ export const TARGETS = [
     ['W18', 'tag', '添加标签', 'Tags'],
     ['W19', 'subscription', '订阅管理', 'Subscription'],
     ['W20', 'data', '同步设置', 'Sync'],
+    ['W21', 'list', '新建清单', 'List'],
+    ['W22', 'filter', '新建筛选器', 'Filter'],
   ].flatMap(([id, guide, zh, en]) => [
     { id, name: zh, guide, site: 'web', openVia: 'guide', readyText: '收集箱' },
     { id: id + '-en', locale: 'en', name: en, guide, site: 'web', openVia: 'guide', readyText: 'Inbox' },

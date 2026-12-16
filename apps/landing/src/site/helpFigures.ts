@@ -70,7 +70,9 @@ export const HELP_FIGURES: Record<DocsArticleId, readonly HelpFigure[]> = {
   ],
   'concepts': [
     ...pair('task-fields', 'W12', 'priority', 'site.docs.concepts.fig.priority'),
+    ...pair('lists-one-level', 'W21', 'list', 'site.docs.concepts.fig.list'),
     ...pair('tags', 'W18', 'tags', 'site.docs.concepts.fig.tags'),
+    ...pair('saved-filters', 'W22', 'filter', 'site.docs.concepts.fig.filter'),
     ...pair('habits', 'W03', 'habits', 'site.docs.concepts.fig.habits'),
   ],
   how: [

@@ -192,7 +192,7 @@ const DOCS_ENTRIES: Record<DocsArticleId, DocsEntry> = {
       {
         id: 'lists-one-level',
         titleKey: 'site.docs.concepts.s2',
-        bodyKeys: ['site.docs.concepts.s2p1', 'site.docs.concepts.s2p2'],
+        bodyKeys: ['site.docs.concepts.s2p1', 'site.docs.concepts.s2p2', 'site.docs.concepts.s2p3'],
       },
       {
         id: 'tags',
@@ -201,6 +201,15 @@ const DOCS_ENTRIES: Record<DocsArticleId, DocsEntry> = {
           'site.docs.concepts.s3p1',
           'site.docs.concepts.s3p2',
           'site.docs.concepts.s3p3',
+        ],
+      },
+      {
+        id: 'saved-filters',
+        titleKey: 'site.docs.concepts.filters',
+        bodyKeys: [
+          'site.docs.concepts.filters.open',
+          'site.docs.concepts.filters.rules',
+          'site.docs.concepts.filters.save',
         ],
       },
       {

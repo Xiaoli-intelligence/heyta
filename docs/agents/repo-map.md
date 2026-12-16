@@ -2,20 +2,20 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-16 23:58:43` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`85ea407cbb24d3715bc7f2db17bfdfb7e0c5c6b6973c32e616d6585cc12cec00`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-17 00:01:23` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`3984a5fb15acfed1b93dd6685fca17ea08f2c1ddfb5437b070c2963434ad6cf3`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4095** 个 · 约 **51.8 MB**
-- 语言分布：TS 2309、TSX 634、JS 539、Shell 228、Python 196、Swift 72、Kotlin 55、C# 41、C 20、Ruby 1
+- 源码文件：**4097** 个 · 约 **51.8 MB**
+- 语言分布：TS 2310、TSX 634、JS 540、Shell 228、Python 196、Swift 72、Kotlin 55、C# 41、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1470 | 15158 KB | 查项目约定 |
-| `packages/` | 1066 | 15222 KB | 查项目约定 |
+| `apps/` | 1472 | 15182 KB | 查项目约定 |
+| `packages/` | 1066 | 15224 KB | 查项目约定 |
 | `server/` | 454 | 6722 KB | 查项目约定 |
-| `scripts/` | 388 | 7267 KB | 查项目约定 |
+| `scripts/` | 388 | 7268 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |
 | `e2e/` | 256 | 2808 KB | 查项目约定 |
 | `品牌资料/` | 42 | 472 KB | 查项目约定 |
@@ -60,7 +60,7 @@
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
-| `packages/i18n/src/index.ts` | 530 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/mockup/app-shell-shape.d.ts, apps/landing/dist-types/site/PageSections.js, apps/landing/dist-types/site/help-search.js … |
+| `packages/i18n/src/index.ts` | 531 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/mockup/app-shell-shape.d.ts, apps/landing/dist-types/site/PageSections.js, apps/landing/dist-types/site/content.d.ts … |
 | `packages/domain/src/index.ts` | 525 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
 | `packages/app-host/src/index.ts` | 318 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 261 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
