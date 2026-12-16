@@ -71,7 +71,7 @@ object WidgetViewParts {
         textIds: IntArray,
         mutedTextIds: IntArray = intArrayOf(),
     ) {
-        views.setOnClickPendingIntent(rootId, WidgetClicks.openApp(context))
+        views.setOnClickPendingIntent(rootId, WidgetClicks.openApp(context, views.layoutId))
         val themedContext = systemThemedContext(context)
         views.setInt(rootId, "setBackgroundColor", themedContext.getColor(R.color.heyta_widget_surface))
         val foreground = themedContext.getColor(R.color.heyta_widget_foreground)
@@ -183,7 +183,7 @@ object WidgetViewParts {
         views: RemoteViews,
         rows: List<ReadOnlyRow>,
     ) {
-        val openApp = WidgetClicks.openApp(context)
+        val openApp = WidgetClicks.openApp(context, views.layoutId)
         for ((index, viewId) in ROW_VIEW_IDS.withIndex()) {
             val row = rows.getOrNull(index)
             if (row == null) {
@@ -212,7 +212,7 @@ object WidgetViewParts {
             views.setViewVisibility(R.id.widget_message, View.VISIBLE)
             views.setTextViewText(R.id.widget_message, context.getString(messageRes))
             // 空态/过期时内容行已隐藏，提示本身就是返回应用的可见入口。
-            views.setOnClickPendingIntent(R.id.widget_message, WidgetClicks.openApp(context))
+            views.setOnClickPendingIntent(R.id.widget_message, WidgetClicks.openApp(context, views.layoutId))
         }
     }
 

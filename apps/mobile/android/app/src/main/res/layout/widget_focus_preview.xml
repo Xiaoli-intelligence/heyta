@@ -2,7 +2,11 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     style="@style/HeytaWidget">
     <TextView style="@style/HeytaWidgetTitle"
-        android:text="@string/widget_preview_focus" />
-    <TextView style="@style/HeytaWidgetCaption"
-        android:text="@string/widget_preview_target" />
+        android:text="@string/widget_focus_description" />
+    <LinearLayout style="@style/HeytaWidgetFocusBody">
+        <TextView style="@style/HeytaWidgetTitle"
+            android:text="@string/widget_preview_focus" />
+        <TextView style="@style/HeytaWidgetCaption"
+            android:text="@string/widget_preview_target" />
+    </LinearLayout>
 </LinearLayout>

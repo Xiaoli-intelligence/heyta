@@ -9,6 +9,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import com.heytamobile.MainActivity
+import com.heytamobile.R
 
 /** 日志标签（只用一处，避免各处写不同字符串）。 */
 private const val TAG = "HeytaWidgetClicks"
@@ -85,8 +86,15 @@ object WidgetClicks {
     }
 
     /** 点头部 / 空白处打开应用。 */
-    fun openApp(context: Context): PendingIntent {
+    fun openApp(context: Context, layoutId: Int): PendingIntent {
+        val tab = when (layoutId) {
+            R.layout.widget_habits -> "habits"
+            R.layout.widget_focus -> "focus"
+            else -> "tasks"
+        }
         val intent = Intent(context, MainActivity::class.java).apply {
+            action = Intent.ACTION_VIEW
+            data = Uri.Builder().scheme("heyta-widget").authority("open").appendPath(tab).build()
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
         return PendingIntent.getActivity(
@@ -189,10 +197,11 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
             return
         }
 
-        // 🔴 只重画**收到广播的那个组件**，不是全部。
-        //    用户在象限组件上点了一下，没有理由让习惯组件也重画一次 ——
-        //    每多推一个 `RemoteViews` 就是多一次跨进程事务，而它在主线程上。
-        refreshProvider(context)
+        try {
+            WidgetRefresh.pushTaskWidgets(context)
+        } catch (error: Exception) {
+            Log.w(TAG, "刷新任务小组件失败", error)
+        }
     }
 
     private fun refreshProvider(context: Context) {

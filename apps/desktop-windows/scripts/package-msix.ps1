@@ -178,6 +178,54 @@ if ($missing.Count -gt 0 -or $wrongSize.Count -gt 0) {
 $facts += ('  copied = ' + (($need.Keys | Sort-Object) -join ', ') + ' (all IHDR sizes verified)')
 
 
+# Build the out-of-process provider separately so its self-contained runtime
+# does not overwrite the WinUI app's files. Nothing here installs the package.
+$widgetRoot = Join-Path $repo 'apps\desktop-windows\HeytaWidgetProvider'
+$widgetExe = 'WidgetProvider\HeytaWidgetProvider.exe'
+$widgetProject = Join-Path $widgetRoot 'HeytaWidgetProvider.csproj'
+$widgetOut = Join-Path $stage 'WidgetProvider'
+$widgetBuild = dotnet publish $widgetProject -c Release -r win-x64 -p:NuGetAudit=false --ignore-failed-sources --self-contained true -o $widgetOut 2>&1
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path (Join-Path $stage $widgetExe))) {
+  $widgetBuild | Select-Object -Last 15 | Write-Output
+  throw 'WIDGET_PROVIDER_PUBLISH_FAILED'
+}
+$widgetClass = 'B5E3EAF7-9B4A-4A3C-9A8E-7E6E0BEA2B14'
+if (-not (Select-String -Path (Join-Path $widgetRoot 'Program.cs') -Pattern $widgetClass -SimpleMatch -Quiet)) {
+  throw 'WIDGET_PROVIDER_CLASS_MISMATCH'
+}
+$catalog = Get-Content (Join-Path $repo 'apps\desktop-windows\Heyta.Windows.Core\widget-strings.generated.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$public = Join-Path $stage 'Public'
+New-Item -ItemType Directory -Path $public -Force -ErrorAction Stop | Out-Null
+$definitions = foreach ($kind in 'today','quadrant','habits','focus') {
+  $title = [Security.SecurityElement]::Escape($catalog.'zh-CN'."widget.$kind.title")
+  $description = [Security.SecurityElement]::Escape($catalog.'zh-CN'."widget.card.desc.$kind")
+  if (-not $title -or -not $description) { throw "Missing widget labels: $kind" }
+  $sizes = if ($kind -eq 'quadrant') { 'medium','large' } else { 'small','medium' }
+  $capabilities = foreach ($size in $sizes) { '<Capability><Size Name="' + $size + '" /></Capability>' }
+  foreach ($suffix in '', '-dark') {
+    $image = "$kind$suffix.png"
+    $src = Join-Path $widgetRoot "Previews\$image"
+    $header = [IO.File]::ReadAllBytes($src)
+    if ($header.Length -lt 24 -or [BitConverter]::ToString($header, 16, 8) -ne '00-00-01-2C-00-00-01-30') {
+      throw "Invalid widget preview dimensions: $image"
+    }
+    Copy-Item $src (Join-Path $public $image) -ErrorAction Stop
+  }
+  @"
+              <Definition Id="$kind" DisplayName="heyta - $title" Description="$description" AllowMultiple="true">
+                <Capabilities>$($capabilities -join '')</Capabilities>
+                <ThemeResources>
+                  <Icons><Icon Path="Assets\StoreLogo.png" /></Icons>
+                  <Screenshots><Screenshot Path="Public\$kind.png" DisplayAltText="$title" /></Screenshots>
+                  <DarkMode>
+                    <Screenshots><Screenshot Path="Public\$kind-dark.png" DisplayAltText="$title" /></Screenshots>
+                  </DarkMode>
+                </ThemeResources>
+              </Definition>
+"@
+}
+$facts += ('  widget definitions = ' + $definitions.Count)
+
 # ---- 3. manifest ------------------------------------------------------------
 $facts += '=== 3. AppxManifest.xml ==='
 $manifest = @"
@@ -186,7 +234,9 @@ $manifest = @"
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap rescap">
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  IgnorableNamespaces="uap uap3 com rescap">
 
   <Identity Name="$identityName" Publisher="$publisher" Version="$version" ProcessorArchitecture="x64" />
 
@@ -216,6 +266,28 @@ $manifest = @"
         AppListEntry="default">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="$widgetExe" DisplayName="heyta">
+              <com:Class Id="$widgetClass" DisplayName="heyta" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="heyta" Id="HeytaWidgets" PublicFolder="Public">
+            <uap3:Properties>
+              <WidgetProvider>
+                <ProviderIcons><Icon Path="Assets\StoreLogo.png" /></ProviderIcons>
+                <Activation><CreateInstance ClassId="$widgetClass" /></Activation>
+                <Definitions>
+$($definitions -join [Environment]::NewLine)
+                </Definitions>
+              </WidgetProvider>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

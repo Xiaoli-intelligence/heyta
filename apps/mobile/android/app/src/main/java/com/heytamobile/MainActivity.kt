@@ -1,11 +1,19 @@
 package com.heytamobile
 
+import android.content.Intent
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
 import com.facebook.react.defaults.DefaultNewArchitectureEntryPoint.fabricEnabled
 import com.facebook.react.defaults.DefaultReactActivityDelegate
 
 class MainActivity : ReactActivity() {
+
+  override fun onNewIntent(intent: Intent) {
+    // After process reclaim, singleTask may receive a widget link before JS subscribes.
+    // Keep getInitialURL() and the live Linking event on the same launch intent.
+    setIntent(intent)
+    super.onNewIntent(intent)
+  }
 
   override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
     super.onRequestPermissionsResult(requestCode, permissions, grantResults)

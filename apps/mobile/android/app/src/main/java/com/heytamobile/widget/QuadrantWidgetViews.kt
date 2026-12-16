@@ -59,7 +59,7 @@ object QuadrantWidgetViews {
         views.setViewVisibility(R.id.widget_band_0, visibility)
         views.setViewVisibility(R.id.widget_band_1, visibility)
         for ((index, group) in GROUPS.withIndex()) {
-            val data = model.groups.getOrNull(index)?.takeIf { hasTasks }
+            val data = model.groups.getOrNull(index)?.takeIf { hasTasks && it.total > 0 }
             views.setTextViewText(group.headerId, context.getString(group.labelRes))
             views.setTextViewText(group.countId, data?.let {
                 context.getString(R.string.widget_progress, it.done, it.total)

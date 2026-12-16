@@ -5,7 +5,8 @@
  * 栈按 tab 分开保存，所以切换 tab 不会销毁另一 tab 的返回位置和滚动状态。
  */
 import React, { createContext, useContext, useMemo, useRef, useState } from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, Linking, Platform } from 'react-native';
+import { widgetDestination } from '../widgets/widget-journey';
 import type { TabKey } from './TabBar';
 import { getTabBarWorkspacesSnapshot } from './tab-preferences';
 import {
@@ -45,6 +46,26 @@ export function NavigationProvider({ children }: { children: React.ReactNode }):
     fromProfile.current = false;
     selectTab(next);
   };
+  React.useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    let acceptInitial = true;
+    const openWidget = (url: string | null): void => {
+      const target = widgetDestination(url);
+      if (target) setTab(target);
+    };
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      // A later click wins even if the cold-start intent has not resolved yet.
+      acceptInitial = false;
+      openWidget(url);
+    });
+    void Linking.getInitialURL().then((url) => {
+      if (acceptInitial) openWidget(url);
+    }).catch(() => { /* Keep the current tab if there is no initial intent. */ });
+    return () => {
+      acceptInitial = false;
+      subscription.remove();
+    };
+  }, []);
   const openFromProfile = (next: TabKey): void => {
     fromProfile.current = true;
     selectTab(next);

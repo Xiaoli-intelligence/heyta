@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Runtime.InteropServices;
+using System.Xml.Linq;
 using Heyta.Windows.Host;
 using Microsoft.Web.WebView2.Core;
 using Windows.ApplicationModel;
@@ -12,7 +14,36 @@ namespace Heyta.Shell;
 /// </summary>
 internal static class WindowsWidgetBridge
 {
-    public const string Script = """
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int GetPackagesByPackageFamily(string family, ref uint count,
+        IntPtr names, ref uint length, IntPtr buffer);
+
+    private static bool HasWidgetGallery()
+    {
+        // The IO bridge also runs on Windows 10 and on machines without the Board.
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return false;
+        uint count = 0, length = 0;
+        const int InsufficientBuffer = 122;
+        var result = GetPackagesByPackageFamily("MicrosoftWindows.Client.WebExperience_cw5n1h2txyewy",
+            ref count, IntPtr.Zero, ref length, IntPtr.Zero);
+        if (result != InsufficientBuffer || count == 0) return false;
+        try
+        {
+            var root = Package.Current.InstalledLocation.Path;
+            if (!File.Exists(Path.Combine(root, "WidgetProvider", "HeytaWidgetProvider.exe"))) return false;
+            var manifest = XDocument.Load(Path.Combine(root, "AppxManifest.xml"));
+            XNamespace uap3 = "http://schemas.microsoft.com/appx/manifest/uap/windows10/3";
+            return manifest.Descendants(uap3 + "AppExtension")
+                .Any(node => (string?)node.Attribute("Name") == "com.microsoft.windows.widgets");
+        }
+        catch (Exception error) when (error is IOException or System.Xml.XmlException
+            or UnauthorizedAccessException or COMException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
+
+    public static string Script => $$"""
       (() => {
         const pending = new Map();
         let sequence = 0;
@@ -22,8 +53,7 @@ internal static class WindowsWidgetBridge
           window.chrome.webview.postMessage({ heytaNativeWidget: { requestId, method, args } });
         });
         window.__heytaNativeWidgetBridge = Object.freeze({
-          // The MSIX ships the storage bridge without a registered Widgets Board provider.
-          supportsSystemWidgets: false,
+          supportsSystemWidgets: {{(HasWidgetGallery() ? "true" : "false")}},
           sealWidgetSnapshot: (payloadJson, dayStr, validUntil) => call('sealWidgetSnapshot', [payloadJson, dayStr, validUntil]),
           setWidgetSnapshot: envelopeJson => call('setWidgetSnapshot', [envelopeJson]),
           setWidgetLocale: locale => call('setWidgetLocale', [locale]),
@@ -35,6 +65,10 @@ internal static class WindowsWidgetBridge
           setWidgetPrivacy: () => Promise.resolve(false),
         });
         window.chrome.webview.addEventListener('message', event => {
+          if (event.data?.heytaWidgetIntents === true) {
+            window.dispatchEvent(new Event('heyta:widget-intents'));
+            return;
+          }
           const response = event.data?.heytaNativeWidgetResponse;
           if (!response || typeof response.requestId !== 'string') return;
           const entry = pending.get(response.requestId);

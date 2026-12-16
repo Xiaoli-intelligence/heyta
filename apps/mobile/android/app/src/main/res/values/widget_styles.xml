@@ -34,6 +34,17 @@
     <style name="HeytaWidgetRow" parent="HeytaWidgetLine">
         <item name="android:minHeight">@dimen/widget_row_height</item>
     </style>
+    <style name="HeytaWidgetPreviewRow" parent="HeytaWidgetLine">
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <style name="HeytaWidgetFocusBody" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
     <style name="HeytaWidgetTitle" parent="HeytaWidgetLine">
         <item name="android:minHeight">@dimen/widget_title_height</item>
         <item name="android:textStyle">bold</item>

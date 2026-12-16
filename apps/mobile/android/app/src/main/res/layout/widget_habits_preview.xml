@@ -7,8 +7,10 @@
         <TextView style="@style/HeytaWidgetCaption"
             android:text="@string/widget_preview_progress" />
     </LinearLayout>
-    <TextView style="@style/HeytaWidgetRow"
+    <TextView style="@style/HeytaWidgetPreviewRow"
         android:text="@string/widget_preview_habit" />
-    <TextView style="@style/HeytaWidgetRow"
+    <TextView style="@style/HeytaWidgetPreviewRow"
+        android:text="@string/widget_preview_habit_next" />
+    <TextView style="@style/HeytaWidgetPreviewRow"
         android:text="@string/widget_preview_habit_done" />
 </LinearLayout>

@@ -137,6 +137,41 @@ public static class WindowsWidgetStore
         return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh" ? "zh-CN" : "en";
     }
 
+    /// <summary>Notify the shell after the provider atomically replaces the queue.
+    /// Startup and focus still read the queue if a filesystem event is missed.</summary>
+    public static IDisposable WatchPendingIntents(Action wake)
+    {
+        var watcher = new FileSystemWatcher(StateDirectory, Path.GetFileName(IntentPath))
+        {
+            NotifyFilter = NotifyFilters.FileName | NotifyFilters.LastWrite,
+        };
+        void Changed(object sender, FileSystemEventArgs args)
+        {
+            try
+            {
+                if (WithStateLock(() => ReadCurrentIntentsStrict().Count > 0)) wake();
+            }
+            catch (Exception error) when (error is IOException or InvalidDataException
+                or UnauthorizedAccessException or TimeoutException)
+            {
+                // The queue is durable. Never acknowledge an unreadable file.
+            }
+        }
+        watcher.Created += Changed;
+        watcher.Changed += Changed;
+        watcher.Renamed += Changed;
+        try
+        {
+            watcher.EnableRaisingEvents = true;
+            return watcher;
+        }
+        catch
+        {
+            watcher.Dispose();
+            throw;
+        }
+    }
+
     public static string? DrainIntentQueue()
     {
         // Reading is deliberately non-destructive. The app acknowledges only
@@ -336,7 +371,8 @@ public static class WindowsWidgetStore
         {
             using var doc = JsonDocument.Parse(raw);
             if (doc.RootElement.ValueKind != JsonValueKind.Object ||
-                !doc.RootElement.TryGetProperty("v", out var version) || version.GetInt32() != ContractVersion ||
+                !doc.RootElement.TryGetProperty("v", out var version) || version.ValueKind != JsonValueKind.Number ||
+                !version.TryGetInt32(out var number) || number != ContractVersion ||
                 !doc.RootElement.TryGetProperty("intents", out var intents) || intents.ValueKind != JsonValueKind.Array)
                 throw new InvalidDataException("unsupported intent queue");
             var parsed = new List<JsonElement>();

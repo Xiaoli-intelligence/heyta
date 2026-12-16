@@ -10,7 +10,8 @@
 import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { Priority, Quadrant } from '@heyta/domain';
+import { drainWidgetIntents } from '@heyta/app-host';
+import { Priority, Quadrant, toLocalDate } from '@heyta/domain';
 import { IndexedDbAdapter, IndexedDbOpLogStore } from '@heyta/storage';
 import { emptyState } from '@heyta/op-log';
 import type { Operation } from '@heyta/sync-core';
@@ -21,6 +22,7 @@ import {
   selectQuadrantCounts,
   selectVisibleTasks,
   useTaskStore,
+  widgetDrainTasks,
 } from '../src/features/tasks/store.js';
 
 let dbName: string;
@@ -76,6 +78,26 @@ describe('任务 store（D4：写入必须经过 op-log）', () => {
     await useTaskStore.getState().addTask('  写文档  ');
     const tasks = Object.values(useTaskStore.getState().entities.tasks);
     expect(tasks[0]!.title).toBe('写文档');
+  });
+
+  it('组件确认中断后重启，重放同一点击只推进一次重复任务', async () => {
+    await useTaskStore.getState().addTask('每日复盘', { dueDate: new Date(2026, 8, 27, 12).getTime() });
+    const id = Object.keys(useTaskStore.getState().entities.tasks)[0]!;
+    await useTaskStore.getState().setRepeat(id, 'FREQ=DAILY');
+    const queue = { v: 1 as const, intents: [{ taskId: id, targetIsDone: true, at: 42001 }] };
+    const before = await countOps();
+    expect((await drainWidgetIntents(queue, widgetDrainTasks)).applied).toBe(1);
+    expect(toLocalDate(widgetDrainTasks.findTask(id)!.dueDate!)).toBe('2026-09-28');
+
+    // 原生队列尚未确认。重开同一个库，排除只在内存里去重的情况。
+    __resetOpLogForTests();
+    useTaskStore.setState({ entities: emptyState(), ready: false });
+    await initOpLog(dbName);
+    const replay = await drainWidgetIntents(queue, widgetDrainTasks);
+    expect(toLocalDate(widgetDrainTasks.findTask(id)!.dueDate!)).toBe('2026-09-28');
+    expect(await countOps()).toBe(before + 1);
+    expect(replay.applied).toBe(0);
+    expect(replay.acknowledged).toEqual(queue);
   });
 
   it('完成态往返可逆（不是单向变成已删除）', async () => {

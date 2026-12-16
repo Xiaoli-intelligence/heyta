@@ -446,6 +446,30 @@ public sealed partial class MainWindow : Window
             {
                 await SharedUi.CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(
                     WindowsWidgetBridge.Script);
+                // A Board click may leave the WebView in the background.
+                // Send only a wake signal. All writes and receipts use app-host.
+                var ui = SharedUi.DispatcherQueue;
+                try
+                {
+                    var watcher = WindowsWidgetStore.WatchPendingIntents(() => ui.TryEnqueue(() =>
+                    {
+                        try
+                        {
+                            var web = SharedUi.CoreWebView2;
+                            if (web?.Source?.StartsWith("https://heyta.local/", StringComparison.OrdinalIgnoreCase) == true)
+                                web.PostWebMessageAsJson("""{"heytaWidgetIntents":true}""");
+                        }
+                        catch (Exception error) when (error is InvalidOperationException or COMException)
+                        {
+                            // Closing the window leaves the queue for the next launch.
+                        }
+                    }));
+                    Closed += (_, _) => watcher.Dispose();
+                }
+                catch (Exception error) when (error is IOException or UnauthorizedAccessException or ArgumentException)
+                {
+                    Debug.WriteLine("Widget notifications unavailable. Refresh on focus.");
+                }
             }
 
             if (AppWindowTitleBar.IsCustomizationSupported())

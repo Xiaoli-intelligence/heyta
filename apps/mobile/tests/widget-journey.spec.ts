@@ -12,6 +12,7 @@ import {
   resolveWidgetPlatform,
   shouldShowWidgetJourney,
   widgetAddSteps,
+  widgetDestination,
 } from '../src/widgets/widget-journey';
 
 describe('resolveWidgetPlatform', () => {
@@ -100,5 +101,20 @@ describe('WIDGET_CARD_KEYS', () => {
 
   it('无重复', () => {
     expect(new Set(WIDGET_CARD_KEYS).size).toBe(WIDGET_CARD_KEYS.length);
+  });
+});
+
+describe('widgetDestination', () => {
+  it('习惯、专注与任务只定位到已有工作区', () => {
+    for (const tab of ['habits', 'focus', 'tasks']) {
+      expect(widgetDestination('heyta-widget://open/' + tab)).toBe(tab);
+    }
+  });
+
+  it('不把勾选广播、其他链接或带操作参数的链接用于导航', () => {
+    for (const url of [null, 'heyta-widget://toggle/tasks', 'https://open/tasks',
+      'heyta-widget://open/profile', 'heyta-widget://open/habits?complete=true']) {
+      expect(widgetDestination(url)).toBeUndefined();
+    }
   });
 });

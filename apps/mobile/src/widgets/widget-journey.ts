@@ -72,3 +72,13 @@ export const WIDGET_CARD_KEYS: readonly MessageKey[] = [
   'mobile.widgetJourney.card.habits',
   'mobile.widgetJourney.card.focus',
 ] as const;
+
+/** Explicit Android widget intents only select existing tabs. No URL performs a write. */
+export function widgetDestination(url: string | null): 'tasks' | 'habits' | 'focus' | undefined {
+  switch (url) {
+    case 'heyta-widget://open/tasks': return 'tasks';
+    case 'heyta-widget://open/habits': return 'habits';
+    case 'heyta-widget://open/focus': return 'focus';
+    default: return undefined;
+  }
+}

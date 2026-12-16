@@ -29,7 +29,7 @@ import org.json.JSONObject
  * ## 什么时候会被调用
  *
  * 1. 应用写完快照之后（`WidgetModule.setWidgetSnapshot`）—— **主动推**，这是内容的主路径；
- * 2. 用户在组件上点了一下之后（[BaseWidgetProvider]）—— 只重画**那一个**组件；
+ * 2. 勾选任务后（[BaseWidgetProvider]），今日与四象限共用一次解密并同步更新所有实例。
  * 3. 系统按 `updatePeriodMillis` 的定时唤醒（见各 `widget_*_info.xml`）——
  *    这**不是在取数据**，只是重新判断一次"过期了没有"。
  */
@@ -74,12 +74,17 @@ object WidgetRefresh {
         for (spec in specs()) pushRendered(context, spec, content)
     }
 
-    /**
-     * 只重画**一款**组件（`provider` 指定的那款）。
-     *
-     * 用于点击之后立刻给反馈 —— 用户在象限组件上点了一下，没有理由让习惯组件
-     * 也重画一次；每多推一个 `RemoteViews` 就是多一次跨进程事务，而它在主线程上。
-     */
+    /** 今日与四象限展示同一批任务。一次解密后给两款的所有实例同一个待处理状态。 */
+    fun pushTaskWidgets(context: Context) {
+        val content = contentFor(WidgetStore(SharedPreferencesWidgetStore(context)), System.currentTimeMillis(), resolveProductionAead())
+        for (spec in specs()) {
+            if (spec.provider == TodayWidgetProvider::class.java || spec.provider == QuadrantWidgetProvider::class.java) {
+                pushRendered(context, spec, content)
+            }
+        }
+    }
+
+    /** 系统只更新一款组件或用户调整尺寸时使用。 */
     fun push(context: Context, provider: Class<out AppWidgetProvider>, now: Long = System.currentTimeMillis()) {
         val spec = specs().firstOrNull { it.provider == provider } ?: return
         val content = contentFor(WidgetStore(SharedPreferencesWidgetStore(context)), now, resolveProductionAead())

@@ -13,14 +13,14 @@
 
 | 平台 | 本轮验证 | 待验或限制 |
 |---|---|---|
-| macOS | 已装应用通过签名、扩展注册检查。系统「编辑小组件」搜索 heyta，可见四款共七种尺寸组合。新扩展编译成功，新壳展开两步添加指引 | 未在个人桌面添加，未验新版桌面点击与回写 |
-| iOS | 模拟器系统添加今日任务，更新至本轮 Release 后用合成数据验证。桌面勾选后 0/2 变 1/2，返回应用已完成，再次恢复后 SQLite 仍仅一条 UPD_TASK。检查四款七种系统预览及锁屏开关往返 | 其余三款的完整交互、实体 iPhone 待验。watchOS 仅编译 |
-| Android | 四个 Provider 各有独立预览，按可用高度与字体缩放计算行数。aapt2 编译链接、独立 Kotlin 编译与 51 项 JUnit 通过 | 无可用设备，构建机连接超时。未验本轮整包、桌面添加与回写 |
-| Windows | Windows 11 构建 26300，安装包 1.713.14.2414 的 Get-AppxPackageManifest 中 widget 匹配数为 0，未找到提供程序可执行文件。语言测试 35 项通过 | 当前 MSIX 无法添加。仓库缺可执行项目和 COM 注册，测试机未检出 Web Experience Pack。PWA 另行核对系统列表 |
+| macOS | 已装版系统搜索可见四款七种尺寸组合。新扩展编译通过，原生壳展开添加步骤。隔离 WKWebView、Swift SQLite 和合成快照验证四象限操作、关闭宿主后撤销、重启与回执。重复任务重放三次只推进一天 | 未在个人桌面添加。隔离验证替换共享目录、密钥与通知名，WidgetCenter 仅记录刷新请求 |
+| Android | API 36 模拟器同签名原地更新 Release，Pixel Launcher 实际搜索并添加四款。今日与四象限双向同步勾选，应用撤销后桌面刷新。四象限默认 4×2，空组不显示 0/0。后台进程回收后点击习惯或专注仍直达对应页，不会打卡或启动计时。另验证专注启动后卡片更新 | 其他厂商桌面、实体设备与完整主题矩阵待验 |
+| Windows | 已装 1.713.14.2414 的清单未注册小组件。当前源码在 Windows 11 构建 26300 生成隔离 MSIX，解包核对独立 EXE、COM 类、四个定义、八种尺寸组合与明暗预览。WidgetSmoke 79 项通过，覆盖 DPAPI、快照、意图通知与确认。隔离工厂能返回 IUnknown 和 IWidgetProvider，并拒绝未知接口 | 测试机未检出 Web Experience Pack。新包未签名、未安装，实际面板添加、刷新、点击待验 |
+| iOS | 模拟器系统添加今日任务，更新至本轮 Release 后用合成数据验证。桌面勾选后 0/2 变 1/2，返回应用已完成，再次恢复后 SQLite 仍仅一条 UPD_TASK。检查四款七种系统预览及锁屏开关往返 | 其余三款的完整交互、实体 iPhone 待验 |
 | HarmonyOS | 修复按登记的卡片类型刷新。模拟平台验证丢失登记时不会误刷为今日任务 | 样例数据未接完整任务流，缺 ArkTS 编译器与设备 |
 | Linux | 应用内提示当前版本的支持情况 | 无原生提供程序 |
 
-复验命令包括 `bash scripts/verify-macos-widget-help.sh`（先构建 Web 与原生桥，结果为 `RESULT=OK`）、`cd apps/mobile/ios/HeytaWidgetCore && swift test`（115 项）、`pnpm --filter @heyta/mobile exec vitest run widget task-host-generation`（136 项）及 `cd e2e && pnpm exec playwright test tests/widget-journey-host.spec.ts`（5 项）。Web 自动化覆盖模拟宿主、明暗主题、窄屏与键盘。下方早期构建的记录仅作历史参考。
+复验命令包括 `bash scripts/verify-macos-widget-help.sh`（先构建 Web 与原生桥，结果为 `RESULT=OK`）、`cd apps/mobile/ios/HeytaWidgetCore && swift test`（115 项）、`pnpm --filter @heyta/mobile exec vitest run widget navigation-stack task-host-generation`（146 项）及 `cd e2e && pnpm exec playwright test tests/widget-journey-host.spec.ts`（5 项）。Web 自动化覆盖模拟宿主、明暗主题、窄屏与键盘。下方早期构建的记录仅作历史参考。
 
 ---
 

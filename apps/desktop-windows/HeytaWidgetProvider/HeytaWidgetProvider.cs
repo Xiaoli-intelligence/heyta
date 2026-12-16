@@ -2,16 +2,10 @@ using System.Collections.Concurrent;
 using System.Text.Json;
 using Heyta.Windows.Host;
 using Microsoft.Windows.Widgets.Providers;
-using Windows.ApplicationModel;
 
 namespace Heyta.WidgetProvider;
 
-internal sealed class RunningWidget
-{
-    public required string Id { get; init; }
-    public required string DefinitionId { get; init; }
-    public bool Active { get; set; }
-}
+internal sealed record RunningWidget(string DefinitionId, string Size);
 
 /// <summary>
 /// The real Windows Widgets Board provider. It only reads the encrypted
@@ -23,9 +17,8 @@ internal sealed class HeytaWidgetProvider : IWidgetProvider
     private static readonly ManualResetEvent Empty = new(false);
     private static FileSystemWatcher? StateWatcher;
 
-    public HeytaWidgetProvider()
+    static HeytaWidgetProvider()
     {
-        WindowsWidgetStore.ConfigureStateDirectory(Package.Current.Id.FamilyName);
         // Refresh the Board when the app publishes a new snapshot or clears
         // it. In particular, deleting snapshot.json must replace cached task
         // text with the provider placeholder instead of leaving stale text in
@@ -52,7 +45,7 @@ internal sealed class HeytaWidgetProvider : IWidgetProvider
             foreach (var info in WidgetManager.GetDefault().GetWidgetInfos())
             {
                 var context = info.WidgetContext;
-                Running.TryAdd(context.Id, new RunningWidget { Id = context.Id, DefinitionId = context.DefinitionId });
+                Running.TryAdd(context.Id, Describe(context));
             }
         }
         catch
@@ -64,12 +57,18 @@ internal sealed class HeytaWidgetProvider : IWidgetProvider
 
     public static void WaitUntilEmpty() => Empty.WaitOne();
 
-    public void CreateWidget(WidgetContext widgetContext)
+    // WinRT contexts are valid only for the duration of the callback.
+    private static RunningWidget Describe(WidgetContext context)
+        => new(context.DefinitionId, context.Size.ToString());
+
+    private static void Show(WidgetContext context)
     {
-        Running[widgetContext.Id] = new RunningWidget { Id = widgetContext.Id, DefinitionId = widgetContext.DefinitionId };
+        Running[context.Id] = Describe(context);
         Empty.Reset();
-        Update(widgetContext.Id);
+        Update(context.Id);
     }
+
+    public void CreateWidget(WidgetContext widgetContext) => Show(widgetContext);
 
     public void DeleteWidget(string widgetId, string customState)
     {
@@ -77,19 +76,12 @@ internal sealed class HeytaWidgetProvider : IWidgetProvider
         if (Running.IsEmpty) Empty.Set();
     }
 
-    public void Activate(WidgetContext widgetContext)
-    {
-        if (Running.TryGetValue(widgetContext.Id, out var widget)) widget.Active = true;
-        Update(widgetContext.Id);
-    }
+    public void Activate(WidgetContext widgetContext) => Show(widgetContext);
 
-    public void Deactivate(string widgetId)
-    {
-        if (Running.TryGetValue(widgetId, out var widget)) widget.Active = false;
-    }
+    public void Deactivate(string widgetId) { }
 
     public void OnWidgetContextChanged(WidgetContextChangedArgs contextChangedArgs)
-        => Update(contextChangedArgs.WidgetContext.Id);
+        => Show(contextChangedArgs.WidgetContext);
 
     public void OnActionInvoked(WidgetActionInvokedArgs actionInvokedArgs)
     {
@@ -101,14 +93,17 @@ internal sealed class HeytaWidgetProvider : IWidgetProvider
         {
             using var document = JsonDocument.Parse(data);
             var root = document.RootElement;
-            var taskId = root.GetProperty("taskId").GetString();
-            var target = root.GetProperty("targetIsDone").GetBoolean();
+            if (root.ValueKind != JsonValueKind.Object ||
+                !root.TryGetProperty("taskId", out var id) || id.ValueKind != JsonValueKind.String ||
+                !root.TryGetProperty("targetIsDone", out var target) ||
+                target.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return;
+            var taskId = id.GetString();
             if (!string.IsNullOrWhiteSpace(taskId))
-                WindowsWidgetStore.MergeIntent(taskId, target);
+                WindowsWidgetStore.MergeIntent(taskId, target.GetBoolean());
         }
-        catch (JsonException)
+        catch (Exception error) when (error is JsonException or IOException or InvalidDataException or InvalidOperationException or UnauthorizedAccessException or TimeoutException)
         {
-            // Bad card data is ignored; it cannot mutate the task store.
+            // An invalid or unavailable queue cannot mutate the task store.
         }
         Update(actionInvokedArgs.WidgetContext.Id);
     }
@@ -119,7 +114,7 @@ internal sealed class HeytaWidgetProvider : IWidgetProvider
         var options = new WidgetUpdateRequestOptions(widgetId)
         {
             Template = CardTemplates.Template(widget.DefinitionId),
-            Data = CardTemplates.Data(widget.DefinitionId),
+            Data = CardTemplates.Data(widget.DefinitionId, widget.Size),
             CustomState = string.Empty,
         };
         try { WidgetManager.GetDefault().UpdateWidget(options); } catch { /* host may be closing */ }

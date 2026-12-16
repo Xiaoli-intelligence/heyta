@@ -5,13 +5,15 @@
     <TextView style="@style/HeytaWidgetTitle"
         android:id="@+id/widget_header"
         android:text="@string/widget_focus_description" />
-    <TextView style="@style/HeytaWidgetTitle"
-        android:id="@+id/widget_focus_title"
-        android:visibility="gone" />
-    <TextView style="@style/HeytaWidgetCaption"
-        android:id="@+id/widget_focus_target"
-        android:visibility="gone" />
-    <TextView style="@style/HeytaWidgetMessage"
-        android:id="@+id/widget_message"
-        android:text="@string/widget_message_open_app" />
+    <LinearLayout style="@style/HeytaWidgetFocusBody">
+        <TextView style="@style/HeytaWidgetTitle"
+            android:id="@+id/widget_focus_title"
+            android:visibility="gone" />
+        <TextView style="@style/HeytaWidgetCaption"
+            android:id="@+id/widget_focus_target"
+            android:visibility="gone" />
+        <TextView style="@style/HeytaWidgetMessage"
+            android:id="@+id/widget_message"
+            android:text="@string/widget_message_open_app" />
+    </LinearLayout>
 </LinearLayout>

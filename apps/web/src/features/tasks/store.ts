@@ -372,8 +372,9 @@ const templateActions = createTaskTemplateActions(actionContext);
  * 以后 `TaskActions` 长大时，小组件这条路的权限不会被顺手放宽。
  */
 export const widgetDrainTasks: WidgetDrainTasks = {
-  findTask: (entityId) => taskActions.findTask(entityId),
-  setCompleted: (entityId, completed) => taskActions.setCompleted(entityId, completed),
+  findTask: taskActions.findTask,
+  // 保留第三个参数里的 widgetReceipt，原生确认中断后重放同一次点击也只推进一次。
+  setCompleted: taskActions.setCompleted,
 };
 
 /**
