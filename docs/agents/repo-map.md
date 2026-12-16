@@ -2,8 +2,8 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-17 00:51:37` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`fb397afbbd71fcf646a0d04a230f36bc2481e2afce87d5d9fc33e83ba6d32169`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-17 01:06:42` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`010cfb5dc5331392ee2e4125d342d68b20acd4404a0476d2c364aa5c5238f67c`（按源码与包清单的路径和内容计算）
 
 - 源码文件：**4104** 个 · 约 **51.9 MB**
 - 语言分布：TS 2312、TSX 634、JS 544、Shell 228、Python 196、Swift 72、Kotlin 55、C# 42、C 20、Ruby 1
