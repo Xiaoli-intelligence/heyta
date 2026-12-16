@@ -1,6 +1,28 @@
 import type { I18nValue } from '@heyta/i18n';
 import { syncFailureMessageKey, type SyncStatusLike } from '@heyta/ui';
 
+type UploadStatus = SyncStatusLike & { retryable?: boolean };
+
+/** ADR-0019 允许被拒后继续下载。最近一次请求成功不代表本机改动都已上传。 */
+export function describeUploadState(
+  { status, rejectedUpload = 0 }: { status: UploadStatus; rejectedUpload?: number | undefined },
+  t: I18nValue['t'],
+) {
+  const rejected = rejectedUpload > 0
+    ? t(rejectedUpload === 1 ? 'web.sync.rejectedOne' : 'web.sync.rejected', { count: rejectedUpload })
+    : '';
+  const blocked = status.kind === 'error' && status.reason === 'upload-rejected' && !status.retryable;
+  // 只覆盖空闲和成功。下载过程、冲突及其他失败仍保留各自的动作与提示。
+  const showRejection = blocked || (rejectedUpload > 0 && (status.kind === 'idle' || status.kind === 'synced'));
+  const displayStatus: UploadStatus = showRejection ? { kind: 'error', reason: 'upload-rejected' } : status;
+  const label = showRejection
+    ? t('web.sync.status.incomplete')
+    : rejectedUpload > 0 && status.kind === 'offline'
+      ? t('web.sync.status.offlineRejected')
+      : describeSyncStatus(status, t);
+  return { displayStatus, label, rejected, showRejection };
+}
+
 /**
  * 同步状态 → 用户能读、能行动的句子。
  *
@@ -20,7 +42,7 @@ import { syncFailureMessageKey, type SyncStatusLike } from '@heyta/ui';
  * 状态条。**措辞只有一份** —— 两处各写一遍的话，"未配置"和"还没配置"会在
  * 同一个屏幕上同时出现，而那正是这一仓反复记过的形状（AGENTS §3.5）。
  */
-export function describeSyncStatus(status: SyncStatusLike, t: I18nValue['t']): string {
+export function describeSyncStatus(status: UploadStatus, t: I18nValue['t']): string {
   switch (status.kind) {
     case 'idle':
       return t('web.sync.status.idle');
@@ -41,6 +63,8 @@ export function describeSyncStatus(status: SyncStatusLike, t: I18nValue['t']): s
       return t('web.sync.status.conflict', { count });
     }
     case 'error': {
+      // 同一轮可能既有限流又有永久拒绝。只有留在队列里的部分还会自动重试。
+      if (status.reason === 'upload-rejected' && status.retryable) return t('web.sync.status.retryQueued');
       // 🔴 已知原因：**整句**走词条，映射只有一处（`@heyta/ui` 的
       // `syncFailureMessageKey`，与移动端共用）。不要退回成
       // `t('web.sync.status.errorRetryable', { message: status.message })` ——

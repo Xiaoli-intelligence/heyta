@@ -223,14 +223,8 @@ interface TaskListSharedProps {
    * 就是卡套卡（与"列表不自带水平内边距"同一个道理）。
    */
   readonly listCard?: boolean;
-  /**
-   * 行与行之间画一条**细横线**（对标滴答桌面列表的结构感）。
-   *
-   * 只在显式传 true 时生效 —— 移动端白卡（`listCard`）与四象限/日历都不传，
-   * 逐字节不变。开启后列表 `gap` 归零，行间分隔交给这条线（否则线+缝会双重留白）。
-   * 纯视觉，不改变任何排序/交互。
-   */
-  readonly rowDividers?: boolean;
+  /** 紧凑排列时由行内留白分隔，同一组任务不画横线。 */
+  readonly contiguousRows?: boolean;
   /**
    * 滚动位置回调（可选）。宿主用它驱动"顶栏随滚动收起"。
    *
@@ -303,7 +297,7 @@ export function TaskList<TMeta = undefined>({
   renderRowWrapper,
   iconColorOf,
   listCard = false,
-  rowDividers = false,
+  contiguousRows = false,
   onScrollOffset,
 }: TaskListProps<TMeta>): React.JSX.Element {
   const tokens = useHeytaTokens();
@@ -388,7 +382,7 @@ export function TaskList<TMeta = undefined>({
            * 一张白卡被切成七段（真机截图：每行之间一道灰色断口）。
            * 分隔的职责交给行自己的上下内边距，卡是一整块。
            */
-          gap: showCard || rowDividers ? 0 : tokens[TASK_ROW_SHAPE.listGap],
+          gap: showCard || contiguousRows ? 0 : tokens[TASK_ROW_SHAPE.listGap],
           ...(showCard && !useSectionCards
             ? {
                 backgroundColor: tokens['color.surface'],
@@ -425,13 +419,8 @@ export function TaskList<TMeta = undefined>({
           paddingHorizontal: tokens['space.2'],
           ...(parseCssShadow(tokens['shadow.sm']) ?? {}),
         },
-        /** `rowDividers` 的那条细横线：一条真实的尺寸声明（不是 0 高的装饰）。 */
-        divider: {
-          height: tokens['border-width.thin'],
-          backgroundColor: tokens['color.border'],
-        },
       }),
-    [showCard, isEmptyCard, useSectionCards, rowDividers, tokens],
+    [showCard, isEmptyCard, useSectionCards, contiguousRows, tokens],
   );
 
   const buildTaskRow = useCallback(
@@ -560,10 +549,6 @@ export function TaskList<TMeta = undefined>({
     ListHeaderComponent: listHeaderComponent,
     ListFooterComponent: inlineAddNode,
     ListEmptyComponent: emptyNode,
-    // 行间细横线（仅 `rowDividers`）：与 `gap: 0` 配套，用一条线承担分隔。
-    ItemSeparatorComponent: rowDividers
-      ? () => <View style={styles.divider} />
-      : undefined,
     contentContainerStyle: styles.list,
     ...(onScrollOffset === undefined
       ? {}

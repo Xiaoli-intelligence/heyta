@@ -114,7 +114,7 @@
 | 退出登录 `signOut` | 全局 | 全局 | apps/web/src/features/settings/ProfileOverview.tsx:226（data-testid="profile-center-signout"） | — | 直接 | 保留 — **R13a 起主入口在「我的」页底部**；头像菜单那条已删（一个动作一个主入口，代价是退出多一次点击） |
 | 批量完成 `bulkComplete` | 多条 | 对象 | apps/web/src/App.tsx:3634（data-testid="bulk-complete"） | — | 直接 | 保留 — 只完成、不能取消 —— 与单条完成是**不同语义**，登记为债（`r14-entry-duplication.md` §2） |
 | 批量删除 `bulkDelete` | 多条 | 对象 | apps/web/src/App.tsx:3687（data-testid="bulk-delete"） | — | 直接 | 保留 |
-| 批量移清单 `bulkMove` | 多条 | 对象 | apps/web/src/App.tsx:3669（<option value="">） | — | 直接 | 保留 |
+| 批量移清单 `bulkMove` | 多条 | 对象 | apps/web/src/App.tsx:3656（testID="bulk-move"） | — | 直接 | 保留 |
 | 退出多选 `bulkExit` | 全局 | 视图 | apps/web/src/App.tsx:3695（data-testid="bulk-exit"） | — | 直接 | 保留 |
 | 改主题 `theme` | 全局 | 全局 | apps/web/src/App.tsx:4701（data-testid="theme-toggle"） | — | 直接 | 保留 — 在设置 → 显示里（全局层的载体是"开设置"那一处）；`rememberThemeChoice` 是唯一记账点 |
 | 开专注 `focusStart` | 全局 | 视图 | apps/web/src/features/focus/FocusTimer.tsx:311（onStart={） | apps/web/src/features/tasks/TaskQuickActions.tsx:83（task-action-focus） | 直接 | 保留 |

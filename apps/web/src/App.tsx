@@ -324,7 +324,7 @@ import {
   type ViewKey,
 } from './features/shell/view-tabs.js';
 import { NavButton } from './features/shell/NavButton.js';
-import { Button } from './components/hta/index.js';
+import { Button, Select } from './components/hta/index.js';
 import { EmptyState, isActive } from './features/shell/EmptyState.js';
 import { SETTINGS_ANCHORS, type SettingsAnchor } from './features/shell/settings-anchors.js';
 import { CommandPalette, type ResolvedShortcut } from './features/shell/CommandPalette.js';
@@ -903,7 +903,9 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (!bulkSelecting) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      // 弹出的选择器先处理返回，下一次 Esc 才退出批量模式。
+      if (document.querySelector('[data-testid="bulk-move"][aria-expanded="true"]')) return;
       event.preventDefault();
       clearBulkSelection();
     };
@@ -3647,40 +3649,28 @@ export function App(): React.JSX.Element {
                     {t('web.shell.bulk.repeatNotice')}
                   </span>
                 ) : null}
-                <select
-                  aria-label={t('web.shell.bulk.move')}
+                <Select
+                  hideLabel
+                  label={t('web.shell.bulk.move')}
+                  placeholder={t('web.shell.bulk.move')}
+                  testID="bulk-move"
                   disabled={selectedTaskIds.size === 0 || bulkMoveNowhere}
-                  defaultValue=""
-                  onChange={(event) => {
-                    if (event.target.value === '') return;
-                    void runBulkAction('move', event.target.value === '__inbox__' ? undefined : event.target.value);
-                    event.currentTarget.value = '';
+                  value=""
+                  onChange={value => {
+                    if (value) void runBulkAction('move', value === '__inbox__' ? undefined : value);
                   }}
-                  style={{
-                    minHeight: cssVar('touch-target.min'),
-                    paddingInline: cssVar('space.2'),
-                    borderRadius: cssVar('radius.md'),
-                    border: `${cssVar('border-width.thin')} solid ${cssVar('color.border')}`,
-                    background: cssVar('color.background'),
-                    color: cssVar('color.foreground'),
-                    fontSize: cssVar('font-size.sm'),
-                  }}
-                >
-                  <option value="">{t('web.shell.bulk.move')}</option>
-                  <option value="__inbox__" disabled={bulkMoveBlocked(undefined)}>
-                    {t('web.shell.bulk.moveInbox')}
-                  </option>
-                  {projects.projects.map((project) => (
-                    <option
-                      key={project.id}
-                      value={project.id}
-                      disabled={bulkMoveBlocked(project.id)}
-                      title={bulkMoveBlocked(project.id) ? t('web.organize.moveBlockedShared') : undefined}
-                    >
-                      {project.name}
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: '__inbox__', label: t('web.shell.bulk.moveInbox'), disabled: bulkMoveBlocked(undefined) },
+                    ...projects.projects.map(project => {
+                      const disabled = bulkMoveBlocked(project.id);
+                      return {
+                        value: project.id,
+                        label: disabled ? project.name + ' · ' + t('web.organize.moveBlockedShared') : project.name,
+                        disabled,
+                      };
+                    }),
+                  ]}
+                />
                 <Button
                   tone="danger"
                   disabled={selectedTaskIds.size === 0}
@@ -3768,7 +3758,7 @@ export function App(): React.JSX.Element {
               只有「选择任务」按 `visible.length` 禁用 —— 没有任务时选不出东西，
               禁用态仍然说明"这里有这个能力"。
             */}
-            {contentView === 'tasks' ? (
+            {contentView === 'tasks' && !bulkSelecting ? (
               <>
                 <Button
                   ref={taskMenuTriggerRef}
@@ -4037,7 +4027,7 @@ export function App(): React.JSX.Element {
                         />
                         {!collapsedGroups.has(skey) && (
                           <ManualSortWrapper manual={manualSortActive} tasks={group.tasks} onSetOrder={(id, order) => useTaskStore.getState().setOrder(id, order)}>
-                            <TaskList tasks={group.tasks} sort={effectiveTaskSort} density={appearance.density} {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })} onOpenTask={openTask} activeTaskId={selectedTaskId} selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined} selectionMode={bulkSelecting} onToggleTask={(taskId) => { if (bulkSelecting) { toggleBulkSelection(taskId); } else { toggleTask(taskId); } }} labels={taskRowLabels} renderTitle={renderTaskTitle} renderMeta={renderTaskMeta} renderTrailing={renderTaskTrailing} renderSubline={renderTaskSubline} {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })} rowDividers testID={`task-list-section-${skey}`} />
+                            <TaskList tasks={group.tasks} sort={effectiveTaskSort} density={appearance.density} {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })} onOpenTask={openTask} activeTaskId={selectedTaskId} selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined} selectionMode={bulkSelecting} onToggleTask={(taskId) => { if (bulkSelecting) { toggleBulkSelection(taskId); } else { toggleTask(taskId); } }} labels={taskRowLabels} renderTitle={renderTaskTitle} renderMeta={renderTaskMeta} renderTrailing={renderTaskTrailing} renderSubline={renderTaskSubline} {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })} contiguousRows testID={`task-list-section-${skey}`} />
                           </ManualSortWrapper>
                         )}
                       </HeytaUiProvider>
@@ -4074,7 +4064,7 @@ export function App(): React.JSX.Element {
                 renderTrailing={renderTaskTrailing}
                 renderSubline={renderTaskSubline}
                 {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })}
-                rowDividers
+                contiguousRows
                 testID="task-list"
               />
               </ManualSortWrapper>
@@ -4171,7 +4161,7 @@ export function App(): React.JSX.Element {
                           renderTrailing={renderTaskTrailing}
                           renderSubline={renderTaskSubline}
                           {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })}
-                          rowDividers
+                          contiguousRows
                           testID={`task-list-${key}`}
                         />
                         </ManualSortWrapper>

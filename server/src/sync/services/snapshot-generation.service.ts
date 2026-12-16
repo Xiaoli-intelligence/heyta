@@ -13,6 +13,8 @@ import {
   assertContiguousReplayBatch,
   EncryptedOpsNotSupportedError,
   LegacyRepairReplayUnsupportedError,
+  MissingTaskRestoreSourceError,
+  ReplaySession,
   replayOpsToState,
 } from '../op-replay';
 
@@ -60,6 +62,18 @@ export const REPLAY_OPERATION_SELECT = {
   isPayloadEncrypted: true,
   repairBaseServerSeq: true,
 } as const;
+
+// Older builds spread readable JSON text into character keys, or restored
+// only the deletion marker after discarding a task. Ordinary title-less
+// patches alone are not evidence that a cached state is damaged.
+function brokenTaskCache(state: Record<string, unknown>): boolean {
+  const tasks = state?.TASK;
+  if (!tasks || typeof tasks !== 'object') return false;
+  return Object.values(tasks).some(task => task && typeof task === 'object' && (
+    (task[0] === '{' && (task[1] === '"' || task[1] === '}')) ||
+    (task.deletedAt === null && typeof task.title !== 'string')
+  ));
+}
 
 export class SnapshotGenerationService {
   /**
@@ -123,12 +137,13 @@ export class SnapshotGenerationService {
         // that didn't reject encrypted ops could have produced a poisoned
         // cache, and the fast path would serve it forever. The assertion is
         // a findFirst + count, which is cheap relative to skipping replay.
-        await this._assertCachedSnapshotBaseReplayable(tx, userId, startSeq);
+        const checkpoint = await this._assertCachedSnapshotBaseReplayable(tx, userId, startSeq);
+        const rebuild = startSeq > 0 && brokenTaskCache(state);
 
         // Fast path: cached snapshot is already at the latest seq AND in the
         // current schema version. No replay needed.
         if (
-          startSeq >= latestSeq &&
+          !rebuild && startSeq >= latestSeq &&
           cachedRow?.snapshotData &&
           snapshotSchemaVersion === CURRENT_SCHEMA_VERSION
         ) {
@@ -157,58 +172,17 @@ export class SnapshotGenerationService {
           snapshotSchemaVersion = CURRENT_SCHEMA_VERSION;
         }
 
-        const totalOpsToProcess = latestSeq - startSeq;
-        if (totalOpsToProcess > MAX_OPS_FOR_SNAPSHOT) {
-          throw new Error(
-            `Too many operations to process (${totalOpsToProcess}). ` +
-              `Max: ${MAX_OPS_FOR_SNAPSHOT}.`,
-          );
-        }
-
-        await this._assertNoEncryptedOps(tx, userId, startSeq, latestSeq);
-
-        const BATCH_SIZE = 10000;
-        let currentSeq = startSeq;
-        let totalProcessed = 0;
-
-        while (currentSeq < latestSeq) {
-          const batchOps = await tx.operation.findMany({
-            where: {
-              userId,
-              // Keep the replay aligned with the advertised snapshot sequence.
-              serverSeq: { gt: currentSeq, lte: latestSeq },
-            },
-            orderBy: { serverSeq: 'asc' },
-            take: BATCH_SIZE,
-            select: REPLAY_OPERATION_SELECT,
-          });
-
-          // _resolveExpectedFirstSeq permits a leading gap when the first
-          // surviving op is a full-state op (e.g. SYNC_IMPORT after a
-          // clean-slate upload), because full-state ops reset state anyway.
-          const expectedFirstSeq = _resolveExpectedFirstSeq(
-            batchOps,
-            currentSeq,
-            startSeq,
-            latestSeq,
-          );
-          assertContiguousReplayBatch(batchOps, expectedFirstSeq, latestSeq);
-
-          // Replay ops
-          state = replayOpsToState(batchOps, state);
-
-          currentSeq = batchOps[batchOps.length - 1].serverSeq;
-          totalProcessed += batchOps.length;
-
-          if (totalProcessed > MAX_OPS_FOR_SNAPSHOT) {
-            throw new Error(
-              `Too many operations processed (${totalProcessed}). ` +
-                `Max: ${MAX_OPS_FOR_SNAPSHOT}.`,
-            );
-          }
-        }
+        state = await this.replaySnapshotRange(tx, userId, latestSeq, {
+          state, startSeq, checkpoint, rebuild, historical: false,
+        });
 
         const generatedAt = Date.now();
+
+        // A same-sequence cache is read-only: do not loosen the cache write
+        // fence or try to insert another row for this user.
+        if (rebuild && startSeq === latestSeq) {
+          return { state, serverSeq: latestSeq, generatedAt, schemaVersion: CURRENT_SCHEMA_VERSION };
+        }
 
         // Cache the generated snapshot inline so it matches the returned state.
         // Race-safe write (same pattern as `cacheSnapshot`): a concurrent
@@ -402,63 +376,12 @@ export class SnapshotGenerationService {
           }
         }
 
-        await this._assertCachedSnapshotBaseReplayable(tx, userId, startSeq);
+        const checkpoint = await this._assertCachedSnapshotBaseReplayable(tx, userId, startSeq);
+        const rebuild = startSeq > 0 && brokenTaskCache(state);
 
-        const totalOpsToProcess = targetSeq - startSeq;
-        if (totalOpsToProcess > MAX_OPS_FOR_SNAPSHOT) {
-          // Classify deleted restore points before enforcing the replay budget,
-          // without fetching payloads for an otherwise oversized request.
-          if (startSeq === 0) {
-            const retainedOp = await tx.operation.findFirst({
-              where: { userId, serverSeq: { lte: targetSeq } },
-              orderBy: { serverSeq: 'asc' },
-              select: { serverSeq: true },
-            });
-            if (!retainedOp) {
-              throw new Error(`Target sequence ${targetSeq} is no longer available`);
-            }
-          }
-          throw new Error(
-            `Too many operations to process (${totalOpsToProcess}). ` +
-              `Max: ${MAX_OPS_FOR_SNAPSHOT}.`,
-          );
-        }
-
-        await this._assertNoEncryptedOps(tx, userId, startSeq, targetSeq);
-
-        // Replay ops from startSeq to targetSeq
-        const BATCH_SIZE = 10000;
-        let currentSeq = startSeq;
-
-        while (currentSeq < targetSeq) {
-          const batchOps = await tx.operation.findMany({
-            where: {
-              userId,
-              // Historical restore points replay only up to the requested sequence.
-              serverSeq: { gt: currentSeq, lte: targetSeq },
-            },
-            orderBy: { serverSeq: 'asc' },
-            take: BATCH_SIZE,
-            select: REPLAY_OPERATION_SELECT,
-          });
-
-          // A reset preserves the allocator. An old restore target can therefore
-          // precede all retained history, even after the replacement is uploaded.
-          if (currentSeq === 0 && batchOps.length === 0) {
-            throw new Error(`Target sequence ${targetSeq} is no longer available`);
-          }
-
-          const expectedFirstSeq = _resolveExpectedFirstSeq(
-            batchOps,
-            currentSeq,
-            startSeq,
-            targetSeq,
-          );
-          assertContiguousReplayBatch(batchOps, expectedFirstSeq, targetSeq);
-
-          state = replayOpsToState(batchOps, state);
-          currentSeq = batchOps[batchOps.length - 1].serverSeq;
-        }
+        state = await this.replaySnapshotRange(tx, userId, targetSeq, {
+          state, startSeq, checkpoint, rebuild, historical: true,
+        });
 
         return {
           state,
@@ -471,6 +394,75 @@ export class SnapshotGenerationService {
         isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead,
       },
     );
+  }
+
+  /** Both snapshot readers enforce the same limits, even on a cache miss.
+   * Retry only a restore missing its source, at most once in this transaction.
+   * Include the checkpoint operation itself when rebuilding an empty state. */
+  private async replaySnapshotRange(
+    tx: Prisma.TransactionClient,
+    userId: number,
+    targetSeq: number,
+    base: {
+      state: Record<string, unknown>;
+      startSeq: number;
+      checkpoint: number;
+      rebuild: boolean;
+      historical: boolean;
+    },
+  ): Promise<Record<string, unknown>> {
+    const read = async (startSeq: number, initial: Record<string, unknown>) => {
+      const total = targetSeq - startSeq;
+      if (total > MAX_OPS_FOR_SNAPSHOT) {
+        if (base.historical && startSeq === 0) {
+          const retained = await tx.operation.findFirst({
+            where: { userId, serverSeq: { lte: targetSeq } },
+            orderBy: { serverSeq: 'asc' },
+            select: { serverSeq: true },
+          });
+          if (!retained) throw new Error(`Target sequence ${targetSeq} is no longer available`);
+        }
+        throw new Error(`Too many operations to process (${total}). Max: ${MAX_OPS_FOR_SNAPSHOT}.`);
+      }
+      await this._assertNoEncryptedOps(tx, userId, startSeq, targetSeq);
+      const replay = new ReplaySession(true);
+      let state = initial;
+      let currentSeq = startSeq;
+      let processed = 0;
+      while (currentSeq < targetSeq) {
+        const batch = await tx.operation.findMany({
+          where: { userId, serverSeq: { gt: currentSeq, lte: targetSeq } },
+          orderBy: { serverSeq: 'asc' },
+          take: 10000,
+          select: REPLAY_OPERATION_SELECT,
+        });
+        if (base.historical && currentSeq === 0 && batch.length === 0) {
+          throw new Error(`Target sequence ${targetSeq} is no longer available`);
+        }
+        const expected = _resolveExpectedFirstSeq(batch, currentSeq, startSeq, targetSeq);
+        assertContiguousReplayBatch(batch, expected, targetSeq);
+        processed += batch.length;
+        if (processed > MAX_OPS_FOR_SNAPSHOT) {
+          throw new Error(`Too many operations processed (${processed}). Max: ${MAX_OPS_FOR_SNAPSHOT}.`);
+        }
+        state = replayOpsToState(batch, state, replay);
+        currentSeq = batch[batch.length - 1].serverSeq;
+      }
+      return state;
+    };
+
+    if (!base.rebuild) {
+      try {
+        return await read(base.startSeq, base.state);
+      } catch (err) {
+        if (!(err instanceof MissingTaskRestoreSourceError) || !base.startSeq) throw err;
+      }
+    }
+    const rebuilt = await read(Math.max(0, base.checkpoint - 1), {});
+    if (brokenTaskCache(rebuilt)) {
+      throw new Error('SNAPSHOT_REPLAY_INCOMPLETE: Invalid task data in checkpoint');
+    }
+    return rebuilt;
   }
 
   private async _assertNoEncryptedOps(
@@ -498,8 +490,8 @@ export class SnapshotGenerationService {
     tx: Prisma.TransactionClient,
     userId: number,
     startSeq: number,
-  ): Promise<void> {
-    if (startSeq <= 0) return;
+  ): Promise<number> {
+    if (startSeq <= 0) return 0;
 
     const latestUnencryptedFullStateOp = await tx.operation.findFirst({
       where: {
@@ -542,5 +534,6 @@ export class SnapshotGenerationService {
     if (legacyRepairCount > 0) {
       throw new LegacyRepairReplayUnsupportedError();
     }
+    return latestUnencryptedFullStateOp?.serverSeq ?? 0;
   }
 }

@@ -487,7 +487,7 @@ export function QuadrantBoard({
               <TaskList
                 tasks={card.tasks}
                 {...(sorts && { sort: sorts[card.quadrant] ?? 'manual' })}
-                rowDividers={!!renderHeader}
+                contiguousRows={!!renderHeader}
                 onToggleTask={onToggleTask}
                 onOpenTask={onOpenTask}
                 onLongPressTask={onLongPressTask}

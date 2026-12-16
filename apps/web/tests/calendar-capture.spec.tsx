@@ -156,6 +156,7 @@ function localDayOf(ms: number): string {
 beforeEach(async () => {
   __resetOpLogForTests();
   localStorage.clear();
+  localStorage.setItem('heyta.onboarded', '1');
   localStorage.setItem('privacy.consent', JSON.stringify({ decision: 'local-only', decidedAt: new Date().toISOString() }));
   usePrivacyStore.setState({ open: false, reason: 'first-launch', notPersisted: false });
   enableModules(['calendar']);

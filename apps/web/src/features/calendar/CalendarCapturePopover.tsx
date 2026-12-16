@@ -281,7 +281,7 @@ export function CalendarCapturePopover({ date, time, title, onClose }: {
               {t('web.calendar.capture.cancel')}
             </Button>
             <Button
-              tone="primary"
+              tone="ghost"
               size="sm"
               data-testid="calendar-capture-save"
               onClick={handleSaveClick}

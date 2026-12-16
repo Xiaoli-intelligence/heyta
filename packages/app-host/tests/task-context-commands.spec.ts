@@ -126,3 +126,36 @@ describe('复制任务', () => {
     }
   });
 });
+
+it('前置任务与正文原子写入，复制和回放保留绑定，解除和手工删除清空引用', async () => {
+  const adapter = new SqliteAdapter({ schema: INDEXEDDB_SCHEMA, driverFactory: () => new NodeSqliteDriver(':memory:') });
+  await adapter.init();
+  try {
+    const store = new DbOpLogStore<Operation<string>>(adapter);
+    const engine = new OpLogEngine({ store, clientId: 'test-dependency' });
+    const actions = createTaskActions(engine);
+    const id = await actions.create('发布', { note: '原文' });
+    const pre = await actions.create('核对');
+    const current = () => engine.getState().tasks[id]!;
+    const initial = current();
+    await actions.changeDependency(initial, { add: pre, english: false });
+    const refs = [{ title: '核对', taskId: pre }];
+    const added = await engine.getOpsForEntity('TASK', id);
+    expect(added).toHaveLength(2);
+    expect(added[1]?.payload).toEqual({ note: '原文\n依赖：核对', dependencyRefs: refs });
+    await expect(actions.changeDependency(initial, { add: pre, english: false })).rejects.toThrow();
+    await actions.rename(pre, '新的核对');
+    await actions.setNote(id, '编辑正文\n依赖：核对');
+    const draft = taskCopyDraft(engine.getState(), id, copyTitle);
+    const copy = await actions.create(draft.title, draft.fields);
+    expect(engine.getState().tasks[copy]?.dependencyRefs).toEqual(refs);
+    await actions.changeDependency(current(), { remove: '核对' });
+    const ops = await engine.getOpsForEntity('TASK', id);
+    expect(ops.at(-1)?.payload).toEqual({ note: '编辑正文', dependencyRefs: null });
+    await actions.setNote(copy, '移除引用');
+    const replayed = replayOperations(emptyState(), JSON.parse(JSON.stringify((await store.getAllOps()).map(r => r.op))));
+    expect(replayed.tasks[id]?.note).toBe('编辑正文');
+    expect(replayed.tasks[id]?.dependencyRefs).toBeUndefined();
+    expect(replayed.tasks[copy]?.dependencyRefs).toBeUndefined();
+  } finally { adapter.close(); }
+});

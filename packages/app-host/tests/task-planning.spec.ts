@@ -161,3 +161,21 @@ it('解除依赖仅移除选中行，保留混合语言的其他依赖和正文'
   const applied = { ...original, note: plan().noteWithDependency(original, '复核', false)! };
   expect(noteWithoutDependency(applied, '复核')).toBe(original.note);
 });
+
+it('已选前置任务按 id 跟随改名，其他同名任务不能替它完成或绕过循环检查', () => {
+  const a = task('发布', { note: '依赖：审核', dependencyRefs: [{ title: '审核', taskId: 'b' }] });
+  const b = task('b', { title: '新版审核' });
+  const c = task('c', { title: '审核', completedAt: now });
+  const { plan, state } = setup(a, b, c);
+  expect(plan().inspect(a).blocked[0]?.task?.id).toBe(b.id);
+  expect(plan().context(a).deps[0]?.title).toBe('新版审核');
+  expect(plan().prerequisiteOptions(b)).not.toContain(a);
+  expect(plan().prerequisiteOptions(a)).not.toContain(b);
+  state.tasks.b = { ...b, completedAt: now };
+  expect(plan().inspect(a).slots.length).toBeGreaterThan(0);
+  for (const patch of [{ projectId: 'p' }, { deletedAt: now }, { abandonedAt: now }]) {
+    state.tasks.b = { ...b, ...patch };
+    expect(plan().inspect(a).blocked[0]?.task).toBeUndefined();
+    expect(plan().inspect(a).slots).toEqual([]);
+  }
+});

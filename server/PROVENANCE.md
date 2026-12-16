@@ -195,3 +195,11 @@ Cookie、CSRF、回调交付和旧身份入口封闭独立实现；官方模式�
 ## 2026-12-15 · 客户端版本策略
 
 本地扩展 `src/app-version/config.ts` 和 `policy.ts`，支持平台独立版本、最低构建约束和匿名灰度。沿用原接口响应结构，无数据迁移或新增服务端依赖。配置及验证命令见[自动更新机制](../docs/plans/app-auto-update.md)。
+
+## 2026-12-16 · 缩小上传事务的同步状态返回值
+
+在 [同步服务](src/sync/sync.service.ts) 和 [操作写入](src/sync/services/operation-upload.service.ts) 中，分配序号只取 `lastSeq`，初始化、更新同步标记和退回重复序号只取 `userId`，避免随每次写入回传缓存快照和完整向量时钟。锁顺序、事务、序号与协议保持原有语义。回归覆盖[导入与发号](tests/sync.service.spec.ts)和[重复写入竞态](tests/duplicate-operation-precheck.spec.ts)。
+
+## 2026-12-16 · 明文任务历史恢复
+
+[回放器](src/sync/op-replay.ts) 先拒绝加密操作，再解析明文 JSON，兼容既有对象。任务批次、优先级和重复完成使用共享契约，普通批量操作合并首项和其余成员。单次回放在分页之间暂存软删除的任务，恢复时保留原字段，输出快照不含这些暂存记录。[快照读取](src/sync/services/snapshot-generation.service.ts) 检出旧缓存的字符下标、恢复空壳或缺失的恢复源时，在原事务内从可用全量操作或日志起点重建。日志缺失、加密或超限时明确失败。[日历订阅](src/calendar-feed/feed.ts) 从任务桶键取身份并排除已删除、已清理及缺标题任务。参见[回放](tests/op-replay.spec.ts)、[历史恢复](tests/snapshot.service.spec.ts)和[日历](tests/calendar-feed.spec.ts)测试。

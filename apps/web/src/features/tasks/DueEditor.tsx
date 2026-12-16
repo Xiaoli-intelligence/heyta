@@ -337,7 +337,6 @@ export function DueEditor({
               right: anchor.right,
               zIndex: cssVar('z.popover'),
               padding: cssVar('space.3'),
-              border: `${cssVar('border-width.thin')} solid ${cssVar('color.border')}`,
               borderRadius: cssVar('radius.lg'),
               boxShadow: cssVar('shadow.lg'),
               backgroundColor: cssVar('color.surface'),

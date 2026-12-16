@@ -82,6 +82,7 @@ import { writeDurationIntoNote } from './duration-note.js';
  */
 import { planRepeatReminderUpdates } from './reminder-actions.js';
 import { mergeChecklistIntoNote } from './ai-breakdown.js';
+import { createTaskPlanner, noteWithoutDependency, retainedDependencies } from './task-planning.js';
 
 /**
  * 动作层需要引擎能力的最小面。
@@ -122,6 +123,7 @@ export interface NewTaskFields {
    * 别把功劳记错 —— 我最初就写成了"测试会红"，实测它是绿的。
    */
   note?: string;
+  dependencyRefs?: Task['dependencyRefs'];
   /**
    * 排期起点（epoch ms，ADR-0043）。「点空白建任务带日期」（goal §3.2 手势 4）
    * 的落点：既有建任务 op **带上日期字段**，一次 CRT 完成、不 fan-out。
@@ -444,6 +446,7 @@ export interface TaskActions {
    * 数据同步到了每台设备却没有任何视图读得到）。
    */
   setNote(entityId: string, note: string | undefined): Promise<void>;
+  changeDependency(task: Task, change: { add: string; english: boolean } | { remove: string }): Promise<void>;
   /** Set the replaceable AI estimate line using the latest queued note snapshot. */
   setTaskEstimate(entityId: string, minutes: number): Promise<'updated' | 'unchanged' | 'not-found'>;
   /** Read, merge, and append a checklist under one serialized write decision. */
@@ -1176,8 +1179,43 @@ export function createTaskActions(
     },
 
     setNote(entityId, note) {
-      // undefined → null：与 setDueDate 同一个理由，null 能穿过 JSON 表达"清除"。
-      return update(entityId, { note: note ?? null });
+      const payload = (task?: Task) => {
+        if (!task?.dependencyRefs?.length) return { note: note ?? null };
+        const refs = retainedDependencies(task, note);
+        return { note: note ?? null, dependencyRefs: refs.length ? refs : null };
+      };
+      if (!ctx.dispatchChecked) return update(entityId, payload(taskOf(entityId)));
+      return ctx.dispatchChecked(state => ({
+        value: undefined,
+        intent: { entityType: 'TASK' as EntityType, entityId, opType: OpType.Update, payload: payload(state.tasks[entityId]) },
+      }));
+    },
+
+    async changeDependency(expected, change) {
+      if (!ctx.dispatchChecked) throw new Error('前置任务需要串行状态写入能力');
+      const entityId = expected.id;
+      await ctx.dispatchChecked(state => {
+        const current = state.tasks[entityId];
+        if (!current || !isLive(current) || current.purgedAt !== undefined ||
+            current.note !== expected.note || current.projectId !== expected.projectId ||
+            JSON.stringify(current.dependencyRefs) !== JSON.stringify(expected.dependencyRefs)) {
+          throw new Error('dependency_changed');
+        }
+        const adding = 'add' in change;
+        const note = adding
+          ? createTaskPlanner(state, now()).noteWithDependency(current, change.add, change.english)
+          : noteWithoutDependency(current, change.remove);
+        if (note === null || (adding && !note)) throw new Error('invalid_dependency');
+        const refs = retainedDependencies(current, note);
+        if (adding) refs.push({ title: state.tasks[change.add]!.title, taskId: change.add });
+        return {
+          value: undefined,
+          intent: {
+            entityType: 'TASK' as EntityType, entityId, opType: OpType.Update,
+            payload: { note: note ?? null, dependencyRefs: refs.length ? refs : null },
+          },
+        };
+      });
     },
 
     setTaskEstimate(entityId, minutes) {

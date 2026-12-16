@@ -432,7 +432,15 @@
 
   .ht-header--calendar .ht-content__cal-band--tools {
     flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: var(--ht-space-1);
     justify-content: space-between;
+  }
+
+  .ht-header--calendar .ht-content__cal-viewtrigger {
+    padding-inline: var(--ht-space-1);
+    min-inline-size: var(--ht-touch-target-min);
+    flex-shrink: 0;
   }
 
   .ht-header__calendar-toolbar > div {

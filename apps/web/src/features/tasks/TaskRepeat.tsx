@@ -434,7 +434,6 @@ export function TaskRepeat({
             display: 'flex',
             flexDirection: 'column',
             gap: cssVar('space.3'),
-            border: `${cssVar('border-width.thin')} solid ${cssVar('color.border')}`,
             borderRadius: cssVar('radius.lg'),
             boxShadow: cssVar('shadow.lg'),
           }}

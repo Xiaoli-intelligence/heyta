@@ -8,13 +8,18 @@
 
 import { tasksToIcs, type Task } from '@heyta/domain';
 
-/** 从物化状态里取出任务数组（只做形状过滤，不做业务判断）。 */
+/** 从物化状态里取出任务数组，补齐桶键上的身份并过滤不可见任务。 */
 export function tasksFromState(state: Readonly<Record<string, unknown>>): Task[] {
   const bucket = state['TASK'];
   if (bucket === null || typeof bucket !== 'object' || Array.isArray(bucket)) return [];
-  return Object.values(bucket as Record<string, unknown>).filter(
-    (entry): entry is Task => entry !== null && typeof entry === 'object',
-  );
+  const tasks: Task[] = [];
+  for (const [id, entry] of Object.entries(bucket)) {
+    if (!entry || typeof entry !== 'object' || /[\r\n]/.test(id)) continue;
+    const task = entry as Task;
+    if (typeof task.title !== 'string' || task.deletedAt != null || task.purgedAt != null) continue;
+    tasks.push({ ...task, id });
+  }
+  return tasks;
 }
 
 /** 由物化状态生成 `.ics` 文本。 */

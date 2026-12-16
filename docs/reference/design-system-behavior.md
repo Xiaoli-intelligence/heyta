@@ -52,6 +52,20 @@
 
 交互依据见 [Apple 上下文菜单](https://developer.apple.com/design/human-interface-guidelines/context-menus) 和 [W3C 菜单键盘交互](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)。验收覆盖[触屏与焦点](../../e2e/tests/task-actions-journey.spec.ts)、[字段编辑](../../e2e/tests/task-action-fields.spec.ts)和[任务关系](../../e2e/tests/task-relations.spec.ts)。
 
+### 任务工作区的分隔
+
+先用间距、文字层级和底色组织同类内容。只有边界影响读数、操作位置或操作后果时，才保留线条。
+
+- 分组标题、组内任务、四象限内的行、未排期行和日程行不逐条画线。悬停、选中和菜单目标用一层底色，不能叠加色条。详情与新建任务浮层的头尾通过留白分区。弹层已有投影时不重复描边。
+- 独立栏位、时间刻度与连接线、拖放插入位置、删除等危险操作分组仍需可辨。保留勾选框轮廓、键盘焦点、错误提示和高对比度模式需要的边界。批量选择中有打开的下拉时，第一次 Esc 只关闭下拉。
+- [任务行回归](../../e2e/tests/task-actions-journey.spec.ts)同时检查普通状态和菜单打开状态下的组头边框、行间分隔元素与选择器返回焦点。
+
+### 同步反馈
+
+本机保存后自动发起同步。离线期间保留未上传操作，重连时立即尝试。如果服务端永久拒绝某项，显示数量和已停止重传的提示，保留原同步入口查看详情。后续下载成功不能把未解决的拒绝提示覆盖掉。临时限流继续按重试策略处理。
+
+[双浏览器用例](../../e2e/tests/task-auto-sync.spec.ts)需要本机测试服务、隔离数据库和允许测试 Web 地址的 CORS 配置。将 HEYTA_TEST_SYNC_ORIGIN 设为该服务的回环地址。验收使用两个独立浏览器上下文，先验证两端自动互见，再离线写入、恢复网络，核对服务端创建操作数。[真实服务端测试](../../apps/web/tests/e2e-sync.integration.spec.ts)另行检查任务字段、关系、批量恢复和历史快照。
+
 ## 3. 密度与中文排版
 
 - 默认密度服务连续扫描：任务行保持稳定高度，操作目标至少满足 `touch-target.min`。

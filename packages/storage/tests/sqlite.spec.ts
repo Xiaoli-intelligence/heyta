@@ -17,6 +17,7 @@ import { join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import type { DbIndexQuery } from '../src/db.types.js';
 import { INDEXEDDB_SCHEMA } from '../src/indexeddb/indexeddb-adapter.js';
 import { NodeSqliteDriver } from '../src/sqlite/node-sqlite-driver.js';
 import { SqliteAdapter } from '../src/sqlite/sqlite-adapter.js';
@@ -190,7 +191,7 @@ describe('SqliteAdapter 持久化（临时文件，不是 :memory:）', () => {
  * 如果有人后来改了行为，这里会红，从而逼他确认是不是有意为之。
  * 真正的保证在 OpLogStore 契约里 —— 那里每个需要顺序的地方都显式排了序。
  */
-describe('已知差异：索引查询顺序', () => {
+describe('SQLite 索引计数和查询顺序', () => {
   let db: SqliteAdapter;
 
   beforeEach(async () => {
@@ -203,6 +204,38 @@ describe('已知差异：索引查询顺序', () => {
 
   afterEach(() => {
     db.close();
+  });
+
+  it('计数复用查询边界，排除缺失索引键，并对命中多个元素的记录去重', async () => {
+    for (const [id, status, ids] of [
+      ['a', 'pending', ['x', 'y']], ['b', 'rejected', ['y']], ['c', undefined, []],
+    ] as const) {
+      await db.add(STORES.OPS, {
+        op: { id, entityType: 'TASK', entityId: id === 'c' ? undefined : id, entityIds: ids },
+        uploadStatus: status,
+      });
+    }
+    expect(await db.count(STORES.OPS)).toBe(3);
+    expect(await db.count(STORES.OPS, { lower: 1, lowerOpen: true, upper: 2 })).toBe(1);
+    for (const [index, query, expected] of [
+      [OP_INDEXES.PENDING_UPLOAD, undefined, 2],
+      [OP_INDEXES.PENDING_UPLOAD, {}, 2],
+      [OP_INDEXES.PENDING_UPLOAD, { lower: 'pending', upper: 'rejected', upperOpen: true }, 1],
+      [OP_INDEXES.PENDING_UPLOAD, ['pending'], 1],
+      [OP_INDEXES.PENDING_UPLOAD, ['pending', 'x'], 0],
+      [OP_INDEXES.ENTITY, undefined, 2],
+      [OP_INDEXES.ENTITY, ['TASK', 'b'], 1],
+      [OP_INDEXES.ENTITY, 'TASK', 0],
+      [OP_INDEXES.ENTITY, { lower: 'TASK' }, 2],
+      [OP_INDEXES.ENTITY_IDS, { lower: 'x', upper: 'y' }, 2],
+      [OP_INDEXES.ENTITY_IDS, ['y'], 0],
+    ] satisfies [string, DbIndexQuery | undefined, number][]) {
+      expect(await db.countFromIndex(STORES.OPS, index, query)).toBe(expected);
+      expect(await db.getAllFromIndex(STORES.OPS, index, query)).toHaveLength(expected);
+    }
+    await db.put(STORES.STATE, { entityType: 'TASK', entityId: 'a', data: {} });
+    expect(await db.count(STORES.STATE)).toBe(1);
+    expect(await db.count(STORES.STATE, { upper: 'TASK' })).toBe(0);
   });
 
   it('SQLite 按**主键**返回 getAllFromIndex 结果（IndexedDB 按索引键）', async () => {

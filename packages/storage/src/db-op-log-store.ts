@@ -465,10 +465,7 @@ export class DbOpLogStore<TOperation extends Operation<string> = Operation>
    * 变成「2 项没上传」，而实际上一分数据都没多上去。
    * 没上传 = `pending + rejected`，两个数必须都读得到。
    *
-   * ⚠️ 与上面那条注释的偏差（刻意写清楚，不改别人的话）：`countFromIndex` 在
-   * SQLite 后端是**先取整行再数长度**（`sqlite/sqlite-adapter.ts` 的
-   * `countFromIndex = fetchIndexRecords(...).length`），所以这里省掉的是全表扫描、
-   * 不是整行物化。
+   * SQLite 与待上传计数复用同一索引筛选，仅返回聚合值。
    */
   async countRejectedUpload(): Promise<number> {
     return this.db.countFromIndex(STORES.OPS, OP_INDEXES.PENDING_UPLOAD, 'rejected');

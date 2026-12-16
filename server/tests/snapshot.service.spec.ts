@@ -1303,6 +1303,86 @@ describe('SnapshotService', () => {
     });
   });
 
+  describe('任务缓存回放边界', () => {
+    const op = (serverSeq: number, opType: string, data: object) => ({
+      id: 'op-' + serverSeq, serverSeq, opType, entityType: 'TASK', entityId: 'a',
+      payload: JSON.stringify(data), isPayloadEncrypted: false, schemaVersion: CURRENT_SCHEMA_VERSION,
+    });
+    const created = op(1, 'CRT', { title: '原文', note: '不丢备注' });
+    const deleted = op(2, 'DEL', {});
+    const restored = op(3, 'UPD', { deletedAt: null });
+    const corrupted = { TASK: { a: Object.assign({}, created.payload) } };
+    const expected = { TASK: { a: { title: '原文', note: '不丢备注' } } };
+    function fixture(state: object, seq: number, history: ReturnType<typeof op>[], lastSeq: number,
+      checkpoint?: number) {
+      const findMany = vi.fn(async ({ where }) => history.filter(row =>
+        row.serverSeq > where.serverSeq.gt && row.serverSeq <= where.serverSeq.lte));
+      const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+      const tx = {
+        userSyncState: {
+          findUnique: vi.fn().mockResolvedValueOnce({ lastSeq }).mockResolvedValueOnce({
+            snapshotData: zlib.gzipSync(JSON.stringify(state)), lastSnapshotSeq: seq,
+            snapshotSchemaVersion: CURRENT_SCHEMA_VERSION,
+          }),
+          updateMany,
+        },
+        operation: {
+          count: vi.fn().mockResolvedValue(0),
+          findFirst: vi.fn().mockResolvedValue(checkpoint ? { serverSeq: checkpoint } : null),
+          findMany,
+        },
+      };
+      vi.mocked(prisma.$transaction).mockImplementation(async (fn) => fn(tx as any));
+      return { findMany, updateMany, count: tx.operation.count };
+    }
+
+    for (const path of ['历史', '最新']) {
+      const read = (seq: number) => path === '历史'
+        ? service.generateSnapshotAtSeq(1, seq) : service.generateSnapshot(1);
+      it(path + '缓存把明文 JSON 拆为字符时重新读取原日志', async () => {
+        fixture(corrupted, 1, [created], 1);
+        expect((await read(1)).state).toEqual(expected);
+      });
+      it(path + '缓存落在删除与恢复之间，回读后保留任务和备注', async () => {
+        const { findMany } = fixture({ TASK: {} }, 2, [created, deleted, restored], 3);
+        expect((await read(3)).state).toEqual(expected);
+        expect(findMany).toHaveBeenCalledTimes(2);
+      });
+      it(path + '缓存无法提供任务正文且原始日志已缺失时明确失败', async () => {
+        const { updateMany } = fixture({ TASK: {} }, 2, [restored], 3);
+        await expect(read(3)).rejects.toThrow('SNAPSHOT_REPLAY_INCOMPLETE');
+        expect(updateMany).not.toHaveBeenCalled();
+      });
+      it(path + '正常缓存直返，无需加载操作正文', async () => {
+        const { findMany } = fixture(expected, 1, [], 1);
+        expect((await read(1)).state).toEqual(expected);
+        expect(findMany).not.toHaveBeenCalled();
+      });
+    }
+    it('已落盘的旧恢复空壳也必须回读，不能交付缺标题的任务', async () => {
+      fixture({ TASK: { a: { deletedAt: null } } }, 3, [created, deleted, restored], 3);
+      expect((await service.generateSnapshotAtSeq(1, 3)).state).toEqual(expected);
+    });
+    it('缓存损坏也不能跳过加密检查', async () => {
+      const { count, findMany } = fixture(corrupted, 1, [created], 1);
+      count.mockResolvedValueOnce(1);
+      await expect(service.generateSnapshotAtSeq(1, 1)).rejects.toThrow(EncryptedOpsNotSupportedError);
+      expect(findMany).not.toHaveBeenCalled();
+    });
+    it('无可用全量起点时仍执行原有回放数量上限', async () => {
+      const { findMany } = fixture(corrupted, 100001, [], 100001);
+      await expect(service.generateSnapshot(1)).rejects.toThrow('Too many operations');
+      expect(findMany).not.toHaveBeenCalled();
+    });
+    it('从最近可用全量操作重建时，按实际回放区间计算上限', async () => {
+      const seq = 100005;
+      const full = { ...op(seq, 'SYNC_IMPORT', { appDataComplete: expected }), entityType: 'ALL' };
+      const { findMany } = fixture(corrupted, seq, [full], seq, seq);
+      expect((await service.generateSnapshotAtSeq(1, seq)).state).toEqual(expected);
+      expect(findMany.mock.calls[0][0].where.serverSeq.gt).toBe(seq - 1);
+    });
+  });
+
   describe('generateSnapshotAtSeq', () => {
     it('should throw error for targetSeq > maxSeq', async () => {
       vi.mocked(prisma.$transaction).mockImplementation(async (fn) => {
@@ -1438,6 +1518,22 @@ describe('SnapshotService', () => {
       await expect(service.generateSnapshotAtSeq(1, 5)).rejects.toThrow(
         'SNAPSHOT_REPLAY_INCOMPLETE',
       );
+    });
+
+    it('历史恢复跨分页撤销删除，保留任务内容', async () => {
+      const make = (serverSeq: number, opType: string, payload: object) => ({
+        id: 'op-' + serverSeq, serverSeq, opType, entityType: 'TASK', entityId: 'task-1',
+        payload: JSON.stringify(payload), isPayloadEncrypted: false, schemaVersion: 1,
+      });
+      const findMany = vi.fn()
+        .mockResolvedValueOnce([make(1, 'CRT', { title: '保留标题' }), make(2, 'DEL', {})])
+        .mockResolvedValueOnce([make(3, 'UPD', { deletedAt: null })]);
+      vi.mocked(prisma.$transaction).mockImplementation(async (fn) => fn({
+        userSyncState: { findUnique: vi.fn().mockResolvedValue({ lastSeq: 3, snapshotData: null }) },
+        operation: { count: vi.fn().mockResolvedValue(0), findMany },
+      } as any));
+      const { state } = await service.generateSnapshotAtSeq(1, 3);
+      expect(state).toEqual({ TASK: { 'task-1': { title: '保留标题' } } });
     });
 
     it('should only select replay fields needed to generate snapshots at a sequence', async () => {

@@ -50,6 +50,60 @@ describe('op replay', () => {
     });
   });
 
+  it('明文客户端的任务、移清单、批量完成与逐项优先级可以混合回放', () => {
+    const scope = { entityIds: ['task-2'], opType: 'BATCH' };
+    const state = replayOpsToState([
+      row({ payload: JSON.stringify({ title: '一', old: 1 }) }),
+      row({ entityId: 'task-2', payload: { title: '二' } }),
+      row({ opType: 'UPD', payload: JSON.stringify({ old: null, note: '备注' }) }),
+      row({ opType: 'MOV', payload: JSON.stringify({ projectId: 'p' }) }),
+      row({ ...scope, payload: JSON.stringify({ completedAt: 50 }) }),
+      row({ ...scope, payload: JSON.stringify({ heytaTaskPriorityBatch: 1, items: [
+        { id: 'task-1', priority: 3 }, { id: 'task-2', priority: 1 },
+      ] }) }),
+    ]);
+    expect(state).toEqual({ TASK: {
+      'task-1': { title: '一', note: '备注', projectId: 'p', completedAt: 50, priority: 3 },
+      'task-2': { title: '二', completedAt: 50, priority: 1 },
+    } });
+  });
+
+  it('批量删除同时覆盖首项和附加项，恢复保留原文，未恢复的任务不对外可见', () => {
+    const deleted = row({ opType: 'DEL', entityIds: ['task-2'], payload: '{}' });
+    const seed = () => [row({}), row({ entityId: 'task-2' }), deleted];
+    expect(replayOpsToState(seed())).toEqual({ TASK: {} });
+    expect(replayOpsToState([...seed(), row({ opType: 'UPD', payload: '{"deletedAt":null}' })]))
+      .toEqual({ TASK: { 'task-1': { title: 'Initial' } } });
+  });
+
+  it('同一条重复完成操作分别推进任务和提醒', () => {
+    const payload = { heytaTaskRepeatCompletion: 1, task: { dueDate: 20 },
+      reminders: [{ id: 'task-1:10', triggerAt: 19, dismissedAt: null, snoozedUntil: null }] };
+    expect(replayOpsToState([row({}), row({ opType: 'UPD', payload: JSON.stringify(payload) })]))
+      .toEqual({ TASK: { 'task-1': { title: 'Initial', dueDate: 20 } },
+        REMINDER: { 'task-1:10': { taskId: 'task-1', triggerAt: 19 } } });
+  });
+
+  it('批量创建按事件和成员范围还原，来源序号对应原任务', () => {
+    const source = { version: 1, eventId: 'e', ruleId: 'r', ruleVersion: 1, parseVersion: 1, digest: 'a'.repeat(64) };
+    const tasks = [0, 1].map(priority => ({ id: 'inbound:e:' + priority, title: '任务', priority }));
+    const batch = row({ id: 'inbound:e', entityId: tasks[0].id, entityIds: [tasks[1].id],
+      opType: 'BATCH', payload: JSON.stringify({ heytaTaskBatch: 1, source, tasks }) });
+    expect(replayOpsToState([batch])).toEqual({ TASK: {
+      'inbound:e:0': { title: '任务', priority: 0, automationSource: { ...source, itemIndex: 0 } },
+      'inbound:e:1': { title: '任务', priority: 1, automationSource: { ...source, itemIndex: 1 } },
+    } });
+    expect(() => replayOpsToState([{ ...batch, entityIds: ['other'] }])).toThrow();
+  });
+
+  it('明文损坏拒绝回放，不泄露正文，加密行优先拒绝', () => {
+    for (const payload of ['invalid sensitive text', 'null', '[]', '"string"']) {
+      expect(() => replayOpsToState([row({ payload })])).toThrow(/SNAPSHOT_REPLAY_INCOMPLETE/);
+    }
+    expect(() => replayOpsToState([row({ payload: 'not json', isPayloadEncrypted: true })]))
+      .toThrow(EncryptedOpsNotSupportedError);
+  });
+
   it('deletes entities for DEL operations', () => {
     const state = replayOpsToState(
       [row({ id: 'op-2', serverSeq: 2, opType: 'DEL', payload: {} })],

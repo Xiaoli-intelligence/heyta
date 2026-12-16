@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Check, CalendarClock, ChevronDown, ChevronRight, Clock, Paperclip, TriangleAlert } from 'lucide-react';
 import { addDays, formatCompactDate, toLocalDate, type Task } from '@heyta/domain';
 import {
-  canApplySlot, createTaskPlanner, noteWithoutDependency, scheduleMatches, snapshotSchedule,
+  canApplySlot, createTaskPlanner, scheduleMatches, snapshotSchedule,
   type ScheduleSnapshot, type TaskSlot,
 } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
@@ -90,20 +90,18 @@ export function DependencyPicker({ task, close, noteReady }: {
       return;
     }
     const fail = t(action === 'add' ? 'web.plan.dependencyFailed' : 'web.relations.unlinkFailed');
-    const note = action === 'add'
-      ? createTaskPlanner(store.entities, store.now).noteWithDependency(current, value, locale.startsWith('en'))
-      : noteWithoutDependency(current, value);
-    if (note === null || (action === 'add' && !note)) { setError(fail); return; }
     writing.current = true;
     setBusy(true);
     setError(undefined);
     try {
-      await store.setNote(task.id, note);
+      await store.changeDependency(task, action === 'add'
+        ? { add: value, english: locale.startsWith('en') }
+        : { remove: value });
       if (!select.current?.isConnected) return;
       if (action === 'add') close();
       else requestAnimationFrame(() => select.current?.focus());
-    } catch {
-      setError(fail);
+    } catch (cause) {
+      setError(cause instanceof Error && cause.message === 'dependency_changed' ? t('web.relations.noteChanged') : fail);
     } finally {
       writing.current = false;
       setBusy(false);
@@ -120,10 +118,10 @@ export function DependencyPicker({ task, close, noteReady }: {
         <ChevronDown size={ICON_SIZE.xs} aria-hidden="true" />
       </div>}
     </FormField>
-    {dependencies.map(({ title }) => <div className="ht-detail-relations__dependency" key={title}>
+    {dependencies.map(({ title, lineTitle }) => <div className="ht-detail-relations__dependency" key={lineTitle}>
       <span>{title}</span>
       <Button tone="ghost" size="sm" disabled={busy || !noteReady} data-testid="task-dependency-unlink"
-        aria-label={t('web.relations.removeDependency', { title })} onClick={() => void change('remove', title)}>
+        aria-label={t('web.relations.removeDependency', { title })} onClick={() => void change('remove', lineTitle)}>
         {t('web.relations.unlink')}
       </Button>
     </div>)}
@@ -228,7 +226,7 @@ export function TaskPlanning({ task }: { task: Task }) {
       </div>)}
       {info.late && <div>{t('web.plan.late')}</div>}
     </div>}
-    {context.deps.map(d => <div key={d.title} data-testid="plan-dependency">
+    {context.deps.map(d => <div key={d.lineTitle} data-testid="plan-dependency">
       {d.task ? <button type="button" className="ht-detail-plan__link"
         onClick={() => selection.select('task', d.task!.id)}>
         {t(d.done ? 'web.plan.ready' : 'web.plan.blocked', { title: d.title })}

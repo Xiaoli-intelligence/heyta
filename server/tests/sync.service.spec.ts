@@ -19,6 +19,8 @@ import {
 } from './sync.service.test-state';
 import type { OperationWhereAlternative } from './sync.service.test-state';
 
+const recordSyncStateSelect = vi.fn();
+
 // Mock the database module with Prisma mocks
 vi.mock('../src/db', async () => {
   // Import testState from separate module to avoid circular import
@@ -299,6 +301,7 @@ vi.mock('../src/db', async () => {
         return state.userSyncStates.get(args.where.userId) || null;
       }),
       upsert: vi.fn().mockImplementation(async (args: any) => {
+        recordSyncStateSelect(args.select);
         const existing = state.userSyncStates.get(args.where.userId);
         const result = existing
           ? { ...existing, ...args.update }
@@ -307,6 +310,7 @@ vi.mock('../src/db', async () => {
         return result;
       }),
       update: vi.fn().mockImplementation(async (args: any) => {
+        recordSyncStateSelect(args.select);
         const existing = state.userSyncStates.get(args.where.userId);
         if (existing) {
           const updated = { ...existing };
@@ -954,6 +958,32 @@ describe('SyncService', () => {
   });
 
   describe('uploadOps', () => {
+    it('上传发号只返回序号，初始化和更新同步标记不回读快照', async () => {
+      const op = makeOp({
+        opType: 'SYNC_IMPORT',
+        entityType: 'ALL',
+        entityId: undefined,
+        payload: { TASK: {} },
+        vectorClock: { [clientId]: 1 },
+      });
+      const [result] = await getSyncService().uploadOps(
+        userId, clientId, [op], false, undefined, undefined, false, 0,
+      );
+
+      expect(result).toMatchObject({ accepted: true, serverSeq: 1 });
+      expect(testState.userSyncStates.get(userId)).toMatchObject({
+        latestFullStateSeq: 1,
+        latestStateReplacementSeq: 1,
+      });
+      expect(recordSyncStateSelect.mock.calls.map(([select]) => select)).toEqual([
+        { userId: true }, // 初始化
+        { userId: true }, // 解析历史替换游标
+        { lastSeq: true }, // 分配序号
+        { userId: true }, // 合并时钟
+        { userId: true }, // 更新替换游标
+      ]);
+    });
+
     it('rejects a cursor behind the latest state replacement but allows its boundary', async () => {
       const service = new SyncService();
       const op = makeOp({ id: 'post-replacement-edit' });

@@ -129,3 +129,52 @@ test('触屏长按打开原任务菜单，滑动和短按不会误开', async ({
   await target.click();
   await expect(id('task-priority-select')).toHaveValue('2');
 });
+
+test('分组与相邻任务只靠排版分隔，菜单目标不出现夹线', async ({ page }, info) => {
+  const { id, row } = await setup(page);
+  const list = id('task-list');
+  const lines = () => list.evaluate(el => Array.from(el.querySelectorAll<HTMLElement>('*')).flatMap(node => {
+    const rect = node.getBoundingClientRect();
+    if (rect.width < el.clientWidth / 2 || !rect.height) return [];
+    const style = getComputedStyle(node);
+    const edge = parseFloat(style.borderTopWidth) || parseFloat(style.borderBottomWidth);
+    return edge || rect.height <= 1 ? [node.dataset.testid ?? node.tagName] : [];
+  }));
+  await expect(list.locator('[data-testid^="task-group-"][data-testid$="-head"]').first()).toBeVisible();
+  await expect(list.locator('[data-testid^="task-item-"]')).toHaveCount(2);
+  const resting = await lines();
+  await row('整理资料').click({ button: 'right' });
+  await expect(id('task-row-menu')).toBeVisible();
+  await page.mouse.move(8, 8);
+  await page.screenshot({ path: info.outputPath('lines.png') });
+  expect({ resting, menu: await lines() }).toEqual({ resting: [], menu: [] });
+});
+
+test('批量移动可退出再选，窄屏下只移走勾选的任务', async ({ page }, info) => {
+  const { id, row } = await setup(page);
+  await page.getByRole('button', { name: '新建清单', exact: true }).click();
+  const name = page.locator('#ht-category-create-name');
+  await name.fill('评审清单');
+  await name.press('Enter');
+  await expect(page.getByRole('heading', { name: '评审清单', exact: true })).toBeVisible();
+  await id('nav-scope-all').click();
+  await page.setViewportSize({ width: 375, height: 740 });
+  await id('task-menu-open').click();
+  await id('task-select-open').click();
+  await id('task-list').locator('[data-testid^="task-item-"]').filter({ hasText: '整理资料' })
+    .locator('[data-testid^="bulk-select-"]').click();
+  await id('bulk-move').click();
+  const option = page.getByRole('option', { name: '评审清单' });
+  await expect(option).toBeVisible();
+  await page.screenshot({ path: info.outputPath('bulk.png') });
+  await page.keyboard.press('Escape');
+  await expect(id('bulk-move')).toBeFocused();
+  await id('bulk-move').click();
+  await option.click();
+  await expect(row('整理资料')).toHaveCount(0);
+  await expect(row('准备演示')).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.locator('aside').getByText('评审清单', { exact: true }).first().click();
+  await expect(row('整理资料')).toBeVisible();
+  await expect(row('准备演示')).toHaveCount(0);
+});

@@ -636,17 +636,7 @@ class SqliteAdapter implements DbAdapter {
 
       count: async (storeName, range?: DbKeyRange) => {
         const plan = assert(storeName);
-        // 复合主键的区间在 JS 里过滤（见 fetchRecords），所以这里统一走 count 逻辑
-        if (plan.pkColumns.length === 1 && range !== undefined) {
-          const params: SqlValue[] = [];
-          const where = rangeConditions(q(plan.pkColumns[0]!), range, params);
-          const rows = driver.all<SqlRow>(
-            `SELECT COUNT(*) AS n FROM ${q(plan.table)}${where.length ? ` WHERE ${where.join(' AND ')}` : ''}`,
-            params,
-          );
-          return Number(rows[0]?.['n'] ?? 0);
-        }
-        return this.fetchRecords(driver, plan, range).length;
+        return countMatches(driver, plan, keyFilter(plan.pkColumns, range));
       },
 
       getFromIndex: async <T,>(storeName: string, indexName: string, key: DbKey | DbKey[]) => {
@@ -672,7 +662,8 @@ class SqliteAdapter implements DbAdapter {
       countFromIndex: async (storeName, indexName, query?: DbIndexQuery) => {
         const plan = assert(storeName);
         const index = findIndex(plan, indexName);
-        return this.fetchIndexRecords(driver, plan, index, query).length;
+        const filter = indexFilter(plan, index, query);
+        return filter ? countMatches(driver, plan, filter) : 0;
       },
 
       iterate: async <T,>(
@@ -822,26 +813,15 @@ class SqliteAdapter implements DbAdapter {
     range?: DbKeyRange,
     limit?: number,
   ): PhysicalRecord[] {
-    const params: SqlValue[] = [];
-    let where = '';
-    // 单列主键：区间下推到 SQL（ops 的 seq 区间是最热的查询）。
-    // 复合主键：SQL ORDER BY pk 后按逐元素比较在 JS 里过滤 —— 结果顺序与
-    // IndexedDB 的"按主键升序"一致，且不会把 `10` 排在 `2` 前。
-    const pushDown = plan.pkColumns.length === 1 && range !== undefined;
-    if (pushDown) {
-      const conditions = rangeConditions(q(plan.pkColumns[0]!), range!, params);
-      if (conditions.length > 0) where = ` WHERE ${conditions.join(' AND ')}`;
-    }
-
-    const sqlLimit = limit !== undefined && (pushDown || range === undefined);
+    const { where, params, compound } = keyFilter(plan.pkColumns, range);
+    const sqlLimit = limit !== undefined && !compound;
     if (sqlLimit) params.push(limit);
     const rows = driver.all<SqlRow>(
       `SELECT * FROM ${q(plan.table)}${where} ORDER BY ${orderByPk(plan)}${sqlLimit ? ' LIMIT ?' : ''}`,
       params,
     );
-
-    const projected = rows.map((row) => this.toPhysicalRecord(plan, row));
-    return (pushDown ? projected : projected.filter((r) => keyInRange(r.pk, range))).slice(0, limit);
+    const selected = compound ? rows.filter(compound.matches).slice(0, limit) : rows;
+    return selected.map((row) => this.toPhysicalRecord(plan, row));
   }
 
   private fetchIndexRecords(
@@ -850,83 +830,20 @@ class SqliteAdapter implements DbAdapter {
     index: IndexPlan,
     query?: DbIndexQuery,
   ): PhysicalRecord[] {
-    if (index.multiEntry) {
-      const params: SqlValue[] = [];
-      const conditions: string[] = [];
-      if (query !== undefined) {
-        if (isKeyValue(query)) {
-          conditions.push('c."elem" = ?');
-          params.push(query);
-          // multiEntry 的索引项永远是标量，数组/复合查询不可能命中
-        } else if (Array.isArray(query)) {
-          return [];
-        } else {
-          conditions.push(...rangeConditions('c."elem"', query, params));
-        }
-      }
-      const extra = conditions.length > 0 ? ` AND ${conditions.join(' AND ')}` : '';
-      const rows = driver.all<SqlRow>(
-        `SELECT s.* FROM ${q(plan.table)} s ` +
-          `WHERE EXISTS (SELECT 1 FROM ${q(index.childTable!)} c ` +
-          `WHERE ${joinOnPk('c', 's', plan)}${extra}) ` +
-          `ORDER BY ${orderByPk(plan, 's')}`,
-        params,
-      );
-      return rows.map((row) => this.toPhysicalRecord(plan, row));
-    }
-
-    const params: SqlValue[] = [];
-    const conditions: string[] = [];
-
-    if (query === undefined) {
-      // 索引键缺失的记录在 IndexedDB 里**没有索引项**，全索引扫描不该带出它们。
-      for (const column of index.columns) conditions.push(`${q(column)} IS NOT NULL`);
-    } else if (isKeyValue(query)) {
-      if (index.columns.length !== 1) return [];
-      conditions.push(`${q(index.columns[0]!)} = ?`);
-      params.push(query);
-    } else if (Array.isArray(query)) {
-      if (query.length !== index.columns.length) return [];
-      index.columns.forEach((column, i) => {
-        conditions.push(`${q(column)} = ?`);
-        params.push(query[i]!);
-      });
-    } else if (index.columns.length === 1) {
-      conditions.push(...rangeConditions(q(index.columns[0]!), query, params));
-    } else {
-      // 复合索引的区间查询：取回后按元组逐元素比较过滤（与内存实现一致，
-      // 且不必手写 SQL 的字典序元组比较）。
-      for (const column of index.columns) conditions.push(`${q(column)} IS NOT NULL`);
-    }
-
-    const where = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : '';
+    const filter = indexFilter(plan, index, query);
+    if (!filter) return [];
+    const { where, params, compound } = filter;
     const rows = driver.all<SqlRow>(
-      `SELECT * FROM ${q(plan.table)}${where} ORDER BY ${orderByPk(plan)}`,
+      `SELECT s.* FROM ${q(plan.table)} s${where} ORDER BY ${orderByPk(plan, 's')}`,
       params,
     );
-
-    let projected = rows.map((row) => this.toPhysicalRecord(plan, row));
-    if (
-      query !== undefined &&
-      !isKeyValue(query) &&
-      !Array.isArray(query) &&
-      index.columns.length > 1
-    ) {
-      projected = projected.filter((r) =>
-        keyInRange(
-          index.columns.map((c) => r.row[c] as KeyValue),
-          query,
-        ),
-      );
-    }
-    return projected;
+    return (compound ? rows.filter(compound.matches) : rows).map((row) => this.toPhysicalRecord(plan, row));
   }
 
   private toPhysicalRecord(plan: StorePlan, row: SqlRow): PhysicalRecord {
     return {
       data: JSON.parse(String(row[plan.dataColumn])),
       pk: plan.pkColumns.map((c) => row[c] as KeyValue),
-      row,
     };
   }
 }
@@ -934,8 +851,6 @@ class SqliteAdapter implements DbAdapter {
 interface PhysicalRecord {
   data: unknown;
   pk: KeyValue[];
-  /** 原始行，留给"复合索引区间"这类需要回看索引列的过滤。 */
-  row: SqlRow;
 }
 
 // ───────────────────────────────────────────────────────────────────────────
@@ -986,6 +901,70 @@ function rangeConditions(column: string, range: DbKeyRange, params: SqlValue[]):
     params.push(range.upper);
   }
   return conditions;
+}
+
+/** 查询与计数共用筛选条件。只有复合键区间需要在 JS 里按元组比较。 */
+interface RecordFilter {
+  where: string;
+  params: SqlValue[];
+  compound?: { columns: string[]; matches: (row: SqlRow) => boolean };
+}
+
+function keyFilter(columns: string[], range?: DbKeyRange, sparse = false): RecordFilter {
+  const params: SqlValue[] = [];
+  const compound = columns.length > 1;
+  const bounded = range?.lower !== undefined || range?.upper !== undefined;
+  if (bounded && !compound) {
+    const conditions = rangeConditions(q(columns[0]!), range, params);
+    return { where: ` WHERE ${conditions.join(' AND ')}`, params };
+  }
+  // 空区间对象与无条件查询一致，缺失的索引键不算索引记录。
+  const where = sparse ? ' WHERE ' + columns.map((c) => `${q(c)} IS NOT NULL`).join(' AND ') : '';
+  if (!bounded) return { where, params };
+  return {
+    where,
+    params,
+    compound: {
+      columns,
+      matches: (row) => keyInRange(columns.map((c) => row[c] as KeyValue), range),
+    },
+  };
+}
+
+function indexFilter(plan: StorePlan, index: IndexPlan, query?: DbIndexQuery): RecordFilter | undefined {
+  const params: SqlValue[] = [];
+  if (index.multiEntry) {
+    if (Array.isArray(query)) return undefined;
+    const conditions: string[] = [joinOnPk('c', 's', plan)];
+    if (isKeyValue(query)) {
+      conditions.push('c."elem" = ?');
+      params.push(query);
+    } else if (query !== undefined) {
+      conditions.push(...rangeConditions('c."elem"', query, params));
+    }
+    // 一个主记录的多个元素同时命中时，也只算一次。
+    const where = ` WHERE EXISTS (SELECT 1 FROM ${q(index.childTable!)} c WHERE ${conditions.join(' AND ')})`;
+    return { where, params };
+  }
+  if (isKeyValue(query) || Array.isArray(query)) {
+    const values = Array.isArray(query) ? query : [query];
+    if (values.length !== index.columns.length) return undefined;
+    const where = ' WHERE ' + index.columns.map((column) => `${q(column)} = ?`).join(' AND ');
+    return { where, params: values };
+  }
+  return keyFilter(index.columns, query, true);
+}
+
+function countMatches(driver: SqliteDriver, plan: StorePlan, filter: RecordFilter): number {
+  const { where, params, compound } = filter;
+  const from = `FROM ${q(plan.table)} s${where}`;
+  if (compound) {
+    // 保留复合键比较语义，只取键列，避免把任务正文搬进内存。
+    const keys = driver.all<SqlRow>(`SELECT ${compound.columns.map(q).join(', ')} ${from}`, params);
+    return keys.reduce((n, row) => n + Number(compound.matches(row)), 0);
+  }
+  const rows = driver.all<SqlRow>(`SELECT COUNT(*) AS n ${from}`, params);
+  return Number(rows[0]?.['n'] ?? 0);
 }
 
 /** 内联索引值；任一分量缺失/非键 → 没有索引项（返回 undefined → 存 NULL）。 */

@@ -41,6 +41,18 @@ describe('buildCalendarIcsFromState', () => {
     expect(ics).not.toContain('SUMMARY:已完成');
   });
 
+  it('使用桶内身份，排除已删、已彻底删除和缺标题的任务', () => {
+    const dated = { dueDateLocal: '2026-11-24' };
+    const ics = buildCalendarIcsFromState({ TASK: {
+      item: { ...dated, title: '正常' },
+      deleted: { ...dated, title: '已删', deletedAt: 1 },
+      purged: { ...dated, title: '已清理', purgedAt: 1 },
+      ghost: dated,
+    } });
+    expect(ics).toContain('UID:item@heyta');
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+  });
+
   it('坏形状（无 TASK 桶）⇒ 合法空 VCALENDAR', () => {
     const ics = buildCalendarIcsFromState({}, { now: Date.UTC(2026, 10, 24) });
     expect(ics).toContain('BEGIN:VCALENDAR');

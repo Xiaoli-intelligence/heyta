@@ -27,7 +27,7 @@ import { OpType } from '@heyta/sync-core';
 import type { Operation } from '@heyta/sync-core';
 
 import { SyncClient } from '@heyta/sync-client';
-import { createSyncClient } from '@heyta/app-host';
+import { createSyncClient, createProjectActions, createTaskActions, createTaskPlanner, taskCopyDraft } from '@heyta/app-host';
 
 import { ConflictDialog } from '../src/features/sync/ConflictDialog.js';
 import { useSyncStore } from '../src/features/sync/store.js';
@@ -66,6 +66,7 @@ async function makeDevice(
    * 我第一版就是这么写的，结果"断网"测试实际上联着网，却报 synced。
    */
   fetchImpl?: typeof fetch,
+  encryptionMode: 'plain' | 'password' = 'password',
 ) {
   const adapter = new IndexedDbAdapter(`e2e-${clientId}`);
   await adapter.init();
@@ -78,7 +79,8 @@ async function makeDevice(
   const client = createSyncClient({
     baseUrl: URL_BASE!, engine, store,
     getToken: async () => token,
-    getPassword: async () => PASSWORD,
+    encryptionMode,
+    getPassword: async () => encryptionMode === 'plain' ? undefined : PASSWORD,
     applyRemote: async (ops) => { await engine.applyRemote(ops); },
     ...(fetchImpl !== undefined ? { fetchImpl } : {}),
   });
@@ -90,6 +92,94 @@ describe.skipIf(URL_BASE === undefined)('端到端同步（真实服务端）', 
   const created: Array<{ adapter: IndexedDbAdapter }> = [];
   afterAll(() => {
     for (const d of created) d.adapter.close();
+  });
+
+  it('默认明文任务经过离线补传、跨端编辑、删除恢复与历史快照后仍指向相同对象', async () => {
+    Object.assign(globalThis, { indexedDB: new IDBFactory(), IDBKeyRange });
+    const reg = await fetch(`${URL_BASE}/api/test/create-user`, {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email: `journey-${Date.now()}@example.com`, password: 'heyta-p1-password' }),
+    });
+    expect(reg.ok).toBe(true);
+    const { token } = await reg.json() as { token: string };
+    expect(typeof token).toBe('string');
+    let offline = true;
+    const a = await makeDevice('journey-a', token, (url, init) =>
+      offline ? Promise.reject(new TypeError('Failed to fetch')) : fetch(url, init), 'plain');
+    const b = await makeDevice('journey-b', token, undefined, 'plain');
+    created.push(a, b);
+    const write = createTaskActions(a.engine);
+    const edit = createTaskActions(b.engine);
+    const organize = createProjectActions(a.engine);
+    const pushPull = async (from: typeof a, to: typeof b) => {
+      expect(await from.client.sync()).toMatchObject({ kind: 'synced' });
+      expect(await from.engine.getPendingUpload()).toHaveLength(0);
+      expect(await to.client.sync()).toMatchObject({ kind: 'synced' });
+      expect(await to.engine.getPendingUpload()).toHaveLength(0);
+      expect(to.engine.getState().tasks).toEqual(from.engine.getState().tasks);
+    };
+    const projectId = await organize.createProject('工作');
+    const tag = await organize.createTag('资料');
+    const id = await write.create('发布', { projectId, note: '保留正文' });
+    const pre = await write.create('复核', { projectId });
+    const child = await write.createSubtask(id, '检查附件');
+    await write.setTags(id, [tag]);
+    await write.setPriority(id, 3);
+    await write.setPinned(id, true);
+    await write.setDueDate(id, Date.now() + 3600000);
+    await write.setSchedule(id, { startDate: Date.now(), durationMinutes: 45 });
+    await write.addChecklistItem(id, '确认范围');
+    await write.changeDependency(a.engine.getState().tasks[id]!, { add: pre, english: false });
+    expect((await a.client.sync()).kind).not.toBe('synced');
+    expect((await a.engine.getPendingUpload()).length).toBeGreaterThan(0);
+    offline = false;
+    await pushPull(a, b);
+    expect(b.engine.getState().tasks[child]?.parentId).toBe(id);
+    expect(b.engine.getState().tasks[id]).toMatchObject({
+      tagIds: [tag], projectId, priority: 3, durationMinutes: 45, dependencyRefs: [{ title: '复核', taskId: pre }],
+    });
+
+    await edit.rename(pre, '复核版本');
+    const substitute = await edit.create('复核', { projectId });
+    await edit.setCompleted(substitute, true);
+    const draft = taskCopyDraft(b.engine.getState(), id, title => title + ' 副本');
+    const copy = await edit.create(draft.title, draft.fields);
+    await edit.bulkMoveToProject([copy, substitute], undefined);
+    await edit.bulkSetCompleted([copy, substitute], true);
+    await pushPull(b, a);
+    const current = a.engine.getState().tasks[id]!;
+    const dep = createTaskPlanner(a.engine.getState(), Date.now()).context(current).deps[0];
+    expect(dep?.task?.id).toBe(pre);
+    expect(dep?.done).toBe(false);
+    expect(a.engine.getState().tasks[copy]?.projectId).toBeUndefined();
+    expect(a.engine.getState().tasks[copy]?.dueDate).toBeUndefined();
+    await write.changeDependency(current, { remove: '复核' });
+    await write.setParent(child, undefined);
+    await write.setAbandoned(child, true);
+    await write.bulkRemove([copy, substitute]);
+    await pushPull(a, b);
+    expect(b.engine.getState().tasks[copy]?.deletedAt).toBeDefined();
+    expect(b.engine.getState().tasks[substitute]?.deletedAt).toBeDefined();
+    expect(b.engine.getState().tasks[id]?.note).toBe('保留正文');
+    expect(b.engine.getState().tasks[id]?.dependencyRefs).toBeUndefined();
+    await edit.bulkRestore([copy, substitute]);
+    await edit.setAbandoned(child, false);
+    await pushPull(b, a);
+    const seq = await a.store.getLastServerSeq();
+    const res = await fetch(`${URL_BASE}/api/sync/restore/${seq}`, {
+      headers: { authorization: 'Bearer ' + token },
+    });
+    expect(res.ok).toBe(true);
+    const snapshot = await res.json() as { state: { TASK: Record<string, Record<string, unknown>> } };
+    const restored = snapshot.state.TASK;
+    expect(restored[id]).toMatchObject({ title: '发布', note: '保留正文', tagIds: [tag], durationMinutes: 45 });
+    expect(restored[child]?.['parentId']).toBeUndefined();
+    for (const key of [copy, substitute]) {
+      expect(restored[key]?.['title']).toBe(a.engine.getState().tasks[key]?.title);
+      expect(restored[key]?.['completedAt']).toBe(a.engine.getState().tasks[key]?.completedAt);
+      expect(restored[key]?.['projectId']).toBeUndefined();
+      expect(restored[key]?.['deletedAt']).toBeUndefined();
+    }
   });
 
   it('🔴 设备 A 写 → 上传 → 设备 B 下载 → B 看到完全一致的实体', async () => {

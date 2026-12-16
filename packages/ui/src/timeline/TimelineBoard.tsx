@@ -427,7 +427,7 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
         placeholder: { minHeight: tokens['layout.quadrant-min-height'], flexDirection: 'row', alignItems: 'center' },
         placeholderText: { color: tokens['color.foreground-muted'], paddingRight: tokens['space.2'] },
         dropTarget: { flex: 1, minHeight: tokens['touch-target.min'], alignItems: 'center', justifyContent: 'center', padding: tokens['space.2'], backgroundColor: tokens['color.primary-subtle'], borderRadius: tokens['radius.md'] },
-        laneRow: { flexDirection: 'row', alignItems: 'center', gap: tokens['space.2'], minHeight: tokens['touch-target.min'], borderBottomWidth: tokens['border-width.thin'], borderBottomColor: tokens['color.border-subtle'] },
+        laneRow: { flexDirection: 'row', alignItems: 'center', gap: tokens['space.2'], minHeight: tokens['touch-target.min'] },
         laneAction: { justifyContent: 'center', minHeight: tokens['touch-target.min'], paddingHorizontal: tokens['space.2'] },
         axisRow: { flexDirection: 'row', alignItems: 'center', borderBottomColor: tokens['color.border'], borderBottomWidth: tokens['border-width.thin'] },
         headerCol: { width: pct(BOARD_HEADER_PERCENT) },

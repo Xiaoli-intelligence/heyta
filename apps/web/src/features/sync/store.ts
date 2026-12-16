@@ -114,16 +114,14 @@ interface SyncStoreState {
    * §三 第 4 条登记的那个缺口（`rejected` 没有计数）。
    *
    * 所以：`refreshPendingUpload()` 取两数之和写进这里；`rejectedUpload` 单独留一份
-   * 备查（`markRejected` 之后 pending 会减、rejected 会涨，和是守恒的）。
+   * 说明哪些不会重传（`markRejected` 之后 pending 会减、rejected 会涨，和是守恒的）。
    */
   pendingUpload?: number;
   /**
    * 上面那个和里，有多少是**服务端永久拒绝**的（`uploadStatus === 'rejected'`）。
    *
    * 单独留一份的理由：它们对用户的含义与 `pending` 不同 ——
-   * pending 是"等网络"，rejected 是"等也没用"。当前界面按产品口径只显示那个和
-   * （"N 项还没上传"），不另造一句"其中 M 项被拒"；这份读数留着给那句话用，
-   * 也留给判据对账（和 = pending + rejected）。
+   * pending 会自动重试，rejected 已停止重传。侧栏与设置显示总数和其中的拒绝数。
    */
   rejectedUpload?: number;
   /**
@@ -876,7 +874,7 @@ export const useSyncStore = create<SyncStoreState>((set, get) => ({
         两个数分开读（`@heyta/storage` 的 `countPendingUpload` /
         `countRejectedUpload` 走同一个 `by_uploadStatus` 索引的两档），
         和才是用户要的那个数。
-        判据：`e2e/tests/sync-pending-rejected.spec.ts`（真浏览器 + 真拒绝路径）。
+        判据：`e2e/tests/shell-sync-rail.spec.ts` S7（真浏览器 + 真拒绝路径）。
       */
       const store = requireStore();
       const [pending, rejected] = await Promise.all([

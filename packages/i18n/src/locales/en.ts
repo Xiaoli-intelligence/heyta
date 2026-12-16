@@ -1186,6 +1186,11 @@ export const en = {
   // R7: the rail's "not uploaded yet" count, same fact as the settings rows.
   'web.sync.rail.pendingOne': '1 change not uploaded',
   'web.sync.rail.pending': '{count} changes not uploaded',
+  'web.sync.rejectedOne': '1 of these changes was rejected and won’t be retried',
+  'web.sync.rejected': '{count} of these changes were rejected and won’t be retried',
+  'web.sync.status.incomplete': 'Upload incomplete',
+  'web.sync.status.retryQueued': 'Upload delayed. Queued changes will retry automatically.',
+  'web.sync.status.offlineRejected': 'Offline',
   'web.settings.syncUx.pendingUnknown': 'Reading changes waiting on this device…',
   'web.settings.syncUx.pendingNone': 'Everything on this device has been uploaded.',
   'web.settings.syncUx.pendingCount': '{count} changes have not been uploaded yet.',

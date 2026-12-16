@@ -72,6 +72,14 @@ function prerequisites(task: Task): string[] {
   return [...new Set(entries)];
 }
 
+/** 手工编辑备注后只保留仍在正文中的绑定。重排、换行和无关正文不会改变目标。 */
+export function retainedDependencies(task: Task, note: string | undefined) {
+  if (!Array.isArray(task.dependencyRefs)) return [];
+  const titles = new Set(prerequisites({ ...task, note }).map(normalized));
+  return task.dependencyRefs.filter(ref => typeof ref?.title === 'string' &&
+    typeof ref.taskId === 'string' && titles.has(normalized(ref.title)));
+}
+
 /** 只移除明确选择的独立依赖行。保留其他正文和原有换行；未匹配返回 null，避免覆盖并发改动。 */
 export function noteWithoutDependency(task: Task, title: string): string | undefined | null {
   if (!task.note || !title) return null;
@@ -123,33 +131,39 @@ export function createTaskPlanner(state: PlanningState, now: number, accountId?:
     list.push(task);
     names.set(k, list);
   }
+  const byId = new Map(tasks.map(item => [item.id, item]));
   function dependencies(task: Task) {
-    return prerequisites(task).map(title => {
-      const matches = names.get(key(task, title)) ?? [];
-      const match = matches.length === 1 && matches[0]?.id !== task.id ? matches[0] : undefined;
-      return { title, task: match, done: !!match && isCompleted(match) };
+    const bound = new Map(retainedDependencies(task, task.note).map(ref => [normalized(ref.title), ref.taskId]));
+    return prerequisites(task).map(lineTitle => {
+      const id = bound.get(normalized(lineTitle));
+      const matches = names.get(key(task, lineTitle)) ?? [];
+      // 已绑定的任务移走、删除或放弃时保持未解决，绝不按旧标题换绑。
+      const target = id !== undefined ? byId.get(id) : matches.length === 1 ? matches[0] : undefined;
+      const match = target && target.id !== task.id && target.projectId === task.projectId ? target : undefined;
+      return { lineTitle, title: match?.title ?? lineTitle, task: match, done: !!match && isCompleted(match) };
     });
   }
 
   function prerequisiteOptions(task: Task) {
-    // 反向遍历已有依赖，排除自己和任何会导致循环的候选项。
+    // 反向按 id 遍历，前置改名后仍能排除自身和下游，也覆盖随后重新打开的已完成任务。
     const downstream = new Map<string, string[]>();
-    for (const item of pending) {
+    for (const item of tasks) {
       if (item.projectId !== task.projectId) continue;
-      for (const dep of prerequisites(item)) {
-        const k = normalized(dep);
-        const dependents = downstream.get(k) ?? [];
-        dependents.push(normalized(item.title));
-        downstream.set(k, dependents);
+      for (const dep of dependencies(item)) {
+        if (!dep.task) continue;
+        const dependents = downstream.get(dep.task.id) ?? [];
+        dependents.push(item.id);
+        downstream.set(dep.task.id, dependents);
       }
     }
-    const forbidden = new Set([normalized(task.title)]);
-    for (const title of forbidden) {
-      for (const child of downstream.get(title) ?? []) forbidden.add(child);
+    const forbidden = new Set([task.id]);
+    for (const id of forbidden) {
+      for (const child of downstream.get(id) ?? []) forbidden.add(child);
     }
-    for (const dep of prerequisites(task)) forbidden.add(normalized(dep));
-    return pending.filter(item => item.projectId === task.projectId && !forbidden.has(normalized(item.title)) &&
-      names.get(key(item, item.title))?.length === 1 && !/[\r\n]/.test(item.title));
+    for (const dep of dependencies(task)) if (dep.task) forbidden.add(dep.task.id);
+    const used = new Set([task.title, ...prerequisites(task)].map(normalized));
+    return pending.filter(item => item.projectId === task.projectId && !forbidden.has(item.id) &&
+      !used.has(normalized(item.title)) && names.get(key(item, item.title))?.length === 1 && !/[\r\n]/.test(item.title));
   }
 
   function noteWithDependency(task: Task, id: string, english: boolean) {

@@ -296,7 +296,6 @@
   max-inline-size: calc(100vw - var(--ht-space-6));
   max-block-size: var(--radix-select-content-available-height, 100dvh);
   background: var(--ht-color-surface);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   border-radius: var(--ht-radius-md);
   box-shadow: var(--ht-shadow-xl);
   padding: var(--ht-space-1);

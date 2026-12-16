@@ -1302,6 +1302,11 @@ export const zhCN = {
   // R7：rail 上那句"还有几条没传"，与设置里那三行是同一件事的两个可见面。
   'web.sync.rail.pendingOne': '1 项还没上传',
   'web.sync.rail.pending': '{count} 项还没上传',
+  'web.sync.rejectedOne': '其中 1 项被拒绝，已停止重传',
+  'web.sync.rejected': '其中 {count} 项被拒绝，已停止重传',
+  'web.sync.status.incomplete': '上传未完成',
+  'web.sync.status.retryQueued': '上传暂时受阻，队列中的改动会自动重试',
+  'web.sync.status.offlineRejected': '离线',
   'web.settings.syncUx.pendingUnknown': '正在读取本机待上传的改动…',
   'web.settings.syncUx.pendingNone': '本机的改动都已经上传。',
   'web.settings.syncUx.pendingCount': '还有 {count} 项改动没上传。',

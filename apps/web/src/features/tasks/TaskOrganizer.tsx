@@ -224,9 +224,9 @@ export function TagPickerField({
   const matching = rows.filter(({ tag }) => tag.name.toLowerCase() === search);
   const canCreate = !!search && matching.length === 0;
   return (
-    <fieldset className="ht-task-tags" aria-label={t('web.organize.tagsLegend')}>
+    <fieldset className="ht-row-tags" aria-label={t('web.organize.tagsLegend')}>
       <legend>{t('web.organize.tagsLegend')}</legend>
-      <label className="ht-task-tags__search">
+      <label className="ht-row-tags__search">
         <Search size={ICON_SIZE.sm} aria-hidden="true" />
         <input
           type="search"
@@ -244,15 +244,15 @@ export function TagPickerField({
           }}
         />
       </label>
-      {failed && <p className="ht-task-field__error" role="alert">{t('web.organize.saveFailed')}</p>}
+      {failed && <p className="ht-row-field__error" role="alert">{t('web.organize.saveFailed')}</p>}
       {!liveTags.length && !search && <p className="ht-type-caption">{t('web.organize.noTags')}</p>}
-      <div ref={choices} className="ht-task-tags__choices" aria-busy={changes.length > 0}>
+      <div ref={choices} className="ht-row-tags__choices" aria-busy={changes.length > 0}>
         {rows.map(({ tag, depth }) => {
           const checked = checkedIds.has(tag.id);
           const parent = depth && tag.parentId ? liveById.get(tag.parentId)?.name : undefined;
           const label = parent ? parent + ' / ' + tag.name : tag.name;
           return (
-            <label key={tag.id} className="ht-task-field__choice" data-child={!!parent && !search || undefined}>
+            <label key={tag.id} className="ht-row-field__choice" data-child={!!parent && !search || undefined}>
               <TagIcon size={ICON_SIZE.sm} aria-hidden="true" />
               <span>{search ? label : tag.name}</span>
               <input
@@ -265,7 +265,7 @@ export function TagPickerField({
             </label>
           );
         })}
-        {canCreate && <button type="button" className="ht-task-field__choice ht-task-field__create"
+        {canCreate && <button type="button" className="ht-row-field__choice ht-row-field__create"
           data-testid="task-tag-create" disabled={creating} onClick={() => void createTag()}>
           <Plus size={ICON_SIZE.sm} aria-hidden="true" />
           <span>{t('web.organize.createTag', { name: query.trim() })}</span>

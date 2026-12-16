@@ -506,7 +506,6 @@ html.heyta-shell:not(.heyta-shell--active) .ht-rail__top {
   padding: var(--ht-space-1);
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   box-shadow: var(--ht-shadow-md);
   display: flex;
   flex-direction: column;

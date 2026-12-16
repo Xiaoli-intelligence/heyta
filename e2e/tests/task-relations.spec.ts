@@ -127,3 +127,30 @@ test('子任务超过层级上限时显示可读反馈，保留输入且不生�
   await expect(row('整理产品路线')).toBeVisible();
   await expect(row('不应落库')).toHaveCount(0);
 });
+
+test('重命名后仍定位原前置任务，旧标题被其他任务占用时可解除原关系', async ({ page }) => {
+  const { id, row } = await setup(page, ['核对', '交付']);
+  async function dependencies() {
+    await row('交付').click({ button: 'right' });
+    await id('task-action-relations').click();
+    await id('task-relation-dependency').click();
+  }
+  await dependencies();
+  await id('plan-dependency-picker').selectOption({ label: '核对' });
+  await expect(id('task-note-input')).toHaveValue('依赖：核对');
+  await row('核对').click();
+  await id('task-detail-title').click();
+  await id('task-detail-title-input').fill('新版核对');
+  await id('task-detail-title-input').press('Enter');
+  await expect(row('新版核对')).toBeVisible();
+  await id('capture-input').fill('核对');
+  await id('capture-input').press('Enter');
+  await expect(row('核对')).toBeVisible();
+  await page.reload();
+  await row('交付').click();
+  await expect(id('plan-dependency')).toContainText('新版核对');
+  await dependencies();
+  await id('task-dependency-unlink').click();
+  await expect(id('task-note-input')).toHaveValue('');
+  await expect(id('plan-dependency')).toHaveCount(0);
+});

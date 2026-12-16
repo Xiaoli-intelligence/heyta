@@ -124,7 +124,8 @@
   max-inline-size: 100%;
 }
 
-.ht-header__actions > [data-testid="bulk-toolbar"] select {
+.ht-header__actions > [data-testid="bulk-toolbar"] .hta-select__trigger {
+  inline-size: auto;
   min-inline-size: 0;
   max-inline-size: 100%;
 }
@@ -496,7 +497,6 @@
   max-block-size: min(var(--ht-layout-popover-max-height), calc(100dvh - var(--ht-space-6)));
   overflow: hidden;
   padding: 0;
-  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);
   box-shadow: var(--ht-shadow-xl);
@@ -514,7 +514,6 @@
   gap: var(--ht-space-2);
   flex-shrink: 0;
   padding: var(--ht-space-2) var(--ht-space-3);
-  border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
 }
 
 .ht-content__calendar-capture-meta {
@@ -601,7 +600,6 @@
   min-block-size: var(--ht-space-16);
   padding: var(--ht-space-3) var(--ht-space-1) var(--ht-space-2);
   border: 0;
-  border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   border-radius: 0;
   background: transparent;
   color: var(--ht-color-foreground);
@@ -622,7 +620,6 @@
   gap: var(--ht-space-2);
   flex-shrink: 0;
   padding: var(--ht-space-2) var(--ht-space-3);
-  border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   background: var(--ht-color-surface);
 }
 
@@ -859,7 +856,6 @@
   align-items: center;
   gap: var(--ht-space-2);
   padding: var(--ht-space-3) var(--ht-space-2);
-  border-block-end: var(--ht-border-width-thin) solid var(--ht-shell-divider);
 }
 .ht-content__agenda-entry svg { flex: none; color: var(--ht-color-foreground-muted); }
 .ht-content__agenda-entry .ht-type-row-title { overflow-wrap: anywhere; }

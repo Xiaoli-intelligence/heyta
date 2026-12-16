@@ -299,6 +299,8 @@ export interface Task extends EntityBase {
   title: string;
   /** 备注（Markdown）。可选 —— 老数据可能没有。 */
   note?: string;
+  /** 新选择的前置任务。title 是备注行的原始标题，taskId 决定实际指向。旧备注缺省按标题解析。 */
+  dependencyRefs?: Array<{ title: string; taskId: string }>;
   /**
    * 结构化子项清单。可选；`undefined` = 老数据无结构化清单，读取侧回退 `note`。
    * 与「子任务」(`parentId`) 是两套东西。纯可加性、不 bump schema（§3.3）。

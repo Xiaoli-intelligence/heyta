@@ -26,7 +26,7 @@ import type { FastifyInstance } from 'fastify';
 import { prisma } from '../db';
 import { Logger } from '../logger';
 import { authenticate, getAuthUser } from '../middleware';
-import { replayOpsToState, type ReplayOperationRow } from '../sync/op-replay';
+import { ReplaySession, replayOpsToState, type ReplayOperationRow } from '../sync/op-replay';
 import { REPLAY_OPERATION_SELECT } from '../sync/services/snapshot-generation.service';
 
 import { buildCalendarIcsFromState } from './feed';
@@ -73,6 +73,7 @@ export async function calendarFeedRoutes(fastify: FastifyInstance): Promise<void
 
       try {
         let state: Record<string, unknown> = {};
+        const replay = new ReplaySession();
         let cursor = 0;
         for (;;) {
           const batch = await prisma.operation.findMany({
@@ -82,7 +83,7 @@ export async function calendarFeedRoutes(fastify: FastifyInstance): Promise<void
             select: REPLAY_OPERATION_SELECT,
           });
           if (batch.length === 0) break;
-          state = replayOpsToState(batch as unknown as ReplayOperationRow[], state);
+          state = replayOpsToState(batch as unknown as ReplayOperationRow[], state, replay);
           const last = batch[batch.length - 1];
           if (last === undefined) break;
           cursor = last.serverSeq;

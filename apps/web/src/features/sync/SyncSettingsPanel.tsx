@@ -41,7 +41,7 @@ import { CircleHelp } from 'lucide-react';
 
 import { HELP_SYNC_ANCHOR, siteLink } from '../../lib/site-url.js';
 import { SettingsNotice } from '../settings/SettingsNotice.js';
-import { describeSyncStatus } from './status-copy.js';
+import { describeSyncStatus, describeUploadState } from './status-copy.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { hasSyncSession } from './session-visible.js';
 import { useSyncStore } from './store.js';
@@ -73,6 +73,7 @@ export function SyncSettingsPanel({
 }): React.JSX.Element {
   const { t } = useI18n();
   const sync = useSyncStore();
+  const upload = describeUploadState(sync, t);
   const draft = sync.syncDraft;
   const showSyncDraft = useSyncStore((s) => s.showSyncDraft);
   const hideSyncDraft = useSyncStore((s) => s.hideSyncDraft);
@@ -101,7 +102,7 @@ export function SyncSettingsPanel({
       alive = false;
     };
   }, [active, signedIn, sync.baseUrl, sync.token]);
-  const affordances = syncStatusAffordances(sync.status);
+  const affordances = syncStatusAffordances(upload.displayStatus);
   const fixAction = sync.status.kind === 'error' ? syncFailureAction(sync.status.reason) : undefined;
   const draftDirtyRef = useRef(false);
   const seededRef = useRef(false);
@@ -173,8 +174,8 @@ export function SyncSettingsPanel({
               `signedIn` 外层已经判过一次，这里不再写 else 分支（那段 else 永远不可达）。 */}
           <HeytaUiProvider>
             <SyncStatusBar
-              status={sync.status}
-              labels={{ status: (status) => describeSyncStatus(status, t) }}
+              status={upload.displayStatus}
+              labels={{ status: () => upload.label }}
               testID="sync-status-bar"
             />
           </HeytaUiProvider>
@@ -184,11 +185,12 @@ export function SyncSettingsPanel({
             不是"同步有多快"。
           */}
           <p className="sync-settings__section-hint" data-testid="sync-pending-count">
-            {sync.pendingUpload === undefined
+            {sync.pendingUpload === undefined || (sync.pendingUpload === 0 && upload.showRejection)
               ? t('web.settings.syncUx.pendingUnknown')
               : sync.pendingUpload === 0
                 ? t('web.settings.syncUx.pendingNone')
                 : t('web.settings.syncUx.pendingCount', { count: sync.pendingUpload })}
+            {upload.rejected && ` ${upload.rejected}`}
           </p>
           <p className="sync-settings__section-hint" data-testid="sync-last-synced">
             {sync.lastSyncedAt === undefined
@@ -208,7 +210,7 @@ export function SyncSettingsPanel({
             但常驻一句是说明书 —— 2026-11-27 移到问号里，挂在状态标题旁。
             它**不是**读数：它不随时间变，所以不做成一行文字。
           */}
-          {signedIn && sync.status.kind === 'error' ? (
+          {signedIn && upload.displayStatus.kind === 'error' ? (
             <SettingsNotice
               title={t('web.settings.syncUx.errorTitle')}
               tone="danger"
@@ -242,7 +244,7 @@ export function SyncSettingsPanel({
                 ) : undefined
               }
             >
-              {describeSyncStatus(sync.status, t)}
+              {describeSyncStatus(upload.displayStatus, t)}
             </SettingsNotice>
           ) : null}
         </fieldset> : null}

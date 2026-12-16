@@ -253,8 +253,10 @@ export class SyncService {
           // vault reservation: user_sync_state first, then users. The route's
           // quota preflight runs outside this transaction, so this lock is the
           // commit-time serialization point for reservation mutations.
+          // Limit mutation results to the scalar needed here. The same row holds snapshotData.
           await tx.userSyncState.upsert({
             where: { userId },
+            select: { userId: true },
             create: { userId, lastSeq: 0 },
             update: {},
           });
@@ -292,6 +294,7 @@ export class SyncService {
               latestStateReplacementSeq = retainedReplacementSeq ?? 0;
               await tx.userSyncState.update({
                 where: { userId },
+                select: { userId: true },
                 data: { latestStateReplacementSeq },
               });
               uploadDbRoundtrips++;
@@ -471,6 +474,7 @@ export class SyncService {
           if (latestAcceptedStateReplacementSeq !== undefined) {
             await tx.userSyncState.update({
               where: { userId },
+              select: { userId: true },
               data: {
                 latestStateReplacementSeq: latestAcceptedStateReplacementSeq,
               },

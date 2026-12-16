@@ -4,7 +4,7 @@
  *
  * ## 它是什么
  *
- * 滴答同款的分组头：组名 + 组内计数 + 一条细横线，右侧可挂一个动作
+ * 组头用标题、计数和上下留白区分任务，右侧可挂一个动作
  * （web 的逾期组挂「顺延」）。2026-09-30 排版审计（goal-layout-audit.md 页 7）
  * 由 web 手写 CSS 升为共享组件 —— 升级的原因不是"想复用"，而是 web 侧的
  * `check:row-single-source` 门禁**挡住了它**：`.ht-task-group` 是一个净增的
@@ -18,7 +18,7 @@
  * - **措辞**在宿主（共享层不 `import '@heyta/i18n'`，见 `calendar/model.ts` 文件头）；
  * - **折叠状态**在宿主（`collapse`）：哪些组收起是这一屏的事，本层只画
  *   "收着长什么样、点哪儿展开"，收起后**列表由宿主不渲染**，本层不认识列表；
- * - **本组件**只管这一层皮：横排、计数靠右、细横线、动作槽。
+ * - **本组件**只管这一层皮：横排、计数靠右、动作槽。
  *   `action` 是宿主渲染的节点（与 `TaskList.renderTrailing` 同一分工）——
  *   动作是按钮还是菜单由宿主决定，本层不造第二种按钮。
  */
@@ -143,8 +143,6 @@ function makeStyles(tokens: HeytaNativeTokens) {
       gap: tokens['space.2'],
       paddingTop: tokens['space.2'],
       paddingBottom: tokens['space.2'],
-      borderBottomWidth: tokens['border-width.thin'],
-      borderBottomColor: tokens['color.border'],
     },
     /**
      * 可点的那一层：**占满整条组头**，这样"点组头"不要求点中那几个字。

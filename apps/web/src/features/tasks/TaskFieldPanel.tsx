@@ -51,7 +51,7 @@ function FieldContent({ task, field, onDone }: FieldProps) {
     }
   }
 
-  return <div className="ht-task-field" data-testid={`task-field-${field}`} aria-busy={busy}>
+  return <div className="ht-row-field" data-testid={`task-field-${field}`} aria-busy={busy}>
     {field === 'tags' && <TagPickerField task={task} onSetTags={actions.setTagIds} />}
     {field === 'move' && <MoveChoices task={task} busy={busy} onChoose={id => {
       if (id === task.projectId) onDone();
@@ -64,14 +64,14 @@ function FieldContent({ task, field, onDone }: FieldProps) {
           setDraft({ dueDate, dueDateLocal });
         }
       }} />
-      <Button type="button" tone="ghost" size="sm" className="ht-task-field__confirm"
+      <Button type="button" tone="ghost" size="sm" className="ht-row-field__confirm"
         data-testid="task-field-confirm-due" disabled={!dirty || busy}
         leadingIcon={<Check size={ICON_SIZE.sm} aria-hidden="true" />}
         onClick={() => void save(() => actions.setDue(draft.dueDate, draft.dueDateLocal))}>
         {t('web.organize.confirmDue')}
       </Button>
     </>}
-    {failed && <p className="ht-task-field__error" role="alert">{t('web.organize.saveFailed')}</p>}
+    {failed && <p className="ht-row-field__error" role="alert">{t('web.organize.saveFailed')}</p>}
   </div>;
 }
 
@@ -94,7 +94,7 @@ function MoveChoices({ task, busy, onChoose }: {
     {destinations.map(({ id, label, blocked: disabled }) => {
       const Icon = id ? Folder : Inbox;
       const current = task.projectId === id;
-      return <button key={id ?? 'inbox'} type="button" className="ht-task-field__choice"
+      return <button key={id ?? 'inbox'} type="button" className="ht-row-field__choice"
         data-testid={`task-move-${id ?? 'inbox'}`} aria-current={current} disabled={busy || disabled}
         onClick={() => onChoose(id)}>
         <Icon size={ICON_SIZE.sm} aria-hidden="true" />

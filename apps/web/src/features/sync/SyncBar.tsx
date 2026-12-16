@@ -47,7 +47,7 @@ import { AlertTriangle, CheckCircle2, CloudOff, RefreshCw } from 'lucide-react';
 
 import { AuthPanel } from '../auth/AuthPanel.js';
 import { useShareConflicts } from '../share/use-share-conflicts.js';
-import { describeSyncStatus } from './status-copy.js';
+import { describeUploadState } from './status-copy.js';
 
 /**
  * 共享那份字形族 → web 的 `lucide-react` 组件。
@@ -77,6 +77,8 @@ export function SyncBar({ compactLabel = false }: { compactLabel?: boolean } = {
   const affordances = syncStatusAffordances(sync.status);
   const shareConflicts = useShareConflicts();
   const signedIn = hasSyncSession(sync.baseUrl, sync.token);
+  const upload = describeUploadState(sync, t);
+  const uploadAttention = signedIn && upload.showRejection;
   const baseSeverity = syncStatusSeverity(sync.status);
   /**
    * 🔴 **第二个"要人来定"的来源**（ADR-0067 裁决三）。
@@ -106,7 +108,7 @@ export function SyncBar({ compactLabel = false }: { compactLabel?: boolean } = {
       )
     : !signedIn && sync.status.kind === 'idle'
       ? t('common.sync.signIn')
-      : describeSyncStatus(sync.status, t);
+      : upload.label;
   /**
    * R7：**"有没有东西没上去"必须在这一枚上说得出**。
    *
@@ -124,9 +126,9 @@ export function SyncBar({ compactLabel = false }: { compactLabel?: boolean } = {
         { count: sync.pendingUpload },
       )}`
     : '';
-  const statusText = `${baseStatusText}${pendingSuffix}`;
-  const severity = shareAttention || fixAction !== undefined ? 'attention' : baseSeverity;
-  const Glyph = GLYPH_COMPONENTS[shareAttention ? 'alert' : syncStatusGlyph(sync.status)];
+  const statusText = [`${baseStatusText}${pendingSuffix}`, signedIn && upload.rejected].filter(Boolean).join(' · ');
+  const severity = shareAttention || uploadAttention || fixAction !== undefined ? 'attention' : baseSeverity;
+  const Glyph = GLYPH_COMPONENTS[shareAttention || uploadAttention ? 'alert' : syncStatusGlyph(sync.status)];
   /**
    * 注册 / 登录面板的开合**在 `useSyncStore` 里**，不是这里的局部 state：
    *
@@ -188,7 +190,7 @@ export function SyncBar({ compactLabel = false }: { compactLabel?: boolean } = {
             }
             // 口令缺失 / 加密模式不匹配：重试只会再失败一次。点它就打开
             // 「设置 → 同步」，口令与加密开关就在那一节里。
-            if (fixAction !== undefined) {
+            if (fixAction !== undefined || uploadAttention) {
               sync.openSettings();
               return;
             }

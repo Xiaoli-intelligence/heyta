@@ -5,6 +5,7 @@ import {
 import type { MaterializedState } from '@heyta/op-log';
 import type { NewTaskFields } from './actions.js';
 import { newTaskId } from './ids.js';
+import { retainedDependencies } from './task-planning.js';
 
 type CommandState = Pick<MaterializedState, 'tasks' | 'projects' | 'tags'>;
 
@@ -63,10 +64,12 @@ export function taskCopyDraft(
 
   const { name: _name, title: _title, checklist, tagIds, ...content } = templatePayloadFromTask(task, title);
   const tags = resolveTagIds(tagIds, state.tags);
+  const refs = retainedDependencies(task, content.note);
   return {
     title,
     fields: {
       ...content,
+      ...(refs.length ? { dependencyRefs: refs } : {}),
       ...(task.projectId !== undefined ? { projectId: task.projectId } : {}),
       ...(task.important !== undefined ? { important: task.important } : {}),
       ...(tags.length ? { tagIds: tags } : {}),

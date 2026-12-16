@@ -42,6 +42,7 @@ export interface AutoSyncScheduler {
 
 export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
   let writeGen = 0;
+  let resumeGen = 0;
   let syncedGen = 0;
   let running = false;
   let pending = false;
@@ -70,6 +71,7 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
     running = true;
     pending = false;
     const gen = writeGen;
+    const startedAtResume = resumeGen;
     let settled = false;
     try {
       settled = await deps.sync();
@@ -83,7 +85,8 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
       syncedGen = gen;
       retryAt = 0;
       backoff = FAILURE_BACKOFF_MS;
-    } else {
+    } else if (startedAtResume === resumeGen) {
+      // 旧请求的失败不能覆盖重连或更换凭据时已排好的立即补传。
       retryAt = deps.now() + backoff;
       backoff = Math.min(MAX_BACKOFF_MS, backoff * 2);
     }
@@ -93,7 +96,9 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
   function resume(): void {
     if (disposed) return;
     cancel();
+    resumeGen++;
     retryAt = 0;
+    backoff = FAILURE_BACKOFF_MS;
     request();
   }
 

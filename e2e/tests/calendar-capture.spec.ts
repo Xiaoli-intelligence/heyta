@@ -15,7 +15,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-import { openApp, switchTheme, switchView } from './helpers';
+import { openReturningApp, switchTheme, switchView } from './helpers';
 
 const APP_ZH = '/?lang=zh-CN';
 const BOARD = '[data-testid="calendar-board"]';
@@ -47,7 +47,7 @@ test('🔴 点 `+` → 输入一句话 → 任务条出现在**刚指着的那�
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await gotoCalendar(page);
 
   // ── 选**明天**那一格（不是今天，否则"落在选中那格"与"落在今天"分不出来）──
@@ -106,7 +106,7 @@ test('🔴 点 `+` → 输入一句话 → 任务条出现在**刚指着的那�
 
 test('🔴 输入里写了「明天」时以**输入**为准：在 3 号那一格里写「后天」，落在 5 号', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await gotoCalendar(page);
 
   const [dayAfter, dayAfter2] = await page.evaluate(() => {
@@ -143,8 +143,12 @@ test('🔴 输入里写了「明天」时以**输入**为准：在 3 号那一�
 
 test('🔴 日期底部与窄屏：编辑器不越出视口，并留下四端视觉证据', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 });
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await gotoCalendar(page);
+
+  const viewLabel = page.getByTestId('calendar-view-dropdown-trigger').locator('span').last();
+  await expect(viewLabel).toHaveText('月');
+  expect(await viewLabel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
   const openBottomCapture = async (): Promise<void> => {
     // 网格 DOM 顺序是日期顺序，最后一格能稳定覆盖“锚点靠近底部”的形状。

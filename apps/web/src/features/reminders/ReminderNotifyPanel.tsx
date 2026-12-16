@@ -110,7 +110,7 @@ export function ReminderNotifyPanel({ compact = false }: { compact?: boolean } =
       ) : permission === 'denied' ? (
         <SettingsNotice
           tone="danger"
-          title={t(settings ? 'web.reminder.systemOff' : 'web.reminder.notify.denied')}
+          title={settings ? t('web.reminder.systemOff') : t('web.reminder.notify.denied')}
           actions={open}
           testId="reminder-notify-denied"
         />

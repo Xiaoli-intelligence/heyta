@@ -41,7 +41,7 @@ export function TaskQuickActions({ task, run, show, onCopy, onFocus, onSchedule 
   const icon = { size: ICON_SIZE.sm, 'aria-hidden': true } as const;
   const line = 'ht-row-menu__item';
   return <>
-    <div className="ht-task-quick" role="group" aria-label={t('web.due.trigger')}>
+    <div className="ht-row-menu__quick" role="group" aria-label={t('web.due.trigger')}>
       <span aria-hidden="true">{t('web.due.trigger')}</span>
       {ctx.dates.map(({ key, date }) => (
         <button {...item} key={key} data-testid={'task-action-' + key} data-current={ctx.due === date}
@@ -54,7 +54,7 @@ export function TaskQuickActions({ task, run, show, onCopy, onFocus, onSchedule 
       {dueLocalDateOf(task) && <button {...item} title={t('web.rowMenu.removeDate')} aria-label={t('web.rowMenu.removeDate')}
         data-testid="task-action-clear-due" onClick={() => run(() => actions.setDue(undefined))}><CalendarOff {...icon} /></button>}
     </div>
-    <div className="ht-task-quick" role="group" aria-label={t('web.rowMenu.priority')}>
+    <div className="ht-row-menu__quick" role="group" aria-label={t('web.rowMenu.priority')}>
       <span aria-hidden="true">{t('web.rowMenu.priority')}</span>
       {priorityChoices.map(([priority, key]) => (
         <button {...item} key={key} role="menuitemradio" aria-checked={ctx.priority === priority}
@@ -64,7 +64,7 @@ export function TaskQuickActions({ task, run, show, onCopy, onFocus, onSchedule 
         </button>
       ))}
     </div>
-    {suggestion && <button {...item} className={line + ' ht-task-slot'} data-testid="task-action-schedule"
+    {suggestion && <button {...item} className={line + ' ht-row-menu__slot'} data-testid="task-action-schedule"
       onClick={() => run(async () => {
         const { slot } = suggestion;
         if (account !== useSyncStore.getState().accountId ||

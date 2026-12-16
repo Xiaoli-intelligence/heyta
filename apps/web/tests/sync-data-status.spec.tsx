@@ -32,7 +32,10 @@ beforeEach(() => {
       token: 'token',
       status: { kind: 'idle' },
       pendingUpload: undefined,
+      rejectedUpload: undefined,
       lastSyncedAt: undefined,
+      syncSettingsRequested: false,
+      conflictDialogOpen: false,
       libraryOwnerConflict: undefined,
       syncNow: async () => ({ kind: 'idle' }),
       startRealtime: () => undefined,
@@ -64,6 +67,66 @@ const textOf = (id: string): string =>
   container.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
 
 describe('R7 数据状态读数', () => {
+  it('后续下载成功不能把永久拒绝项报成已同步，读数保留总数和其中的拒绝数', () => {
+    render();
+    act(() => useSyncStore.setState({ pendingUpload: 3, rejectedUpload: 1, status: { kind: 'synced', at: 1 } }));
+    expect(textOf('sync-status-bar')).not.toContain('已同步');
+    expect(textOf('sync-status-error')).toContain('被服务端拒绝');
+    expect(textOf('sync-pending-count')).toContain('3 项');
+    expect(textOf('sync-pending-count')).toContain('1 项被拒绝，已停止重传');
+    act(() => useSyncStore.setState({ pendingUpload: 0, rejectedUpload: 0 }));
+    expect(textOf('sync-status-bar')).toContain('已同步');
+    expect(textOf('sync-status-error')).toBe('');
+    expect(textOf('sync-pending-count')).toContain('都已经上传');
+  });
+
+  it('拒绝项在侧栏有可见反馈、可打开详情，离线时不会承诺重传', () => {
+    act(() => {
+      useSyncStore.setState({ pendingUpload: 1, rejectedUpload: 1, status: { kind: 'synced', at: 1 } });
+      root.render(<I18nProvider locale="zh-CN"><SyncBar /></I18nProvider>);
+    });
+    const action = container.querySelector<HTMLButtonElement>('[data-testid="sync-rail-action"]')!;
+    expect(action.getAttribute('aria-label')).not.toContain('已同步');
+    expect(action.getAttribute('aria-label')).toContain('1 项被拒绝，已停止重传');
+    expect(container.querySelector('.ht-rail__sync__status')?.textContent).toContain('1 项被拒绝');
+    expect(container.querySelector('[data-testid="sync-rail"]')?.getAttribute('data-severity')).toBe('attention');
+    act(() => action.click());
+    expect(useSyncStore.getState().syncSettingsRequested).toBe(true);
+    act(() => useSyncStore.setState({ status: { kind: 'offline', since: 2 } }));
+    expect(action.getAttribute('aria-label')).toContain('离线');
+    expect(action.getAttribute('aria-label')).toContain('已停止重传');
+    expect(action.getAttribute('aria-label')).not.toContain('联网后自动重试');
+  });
+
+  it('拒绝读数不覆盖正在下载和冲突处理', () => {
+    act(() => {
+      useSyncStore.setState({ pendingUpload: 3, rejectedUpload: 2, status: { kind: 'syncing', phase: 'download' } });
+      root.render(<I18nProvider locale="en"><SyncBar /></I18nProvider>);
+    });
+    const action = container.querySelector<HTMLButtonElement>('[data-testid="sync-rail-action"]')!;
+    expect(action.disabled).toBe(true);
+    expect(action.getAttribute('aria-label')).toContain('2 of these changes were rejected');
+    act(() => useSyncStore.setState({ status: { kind: 'conflict', conflicts: [] } }));
+    expect(action.disabled).toBe(false);
+    act(() => action.click());
+    expect(useSyncStore.getState().syncSettingsRequested).toBe(false);
+    expect(useSyncStore.getState().conflictDialogOpen).toBe(true);
+  });
+
+  it('限流与永久拒绝共用原因码，仅永久拒绝的部分停止重传', () => {
+    render();
+    act(() => useSyncStore.setState({
+      status: { kind: 'error', reason: 'upload-rejected', retryable: true },
+      pendingUpload: 3,
+      rejectedUpload: 0,
+    }));
+    expect(textOf('sync-status-error')).toContain('自动重试');
+    expect(container.textContent).not.toContain('停止重传');
+    act(() => useSyncStore.setState({ rejectedUpload: 2 }));
+    expect(textOf('sync-pending-count')).toContain('2 项被拒绝，已停止重传');
+    expect(textOf('sync-status-error')).toContain('自动重试');
+  });
+
   it('待上传 3 条 ⇒ 界面上出现数字 3（不是"已同步"）', () => {
     render();
     act(() => useSyncStore.setState({ pendingUpload: 3 }));

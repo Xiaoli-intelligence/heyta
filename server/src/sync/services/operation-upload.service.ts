@@ -209,6 +209,7 @@ export class OperationUploadService {
     }
     await tx.userSyncState.update({
       where: { userId },
+      select: { userId: true },
       data: {
         latestFullStateSeq: serverSeq,
         latestFullStateVectorClock: mergedClock as Prisma.InputJsonValue,
@@ -402,6 +403,7 @@ export class OperationUploadService {
     // Get next sequence number
     const updatedState = await tx.userSyncState.update({
       where: { userId },
+      select: { lastSeq: true },
       data: { lastSeq: { increment: 1 } },
     });
     const serverSeq = updatedState.lastSeq;
@@ -468,6 +470,7 @@ export class OperationUploadService {
 
       await tx.userSyncState.update({
         where: { userId },
+        select: { userId: true },
         data: { lastSeq: { decrement: 1 } },
       });
 

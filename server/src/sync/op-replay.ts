@@ -1,5 +1,11 @@
 import {
   CURRENT_SCHEMA_VERSION,
+  hasTaskBatchMarker,
+  hasTaskPriorityBatchMarker,
+  hasTaskRepeatCompletionMarker,
+  parseTaskBatchOperation,
+  parseTaskPriorityBatchOperation,
+  parseTaskRepeatCompletionOperation,
   migrateOperation,
   type OperationLike,
 } from '@heyta/shared-schema';
@@ -108,9 +114,7 @@ export type ReplayOperationRow = {
   opType: string;
   entityType: string;
   entityId: string | null;
-  // Full entity set for multi-entity (batch) ops; empty for single-entity and
-  // pre-migration rows, which fall back to the scalar entityId. Optional so the
-  // many manually-built test rows don't need it (#8340).
+  // Additional members for current clients. Legacy batches may also include the first id.
   entityIds?: string[];
   payload: unknown;
   schemaVersion: number;
@@ -140,6 +144,32 @@ export const assertContiguousReplayBatch = (
   }
 };
 
+// Current readable clients send JSON text. Legacy clients and recovery tools
+// already pass objects. Never parse ciphertext or include private text in errors.
+function readablePayload(row: ReplayOperationRow): unknown {
+  if (typeof row.payload !== 'string') return row.payload;
+  try {
+    const value: unknown = JSON.parse(row.payload);
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) return value;
+  } catch {
+    // Only expose the cursor, never JSON.parse's source excerpt.
+  }
+  throw new Error(`SNAPSHOT_REPLAY_INCOMPLETE: Invalid payload at seq ${row.serverSeq}`);
+}
+
+export class MissingTaskRestoreSourceError extends Error {
+  constructor() {
+    super('SNAPSHOT_REPLAY_INCOMPLETE: Missing original task for restore');
+  }
+}
+
+// A restore only clears deletedAt. Keep the original privately across pages
+// of this replay, never in exported snapshots, AI results or calendar feeds.
+export class ReplaySession {
+  constructor(readonly requireRestoreSource = false) {}
+  deletedTasks: Record<string, Record<string, unknown>> = Object.create(null);
+}
+
 /**
  * Replay operations to build state.
  * Used internally by snapshot generation methods.
@@ -147,9 +177,14 @@ export const assertContiguousReplayBatch = (
 export const replayOpsToState = (
   ops: ReplayOperationRow[],
   initialState: Record<string, unknown> = {},
+  session = new ReplaySession(),
 ): Record<string, unknown> => {
   const state = { ...(initialState as Record<string, Record<string, unknown>>) };
-  let estimatedBytes = Object.keys(state).length === 0 ? 2 : assertReplayStateSize(state);
+  const measure = () => Object.keys(session.deletedTasks).length
+    ? assertReplayStateSize({ state, deletedTasks: session.deletedTasks })
+    : assertReplayStateSize(state);
+  let estimatedBytes = !Object.keys(state).length && !Object.keys(session.deletedTasks).length
+    ? 2 : measure();
   let accumulatedDeltaBytes = 0;
 
   for (let i = 0; i < ops.length; i++) {
@@ -164,10 +199,10 @@ export const replayOpsToState = (
       throw new LegacyRepairReplayUnsupportedError();
     }
 
-    let opType = row.opType as Operation['opType'];
-    let entityType = row.entityType;
-    let entityId = row.entityId;
-    let payload = row.payload;
+    const opType = row.opType as Operation['opType'];
+    const entityType = row.entityType;
+    const entityId = row.entityId;
+    const payload = readablePayload(row);
     accumulatedDeltaBytes +=
       getReplayPayloadDeltaBytes(opType, payload) +
       getReplayEntityKeyDeltaBytes(entityType, entityId);
@@ -250,6 +285,7 @@ export const replayOpsToState = (
             `SNAPSHOT_REPLAY_INCOMPLETE: ${processOpType} op ${row.id} has non-object payload`,
           );
         }
+        session.deletedTasks = Object.create(null);
         for (const key of Object.keys(state)) {
           delete state[key];
         }
@@ -282,68 +318,89 @@ export const replayOpsToState = (
       if (processEntityId && isUnsafeEntityKey(processEntityId)) {
         continue;
       }
-      switch (processOpType) {
-        case 'CRT':
-        case 'UPD':
-          if (processEntityId) {
-            state[processEntityType][processEntityId] = {
-              ...(state[processEntityType][processEntityId] as Record<string, unknown>),
-              ...(processPayload as Record<string, unknown>),
-            };
-          }
-          break;
-        case 'DEL': {
-          // A batch delete (deleteTasks) stores its full set in entityIds and
-          // sets the scalar entityId to entityIds[0]. Delete every member, not
-          // just the scalar — otherwise entities 2..n survive in restore
-          // snapshots and feed back to clients (#8340). Single-entity and
-          // pre-migration ops have an empty/absent array and fall back to the
-          // scalar. (Migration never splits multi-entity ops, so reading the
-          // row's entityIds here is equivalent to the per-op scalar.)
-          const idsToDelete = row.entityIds?.length
-            ? row.entityIds
-            : processEntityId
-              ? [processEntityId]
-              : [];
-          for (const delId of idsToDelete) {
-            // Same prototype-pollution guard as the scalar entityId path.
-            if (isUnsafeEntityKey(delId)) continue;
-            delete state[processEntityType][delId];
-          }
-          break;
+      const scope = {
+        id: row.id, entityType: processEntityType, opType: processOpType,
+        entityId: processEntityId ?? undefined, entityIds: row.entityIds, payload: processPayload,
+      };
+      const patch = (id: string, fields: Record<string, unknown>, type = processEntityType) => {
+        if (isUnsafeEntityKey(id)) return;
+        const bucket = (state[type] ??= {});
+        const removed = type === 'TASK' ? session.deletedTasks[id] : undefined;
+        if (type === 'TASK' && fields.purgedAt != null) {
+          delete session.deletedTasks[id];
+          delete bucket[id];
+          return;
         }
-        case 'MOV':
-          if (processEntityId && processPayload) {
-            state[processEntityType][processEntityId] = {
-              ...(state[processEntityType][processEntityId] as Record<string, unknown>),
-              ...(processPayload as Record<string, unknown>),
-            };
+        const entity = { ...((removed ?? bucket[id]) as Record<string, unknown>), ...fields };
+        if (session.requireRestoreSource && type === 'TASK' && fields.deletedAt === null &&
+            typeof entity.title !== 'string') {
+          throw new MissingTaskRestoreSourceError();
+        }
+        // null is the client's explicit field-clear marker.
+        if (type === 'TASK' || type === 'REMINDER') {
+          for (const key of Object.keys(fields)) if (fields[key] === null) delete entity[key];
+        }
+        if (removed && fields.deletedAt !== null && processOpType !== 'CRT') {
+          session.deletedTasks[id] = entity;
+          return;
+        }
+        if (removed) delete session.deletedTasks[id];
+        bucket[id] = entity;
+      };
+
+      if (hasTaskBatchMarker(processPayload)) {
+        const batch = parseTaskBatchOperation(scope);
+        batch.tasks.forEach(({ id, ...fields }, itemIndex) => {
+          patch(id, { ...fields, automationSource: { ...batch.source, itemIndex } });
+        });
+        forceStateSizeMeasurement = true;
+      } else if (hasTaskPriorityBatchMarker(processPayload)) {
+        const batch = parseTaskPriorityBatchOperation(scope);
+        for (const { id, priority } of batch.items) patch(id, { priority });
+      } else if (hasTaskRepeatCompletionMarker(processPayload)) {
+        const completion = parseTaskRepeatCompletionOperation(scope);
+        if (!processEntityId) throw new Error('Missing repeat completion task id');
+        patch(processEntityId, completion.task);
+        for (const { id, ...fields } of completion.reminders) {
+          patch(id, { taskId: processEntityId, ...fields }, 'REMINDER');
+        }
+        forceStateSizeMeasurement = true;
+      } else if (processOpType === 'DEL') {
+        // Current clients send the first id separately. Legacy clients may
+        // repeat it in entityIds, so use the union rather than either column.
+        for (const id of new Set([processEntityId, ...(row.entityIds ?? [])])) {
+          if (!id || isUnsafeEntityKey(id)) continue;
+          const bucket = state[processEntityType];
+          if (processEntityType === 'TASK' && Object.prototype.hasOwnProperty.call(bucket, id)) {
+            session.deletedTasks[id] = bucket[id] as Record<string, unknown>;
           }
-          break;
-        case 'BATCH':
-          if (processPayload && typeof processPayload === 'object') {
-            const batchPayload = processPayload as Record<string, unknown>;
-            if (batchPayload.entities && typeof batchPayload.entities === 'object') {
-              const entities = batchPayload.entities as Record<string, unknown>;
-              for (const [id, entity] of Object.entries(entities)) {
-                // Same prototype-pollution guard as the per-op entityId
-                // check: JSON.parse can produce `__proto__` as an own data
-                // property of `entities`, and `state[type][id] = …` with
-                // that id would trigger the setter.
-                if (isUnsafeEntityKey(id)) continue;
-                state[processEntityType][id] = {
-                  ...(state[processEntityType][id] as Record<string, unknown>),
-                  ...(entity as Record<string, unknown>),
-                };
-              }
-            } else if (processEntityId) {
-              state[processEntityType][processEntityId] = {
-                ...(state[processEntityType][processEntityId] as Record<string, unknown>),
-                ...batchPayload,
-              };
+          delete bucket[id];
+        }
+      } else if (processOpType === 'BATCH' && processPayload && typeof processPayload === 'object') {
+        const fields = processPayload as Record<string, unknown>;
+        if (fields.entities && typeof fields.entities === 'object') {
+          for (const [id, entity] of Object.entries(fields.entities)) {
+            if (entity && typeof entity === 'object') patch(id, entity as Record<string, unknown>);
+          }
+        } else {
+          const delta = getReplayPayloadDeltaBytes(processOpType, fields);
+          for (const id of new Set([processEntityId, ...(row.entityIds ?? [])])) {
+            if (!id || isUnsafeEntityKey(id)) continue;
+            if (id !== processEntityId) {
+              accumulatedDeltaBytes += delta + getReplayEntityKeyDeltaBytes(processEntityType, id);
+            }
+            patch(id, fields);
+            // A single shared patch may fan out to many tasks. Bound expansion
+            // inside the loop, before attempting to serialize the entire batch.
+            if (estimatedBytes + accumulatedDeltaBytes > REPLAY_SIZE_CHECK_THRESHOLD_BYTES) {
+              estimatedBytes = measure();
+              accumulatedDeltaBytes = 0;
             }
           }
-          break;
+        }
+      } else if (processEntityId && ['CRT', 'UPD', 'MOV'].includes(processOpType) &&
+        processPayload && typeof processPayload === 'object') {
+        patch(processEntityId, processPayload as Record<string, unknown>);
       }
     }
 
@@ -351,7 +408,7 @@ export const replayOpsToState = (
       forceStateSizeMeasurement ||
       estimatedBytes + accumulatedDeltaBytes > REPLAY_SIZE_CHECK_THRESHOLD_BYTES
     ) {
-      estimatedBytes = assertReplayStateSize(state);
+      estimatedBytes = measure();
       accumulatedDeltaBytes = 0;
     }
   }
@@ -364,7 +421,7 @@ export const replayOpsToState = (
   // whenever the bound does not prove safety; any state that truly exceeds
   // the cap pushes the over-estimate past it and trips this.
   if (estimatedBytes + accumulatedDeltaBytes > MAX_REPLAY_STATE_SIZE_BYTES) {
-    assertReplayStateSize(state);
+    measure();
   }
   return state;
 };

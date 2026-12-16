@@ -53,6 +53,7 @@ import {
   createTaskTemplateActions,
   createUserMemoryActions,
   type ActionContext,
+  type TaskActions,
   type AiFeedbackInput,
   type AddUserMemoryInput,
   type LocalApiHostOptions,
@@ -187,6 +188,7 @@ interface TaskState {
   postponeToToday: (id: string) => Promise<void>;
   /** 写备注。AI 拆解出的清单就是经这里落到 `Task.note` 的。 */
   setNote: (id: string, note: string | undefined) => Promise<void>;
+  changeDependency: TaskActions['changeDependency'];
   /** 整组覆盖任务结构化子项。 */
   setChecklist: (id: string, items: readonly { id?: string; text: string; done?: boolean }[]) => Promise<void>;
   addChecklistItem: (id: string, text: string) => Promise<void>;
@@ -564,6 +566,7 @@ export const useTaskStore = create<TaskState>((set) => ({
   confirmUserMemory: async (id) => {
     await userMemoryActions.confirm(id);
   },
+  changeDependency: taskActions.changeDependency,
   setNote: async (id, note) => {
     await taskActions.setNote(id, note);
   },

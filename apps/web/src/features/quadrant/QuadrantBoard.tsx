@@ -479,7 +479,6 @@ export function QuadrantBoard({ onOpenTask, activeTaskId, renderMeta }: Quadrant
               maxWidth: '22rem',
               padding: `${cssVar('space.2')} ${cssVar('space.3')}`,
               borderRadius: cssVar('radius.md'),
-              border: `${cssVar('border-width.thin')} solid ${cssVar('color.border')}`,
               background: cssVar('color.surface'),
               color: cssVar('color.foreground'),
               boxShadow: cssVar('shadow.lg'),

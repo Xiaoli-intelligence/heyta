@@ -496,8 +496,8 @@ export function TaskRowMenu({
         }
         menuKey(event);
       }}>
-      {task && <div role="presentation" className="ht-task-context-name" title={taskTitle}>{taskTitle}</div>}
-      {error && <div className="ht-task-menu-error" role="alert">
+      {task && <div role="presentation" className="ht-row-menu__context-name" title={taskTitle}>{taskTitle}</div>}
+      {error && <div className="ht-row-menu__error" role="alert">
         {t(error === 'busy' ? 'web.rowMenu.focusBusy' : error === 'stale' ? 'web.rowMenu.stale' : 'web.rowMenu.failed')}
       </div>}
       {task && onSchedule && <TaskQuickActions task={task} run={run} onCopy={onCopy} onFocus={onFocus}
@@ -510,7 +510,7 @@ export function TaskRowMenu({
       <div className="ht-row-menu__sep" role="separator" />
       {danger.map(action => <Fragment key={action.id}>{renderRowAction(action)}</Fragment>)}
     </div>
-    {task && nested && <div ref={childRef} className="ht-task-menu-panel" role="dialog"
+    {task && nested && <div ref={childRef} className="ht-row-menu__panel" role="dialog"
       data-testid="task-action-panel" data-field={nested.field} tabIndex={-1} aria-label={t(panelLabels[nested.field])}
       onKeyDown={event => {
         if (event.nativeEvent.isComposing) return;
@@ -529,7 +529,7 @@ export function TaskRowMenu({
           }
         }
       }}>
-      <button type="button" className="ht-row-menu__item ht-task-panel-back" aria-label={t('web.rowMenu.back')}
+      <button type="button" className="ht-row-menu__item ht-row-menu__panel-back" aria-label={t('web.rowMenu.back')}
         data-testid="task-panel-back" onClick={back}>
         <ArrowLeft size={ICON_SIZE.sm} aria-hidden="true" />{t(panelLabels[nested.field])}
       </button>
