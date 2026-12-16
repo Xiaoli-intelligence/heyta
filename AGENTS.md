@@ -61,4 +61,7 @@ heyta 是一个**本地优先**的任务管理应用，目标是做一个功能�
 4. **过程经验写回原入口**：可复用约束融入 `docs/agents/` 对应规则；具体事故追加到
    [环境陷阱](docs/reference/environment-traps.md)；实现状态写回原计划与 ADR。
 
+非平凡功能或改动开工前，按 [`spec-workflow.md`](docs/agents/spec-workflow.md) 先写可测规格：
+spec → plan → tasks 三道审查门，落点 `docs/specs/<feature>/`，做完归档进 `plans/` 与 `adr/`。
+
 ---
