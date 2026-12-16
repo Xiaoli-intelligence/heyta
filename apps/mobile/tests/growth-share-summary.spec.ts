@@ -148,8 +148,8 @@ describe('移动壳：分享块与权益行真的挂上了（挂不上没有别�
    */
   it('订阅页真的挂了 EntitlementSection，且「我的」有通往它的入口', () => {
     const subscription = src('../src/screens/SubscriptionSection.tsx');
-    expect(subscription).toContain('import { EntitlementSection }');
-    expect(subscription).toContain('<EntitlementSection />');
+    expect(subscription).toContain('import { EntitlementSection, useEntitlementReading }');
+    expect(subscription).toContain('<EntitlementSection reading={reading} />');
     expect(profile).toContain("setSettingsSection('subscription')");
   });
 
@@ -162,10 +162,9 @@ describe('移动壳：分享块与权益行真的挂上了（挂不上没有别�
     expect(entitlement).toContain("'web.subscription.notice.expired.title'");
     expect(entitlement).toContain("'web.subscription.notice.refused.title'");
     expect(entitlement).toContain("'web.subscription.notice.localData'");
-    // 🔴 `unconfigured` / `unavailable` 必须什么都不显示 —— 把"探测失败"显示成
-    //    一条红字，等于让"没网"伪装成"你被降级了"。
-    expect(entitlement).toContain('// `unconfigured` / `unavailable`');
-    expect(entitlement).toMatch(/return null;\s*\}/u);
+    // 断网只提示暂时无法获取，不能推断已过期或没有订阅。
+    expect(entitlement).toContain("'web.subscription.status.unavailable'");
+    expect(entitlement).toContain("reading.kind === 'unconfigured'");
   });
 
   it('web 前缀的词条调用只住在 EntitlementSection，ProfileScreen 一条都没有', () => {

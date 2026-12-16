@@ -73,7 +73,7 @@ export const TEXT_STYLES = {
   /** 区块标题（如"今天""已完成""收集箱"）。用于分组，不用于页面主标题。 */
   'section-title': {
     size: 'font-size.base',
-    weight: 'font-weight.semibold',
+    weight: 'font-weight.medium',
     leading: 'line-height.tight',
     tracking: 'tracking.title',
   },
@@ -115,7 +115,7 @@ export const TEXT_STYLES = {
    *
    * 我最初写成了两个样式（`nav-title` 与 `button`），测试立刻报
    * "两者解析结果完全相同"。它们确实相同 —— 因为按 Apple HIG，
-   * 内联导航标题与按钮标签都是 `headline`（semibold + 紧行高）。
+   * 内联导航标题与按钮标签都是 `headline`（medium + 紧行高）。
    *
    * 于是合并成一个**角色中立**的名字，而不是保留两个同值样式：
    * 两个同值样式不是分类，是没人删的冗余，而且下次调字重必然只改一处。
@@ -124,12 +124,12 @@ export const TEXT_STYLES = {
    */
   headline: {
     size: 'nav.app-bar-title-size',
-    weight: 'font-weight.semibold',
+    weight: 'font-weight.medium',
     leading: 'line-height.tight',
     tracking: 'tracking.body',
   },
   /**
-   * 任务行主文字。全应用最高频的样式。
+   * 通用选项行主文字。任务清单通过 TASK_ROW_TEXT 单独指定。
    *
    * 🔴 **2026-11-02 字重 400 → 500。** 理由不是"看着更好看"，是**层级塌了**：
    * 全仓 132 处字号声明里 116 处（88%）落在 11/12/14 三档，而标题是 16、元信息

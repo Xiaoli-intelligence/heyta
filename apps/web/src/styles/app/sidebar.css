@@ -214,7 +214,7 @@
 .ht-sidebar__body .ht-nav__item {
   min-block-size: var(--ht-sidebar-row);
   padding-inline: var(--ht-sidebar-inset) var(--ht-sidebar-end);
-  font-size: var(--ht-font-size-base);
+  font-size: var(--ht-font-size-sm);
   color: var(--ht-color-foreground);
   gap: var(--ht-space-2);
 }
@@ -424,8 +424,7 @@
   min-block-size: var(--ht-touch-target-min);
   padding: 0 var(--ht-space-3);
   border-radius: var(--ht-radius-md);
-  font-size: var(--ht-font-size-sm);
-  font-weight: var(--ht-font-weight-medium);
+  font-weight: var(--ht-font-weight-regular);
   color: var(--ht-color-foreground-muted);
   text-align: left;
   transition: background-color var(--ht-duration-fast) var(--ht-ease-standard),

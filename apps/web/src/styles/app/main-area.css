@@ -67,8 +67,6 @@
 }
 
 .ht-header__title {
-  font-size: var(--ht-font-size-xl);
-  font-weight: var(--ht-font-weight-semibold);
   /* 🔴 与 .ht-viewtabs 那段成对：**只让 tab 栏吸收溢出压力**（它已经能横向滚动）。
      标题不许被压 —— 否则「收集箱」会竖排成「收集 / 箱」（1280 宽实测如此），
      与 tab 标签折行是同一个根因：flex 子项缩到内容宽度以下。 */

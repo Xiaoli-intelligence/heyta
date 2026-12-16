@@ -604,7 +604,7 @@ function TaskDetailCardInner({
     'ht-detail-header__btn',
     isPastToday
       ? 'ht-detail-header__btn--late'
-      : dateVal !== undefined
+      : dateVal === toLocalDate(store.now) && task.completedAt === undefined
         ? 'ht-detail-header__btn--active'
         : '',
   ]
@@ -689,7 +689,7 @@ function TaskDetailCardInner({
         </button>
 
         <div className={`ht-detail-header__priority ht-detail-header__priority--${String(priorityValue)}`}>
-          <Flag size={ICON_SIZE.sm} aria-hidden="true" />
+          <Flag size={ICON_SIZE.sm} fill={priorityValue === Priority.None ? 'none' : 'currentColor'} aria-hidden="true" />
           <select
             className="ht-detail-header__priority-select"
             data-testid="task-priority-select"

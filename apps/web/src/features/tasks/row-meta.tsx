@@ -20,7 +20,7 @@
  * ## 分工照旧：共享层管字形与顺序，宿主管文案与颜色取值
  *
  * 日程摘要与时间线共用起止规则，倒计时沿用本地化文案。
- * 逾期变红、字形换成警告三角**不在这里做**（`TaskBadges` 负责）。
+ * 共享行按日期状态配色，分组省略日期时仍保留过期语义。
  */
 
 import React from 'react';
@@ -63,7 +63,7 @@ export function TaskRowMeta({
   const task = row.source;
 
   const due = mode === 'countdown' ? dueText(task, mode, now, t) : rowScheduleText(task, now, day);
-  const overdue = computeCountdown(task, { now }).overdue;
+  const { overdue, urgency } = computeCountdown(task, { now });
   const priority = groupedBy === 'priority' ? null : priorityBadgeText(task.priority, t);
 
   return (
@@ -71,9 +71,9 @@ export function TaskRowMeta({
       testID="task-meta"
       list={rowShowsProject(task, { filter, column: groupedBy }) ? listNameFor(projects, task.projectId, t('web.organize.inbox')) : null}
       due={
-        due === null && !overdue ? null : { text: due ?? '', textOnly: day !== undefined && mode === 'date', overdue }
+        due === null && !overdue ? null : { text: due ?? '', today: urgency === 'today', overdue }
       }
-      iconLabel={overdue && !due ? t('web.tasks.group.overdue') : undefined}
+      overdueLabel={overdue && mode === 'date' ? t('web.tasks.group.overdue') : undefined}
       priority={
         priority === null
           ? null

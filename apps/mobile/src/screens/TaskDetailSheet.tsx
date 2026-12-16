@@ -1189,7 +1189,8 @@ export function TaskDetailSheet({
         <View style={styles.grow} />
         <IconButton
           icon="task.priority"
-          label={t('mobile.detail.field.priority')}
+          color={tokens[priorityColorToken(task.priority)]}
+          label={`${t('mobile.detail.field.priority')} ${priorityValue}`}
           testID="task-detail-priority-flag"
           onPress={() => {
             toggleSection('priority');

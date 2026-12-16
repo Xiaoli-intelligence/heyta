@@ -1,6 +1,6 @@
 .ht-settings__notice {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--ht-space-3);
   padding: var(--ht-space-3) var(--ht-space-4);
   border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
@@ -8,7 +8,7 @@
   background: var(--ht-color-surface-sunken);
   color: var(--ht-color-foreground);
 }
-.ht-settings__notice > svg { flex-shrink: 0; color: var(--ht-color-foreground-muted); }
+.ht-settings__notice > svg { margin-block-start: var(--ht-space-1); flex-shrink: 0; color: var(--ht-color-foreground-muted); }
 .ht-settings__notice-body { min-inline-size: 0; flex: 1; }
 .ht-settings__notice-body > .ht-type-headline {
   display: flex;
@@ -29,5 +29,5 @@
 .ht-settings__notice--success > svg { color: var(--ht-color-success); }
 .ht-settings__notice--warning { border-color: var(--ht-color-warning); }
 .ht-settings__notice--warning > svg { color: var(--ht-color-warning-strong); }
-.ht-settings__notice--danger { border-color: var(--ht-color-danger); }
+.ht-settings__notice--danger { border-inline-start: var(--ht-border-width-thick) solid var(--ht-color-danger); }
 .ht-settings__notice--danger > svg { color: var(--ht-color-danger); }

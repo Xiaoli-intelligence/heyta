@@ -137,6 +137,7 @@
   min-block-size: var(--ht-touch-target-min);
   background: transparent;
   font: inherit;
+  font-size: var(--ht-font-size-sm);
   text-align: start;
   cursor: pointer;
   border-radius: var(--ht-radius-sm);
@@ -154,7 +155,7 @@
 .ht-settings__nav-link[aria-current='page'] {
   background: var(--ht-color-primary-subtle);
   color: var(--ht-color-primary);
-  font-weight: var(--ht-font-weight-semibold);
+  font-weight: var(--ht-font-weight-medium);
 }
 
 .ht-settings__group[hidden] { display: none; }

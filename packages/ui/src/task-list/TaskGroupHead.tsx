@@ -18,7 +18,7 @@
  * - **措辞**在宿主（共享层不 `import '@heyta/i18n'`，见 `calendar/model.ts` 文件头）；
  * - **折叠状态**在宿主（`collapse`）：哪些组收起是这一屏的事，本层只画
  *   "收着长什么样、点哪儿展开"，收起后**列表由宿主不渲染**，本层不认识列表；
- * - **本组件**只管这一层皮：横排、计数靠右、动作槽。
+ * - **本组件**只管这一层皮：计数紧跟组名，右侧保留动作槽。
  *   `action` 是宿主渲染的节点（与 `TaskList.renderTrailing` 同一分工）——
  *   动作是按钮还是菜单由宿主决定，本层不造第二种按钮。
  */
@@ -92,13 +92,7 @@ export function TaskGroupHead({
         />
       )}
       {/* 读屏时组头是一个标题：先念组名再进组内行，而不是把计数混在正文里。 */}
-      {/*
-        🔴 语义样式**整条**在前，`styles.title` 只补布局（flex）与颜色 ——
-        2026-09-30 排版审计把字号字重收进 `section-title` 时，这条 `flex: 1`
-        随着旧的 `styles.title` 一起被换掉了，于是"计数靠右"（见文件头分工）
-        静默退化成了"计数紧跟组名"。那种退化截图上看不出来，只能对着文档读实现。
-      */}
-      <Text accessibilityRole="header" style={[text['section-title'], styles.title]}>
+      <Text accessibilityRole="header" style={[text['body-sm'], styles.title]}>
         {title}
       </Text>
       {/* 计数必须 tabular：数字宽度不稳会让整排组头的"计数列"看着在抖。 */}
@@ -141,8 +135,8 @@ function makeStyles(tokens: HeytaNativeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: tokens['space.2'],
-      paddingTop: tokens['space.2'],
-      paddingBottom: tokens['space.2'],
+      paddingTop: tokens['space.1'],
+      paddingBottom: tokens['space.1'],
     },
     /**
      * 可点的那一层：**占满整条组头**，这样"点组头"不要求点中那几个字。
@@ -152,6 +146,7 @@ function makeStyles(tokens: HeytaNativeTokens) {
      * "有没有折叠"会改变列表的行高，而折叠是交互，不是排版。
      */
     toggle: {
+      minHeight: tokens['touch-target.min'],
       flexDirection: 'row',
       alignItems: 'center',
       // 🔴 `flex: 1` 而不是 `alignSelf: 'stretch'`：row 是横排，`alignSelf` 拉的是
@@ -162,11 +157,8 @@ function makeStyles(tokens: HeytaNativeTokens) {
       gap: tokens['space.2'],
     },
     title: {
-      // 🔴 只留颜色与布局，**不覆盖字号字重** —— 那是 `section-title`
-      //    语义样式的职责（web 端曾在此覆盖成 sm，与移动端分组头漂移；
-      //    2026-09-30 排版审计修正：语义样式必须整条消费，不许拆开挑）。
-      flex: 1,
-      color: tokens['color.foreground-muted'],
+      flexShrink: 1,
+      color: tokens['color.foreground'],
     },
     count: {
       fontSize: tokens['font-size.xs'],

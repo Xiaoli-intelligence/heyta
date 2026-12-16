@@ -160,7 +160,7 @@ import {
   taskSortName,
   writeTaskSort,
 } from '../lib/task-sort';
-import { priorityMarks } from '../lib/priority';
+import { priorityBadgeLabel } from '../lib/priority';
 import { TaskDetailSheet } from './TaskDetailSheet';
 import { SearchScreen } from './SearchScreen';
 import { NoteEditScreen } from './NoteEditScreen';
@@ -1312,8 +1312,7 @@ export function TasksScreen({
       //    组件会在守卫处提前 return，这个回调根本不会被调用。用一句显式判空换回类型安全。
       const task = row.source;
       const due = toDueDisplay(task, dueMode, now, t);
-      // 行内优先级用提醒事项的符号语言 `!!! / !! / !`（不是"高优先级"这类词条文案）。
-      const badge = priorityMarks(task.priority);
+      const badge = priorityBadgeLabel(task.priority, t);
       // ⚠️ 可空调用：这个回调声明在下面那两个守卫**之前**（hook 必须在守卫之前），
       //    所以 TS 收窄不到 `actions`。运行到不了 null —— 那时组件已在守卫处 return。
       //    写成 `?.` 而不是 `!`：拿不到 actions 时语义上就是"这条没有重复规则"，
@@ -1341,7 +1340,8 @@ export function TasksScreen({
               ? null
               : listNameFor(projects, task.projectId, t('mobile.detail.project.inbox'))
           }
-          due={due === null ? null : { text: due.text, overdue: due.overdue }}
+          due={due === null ? null : { text: due.text, overdue: due.overdue, today: due.urgency === 'today' }}
+          overdueLabel={due?.overdue && dueMode === 'date' ? t('mobile.tasks.group.overdue') : undefined}
           priority={
             badge === null
               ? null
@@ -1955,17 +1955,7 @@ export function TasksScreen({
               // 漏传不会报错，只会退回"宿主给的顺序"（即 createdAt 升序），
               // 于是新建的任务又掉到屏幕外。那条回归由 mobile 的测试钉着。
               sort={taskSort}
-              /*
-               * 🔴 2026-11-15：移动端列表用 `compact` 密度，对齐滴答的 44dp 行距。
-               *
-               * 真机现量（同屏 1080×2280）：
-               *   · 滴答任务行 **132px = 44dp**（标题文字 57px，行内单行）
-               *   · 我们当时 **204px = 68dp**（打开任务那块 [192,643]-[1032,811] = 56dp，
-               *     `listGap` 再叠 8dp）—— 每行高出 55%
-               * 密度表本来就有 `compact` 档（`minHeight: touch-target.min`、
-               * `bodyPaddingBlock: space.1`），只是移动端列表一直吃默认的 `comfortable`。
-               */
-              density="compact"
+              // 任务行从共享主题读取用户选择的列表密度。
               // 白卡列表（2026-11-19 起按**提醒事项**改版：**每组一张卡、组头在卡外**；见 `TaskList` 的 `listCard`/`useSectionCards`）。
               listCard
               // Reminders 风格：列表底部常驻「＋ 新提醒事项」内联新建行（点开宿主的新建面板）。

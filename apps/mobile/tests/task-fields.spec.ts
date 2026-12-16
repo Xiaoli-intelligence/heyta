@@ -65,6 +65,11 @@ describe('toDueDisplay', () => {
       const captured = task({ dueDate: Date.UTC(2026, 8, 25, 16), dueDateLocal: '2026-09-26' });
       expect(toDueDisplay(captured, 'date', NOW, zh)?.text).toBe('09-26');
     });
+    it('明确的截止时刻与桌面清单一致，已完成不再标红', () => {
+      const dueDate = new Date(2026, 8, 24, 16, 30).getTime();
+      expect(toDueDisplay(task({ dueDate }), 'date', NOW, zh)).toMatchObject({ text: '09-24 16:30', overdue: true });
+      expect(toDueDisplay(task({ dueDate, completedAt: NOW }), 'date', NOW, zh)?.overdue).toBe(false);
+    });
     it('同年只给月日；两种语言一致', () => {
       const t = task({ dueDate: parseLocalDate('2026-09-26').getTime() });
       expect(toDueDisplay(t, 'date', NOW, zh)?.text).toBe('09-26');

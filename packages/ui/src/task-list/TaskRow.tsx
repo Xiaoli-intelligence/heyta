@@ -41,7 +41,7 @@
  */
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import { Animated, Platform, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import { TASK_ROW_SHAPE, TASK_ROW_TEXT } from '@heyta/design-system';
 import { CheckCircle2 } from 'lucide';
 import { HeytaIcon } from '../icon/Icon.js';
@@ -261,17 +261,26 @@ export function TaskRow({
     }).start();
   }, [checked, reducedMotion, spring, tokens, boxScale, tickScale, tickOpacity]);
 
+  // 桌面单行收紧，原生端保留完整触控区域。字号放大时由内容撑开。
+  const hitHeight = Platform.OS === 'web' && spec.minHeight === TASK_ROW_SHAPE.touchTarget
+    ? tokens['space.10'] : tokens[TASK_ROW_SHAPE.touchTarget];
+  const minHeight = spec.minHeight === null ? undefined
+    : spec.minHeight === TASK_ROW_SHAPE.touchTarget ? hitHeight : tokens[spec.minHeight] as DimensionValue;
   const styles = useMemo(
     () =>
       StyleSheet.create({
         row: {
           flexDirection: 'row',
           alignItems: 'flex-start',
-          minHeight:
-            spec.minHeight === null
-              ? undefined
-              : (tokens[spec.minHeight] as DimensionValue),
-          gap: tokens[spec.gap],
+          minHeight,
+        },
+        rule: {
+          position: 'absolute',
+          bottom: 0,
+          left: tokens[TASK_ROW_SHAPE.touchTarget],
+          right: 0,
+          height: tokens['border-width.hairline'],
+          backgroundColor: tokens['color.border-subtle'],
         },
         mainCol: {
           flex: 1,
@@ -280,22 +289,20 @@ export function TaskRow({
         topLine: {
           flexDirection: 'row',
           alignItems: 'center',
-          minHeight:
-            spec.minHeight === null
-              ? undefined
-              : (tokens[spec.minHeight] as DimensionValue),
+          minHeight,
           gap: tokens[spec.gap],
         },
         iconSlot: {
           width: tokens[TASK_ROW_SHAPE.checkboxSize],
-          height: tokens[TASK_ROW_SHAPE.touchTarget],
+          height: minHeight ?? hitHeight,
           alignItems: 'center',
           justifyContent: 'center',
         },
         checkboxHit: {
           width: tokens[TASK_ROW_SHAPE.touchTarget],
-          height: tokens[TASK_ROW_SHAPE.touchTarget],
-          alignItems: 'center',
+          height: minHeight ?? hitHeight,
+          paddingRight: tokens['space.2'],
+          alignItems: 'flex-end',
           justifyContent: 'center',
         },
         box: {
@@ -347,6 +354,8 @@ export function TaskRow({
           textDecorationLine: 'line-through',
         } as const,
         metaRow: {
+          flexShrink: 1,
+          minWidth: 0,
           flexDirection: 'row',
           alignItems: 'center',
           gap: tokens[TASK_ROW_SHAPE.metaGap],
@@ -365,7 +374,7 @@ export function TaskRow({
           borderRadius: tokens['radius.md'],
         },
       }),
-    [spec, tokens],
+    [hitHeight, minHeight, spec, tokens],
   );
 
   const toggleLabel = selectionMode
@@ -383,9 +392,7 @@ export function TaskRow({
    * 为什么占的是描边而不是新加一个控件：这枚圈**每一行都有、视线必经**，
    * 用它承载"哪条要紧"是可以**扫**的，不用把每行的文字读一遍。
    *
-   * ⚠️ 但它**不是唯一通道，也不许变成唯一通道**：颜色对色觉障碍用户不成立，
-   * 所以行内那枚**带文字**的优先级徽章（宿主经 `renderMeta` 注入）必须留着 ——
-   * 描边管"扫一眼"，徽章管"读得准"。删徽章是一个产品决定，不是这条的副产品。
+   * 读屏仍能读出优先级，编辑时旗帜与档位名称同时出现。
    *
    * 取值仍只有一个来源：档位 → token 名的判断在 `priority-color.ts`，
    * token → 色值的判断在设计系统。这里只做一次查表。
@@ -443,6 +450,7 @@ export function TaskRow({
       aria-selected={selected ? true : undefined}
       testID={`task-item-${row.id}`}
     >
+      {spec.showMeta && !active && !selected && <View pointerEvents="none" style={styles.rule} />}
       <Pressable
         accessibilityRole="checkbox"
         // 无障碍状态必须显式给：读屏用户靠它知道"这条是待办还是已完成"，

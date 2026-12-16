@@ -1,51 +1,14 @@
-/**
- * 任务行的徽章（共享）
- * ====================
- *
- * 截止 / 优先级 / 重复 这三个徽章原本**每个端各写一遍**：
- * `apps/mobile/src/screens/TasksScreen.tsx` 里有 60 多行是它们的布局，
- * web 端另有一套。这正是"共享组件接管机制"要收掉的那部分。
- *
- * ## 分工：图标 + 布局 + 无障碍 共享；**文字**与**颜色值**由宿主给
- *
- * | 共享 | 宿主 |
- * |---|---|
- * | 图标字形（从 `lucide` 取数据，见 `../icon/Icon.tsx`） | 截止文案（`t()`） |
- * | 图标与文字的间距、字号、对齐 | 优先级文案 |
- * | 逾期自动变红 | **优先级的颜色**（由优先级数值决定） |
- * | 无文字时退化成纯图标（仍可读屏） | 重复规则的句子 |
- * | 四个徽章的**顺序**（归属 → 截止 → 优先级 → 重复） | **清单名**（由 `listNameFor` 解析） |
- *
- * 为什么"优先级的颜色"由宿主给、而"逾期变红"留在共享层：逾期是个**布尔语义**
- * （只有两个状态，且"逾期=危险色"是设计系统的规定），而优先级是**数据驱动的**
- * （High/Medium/Low… 各有各的色槽，映射规则属于业务）。把后者定死在共享层
- * 就等于把优先级色板焊死，将来加一档就要改共享包。
- *
- * ## 无障碍：图标默认**不**单独表意
- *
- * 徽章旁边一定有文字，所以图标是装饰性的 —— 传 `label` 会让读屏把同一件事
- * 念两遍。只有**没有文字**时（`text` 为空）才需要图标自己承担语义。
+/** 任务行按需展示归属、日期、重要标记、子任务和重复信息。
+ * 日期按时效着色。优先级已由行首勾选框表达，读屏保留本地化名称。
+ * 独立的「重要」旗标仍由任务自身决定。
  */
-
 import React, { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { CalendarClock, Flag, Folder, ListChecks, Repeat, TriangleAlert } from 'lucide';
+import { Flag, Folder, ListChecks, Repeat } from 'lucide';
 import { HeytaIcon, type HeytaIconData } from '../icon/Icon.js';
 import { useHeytaText, useHeytaTokens } from '../theme.js';
 
-/**
- * 徽章字形。
- *
- * ⚠️ 这几个选择**必须与各端已有的一致**（mobile 的
- * `apps/mobile/src/ui/icons.tsx` 里就是这样登记的），否则同一个"逾期"
- * 在手机上是个三角、在桌面上是另一种形状 —— 那比没有图标更糟。
- *
- * ⚠️ `list` 用的文件夹图标与 web 行尾那个"整理"chip（`TaskOrganizer`）
- * 是同一个字形：它们说的是同一件事（这条任务归哪条清单）。
- */
 const GLYPHS = {
-  due: CalendarClock,
-  overdue: TriangleAlert,
   /** 旗标（`important`）。 */
   flag: Flag,
   /** 子任务进度（`done/total`）的字形。 */
@@ -56,7 +19,7 @@ const GLYPHS = {
 
 export interface TaskBadgesProps {
   /** 截止：已本地化的文案，以及是否逾期。逾期由共享层决定用危险色。 */
-  readonly due?: { readonly text: string; readonly overdue: boolean; readonly textOnly?: boolean } | null;
+  readonly due?: { readonly text: string; readonly overdue: boolean; readonly today?: boolean } | null;
   /** 优先级：已本地化的文案 + 颜色（色槽由业务决定，见文件头注释）。 */
   readonly priority?: { readonly text: string; readonly color: string } | null;
   /** 旗标：任务被标记为"重要"（`Task.important`）。为真时画一枚旗标。 */
@@ -77,14 +40,8 @@ export interface TaskBadgesProps {
    * 把判断塞进渲染层，就会出现第二个"什么算有归属"。
    */
   readonly list?: string | null;
-  /**
-   * 没有文字时给图标的无障碍名。
-   *
-   * ⚠️ 只在**确实没有文字**时才会被用上；有文字时图标不表意。
-   * 三个徽章共用这一个值会说不清是哪一个，所以它只在"整行只有一个无文字徽章"
-   * 的场景下有意义 —— 那种场景目前不存在，但留着这个口子比到时候硬塞一条
-   * 拼接的假文案要好。
-   */
+  /** 日期被分组省略时作为文字兜底，日期存在时补充读屏状态。 */
+  readonly overdueLabel?: string;
   readonly iconLabel?: string;
   readonly testID?: string;
 }
@@ -96,6 +53,7 @@ export function TaskBadges({
   subtasks,
   repeat,
   list,
+  overdueLabel,
   iconLabel,
   testID,
 }: TaskBadgesProps): React.JSX.Element | null {
@@ -106,11 +64,14 @@ export function TaskBadges({
     () =>
       StyleSheet.create({
         row: {
+          flexShrink: 1,
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end',
           flexDirection: 'row',
           alignItems: 'center',
           gap: tokens['space.2'],
         },
-        item: { flexDirection: 'row', alignItems: 'center', gap: tokens['space.1'] },
+        item: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: tokens['space.1'] },
       }),
     [tokens],
   );
@@ -126,11 +87,9 @@ export function TaskBadges({
   // 空 View 也会占掉 `gap` 的间距，让没有徽章的行看起来比有徽章的行矮一截。
   if (!hasDue && !hasPriority && !hasFlag && !hasSubtasks && !hasRepeat && !hasList) return null;
 
-  /*
-    截止/时间用**主色**（对标滴答：右侧时间是一条带色的强调，扫读时先被看到），
-    逾期仍用危险色。列表名保持弱色 —— 一个强调点，不与归属抢注意力。
-  */
-  const dueColor = due?.overdue === true ? tokens['color.danger'] : tokens['color.primary'];
+  const dueColor = due?.overdue ? tokens['color.danger']
+    : due?.today ? tokens['color.primary'] : tokens['color.foreground-muted'];
+  const dueText = due?.text || overdueLabel;
 
   return (
     <View style={styles.row} testID={testID}>
@@ -146,33 +105,21 @@ export function TaskBadges({
         </View>
       ) : null}
 
-      {hasDue ? (
+      {hasDue && dueText ? (
         <View style={styles.item}>
-          {(!due.textOnly || due.overdue || !due.text) && <HeytaIcon
-            data={due.overdue ? GLYPHS.overdue : GLYPHS.due}
-            size={tokens['icon.sm']}
-            color={dueColor}
-            {...(due.text === '' && iconLabel !== undefined ? { label: iconLabel } : {})}
-          />}
           <Text
-            style={[
-              text['row-meta'],
-              // 逾期用危险色。**不只靠颜色**：字形本身也换成了警告三角，
-              // 色觉障碍用户靠形状就能分辨。
-              { color: dueColor },
-            ]}
+            accessibilityLabel={due.overdue && due.text && overdueLabel ? `${overdueLabel} ${due.text}` : undefined}
+            style={[text['row-meta'], { color: dueColor }]}
           >
-            {due.text}
+            {dueText}
           </Text>
         </View>
       ) : null}
 
-      {/*
-        优先级=纯文字（提醒事项的 `!!! / !! / !`）。**不配图标**：
-        图标位留给"旗标(重要)"；给优先级再画一枚旗，会让人把"优先级"误读成"旗标"。
-      */}
+      {/* 优先级由勾选框描边表达。读屏保留完整档位名称，不占视觉布局。 */}
       {hasPriority ? (
-        <View style={styles.item}>
+        <View style={{ position: 'absolute', overflow: 'hidden', width: tokens['border-width.thin'], height: tokens['border-width.thin'] }}
+          testID="task-priority-label">
           <Text style={[text['row-meta'], { color: priority.color }]}>{priority.text}</Text>
         </View>
       ) : null}

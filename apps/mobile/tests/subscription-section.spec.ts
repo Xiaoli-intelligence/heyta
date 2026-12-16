@@ -41,10 +41,11 @@ describe('移动端「订阅」独立页', () => {
   const profile = src('../src/screens/ProfileScreen.tsx');
 
   it('① 订阅页只编排：状态与收银台都来自现成组件，自己不请求', () => {
-    expect(subscription).toContain("import { EntitlementSection } from './EntitlementSection'");
+    expect(subscription).toContain("import { EntitlementSection, useEntitlementReading } from './EntitlementSection'");
     expect(subscription).toContain("import { RenewSection } from './RenewSection'");
-    expect(subscription).toContain('<EntitlementSection />');
-    expect(subscription).toContain('<RenewSection />');
+    expect(subscription).toContain('<EntitlementSection reading={reading} />');
+    expect(subscription).toContain("<RenewSection entitled={reading?.kind === 'entitled'} />");
+    expect(subscription).toContain('const reading = useEntitlementReading()');
     // 🔴 这一屏里**不许**出现任何网络调用或收银台接线：那两件事各有一份实现。
     const body = code(subscription);
     expect(body).not.toContain('fetch(');
@@ -68,7 +69,7 @@ describe('移动端「订阅」独立页', () => {
     expect(body).toContain("testID: 'profile-entry-subscription'");
     expect(body).toContain("setSettingsSection('subscription')");
     // 回退形态：又把两块直接摊回本屏 ⇒ 入口与内容同时存在。
-    expect(body).not.toContain('<EntitlementSection />');
+    expect(body).not.toContain('<EntitlementSection reading={reading} />');
     expect(body).not.toContain('<RenewSection />');
   });
 

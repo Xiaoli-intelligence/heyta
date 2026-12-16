@@ -8,34 +8,9 @@
 
 ## A. 排印与密度
 
-**问题**：上一轮对齐的是字号刻度（补 13px 档），但行高、行间距、padding 没动。暗色主题下 56px 行高 + 1.5 行高 + 8px padding 让界面"喘不过气"。
+现行取舍见[任务信息如何取舍](product-principles-2026-11.md#15-任务信息如何取舍)。任务清单使用共享的 `TASK_ROW_TEXT` 和 `TASK_ROW_SHAPE`，与普通表单行分开。默认单行标题 14、字重 500，勾选框 16，文字距框 8。桌面紧凑单行最小高度 40，原生触控高度至少 44。副行和用户选定的舒展密度可增加高度。紧凑字号保留辅助文字下限。
 
-### A1. 任务行行高
-
-| 参数 | 现在 | 目标 | 落点 |
-|---|---|---|---|
-| `--ht-size-row-min-height` | 56px | 60px | `tokens.css` |
-| `row-title` leading | `line-height.normal` (1.5) | `line-height.relaxed` (1.75) 或中间值 1.625 | `typography.ts` |
-
-**理由**：1.5 × 16px = 24px，中文换行时行距 < 字高，汉字会粘。1.75 × 16px = 28px，接近滴答的观感。
-
-### A2. 行内间距
-
-| 参数 | 现在 | 目标 | 落点 |
-|---|---|---|---|
-| `TASK_ROW_SHAPE.bodyPaddingBlock` | `space.2` (8px) | `space.3` (12px) | `task-row-shape.ts` |
-| `TASK_ROW_SHAPE.listGap` | `space.1` (4px) | `space.2` (8px) | `task-row-shape.ts` |
-
-**理由**：文字不再贴行边，行与行之间不再糊。
-
-### A3. 侧栏密度
-
-| 参数 | 现在 | 目标 | 落点 |
-|---|---|---|---|
-| `.ht-nav__item` padding | `0 var(--ht-space-3)` (0 12px) | `0 var(--ht-space-4)` (0 16px) | `sidebar.css` |
-| `.ht-sidebar` gap | `var(--ht-space-2)` (8px) | `var(--ht-space-3)` (12px) | `sidebar.css` |
-
-### A4. 验证
+### 早期验证记录
 
 - [x] `pnpm check:design` 全绿（token 引用合法）—— 2026-11-05 复量退 0
 - [x] `pnpm check:design-token-refs` 全绿 —— 同日退 0（臂：拼错的 token 会红）

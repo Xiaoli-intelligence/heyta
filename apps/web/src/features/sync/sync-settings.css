@@ -21,7 +21,7 @@
   padding: 0 0 var(--ht-space-3);
   color: var(--ht-color-foreground);
   font: inherit;
-  font-weight: var(--ht-font-weight-semibold);
+  font-weight: var(--ht-font-weight-medium);
 }
 
 .sync-settings__section-hint {

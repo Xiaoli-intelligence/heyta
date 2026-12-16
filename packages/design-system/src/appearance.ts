@@ -157,7 +157,7 @@ export function fontSizeOverrides(tokens: HeytaNativeTokens, ratio: number): Par
   ] as const;
   return Object.fromEntries(keys.map(key => {
     const size = tokens[key];
-    return [key, Math.max(size * ratio, Math.min(size, tokens['font-size.sm']))];
+    return [key, Math.max(size * ratio, Math.min(size, tokens['font-size.md']))];
   }));
 }
 

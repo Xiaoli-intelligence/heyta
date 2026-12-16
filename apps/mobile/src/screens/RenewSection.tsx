@@ -137,6 +137,7 @@ export function RenewSection({
           backgroundColor: tokens['color.primary-subtle'],
         },
         planHead: {
+          flexWrap: 'wrap',
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -188,7 +189,7 @@ export function RenewSection({
         组标题按 `TYPE_ROLE['section-heading']` 那一档走（13px semibold muted）。
       */}
       <Text style={[text[TYPE_ROLE['section-heading']], { color: tokens['color.foreground-muted'] }]}>
-        {t('mobile.entitlement.renew.tierTitle')}
+        {t(entitled ? 'web.subscription.renew.tierTitle' : 'mobile.entitlement.renew.tierTitle')}
       </Text>
       <Text variant="row-meta" tone="subtle">
         {t('mobile.subscription.plans.hint')}
@@ -215,7 +216,7 @@ export function RenewSection({
             style={[styles.plan, selected ? styles.planSelected : null]}
           >
             <View style={styles.planHead}>
-              <Text variant="row-title">{t(TIER_KEYS[id].name)}</Text>
+              <Text variant="body-sm">{t(TIER_KEYS[id].name)}</Text>
               <Text variant="row-meta">{t(TIER_KEYS[id].price)}</Text>
             </View>
             <Text variant="row-meta" tone="subtle">

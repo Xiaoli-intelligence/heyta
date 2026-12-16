@@ -75,7 +75,16 @@ it('小字号保留辅助文字下限，大字号也覆盖导航，反复切换�
   for (const scale of ['compact', 'large', 'compact'] as const) applyAppearance({ ...style, scale }, 'dark');
   const ui = resolveHeytaUiTheme({ appearance: style, scheme: 'dark' });
   expect(ui.text['row-title'].fontSize).toBeCloseTo(14.08);
+  expect(ui.text['body-sm'].fontSize).toBe(13);
   expect(ui.text['row-meta'].fontSize).toBe(12);
   expect(ui.text['tab-label'].fontSize).toBe(11);
   expect(document.documentElement.style.getPropertyValue('--ht-font-size-base')).toBe('0.88rem');
+});
+
+it('区块和提示标题默认使用中等字重，自定义外观保留层级', () => {
+  for (const scheme of ['dark', 'light'] as const) {
+    const theme = resolveHeytaUiTheme({ scheme, appearance: DEFAULT_APPEARANCE });
+    expect(theme.text['section-title'].fontWeight).toBe('500');
+    expect(theme.text.headline.fontWeight).toBe('500');
+  }
 });

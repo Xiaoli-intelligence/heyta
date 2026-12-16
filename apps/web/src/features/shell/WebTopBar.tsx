@@ -33,7 +33,7 @@ export function WebTopBar({ title, leading, trailing, children, className }: Web
   return (
     <header className={className === undefined ? 'ht-header' : `ht-header ${className}`}>
       {leading}
-      <h1 className="ht-header__title">{title}</h1>
+      <h1 className="ht-header__title ht-type-detail-title">{title}</h1>
       {trailing}
       {children}
     </header>

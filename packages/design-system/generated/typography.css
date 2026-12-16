@@ -13,7 +13,7 @@
 
 .ht-type-section-title {
   font-size: var(--ht-font-size-base);
-  font-weight: var(--ht-font-weight-semibold);
+  font-weight: var(--ht-font-weight-medium);
   line-height: var(--ht-line-height-tight);
   letter-spacing: var(--ht-tracking-title);
 }
@@ -27,7 +27,7 @@
 
 .ht-type-headline {
   font-size: var(--ht-nav-app-bar-title-size);
-  font-weight: var(--ht-font-weight-semibold);
+  font-weight: var(--ht-font-weight-medium);
   line-height: var(--ht-line-height-tight);
   letter-spacing: var(--ht-tracking-body);
 }

@@ -19,7 +19,7 @@ function Choices<T extends string>({ label, values, current, onChange, text, gro
 }) {
   return (
     <div className="ht-settings__preference-row">
-      <h3 className="ht-settings__h3 ht-type-row-title">{label}</h3>
+      <h3 className="ht-settings__h3 ht-type-body-sm">{label}</h3>
       <div className="ht-settings__appearance-options" role="radiogroup" aria-label={label}>
         {values.map(value => (
           <label key={value} className="ht-settings__appearance-option ht-type-body-sm">
@@ -49,7 +49,7 @@ export function AppearanceSettings({ library, onChange, theme, failed }: {
   return (
     <>
       <div className="ht-settings__preference-row">
-        <h3 className="ht-settings__h3 ht-type-row-title">{t('web.settings.display.library')}</h3>
+        <h3 className="ht-settings__h3 ht-type-body-sm">{t('web.settings.display.library')}</h3>
         <div className="ht-settings__theme-actions">
           {library.saved.length > 0 && (
             <select aria-label={t('web.settings.display.library')} className={action} value={selected}

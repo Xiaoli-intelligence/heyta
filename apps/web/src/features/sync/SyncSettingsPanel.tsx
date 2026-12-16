@@ -172,13 +172,13 @@ export function SyncSettingsPanel({
               顺序由版面本身表达：状态条在上，凭据在下面的 fieldset 里。 */}
           {/* 共享那枚状态条骨架（`@heyta/ui`）。Provider 由 Web 壳提供。
               `signedIn` 外层已经判过一次，这里不再写 else 分支（那段 else 永远不可达）。 */}
-          <HeytaUiProvider>
+          {upload.displayStatus.kind !== 'error' && <HeytaUiProvider>
             <SyncStatusBar
               status={upload.displayStatus}
               labels={{ status: () => upload.label }}
               testID="sync-status-bar"
             />
-          </HeytaUiProvider>
+          </HeytaUiProvider>}
           {/*
             R7「我的数据到哪了」：待上传条数 + 上次成功同步，两个都是**本地读数**
             （零网络）。不加卡片、不加图表 —— 这一节回答的是"我现在安全吗"，
@@ -212,7 +212,7 @@ export function SyncSettingsPanel({
           */}
           {signedIn && upload.displayStatus.kind === 'error' ? (
             <SettingsNotice
-              title={t('web.settings.syncUx.errorTitle')}
+              title={<span data-testid="sync-status-bar">{upload.showRejection ? upload.label : t('web.settings.syncUx.errorTitle')}</span>}
               tone="danger"
               live
               testId="sync-status-error"

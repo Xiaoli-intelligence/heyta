@@ -254,8 +254,7 @@
   border-radius: var(--ht-radius-sm);
   background: transparent;
   color: var(--ht-color-foreground);
-  font: inherit;
-  line-height: var(--ht-line-height-normal);
+  font-family: inherit;
 }
 
 .ht-row-menu__icon { flex: 0 0 auto; }
@@ -303,13 +302,13 @@
   color: var(--ht-color-foreground);
 }
 
-.ht-detail-header__btn--active,
+.ht-detail-header .ht-btn.ht-detail-header__btn--active,
 .ht-detail-header__btn[aria-pressed='true'] {
   background: transparent;
   color: var(--ht-color-primary);
 }
 
-.ht-detail-header__btn--late {
+.ht-detail-header .ht-btn.ht-detail-header__btn--late {
   background: transparent;
   color: var(--ht-color-danger);
 }
@@ -330,15 +329,15 @@
 }
 
 .ht-detail-header__priority--1 {
-  color: var(--ht-color-primary);
+  color: var(--ht-color-priority-low);
 }
 
 .ht-detail-header__priority--2 {
-  color: var(--ht-color-warning);
+  color: var(--ht-color-priority-medium);
 }
 
 .ht-detail-header__priority--3 {
-  color: var(--ht-color-danger);
+  color: var(--ht-color-priority-high);
 }
 
 .ht-detail-header__priority-select {
@@ -613,3 +612,5 @@
   .ht-row-menu__quick button,
   .ht-row-menu__item { min-block-size: var(--ht-touch-target-min); }
 }
+
+.ht-content .ht-overdue-action { color: var(--ht-color-primary); }

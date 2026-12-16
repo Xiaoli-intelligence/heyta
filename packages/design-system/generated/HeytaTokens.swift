@@ -325,7 +325,7 @@ enum HeytaTokens {
     static let colorSurfaceRaised: String = "#131e33"
     static let colorSurfaceSunken: String = "#080e1a"
     static let colorGroupedBackground: String = "#000000"
-    static let colorForeground: String = "#f1f5f9"
+    static let colorForeground: String = "#e2e8f0"
     static let colorForegroundMuted: String = "#cbd5e1"
     static let colorForegroundSubtle: String = "#94a3b8"
     static let colorForegroundInverse: String = "#020617"

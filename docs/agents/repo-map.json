@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-16 17:21:18",
+ "generated_at": "2026-12-16 22:33:07",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "212b0d67c405fc0d832b15d215130d08ed8ea096bef6780712a2207a79605276",
- "file_count": 4104,
- "total_bytes": 54407041,
+ "tree_hash": "236b42fb845319bf20c2bcca5a046806c502ae8306d9411f42e7a1eb9cdf49bd",
+ "file_count": 4072,
+ "total_bytes": 54119325,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2316,
+  "TS": 2303,
   "TSX": 632,
-  "JS": 546,
+  "JS": 527,
   "C": 20,
   "Swift": 71,
   "Python": 196,
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1482,
-   "bytes": 15679255,
+   "files": 1449,
+   "bytes": 15367848,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1066,
-   "bytes": 15572141,
+   "bytes": 15587689,
    "can_edit": "查项目约定"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
    "dir": "e2e",
-   "files": 254,
-   "bytes": 2864134,
+   "files": 255,
+   "bytes": 2872277,
    "can_edit": "查项目约定"
   },
   {
@@ -128,23 +128,23 @@
  "hubs": [
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 540
+   "imported_by": 519
   },
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 531
+   "imported_by": 519
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 326
+   "imported_by": 317
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 269
+   "imported_by": 258
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 262
+   "imported_by": 250
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -156,15 +156,15 @@
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 162
+   "imported_by": 163
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 154
+   "imported_by": 152
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 142
+   "imported_by": 141
   },
   {
    "file": "apps/web/src/features/sync/store.ts",

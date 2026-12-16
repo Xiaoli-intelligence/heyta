@@ -26,12 +26,11 @@
 
 import {
   computeCountdown,
-  formatCompactDate,
-  formatCompactLocalDate,
   type CountdownUrgency,
   type Task,
 } from '@heyta/domain';
 
+import { rowScheduleText } from '@heyta/app-host';
 import type { Translate } from '../i18n/translate';
 
 /** 两种呈现读的是**同一个** `dueDate` 字段，只是换了说法。 */
@@ -91,9 +90,8 @@ export function toDueDisplay(
     mode === 'countdown'
       ? // `remainingDays` 在 dueDate 存在时必为数字，这里只是不让类型裸露
         remainingText(countdown.remainingDays, t)
-      : task.dueDateLocal !== undefined
-        ? formatCompactLocalDate(task.dueDateLocal, now)
-        : formatCompactDate(task.dueDate!, now);
+      : rowScheduleText(task, now);
+  if (!text) return null;
 
   return { text, urgency: countdown.urgency, overdue: countdown.overdue };
 }

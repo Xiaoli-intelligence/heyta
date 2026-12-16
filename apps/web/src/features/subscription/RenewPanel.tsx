@@ -225,12 +225,12 @@ export function RenewPanel({
             块头只有一句"选一档"+一句"怎么计费"，然后就是两档卡片。
           */}
           <div className="ht-settings__sub-block-head">
-            <p className="ht-settings__h3">
-              {t('web.subscription.plans.title')}
+            <p className="ht-settings__h3 ht-type-body-sm">
+              {t(entitled ? 'web.subscription.renew.tierTitle' : 'web.subscription.plans.title')}
               {/* 计费规则（一次性 30 天 / 不自动扣款）是"这怎么算"，不是状态 —— 进 `?`。 */}
               <SettingsInfoTip
                 testId="tip-subscription-plans"
-                label={t('web.subscription.plans.title')}
+                label={t(entitled ? 'web.subscription.renew.tierTitle' : 'web.subscription.plans.title')}
                 text={t('web.subscription.plans.hint')}
               />
             </p>
@@ -238,7 +238,7 @@ export function RenewPanel({
 
           <fieldset className="ht-settings__sub-plans" data-testid="renew-tier">
             {/* legend 只给读屏：两档卡片已经各写了自己的名字。 */}
-            <legend className="sr-only">{t('web.subscription.plans.title')}</legend>
+            <legend className="sr-only">{t(entitled ? 'web.subscription.renew.tierTitle' : 'web.subscription.plans.title')}</legend>
             {CHECKOUT_TIERS.map((id) => (
               <label key={id} className="ht-settings__sub-plan" data-checked={tierId === id ? 'true' : undefined}>
                 <span className="ht-settings__sub-plan-top">

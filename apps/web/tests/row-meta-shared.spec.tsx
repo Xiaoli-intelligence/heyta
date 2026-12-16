@@ -272,7 +272,7 @@ describe('A. web 的行元信息槽渲染出的就是共享 TaskBadges', () => {
     const t = task({ dueDate: NOW + DAY_MS });
     const actual = mount(<TaskRowMeta row={rowOf(t)} mode="date" now={NOW} />);
     const expected = mount(
-      <TaskBadges testID="task-meta" list={INBOX_ZH} due={{ text: '09-26', overdue: false }} />,
+      <TaskBadges testID="task-meta" list={INBOX_ZH} due={{ text: '09-26 12:00', overdue: false }} />,
     );
     expect(metaHtml(actual)).toBe(metaHtml(expected));
   });
@@ -680,5 +680,16 @@ describe('E. 行上的清单归属：判断只有一份，两端各喂一次', (
     expect(en('web.organize.inbox')).toBe(en('mobile.detail.project.inbox'));
     expect(zh('web.organize.inbox')).toBe(INBOX_ZH);
     expect(en('web.organize.inbox')).toBe(INBOX_EN);
+  });
+});
+
+describe('任务行让标题先于状态', () => {
+  it('昨天截止的低优先级任务保留日期和读屏语义，省略警告图形', () => {
+    const item = task({ projectId: 'gone', dueDate: NOW - DAY_MS, priority: Priority.Low });
+    const el = mount(<TaskRowMeta row={rowOf(item)} mode="date" now={NOW} />);
+    const meta = el.querySelector('[data-testid="task-meta"]')!;
+    expect(meta.querySelector('svg')).toBeNull();
+    expect(meta.querySelector('[aria-label*="已过期"]')?.textContent).toBe('09-24 12:00');
+    expect(meta.querySelector('[data-testid="task-priority-label"]')?.textContent).toBe('低优先级');
   });
 });

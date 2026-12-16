@@ -49,9 +49,9 @@ export const TASK_ROW_SHAPE = {
   /** 列表里**行与行之间**的间距（属于列表容器，与行的内部几何同一处登记）。 */
   listGap: 'space.2',
   /** 勾选框的视觉尺寸（**不是**触控区，见下）。 */
-  checkboxSize: 'size.checkbox',
-  /** 勾选框圆角：**圆形**（对齐 Apple 提醒事项；完成态为实心圆带勾）。 */
-  checkboxRadius: 'radius.full',
+  checkboxSize: 'icon.sm',
+  /** 随外观方案调整的圆角方框。 */
+  checkboxRadius: 'radius.sm',
   /** 勾选框描边宽度。 */
   checkboxBorderWidth: 'border-width.thin',
   /**
@@ -71,7 +71,7 @@ export const TASK_ROW_SHAPE = {
 /** 一行里每一段文字用哪条**语义文字样式**（`typography.ts` 的 `TEXT_STYLES`）。 */
 export const TASK_ROW_TEXT = {
   /** 任务标题。全应用最高频的样式。 */
-  title: 'row-title',
+  title: 'body-sm',
   /** 截止 / 优先级 / 重复这些次要信息。 */
   meta: 'row-meta',
   /** 勾选框里那个勾的字号。 */

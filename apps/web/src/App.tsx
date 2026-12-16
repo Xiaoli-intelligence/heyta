@@ -2229,7 +2229,7 @@ export function App(): React.JSX.Element {
       return (
         <input
           data-testid={`task-row-title-input-${row.id}`}
-          className="ht-row__title-input"
+          className="ht-row__title-input ht-type-body-sm"
           aria-label={t('web.ai.capture.field.titleAria')}
           autoFocus
           defaultValue={row.title}
@@ -4121,6 +4121,7 @@ export function App(): React.JSX.Element {
                               aria-label={t('web.tasks.group.postponeAria', {
                                 count: group.tasks.length,
                               })}
+                              className="ht-overdue-action"
                               data-testid="task-group-postpone"
                             >
                               {t('web.tasks.group.postpone')}

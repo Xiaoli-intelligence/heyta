@@ -1012,7 +1012,7 @@
   --ht-color-grouped-background: #000000;
   --ht-color-overlay: rgb(2 6 23 / 0.7);
 
-  --ht-color-foreground: var(--ht-slate-100);
+  --ht-color-foreground: var(--ht-slate-200);
   /* 暗色同一条梯子**上移一级**：subtle 原为 slate-500，在 `color.surface`
      (#0d1526) 上只有 **3.83:1**、页面底 4.24:1 —— 同样过不了 4.5。
      现在 muted slate-300 = 12.27，subtle slate-400 = 7.11。 */

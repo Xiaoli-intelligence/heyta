@@ -87,9 +87,10 @@ export function SubscriptionPanel({ active = true }: { active?: boolean }): Reac
         data-testid="subscription-status"
       >
         <div className="ht-settings__sub-status-main">
-          <span className="ht-settings__sub-dot" aria-hidden="true" />
           <div className="ht-settings__sub-status-text">
+            <span className="ht-type-row-meta">{t('web.subscription.status.title')}</span>
             <p className="ht-settings__sub-status-title">
+              <span className="ht-settings__sub-dot" aria-hidden="true" />
               {view.title}
               {/* 「这代表什么」+「到期不删数据」两句话都进 `?`（2026-10-24 禁令）。 */}
               <SettingsInfoTip
@@ -240,8 +241,7 @@ function statusView(input: {
           }
         : {
             tone: 'muted',
-            title: t('web.subscription.status.none'),
-            hint: t('web.subscription.status.noneHint'),
+            title: t('web.subscription.status.checking'),
           };
   }
 }

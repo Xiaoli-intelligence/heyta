@@ -113,7 +113,7 @@ export const zhCN = {
   'common.sync.error.undecryptablePage': '这一页数据全部用当前口令解不开，同步已暂停，没有跳过任何历史 —— 多半是端到端加密口令与服务器上的数据不匹配，请核对口令后重新同步',
   'common.sync.error.payloadModeMismatch': '这个账号已经关掉了端到端加密，服务器上却还留着加密的历史数据 —— 同步已暂停，没有跳过任何内容。请在设置里重新开启端到端加密并完成迁移，或联系我们。',
   'common.sync.error.libraryOwnerMismatch': '这台设备上的数据属于另一个账号，已停止同步。本地数据没有被改动。',
-  'common.sync.error.uploadRejected': '有改动被服务端拒绝了，它们不在云端 —— 已停止重传，请查看同步详情',
+  'common.sync.error.uploadRejected': '被服务端拒绝的改动只保留在本机，已停止重传。',
   /**
    * `reason === 'unauthorized'`：这枚访问令牌被服务端拒了（401/403）。
    *
@@ -387,9 +387,9 @@ export const zhCN = {
   'landing.pricing.hostedAi.regionCny': '大陆',
   'landing.pricing.hostedAi.regionUsd': '海外',
   'landing.pricing.hostedAi.body': '上面这一档的全部，加上我们的云端 AI。注意：这一步会把内容发到我们的服务器，它不受端到端加密保护。',
-  'landing.pricing.hostedAi.feature1': '上面这一档的全部',
+  'landing.pricing.hostedAi.feature1': '包含官方托管的全部功能',
   'landing.pricing.hostedAi.feature2': '云端 AI，每月 300 次',
-  'landing.pricing.hostedAi.feature3': '自带端点的 AI 不受影响，仍然免费、不限次',
+  'landing.pricing.hostedAi.feature3': '自带端点仍可免费使用，不限次',
   'landing.pricing.hostedAi.cta': '立即订阅',
   /*
    * 「没配应用地址」那一态的那行字（`PaidCard` 只在 `subscriptionHref() === null` 时用它）。
@@ -1160,7 +1160,7 @@ export const zhCN = {
   // 但唯一调用点是 AI 拆解与 AI 估时。数据层是通的（备注会被导出、会同步），
   // 缺的只是"用户自己能不能写"这一米。见 `features/tasks/NoteEditor.tsx` 文件头。
   'web.note.toggle': '备注',
-  'web.note.placeholder': '写点什么（支持 Markdown）',
+  'web.note.placeholder': '描述',
   'web.note.a11y.edit': '编辑「{title}」的备注',
   'web.note.hint': '离开输入框时自动保存',
   // ── 回收站 ──
@@ -3334,20 +3334,20 @@ export const zhCN = {
   //    那几条已被 `check:pricing` 钉住的词条 —— 同一个事实一个来源，不在这里抄。
   'web.subscription.page.title': '订阅',
   'web.subscription.status.title': '当前状态',
-  'web.subscription.status.none': '还没有订阅官方托管',
-  'web.subscription.status.noneHint': '软件本体免费。订阅只买"我们替你运维那台同步服务器"这件事。',
+  'web.subscription.status.none': '尚未配置托管同步',
+  'web.subscription.status.noneHint': '本地任务可继续使用。',
   'web.subscription.status.entitled': '官方托管同步已开通',
-  'web.subscription.status.entitledHint': '任务数据仍然是密文，我们打不开。',
+  'web.subscription.status.entitledHint': '默认情况下，服务器可读取同步内容。你可以在「数据与同步」中开启端到端加密。',
   'web.subscription.status.until': '有效期到 {time}',
   'web.subscription.status.expired': '订阅已于 {time} 到期',
   'web.subscription.status.refused': '服务端没有放行这台设备的托管同步',
   'web.subscription.status.unavailable': '暂时读不到订阅状态',
-  'web.subscription.status.unavailableHint': '读不到不影响下面的购买入口 —— 下单那一步会重新问服务端。',
+  'web.subscription.status.unavailableHint': '检查网络连接后刷新。',
   'web.subscription.status.checking': '正在读取…',
   'web.subscription.status.refresh': '刷新',
-  'web.subscription.status.localData': '到期不会删任何数据：任务、清单和设置始终在这台设备上。',
-  'web.subscription.plans.title': '选一档',
-  'web.subscription.plans.hint': '一次性购买 30 天，叠加在当前到期日之后；不会自动扣款。',
+  'web.subscription.status.localData': '订阅到期后，本机任务、清单和设置仍然保留。',
+  'web.subscription.plans.title': '选择购买方案',
+  'web.subscription.plans.hint': '一次购买 30 天，不自动续费。已有订阅将从到期日顺延。',
   'web.subscription.coupon.toggle': '有促销码？',
   'web.subscription.footnote.title': '关于收费',
   'web.subscription.footnote.selfHost': '自托管永久免费：同一套客户端，配上你自己的服务器就行，不限设备、不校验时长。',
@@ -3355,7 +3355,7 @@ export const zhCN = {
   'web.subscription.footnote.pricingLink': '打开价格页',
   'web.subscription.renew.title': '托管同步续费',
   'web.subscription.renew.intro': '一次性购买 30 天，直接叠加在你当前的到期日之后；不会自动扣款，到期了数据也一个字都不动。',
-  'web.subscription.renew.tierTitle': '买哪一档',
+  'web.subscription.renew.tierTitle': '选择续费方案',
   'web.subscription.renew.couponPlaceholder': '促销码（可选）',
   // 行里的标签与输入框的占位文字**不能是同一句**：两行一模一样的字看起来像
   // 把标签写了两遍，而占位文字这一格是空的（2026-10-24 实拍）。
@@ -3397,12 +3397,12 @@ export const zhCN = {
    * 「我不用你们的云，这软件还能不能用」—— 这句必须留。
    */
   'mobile.subscription.lead': '软件本体自托管永久免费。',
-  'mobile.subscription.plans.hint': '一次性购买 30 天，叠加在当前到期日之后；不会自动扣款。',
+  'mobile.subscription.plans.hint': '一次购买 30 天，不自动续费。已有订阅将从到期日顺延。',
   'mobile.subscription.footnote': '订阅只买"我们替你运维那台同步服务器"这件事；到期不会删任何数据，任务、清单和设置始终在这台设备上。',
   'mobile.subscription.renew.subscribe': '订阅这一档',
   'mobile.subscription.entry.hint': '官方托管同步的订阅与续费',
   'mobile.entitlement.renew.action': '下单续费',
-  'mobile.entitlement.renew.tierTitle': '买哪一档',
+  'mobile.entitlement.renew.tierTitle': '选择购买方案',
   'mobile.entitlement.renew.busy': '正在下单…',
   'mobile.entitlement.renew.opened': '已为你打开付款页',
   'mobile.entitlement.renew.payHint': '如果微信没有自动打开，复制这条链接后用手机浏览器打开它。',
@@ -4386,7 +4386,7 @@ export const zhCN = {
   // 🔴 在它之前移动端**没有备注输入框**：`Task.note` 与 `setNote` 都在，
   // 但唯一调用点是 AI（拆解 checklist / 估时写时长）—— 用户自己写不了。
   'mobile.detail.field.note': '备注',
-  'mobile.detail.note.placeholder': '写点什么（支持 Markdown）',
+  'mobile.detail.note.placeholder': '描述',
   'mobile.detail.note.hint': '离开输入框或关闭面板时保存',
   'mobile.detail.field.dueDate': '截止日期',
   'mobile.detail.field.repeat': '重复',

@@ -86,10 +86,8 @@
   justify-content: space-between;
   gap: var(--ht-space-3);
   flex-wrap: wrap;
-  padding: var(--ht-space-3) var(--ht-space-4);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
-  border-radius: var(--ht-radius-md);
-  background: var(--ht-color-background);
+  padding-block-end: var(--ht-space-3);
+  border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
 }
 
 .ht-settings__sub-status-main {
@@ -100,6 +98,7 @@
 }
 
 .ht-settings__sub-status-text {
+  color: var(--ht-color-foreground-muted);
   display: flex;
   flex-direction: column;
   gap: var(--ht-space-1);
@@ -133,6 +132,12 @@
 
 /* ② 方案卡：**两列**，选中那一列整卡染色 + 主色描边。
    ⚠️ 不用阴影表达选中（本仓的层次约定是"浮层才用阴影"）。 */
+.ht-settings--subscription .ht-settings__sub-buy {
+  padding: 0;
+  border: 0;
+  gap: var(--ht-space-3);
+}
+
 .ht-settings__sub-block-head {
   display: flex;
   flex-direction: column;
@@ -141,7 +146,7 @@
 
 .ht-settings__sub-plans {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--ht-space-2);
   margin: 0;
   padding: 0;
@@ -154,7 +159,7 @@
   flex-direction: column;
   gap: var(--ht-space-2);
   min-inline-size: 0;
-  padding: var(--ht-space-3) var(--ht-space-4);
+  padding: var(--ht-space-2) var(--ht-space-3);
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
   border-radius: var(--ht-radius-md);
   background: var(--ht-color-surface);
@@ -172,13 +177,17 @@
 
 .ht-settings__sub-plan-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--ht-space-2);
   min-inline-size: 0;
 }
 
 .ht-settings__sub-plan-name {
-  font-weight: var(--ht-font-weight-semibold);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ht-space-1);
+  font-weight: var(--ht-font-weight-medium);
   color: var(--ht-color-foreground);
 }
 
@@ -192,9 +201,11 @@
 .ht-settings__sub-plan-features {
   display: flex;
   flex-direction: column;
+  font-size: var(--ht-font-size-md);
+  line-height: var(--ht-line-height-normal);
   gap: var(--ht-space-1);
   margin: 0;
-  padding-inline-start: var(--ht-space-4);
+  padding-inline-start: var(--ht-space-6);
   color: var(--ht-color-foreground-muted);
 }
 
@@ -248,10 +259,4 @@
   gap: var(--ht-space-2);
   padding-block-start: var(--ht-space-4);
   border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
-}
-
-@media (max-width: 48rem) {
-  .ht-settings__sub-plans {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
