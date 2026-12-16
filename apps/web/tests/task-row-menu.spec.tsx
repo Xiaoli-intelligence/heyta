@@ -1,19 +1,4 @@
-/**
- * 任务行的右键菜单（行操作 UX 重设计，2026-11）
- * ============================================
- *
- * 这一单把行尾那枚「⋯ 更多」的**九项编辑面板**换掉：一级菜单只剩两枚
- * （打开详情 / 删除），其余全部搬进详情面。判据因此分两层：
- *
- *   · **D 族**（危险档）：`resolveDangerTier` 判成 `undo` 时直删 + 撤销回执、
- *     判成 `popconfirm` 时就地二次确认 —— 两档都由**共享判定**给出，
- *     本文件钉的是"组件真的按那个档位做了"（不是"组件自己又判了一遍"）。
- *   · **P 族**（结构）：一级只有两枚、危险项在分隔线之后、行尾不再挂编辑器、
- *     而面单在两个落点都能画 —— 这四条合起来回答"能力没有减少一条"。
- *
- * ⚠️ 这里**不**测坐标、阴影、毛玻璃那一类：它们归真浏览器（`e2e/`）与设计系统，
- * 而 jsdom 里量出来的几何是 0，写一条在 0 上成立的断言等于给自己发免死金牌。
- */
+/** 对象菜单最小集、快捷操作共用的写入端、键盘焦点和删除分级。完整旅程见 task-actions-journey。 */
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { readFileSync } from 'node:fs';
@@ -132,25 +117,8 @@ describe('置顶这一项（B5，2026-11-04 滴答对齐）', () => {
     expect(menu().querySelector('[data-testid="task-row-menu-pin"]')).toBeNull();
   });
 });
-/*
- * R1 收敛（B 包，2026-11-06）：**单值字段的编辑落点只剩字段层一处。**
- *
- * 这一族替换掉原来的 B1 / B4 / B3(选取) / B3(新建) 共 10 条用例。说清三件事：
- *
- * 1. **删掉的是哪些、为什么**：`priority` / `moveToProject` / `tags` 三个子菜单从
- *    **行菜单**里删掉了（`packages/ui/src/task-list/row-actions.ts` 的 `ROW_ACTION_IDS`
- *    11 → 9）。它们是**单值字段**，按 J1「作用域决定层」归**字段层**
- *    （`TaskDetailCard` 的 `PriorityField` / `OrganizerField`），留在对象层的行菜单里
- *    就是同一个字段的第二个编辑落点 —— 入口表那三行的处置写 `收敛` 就是这笔债。
- * 2. **原来那 10 条钉的是什么**：它们钉"行菜单里这三个子菜单点了会把意图发出去"。
- *    那在那个形状下是对的，而**形状本身被决定改掉**了 ⇒ 判据的对象消失。
- *    这不是"为了让测试变绿而改测试"（AGENTS §6 第 3 条）：能力没有减少，
- *    减少的是落点数量；新的判据（下面第二组）钉的是"**只剩一处**"。
- * 3. **现在由谁来保证**：行菜单侧——这组第一条（三个 testid 一个都不许有）；
- *    面单侧——第二组（每个字段恰好一个可交互调用点，出现第二个就红）。
- */
-describe('R1 收敛：行菜单不再提供字段编辑（优先级 / 移动到 / 标签）', () => {
-  it('三个子菜单的触发器与选项一个都不在了（能力在面单，这里只留对象层动作）', () => {
+describe('宿主未提供任务上下文时不暴露无法使用的字段操作', () => {
+  it('对象菜单不挂空的字段面板', () => {
     mount({
       wire: {
         onAddSubtask: vi.fn(),
@@ -197,29 +165,23 @@ describe('R1 收敛：行菜单不再提供字段编辑（优先级 / 移动到 
   });
 });
 
-/*
- * R1 的**正面判据**：面单里对同一字段只许有一处可交互的编辑落点。
- *
- * 🔴 为什么读源码形状而不是渲染：`TaskDetailCard` 的一个字段可能有多个**只读**渲染点
- * （chips、徽标），而"可交互的调用点"在 DOM 上未必能区分（同一个 `select` 被复用两次
- * 也是两种形状）。这里数的是"这个组件**自己**把意图交给 store 的次数" ——
- * 它恰好等于"用户能从这个面上改这个字段的地方有几处"。
- * 出现第二个 ⇒ 红，且红在具体字段上（不是"某个文件里多了点什么"）。
- */
-describe('R1 正面判据：面单里每个单值字段只有一处编辑落点', () => {
-  const source = () =>
-    readFileSync(join(process.cwd(), 'src/features/tasks/TaskDetailCard.tsx'), 'utf8');
-
+describe('R1 详情、快捷菜单和二级面板共用字段写入端', () => {
+  const source = (file: string) => readFileSync(join(process.cwd(), 'src/features/tasks', file), 'utf8');
   it.each([
-    ['优先级', 'store.setPriority('],
-    ['清单归属', 'store.moveToProject('],
-    ['标签', 'store.setTags('],
-  ])('「%s」在 TaskDetailCard 里恰好 1 个调用点', (_label, needle) => {
-    const hits = source().split(needle).length - 1;
-    expect(hits, `${needle} 出现 ${String(hits)} 次（应恰好 1 次）：第二个落点就是 R1 的债`).toBe(1);
+    ['setPriority', 'pickPriority', 'TaskQuickActions.tsx'],
+    ['moveToProject', 'move', 'TaskFieldPanel.tsx'],
+    ['setTags', 'setTagIds', 'TaskFieldPanel.tsx'],
+    ['setDueDate', 'setDue', 'TaskQuickActions.tsx'],
+  ])('%s 只有一个写入点，两个界面都接到它', (method, action, panel) => {
+    const setter = '.' + method + '(';
+    expect(source('task-field-actions.ts').split(setter)).toHaveLength(2);
+    for (const file of ['TaskDetailCard.tsx', panel]) {
+      expect(source(file)).not.toContain(setter);
+      expect(source(file)).toContain('taskFieldActions(task.id)');
+      expect(source(file)).toContain('.' + action);
+    }
   });
 });
-
 
 describe('一级菜单只有两枚（P 族）', () => {
   it('P1 打开详情 + 删除，没有第三枚 —— "点开之后项数很少"是判据不是口号', () => {

@@ -1,0 +1,63 @@
+.ht-detail-relations__children {
+  max-block-size: calc(3 * var(--ht-touch-target-min));
+  overflow-y: auto;
+}
+
+.ht-detail-relations__children:empty {
+  display: none;
+}
+
+.ht-detail-relations__child,
+.ht-detail-relations__dependency {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  min-block-size: var(--ht-touch-target-min);
+  font: inherit;
+  font-size: var(--ht-font-size-sm);
+}
+
+.ht-detail-relations__child {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+  color: var(--ht-color-foreground);
+  border-radius: var(--ht-radius-md);
+  padding-inline: var(--ht-space-2);
+}
+
+.ht-detail-relations__child:hover {
+  background: var(--ht-color-hover);
+}
+
+.ht-detail-relations__child > span,
+.ht-detail-relations__dependency > span {
+  flex: 1;
+  min-inline-size: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+/* 窄屏保留工具栏和当前编辑区，长备注、子项分别滚动。折起建议但保留其撤销状态。 */
+.ht-row-menu__dialog .ht-app__detail-task:has(.ht-detail-popover--bottom) {
+  min-block-size: 0;
+}
+
+.ht-row-menu__dialog .ht-app__detail-task:has(.ht-detail-popover--bottom) .ht-detail-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+}
+
+.ht-row-menu__dialog .ht-app__detail-task:has(.ht-detail-popover--bottom) .ht-detail-plan {
+  display: none;
+}
+
+.ht-row-menu__dialog .ht-detail-popover--bottom {
+  flex: none;
+  max-block-size: 45dvh;
+  overflow-y: auto;
+}

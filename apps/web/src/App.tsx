@@ -63,6 +63,7 @@ import {
   resolveTags,
   Quadrant,
   isAbandoned,
+  isLive,
   isPinned,
   suppressedPreferenceIds,
   toLocalDate,
@@ -234,9 +235,13 @@ import { GrowthView } from './features/motivation/GrowthView.js';
 import { CountdownView } from './features/countdown/CountdownView.js';
 import { NotesView } from './features/notes/NotesView.js';
 import { NoteDraftProvider, NoteEditorCard } from './features/notes/NoteEditorCard.js';
-import { createTaskPlanner } from '@heyta/app-host';
+import { createTaskPlanner, snapshotSchedule, scheduleMatches } from '@heyta/app-host';
 import { DaySuggestions, PlanPreviewContext, type PlanPreview } from './features/tasks/TaskPlanning.js';
-import { TaskDetailCard } from './features/tasks/TaskDetailCard.js';
+import { useTouchMenu } from './lib/menu/useAnchoredLayer.js';
+import { useFocusStore } from './features/focus/store.js';
+import { taskFieldActions } from './features/tasks/task-field-actions.js';
+import { duplicateTask, startTaskFocus } from './features/tasks/task-context-commands.js';
+import { TaskDetailCard, type TaskRelationRequest } from './features/tasks/TaskDetailCard.js';
 import { useDetailPlacement } from './features/shell/detail-pane-visible.js';
 import { AnchoredMenu, MenuItem, MenuSection, MenuSeparator } from './lib/menu/AnchoredMenu.js';
 import { ReminderBadge } from './features/reminders/ReminderPanel.js';
@@ -1838,7 +1843,7 @@ export function App(): React.JSX.Element {
   // 搜索从任意视图进入任务列表。用目标视图的栏位决定详情落点。
   const [revealTaskId, setRevealTaskId] = useState<string | null>(null);
   const openTaskFromSearch = useCallback((taskId: string) => {
-    const task = store.entities.tasks[taskId];
+    const task = useTaskStore.getState().entities.tasks[taskId];
     if (!task) return;
     clearBulkSelection();
     setAssistantExpanded(false);
@@ -1846,7 +1851,7 @@ export function App(): React.JSX.Element {
     goToFilter(taskSearchDestination(task, store.filter, visible));
     openTask(taskId, detailColumnShown);
     setRevealTaskId(taskId);
-  }, [clearBulkSelection, detailColumnShown, goToFilter, openTask, store.entities.tasks, store.filter, visible]);
+  }, [clearBulkSelection, detailColumnShown, goToFilter, openTask, store.filter, visible]);
 
   // 用目标列表实际渲染的分组定位，只展开命中项所在的组。
   useLayoutEffect(() => {
@@ -2293,10 +2298,16 @@ export function App(): React.JSX.Element {
    * 入口换成右键菜单之后**抽出来共用一份** —— 两个入口各写一遍回执，
    * 迟早一个有一句、一个没有（`check:undo-receipt` R2 钉的就是这档）。
    */
+  const [actionFailed, setActionFailed] = useState(false);
+  const toggleTask = (taskId: string) => {
+    setActionFailed(false);
+    void store.toggleComplete(taskId).catch(() => setActionFailed(true));
+  };
   const deleteTaskWithReceipt = useCallback(
     (taskId: string) => {
       const title = store.entities.tasks[taskId]?.title ?? '';
-      void store.deleteTask(taskId).then(() => {
+      return store.deleteTask(taskId).then(() => {
+        setDetailDialogOpen(false);
         setUndoAction({
           label: t('web.feedback.undo.task', { title }),
           run: async () => {
@@ -2335,16 +2346,27 @@ export function App(): React.JSX.Element {
    * 🔴 **右键不做任何选中**：它只开菜单。改选中会让右侧详情列跳走，
    * 而用户可能只是想删掉那条、继续看原来那条。
    */
-  const [rowMenu, setRowMenu] = useState<{ taskId: string; x: number; y: number } | null>(null);
+  const [relationRequest, setRelationRequest] = useState<TaskRelationRequest>();
+  const [rowMenu, setRowMenu] = useState<{
+    taskId: string; x: number; y: number; trigger: HTMLElement; owner?: HTMLElement;
+  } | null>(null);
+  useLayoutEffect(() => {
+    if (!rowMenu?.owner) return;
+    const owner = rowMenu.owner;
+    owner.dataset.taskContext = 'active';
+    return () => { delete owner.dataset.taskContext; };
+  }, [rowMenu]);
 
   /** 从任一后代元素回溯到"这是哪一行"（`task-item-<id>` 是共享行唯一的稳定 handle）。 */
   const taskIdFromEventTarget = (target: EventTarget | null): { taskId: string; row: HTMLElement } | null => {
     if (!(target instanceof Element)) return null;
-    const row = target.closest('[data-testid^="task-item-"]');
+    if (target.closest('input, textarea, [contenteditable="true"]')) return null;
+    const prefixes = ['task-item-', 'kanban-card-', 'quadrant-row-', 'timeline-row-', 'timeline-bar-', 'timeline-lane-item-', 'calendar-agenda-task-', 'calendar-arrange-'];
+    const row = target.closest(prefixes.map(prefix => `[data-testid^="${prefix}"]`).join(','));
     if (!(row instanceof HTMLElement)) return null;
-    const testId = row.getAttribute('data-testid') ?? '';
-    const taskId = testId.slice('task-item-'.length);
-    return taskId === '' ? null : { taskId, row };
+    const id = row.dataset.testid ?? '';
+    const prefix = prefixes.find(value => id.startsWith(value));
+    return prefix && id.length > prefix.length ? { taskId: id.slice(prefix.length), row } : null;
   };
 
   const openRowMenuFromRow = useCallback((taskId: string, row: HTMLElement, x?: number, y?: number) => {
@@ -2353,7 +2375,9 @@ export function App(): React.JSX.Element {
      * 没有指针坐标（键盘那条通路）⇒ 落在这一行的**左下角**：
      * 菜单从行的位置长出来，读者仍然知道"这是哪一条的菜单"。
      */
-    setRowMenu({ taskId, x: x ?? rect.left, y: y ?? rect.bottom });
+    const trigger = row.querySelector<HTMLElement>('[data-testid^="task-row-"][tabindex],[data-testid^="timeline-open-task-"]') ??
+      (row.matches('button,[tabindex]') ? row : row.querySelector<HTMLElement>('button,[tabindex]')) ?? row;
+    setRowMenu({ taskId, x: x ?? rect.left, y: y ?? rect.bottom, owner: row, trigger });
   }, []);
 
   /**
@@ -2362,12 +2386,14 @@ export function App(): React.JSX.Element {
    * 与上面那条同一个状态、同一个菜单本体，只是锚点由调用方给（按钮自己的下沿）——
    * 这里没有行元素可回溯：详情列与窄档对话框都可能在屏幕上看不到那一行。
    */
-  const openRowMenuAt = useCallback((taskId: string, x: number, y: number) => {
-    setRowMenu({ taskId, x, y });
+  const openRowMenuAt = useCallback((taskId: string, anchor: { x: number; y: number }, trigger: HTMLButtonElement) => {
+    setRowMenu({ taskId, ...anchor, trigger });
   }, []);
 
+  const touchMenu = useTouchMenu<HTMLDivElement>(taskIdFromEventTarget, openRowMenuFromRow, bulkSelecting || !!rowMenu);
   const handleTaskContextMenu = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
+      if (bulkSelecting) return;
       const hit = taskIdFromEventTarget(event.target);
       if (hit === null) return;
       event.preventDefault();
@@ -2376,7 +2402,7 @@ export function App(): React.JSX.Element {
       const hasPointer = event.clientX !== 0 || event.clientY !== 0;
       openRowMenuFromRow(hit.taskId, hit.row, hasPointer ? event.clientX : undefined, hasPointer ? event.clientY : undefined);
     },
-    [openRowMenuFromRow],
+    [openRowMenuFromRow, bulkSelecting],
   );
 
   const handleTaskContentClick = useCallback(
@@ -2384,7 +2410,7 @@ export function App(): React.JSX.Element {
       const target = event.target;
       if (!(target instanceof Element)) return;
       const hit = taskIdFromEventTarget(target);
-      if (hit === null) return;
+      if (hit === null || !hit.row.dataset.testid?.startsWith('task-item-')) return;
       if (bulkSelecting) return;
       const onTitle = target.closest('[data-testid^="task-title-"]') !== null;
       if (onTitle && taskPaneWillShow && selectedTaskId === hit.taskId) {
@@ -2421,13 +2447,13 @@ export function App(): React.JSX.Element {
     (event: React.KeyboardEvent<HTMLDivElement>) => {
       // `ContextMenu` 是键盘上那枚菜单键；`Shift+F10` 是 Windows/Linux 的等价键。
       const wantsMenu = event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10');
-      if (!wantsMenu) return;
+      if (!wantsMenu || bulkSelecting) return;
       const hit = taskIdFromEventTarget(event.target);
       if (hit === null) return;
       event.preventDefault();
       openRowMenuFromRow(hit.taskId, hit.row);
     },
-    [openRowMenuFromRow],
+    [openRowMenuFromRow, bulkSelecting],
   );
 
   /**
@@ -2438,12 +2464,9 @@ export function App(): React.JSX.Element {
    * 菜单不是模态、壳不管这一格，所以由宿主补。
    */
   const closeRowMenu = useCallback(() => {
-    const taskId = rowMenu?.taskId;
-    setRowMenu(null);
-    if (taskId === undefined) return;
-    document
-      .querySelector<HTMLElement>(`[data-testid="task-item-${taskId}"] [data-testid="task-row-${taskId}"]`)
-      ?.focus();
+    if (!rowMenu) return;
+    setRowMenu(current => current === rowMenu ? null : current);
+    if (rowMenu.trigger.isConnected) rowMenu.trigger.focus({ preventScroll: true });
   }, [rowMenu]);
 
   // 栏回来了 / 换了视图 ⇒ 对话框自动退场，不留下两个都在画的同一张面单。
@@ -2468,8 +2491,9 @@ export function App(): React.JSX.Element {
       ? undefined
       : rowMenuTask.repeatRule;
   useEffect(() => {
-    if (rowMenu !== null && rowMenuTask === undefined) setRowMenu(null);
-  }, [rowMenu, rowMenuTask]);
+    if (rowMenu && (!rowMenuTask || !isLive(rowMenuTask) || rowMenuTask.purgedAt !== undefined ||
+      !rowMenu.trigger.isConnected)) setRowMenu(null);
+  }, [rowMenu, rowMenuTask, view, store.filter, detailDialogOpen]);
 
   /**
    * 直接子任务数 —— 危险档位的 `collateralImpact`。
@@ -2657,6 +2681,8 @@ export function App(): React.JSX.Element {
    * ⚠️ 它声明在这里而不是下面的 rail 段：搜索浮层的「快速跳转」列的**就是这张表**
    * （见 `quickActions`），而 `const` 没有提升 —— 放后面会撞 TDZ。
    */
+  const focusInUse = useFocusStore(s => s.state.phase !== 'idle');
+  const showFocus = view === 'focus' || focusInUse;
   const visibleMainTabs = useMemo(
     () =>
       VIEW_TABS.filter(
@@ -2665,9 +2691,9 @@ export function App(): React.JSX.Element {
           v.key !== 'trash' &&
           v.key !== 'kanban' &&
           // 「任务」与「搜索」常驻（不给关）；其余视图由功能模块开关决定。
-          (v.key === 'tasks' || v.key === 'search' || enabledModules.has(v.key as ShellModuleKey)),
+          (v.key === 'tasks' || v.key === 'search' || (v.key === 'focus' && showFocus) || enabledModules.has(v.key as ShellModuleKey)),
       ),
-    [enabledModules],
+    [enabledModules, showFocus],
   );
   /**
    * 切到一个视图（rail 的 tab、搜索里的「快速跳转」共用）。
@@ -3683,6 +3709,7 @@ export function App(): React.JSX.Element {
               用 `role="status"` 而不是 `alert`：它是"这一步没生效"的信息，
               不是在打断用户（`alert` 会强读，适合"已经出事了"那一档）。
             */}
+            {actionFailed && <span className="ht-settings__danger" role="alert">{t('web.rowMenu.failed')}</span>}
             {historyNotice === undefined ? null : (
               <span className="ht-settings__danger" role="status" data-testid="history-notice">
                 {t(historyNotice)}
@@ -3877,6 +3904,7 @@ export function App(): React.JSX.Element {
           className="ht-content"
           onClick={handleTaskContentClick}
           onDoubleClick={handleTaskContentDoubleClick}
+          {...touchMenu}
           onContextMenu={handleTaskContextMenu}
           onKeyDown={handleTaskRowKeyDown}
         >
@@ -4009,7 +4037,7 @@ export function App(): React.JSX.Element {
                         />
                         {!collapsedGroups.has(skey) && (
                           <ManualSortWrapper manual={manualSortActive} tasks={group.tasks} onSetOrder={(id, order) => useTaskStore.getState().setOrder(id, order)}>
-                            <TaskList tasks={group.tasks} sort={effectiveTaskSort} density={appearance.density} {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })} onOpenTask={openTask} activeTaskId={selectedTaskId} selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined} selectionMode={bulkSelecting} onToggleTask={(taskId) => { if (bulkSelecting) { toggleBulkSelection(taskId); } else { void store.toggleComplete(taskId); } }} labels={taskRowLabels} renderTitle={renderTaskTitle} renderMeta={renderTaskMeta} renderTrailing={renderTaskTrailing} renderSubline={renderTaskSubline} {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })} rowDividers testID={`task-list-section-${skey}`} />
+                            <TaskList tasks={group.tasks} sort={effectiveTaskSort} density={appearance.density} {...(manualRowWrapper === undefined ? {} : { renderRowWrapper: manualRowWrapper })} onOpenTask={openTask} activeTaskId={selectedTaskId} selectedTaskIds={bulkSelecting ? selectedTaskIds : undefined} selectionMode={bulkSelecting} onToggleTask={(taskId) => { if (bulkSelecting) { toggleBulkSelection(taskId); } else { toggleTask(taskId); } }} labels={taskRowLabels} renderTitle={renderTaskTitle} renderMeta={renderTaskMeta} renderTrailing={renderTaskTrailing} renderSubline={renderTaskSubline} {...(rowIconColorOf === undefined ? {} : { iconColorOf: rowIconColorOf })} rowDividers testID={`task-list-section-${skey}`} />
                           </ManualSortWrapper>
                         )}
                       </HeytaUiProvider>
@@ -4037,7 +4065,7 @@ export function App(): React.JSX.Element {
                   if (bulkSelecting) {
                     toggleBulkSelection(taskId);
                   } else {
-                    void store.toggleComplete(taskId);
+                    toggleTask(taskId);
                   }
                 }}
                 labels={taskRowLabels}
@@ -4133,7 +4161,7 @@ export function App(): React.JSX.Element {
                             if (bulkSelecting) {
                               toggleBulkSelection(taskId);
                             } else {
-                              void store.toggleComplete(taskId);
+                              toggleTask(taskId);
                             }
                           }}
                           labels={taskRowLabels}
@@ -4191,7 +4219,7 @@ export function App(): React.JSX.Element {
                 quick={searchResults.quick}
                 activeEntry={activeSearchEntry}
                 onToggleTask={(taskId) => {
-                  void store.toggleComplete(taskId);
+                  toggleTask(taskId);
                 }}
                 onOpenTask={(taskId) => {
                   // 点与 ↵ 走同一条分派（见 `openSearchEntry`）：两条路各自实现"打开"，
@@ -4246,7 +4274,7 @@ export function App(): React.JSX.Element {
               projects={projects.projects}
               onOpenTask={openTask}
               dueDisplay={dueDisplay}
-              onMoveTask={store.moveToProject}
+              onMoveTask={(taskId, projectId) => taskFieldActions(taskId).move(projectId)}
             />
           )}
           {contentView === 'habits' && <HabitsView paneInColumn={detailColumnShown} />}
@@ -4946,9 +4974,10 @@ export function App(): React.JSX.Element {
              🔴 备注编辑器的落点在**这一格**，所以行尾那颗备注 chip 在这一支成立时不渲染
              （`renderTaskTrailing` 里的 `noteInColumn`）—— 同一字段任何时刻只有一个所有者。 */
           <TaskDetailCard
-            onShowActions={(taskId, anchor) => {
-              openRowMenuAt(taskId, anchor.x, anchor.y);
-            }}
+            actionsOpen={rowMenu !== null}
+            relationRequest={relationRequest}
+            onRelationHandled={() => setRelationRequest(undefined)}
+            onShowActions={openRowMenuAt}
           />
         ) : null}
       </aside>
@@ -4973,63 +5002,63 @@ export function App(): React.JSX.Element {
 
       {rowMenu !== null && rowMenuTask !== undefined ? (
         <TaskRowMenu
+          key={rowMenu.taskId}
+          task={rowMenuTask}
+          fromDetail={!rowMenu.owner}
           taskId={rowMenu.taskId}
           taskTitle={rowMenuTask.title}
           childCount={rowMenuChildCount}
-          anchor={{ x: rowMenu.x, y: rowMenu.y }}
+          anchor={rowMenu}
           onClose={closeRowMenu}
           onOpenDetail={openTask}
           onDelete={deleteTaskWithReceipt}
-          /*
-            🔴 B 包 R1 收敛（2026-11-06）：行菜单里的「优先级 / 移动到 / 标签」三个子菜单
-            已经**删掉** —— 它们是同一个**单值字段**的第二个编辑落点，而字段层
-            （`TaskDetailCard` 的 `PriorityField` / `OrganizerField`）是它应该住的地方
-            （J1「作用域决定层」）。所以这一段的九条接线一并去掉：
-            能力没有减少（面单里都在），减少的是"这个字段到底在哪儿改"的歧义。
-            判据：`apps/web/tests/task-row-menu.spec.tsx` 的「面单是唯一编辑落点」那一组。
-          */
-          onAddSubtask={(parentId) => {
-            // 行内输入框在「撤掉行尾编辑器」那一刀之后就没有了（字段编辑都收进面单），
-            // 所以这一项做的是"打开那条任务的面单"—— 子任务那一格就在里面，
-            // 焦点由面单自己给。⚠️ 不许把它读成"点了没反应"：目的地换了，动作是真的。
-            openTask(parentId);
+          onAddSubtask={taskId => {
+            openTask(taskId);
+            setRelationRequest({ taskId, mode: 'child' });
           }}
-          onSetPinned={(id, pinned) => {
-            void useTaskStore.getState().setPinned(id, pinned);
+          onRelation={mode => {
+            openTask(rowMenu.taskId);
+            setRelationRequest({ taskId: rowMenu.taskId, mode });
           }}
-          // 🔴 当前态用领域层的 `isPinned()` 判 —— 宿主不许自己写 `pinnedAt === undefined`
-          // （那条禁令写在 `packages/domain/src/entities.ts` 的 `isPinned` 文件头）。
+          onFocus={async () => {
+            const status = await startTaskFocus(rowMenu.taskId);
+            if (status === 'busy') return false;
+            setDetailDialogOpen(false);
+            selection.select('task', rowMenu.taskId);
+            goToView('focus');
+            return true;
+          }}
+          onSchedule={async (startDate, durationMinutes) => {
+            const { id, title } = rowMenuTask;
+            const before = snapshotSchedule(rowMenuTask);
+            const after = { startDate, durationMinutes };
+            await useTaskStore.getState().setSchedule(id, after);
+            setDetailDialogOpen(false);
+            setUndoAction({
+              label: t('web.plan.undo') + ' · ' + title,
+              run: async () => {
+                const current = useTaskStore.getState().entities.tasks[id];
+                if (!current || !isLive(current) || !scheduleMatches(current, after)) throw new Error(t('web.plan.stale'));
+                await useTaskStore.getState().setSchedule(id, before);
+              },
+            });
+          }}
+          onCopy={async () => {
+            const id = await duplicateTask(rowMenu.taskId, title => t('web.rowMenu.copyTitle', { title }));
+            openTaskFromSearch(id);
+          }}
+          onSetPinned={(id, pinned) => useTaskStore.getState().setPinned(id, pinned)}
           pinned={isPinned(rowMenuTask)}
-          /*
-            A1（2026-11-06）：**放弃任务**在 Web 上的第一处、也是唯一一处入口。
-
-            补这一格之前：共享词汇表有 `abandon` / `unabandon`
-            （`packages/ui/src/task-list/row-actions.ts`）、移动端的行菜单一直在用
-            （`apps/mobile/src/screens/TasksScreen.tsx` 的 `actions.setAbandoned`），
-            而 `grep -rn abandon apps/web/src` 是 **0** —— Web 用户手里只有"删除"，
-            那是另一档代价（J5：删除不可撤销、放弃可恢复）。
-
-            落点选**行菜单**（对象层，J2）而不是详情面：改的是"这一条任务本身的状态"，
-            与置顶同层同频；详情面已经够长，再塞一枚会让"字段层"混进状态动作。
-            执行走 `TaskActions.setAbandoned`（`packages/app-host/src/actions.ts:870`），
-            与移动端**同一个 action**，不是另写一条 op。
-          */
-          onSetAbandoned={(id, abandoned) => {
-            void useTaskStore.getState().setAbandoned(id, abandoned);
+          onSetAbandoned={async (id, abandoned) => {
+            await useTaskStore.getState().setAbandoned(id, abandoned);
+            setDetailDialogOpen(false);
+            if (abandoned) setUndoAction({
+              label: t('web.rowMenu.abandoned', { title: rowMenuTask.title }),
+              run: () => useTaskStore.getState().setAbandoned(id, false),
+            });
           }}
-          // 与 `pinned` 同一条纪律：当前态由领域层的 `isAbandoned()` 算，本层不读字段。
           abandoned={isAbandoned(rowMenuTask)}
-          /*
-            R3「跳过这一次」（B 包）：**对象层**、代价低于删除 —— 它是一条普通
-            单实体 `UPD`，⌘Z 能把它撤回来（判据 `packages/app-host/tests/skip-occurrence.spec.ts`
-            的 `undo()` 那一条），所以不进危险组。
-
-            只在**有生效规则**时才给这一项：`repeating` 由领域层的 `repeatOf` 判
-            （坏规则串会被它退化成"不重复"，壳里不再自己读 `repeatRule`）。
-          */
-          onSkipOccurrence={(id) => {
-            void useTaskStore.getState().skipOccurrence(id);
-          }}
+          onSkipOccurrence={id => useTaskStore.getState().skipOccurrence(id)}
           repeating={rowMenuRepeat !== undefined}
         />
       ) : null}
@@ -5072,9 +5101,10 @@ export function App(): React.JSX.Element {
             </button>
           </div>
           <TaskDetailCard
-            onShowActions={(taskId, anchor) => {
-              openRowMenuAt(taskId, anchor.x, anchor.y);
-            }}
+            actionsOpen={rowMenu !== null}
+            relationRequest={relationRequest}
+            onRelationHandled={() => setRelationRequest(undefined)}
+            onShowActions={openRowMenuAt}
           />
         </WebModalShell>
       ) : null}

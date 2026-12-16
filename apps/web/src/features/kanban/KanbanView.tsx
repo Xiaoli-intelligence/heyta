@@ -1,3 +1,4 @@
+import { taskFieldActions } from '../tasks/task-field-actions.js';
 /** Web 看板。列与移动意图在共享层计算，宿主负责交互与写入。 */
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@heyta/i18n';
@@ -303,7 +304,7 @@ export function KanbanView({ tasks, projects, projectId, filter, group = initial
     setError(undefined);
     setUndo(undefined);
     try {
-      if (plan.priority !== undefined) await store.setPriority(id, plan.priority);
+      if (plan.priority !== undefined) await taskFieldActions(id).pickPriority(plan.priority);
       else await onMoveTask(id, plan.projectId);
       setReveal(to);
       if (!reverting) setUndo({ id, from: to, to: from });

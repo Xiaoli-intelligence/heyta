@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyState } from '@heyta/op-log';
 import { Priority, type CalendarEvent, type Task } from '@heyta/domain';
-import { canApplySlot, createTaskPlanner, scheduleMatches, snapshotSchedule } from '../src/task-planning.js';
+import { canApplySlot, createTaskPlanner, noteWithoutDependency, scheduleMatches, snapshotSchedule } from '../src/task-planning.js';
 import { renderDurationLine } from '../src/duration-note.js';
 
 const at = (hour: number, minutes = 0, day = 16) => new Date(2026, 11, day, hour, minutes).getTime();
@@ -149,4 +149,15 @@ it('只给可用前置任务，排除自身、下游循环、重名和重复依�
   expect(plan().prerequisiteOptions(a).map(t => t.title)).toEqual(['沟通']);
   expect(plan().noteWithDependency(a, '沟通', false)).toBe('现有备注\n依赖：核准\n依赖：沟通');
   expect(plan().noteWithDependency(a, '上线', false)).toBeUndefined();
+});
+
+it('解除依赖仅移除选中行，保留混合语言的其他依赖和正文', () => {
+  const a = task('交付', { note: '正文提及依赖：审核\r\n依赖：审核\r\n- [ ] 依赖：审核\nDepends on: 归档\n 前置任务: 审核 ' });
+  expect(noteWithoutDependency(a, '审核')).toBe('正文提及依赖：审核\r\n- [ ] 依赖：审核\nDepends on: 归档');
+  expect(noteWithoutDependency(a, '已改名')).toBeNull();
+  expect(noteWithoutDependency(task('交付', { note: 'depends on: 审核' }), '审核')).toBeUndefined();
+  const original = task('交付', { note: '保留原文  \r\n下一行' });
+  const { plan } = setup(original, task('复核'));
+  const applied = { ...original, note: plan().noteWithDependency(original, '复核', false)! };
+  expect(noteWithoutDependency(applied, '复核')).toBe(original.note);
 });

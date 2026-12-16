@@ -284,11 +284,6 @@
   background: var(--ht-color-hover);
 }
 
-.hta-select__trigger:focus-visible {
-  outline: var(--ht-focus-ring-width) solid var(--ht-color-ring);
-  outline-offset: var(--ht-focus-ring-offset);
-}
-
 .hta-select__trigger:disabled,
 .hta-select__item[data-disabled] {
   opacity: var(--ht-state-disabled-opacity);

@@ -1721,3 +1721,4 @@ export {
 export { BOARD_INBOX, boardDestination, boardMove, priorityBoardColumns, projectBoardColumns } from './task-list/project-board.js';
 
 export { useAppearanceLibrary } from './use-appearance-library.js';
+export * from './task-list/task-context.js';

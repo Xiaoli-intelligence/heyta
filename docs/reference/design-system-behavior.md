@@ -41,6 +41,17 @@
 
 [窄屏与键盘验收](../../e2e/tests/task-planning.spec.ts)覆盖控件尺寸、文本可见性、焦点返回和局部按钮背景。
 
+<a id="task-actions"></a>
+
+### 任务行、详情和快捷菜单
+
+- 右键、Shift + F10、触屏静止长按和详情「更多」使用同一组动作。移动手指取消长按。菜单标题显示操作目标，打开另一行的菜单时保留当前详情。
+- 临时目标用中性悬停底色，不加侧边色条。键盘焦点使用全局焦点环。普通安排动作和默认选项保持中性，旗标表示优先级，删除单独分组。
+- 方向键在命令之间移动。标签、清单与日期需要输入时进入独立面板。宽屏优先贴近触发项，空间不足时换侧或在原位替换。每次 Esc 或返回只退出一层，焦点回到触发控件。窄屏详情保留在菜单下方。
+- 单选提交成功后关闭，连续多选保持面板。无匹配标签时允许新建，取消日期草稿不写入。保存失败要能继续修改，操作移走任务时保留可用的撤销或恢复路径。
+
+交互依据见 [Apple 上下文菜单](https://developer.apple.com/design/human-interface-guidelines/context-menus) 和 [W3C 菜单键盘交互](https://www.w3.org/WAI/ARIA/apg/patterns/menubar/)。验收覆盖[触屏与焦点](../../e2e/tests/task-actions-journey.spec.ts)、[字段编辑](../../e2e/tests/task-action-fields.spec.ts)和[任务关系](../../e2e/tests/task-relations.spec.ts)。
+
 ## 3. 密度与中文排版
 
 - 默认密度服务连续扫描：任务行保持稳定高度，操作目标至少满足 `touch-target.min`。

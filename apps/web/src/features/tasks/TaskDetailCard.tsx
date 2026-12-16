@@ -63,11 +63,12 @@ import { NoteField } from './NoteEditor.js';
 import { ChecklistEditor } from './ChecklistEditor.js';
 import { renderNoteMarkdown } from './markdown-render.js';
 import { RepeatField } from './TaskRepeat.js';
-import { SubtaskField } from './SubtaskPicker.js';
+import { ChildTaskField, SubtaskField } from './SubtaskPicker.js';
 import { DueField } from './DueEditor.js';
 import { TagChips, TagPickerField, useProjectMoveModel } from './TaskOrganizer.js';
 import { ReminderField } from '../reminders/ReminderPanel.js';
 import { useTaskStore } from './store.js';
+import { taskFieldActions } from './task-field-actions.js';
 import { DependencyPicker, TaskPlanning } from './TaskPlanning.js';
 
 type DetailPopoverKind = 'due' | 'reminder' | 'repeat' | 'tags' | 'subtask';
@@ -381,12 +382,20 @@ function AttachmentField({
   );
 }
 
+export type TaskRelationRequest = { taskId: string; mode: 'child' | 'parent' | 'dependency' };
+
 export function TaskDetailCard({
+  relationRequest,
+  onRelationHandled,
+  actionsOpen = false,
   automationSlot,
   onShowActions,
 }: {
+  relationRequest?: TaskRelationRequest;
+  onRelationHandled?: () => void;
+  actionsOpen?: boolean;
   automationSlot?: React.ReactNode;
-  onShowActions?: (taskId: string, anchor: { readonly x: number; readonly y: number }) => void;
+  onShowActions?: (taskId: string, anchor: { readonly x: number; readonly y: number }, trigger: HTMLButtonElement) => void;
 } = {}): React.JSX.Element | null {
   const { t } = useI18n();
   const store = useTaskStore();
@@ -417,7 +426,28 @@ export function TaskDetailCard({
     setAttachmentBusy(false);
   }
 
+  const handled = useRef<TaskRelationRequest | undefined>(undefined);
   useEffect(() => {
+    if (!relationRequest || task?.id !== relationRequest.taskId || handled.current === relationRequest || actionsOpen) return;
+    if (activePanel !== 'subtask') {
+      setActivePanel('subtask');
+      return;
+    }
+    const targets = {
+      child: '[data-testid="task-child-title"]',
+      parent: '[data-testid^="subtask-select-"]',
+      dependency: '[data-testid="plan-dependency-picker"]',
+    };
+    const target = popoverRef.current?.querySelector<HTMLElement>(targets[relationRequest.mode]);
+    if (!target) return;
+    if (target.matches(':disabled')) popoverRef.current?.focus();
+    else target.focus();
+    handled.current = relationRequest;
+    onRelationHandled?.();
+  }, [relationRequest, activePanel, task?.id, actionsOpen, onRelationHandled]);
+
+  useEffect(() => {
+    if (actionsOpen) return undefined;
     if (activePanel === null) {
       if (task === undefined) return undefined;
       const onDismissTask = (event: KeyboardEvent): void => {
@@ -432,10 +462,12 @@ export function TaskDetailCard({
       };
     }
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key !== 'Escape') return;
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
       event.preventDefault();
       event.stopPropagation();
       setActivePanel(null);
+      const trigger = activePanel === 'tags' ? 'tag' : activePanel;
+      paneRef.current?.querySelector<HTMLElement>(`[data-testid="task-detail-${trigger}-trigger"]`)?.focus();
     };
     const onPointerDown = (event: PointerEvent): void => {
       const target = event.target;
@@ -450,11 +482,12 @@ export function TaskDetailCard({
       document.removeEventListener('keydown', onKeyDown, true);
       document.removeEventListener('pointerdown', onPointerDown);
     };
-  }, [activePanel, task]);
+  }, [activePanel, task, actionsOpen]);
 
   if (task === undefined) return null;
 
   return <TaskDetailCardInner
+    key={task.id}
     task={task}
     paneRef={paneRef}
     popoverRef={popoverRef}
@@ -510,12 +543,32 @@ function TaskDetailCardInner({
   shareMembers: readonly ShareMemberOption[];
   myAccountId: string | undefined;
   automationSlot?: React.ReactNode;
-  onShowActions?: (taskId: string, anchor: { readonly x: number; readonly y: number }) => void;
+  onShowActions?: (taskId: string, anchor: { readonly x: number; readonly y: number }, trigger: HTMLButtonElement) => void;
 }): React.JSX.Element {
   const { t } = useI18n();
   const store = useTaskStore();
   const reminderCount = useReminderStore((s) => s.byTask[task.id]?.length ?? 0);
   const { options: projectOptions, inboxBlocked, moveUnavailable } = useProjectMoveModel(task);
+  const fields = taskFieldActions(task.id);
+  const [fieldError, setFieldError] = useState(false);
+  const [noteWrite, setNoteWrite] = useState<'ready' | 'pending' | 'failed'>('ready');
+  const noteVersion = useRef(0);
+  function writeField(write: Promise<unknown>) {
+    setFieldError(false);
+    void write.catch(() => setFieldError(true));
+  }
+  function saveNote(note: string | undefined) {
+    const version = ++noteVersion.current;
+    setNoteWrite('pending');
+    void store.setNote(task.id, note).then(
+      () => { if (noteVersion.current === version) setNoteWrite('ready'); },
+      () => { if (noteVersion.current === version) setNoteWrite('failed'); },
+    );
+  }
+  function closeRelations() {
+    setActivePanel(null);
+    paneRef.current?.querySelector<HTMLElement>('[data-testid="task-detail-subtask-trigger"]')?.focus();
+  }
 
   const togglePanel = (kind: DetailPopoverKind): void => {
     setActivePanel((prev) => (prev === kind ? null : kind));
@@ -645,7 +698,7 @@ function TaskDetailCardInner({
             onChange={(event) => {
               const next = Number(event.target.value) as Priority;
               if (next === priorityValue) return;
-              void store.setPriority(task.id, next);
+              writeField(fields.pickPriority(next));
             }}
           >
             <option value={String(Priority.None)}>{t('web.ai.prioritize.priority.none')}</option>
@@ -665,7 +718,7 @@ function TaskDetailCardInner({
               task={task}
               now={store.now}
               onSetDueDate={(due, dueDateLocal) => {
-                void store.setDueDate(task.id, due, dueDateLocal);
+                writeField(fields.setDue(due, dueDateLocal));
               }}
             />
           ) : null}
@@ -676,10 +729,10 @@ function TaskDetailCardInner({
               task={task}
               now={store.now}
               onSetRepeat={(rule) => {
-                void store.setRepeat(task.id, rule);
+                writeField(store.setRepeat(task.id, rule));
               }}
               onSetAfterCompletion={(on) => {
-                void store.setRepeatAfterCompletion(task.id, on);
+                writeField(store.setRepeatAfterCompletion(task.id, on));
               }}
             />
           ) : null}
@@ -697,10 +750,9 @@ function TaskDetailCardInner({
         {parentTask !== undefined && parentTask.deletedAt === undefined ? (
           <button
             type="button"
-            data-detail-popover-trigger="true"
             className="ht-detail-parent-chip"
             data-testid="task-detail-parent-chip"
-            onClick={() => togglePanel('subtask')}
+            onClick={() => selection.select('task', parentTask.id)}
           >
             <CornerDownRight size={ICON_SIZE.xs} aria-hidden="true" />
             <span>{t('web.subtask.under', { title: parentTask.title })}</span>
@@ -710,7 +762,7 @@ function TaskDetailCardInner({
         <TitleField
           task={task}
           onRename={(title) => {
-            void store.renameTask(task.id, title);
+            writeField(store.renameTask(task.id, title));
           }}
         />
 
@@ -728,10 +780,10 @@ function TaskDetailCardInner({
         <NoteField
           key={task.id}
           task={task}
-          onSetNote={(note) => {
-            void store.setNote(task.id, note);
-          }}
+          onSetNote={saveNote}
         />
+        {noteWrite === 'failed' && <p role="alert">{t('web.relations.noteChanged')}</p>}
+        {fieldError && <p role="alert">{t('web.organize.saveFailed')}</p>}
 
         <TaskPlanning key={`plan-${task.id}`} task={task} />
 
@@ -740,16 +792,16 @@ function TaskDetailCardInner({
           forceOpen={checklistOpen}
           task={task}
           onSetChecklist={(items) => {
-            void store.setChecklist(task.id, items);
+            writeField(store.setChecklist(task.id, items));
           }}
           onToggle={(itemId, done) => {
-            void store.toggleChecklistItem(task.id, itemId, done);
+            writeField(store.toggleChecklistItem(task.id, itemId, done));
           }}
           onAdd={(itemText) => {
-            void store.addChecklistItem(task.id, itemText);
+            writeField(store.addChecklistItem(task.id, itemText));
           }}
           onRemove={(itemId) => {
-            void store.removeChecklistItem(task.id, itemId);
+            writeField(store.removeChecklistItem(task.id, itemId));
           }}
         />
 
@@ -789,7 +841,7 @@ function TaskDetailCardInner({
               value={task.assigneeUserId ?? ''}
               onChange={(event) => {
                 const next = event.target.value;
-                void store.setAssignee(task.id, next === '' ? undefined : next);
+                writeField(store.setAssignee(task.id, next === '' ? undefined : next));
               }}
             >
               <option value="">{t('web.tasks.detail.assign.unassigned')}</option>
@@ -814,24 +866,24 @@ function TaskDetailCardInner({
         <div
           ref={popoverRef}
           className="ht-detail-popover ht-detail-popover--bottom"
+          tabIndex={-1}
           data-testid="task-detail-popover"
         >
           {activePanel === 'tags' ? (
             <TagPickerField
+              key={task.id}
               task={task}
-              onSetTags={(tagIds) => {
-                void store.setTags(task.id, tagIds);
-              }}
+              onSetTags={fields.setTagIds}
             />
           ) : null}
           {activePanel === 'subtask' ? (
             <>
-            <SubtaskField
-              key={`subtask-${task.id}`}
-              task={task}
-              onSetParent={(parentId) => store.setParent(task.id, parentId)}
-            />
-            <DependencyPicker task={task} close={() => setActivePanel(null)} />
+              <ChildTaskField task={task} />
+              <SubtaskField
+                task={task}
+                onSetParent={(parentId) => store.setParent(task.id, parentId)}
+              />
+              <DependencyPicker task={task} close={closeRelations} noteReady={noteWrite === 'ready'} />
             </>
           ) : null}
         </div>
@@ -855,7 +907,7 @@ function TaskDetailCardInner({
             value={task.projectId ?? ''}
             onChange={(event) => {
               const next = event.target.value;
-              void store.moveToProject(task.id, next === '' ? undefined : next);
+              writeField(fields.move(next === '' ? undefined : next));
             }}
           >
             <option value="" disabled={inboxBlocked}>
@@ -908,10 +960,10 @@ function TaskDetailCardInner({
             type="button"
             data-detail-popover-trigger="true"
             className="ht-btn ht-btn--ghost ht-detail-toolbar__btn"
-            aria-label={t('web.subtask.trigger.aria', { title: task.title })}
+            aria-label={t('web.relations.label')}
             aria-pressed={activePanel === 'subtask'}
             aria-expanded={activePanel === 'subtask'}
-            title={t('web.plan.relations')}
+            title={t('web.relations.label')}
             data-testid="task-detail-subtask-trigger"
             onClick={() => togglePanel('subtask')}
           >
@@ -941,7 +993,7 @@ function TaskDetailCardInner({
               data-testid="task-detail-more"
               onClick={(event) => {
                 const rect = event.currentTarget.getBoundingClientRect();
-                onShowActions(task.id, { x: rect.left, y: rect.bottom });
+                onShowActions(task.id, { x: rect.left, y: rect.bottom }, event.currentTarget);
               }}
             >
               <MoreHorizontal size={ICON_SIZE.sm} aria-hidden="true" />

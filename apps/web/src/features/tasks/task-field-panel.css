@@ -1,0 +1,114 @@
+.ht-task-field,
+.ht-task-tags {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--ht-font-size-sm);
+  color: var(--ht-color-foreground);
+}
+
+.ht-task-tags > legend {
+  padding: 0;
+  margin-block-end: var(--ht-space-1);
+  font-size: var(--ht-font-size-xs);
+  color: var(--ht-color-foreground-muted);
+}
+
+.ht-task-field .ht-task-tags > legend {
+  display: none;
+}
+
+.ht-task-field__choice,
+.ht-task-tags__search {
+  display: flex;
+  align-items: center;
+  gap: var(--ht-space-2);
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--ht-touch-target-min);
+  padding-inline: var(--ht-space-2);
+  border: none;
+  border-radius: var(--ht-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.ht-task-field__choice > span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.ht-task-field__choice[data-child] {
+  padding-inline-start: var(--ht-space-6);
+}
+
+.ht-task-field__choice:disabled {
+  color: var(--ht-color-foreground-muted);
+  opacity: var(--ht-state-disabled-opacity);
+  cursor: default;
+}
+
+.ht-task-field__choice:not(:disabled):hover {
+  background: var(--ht-color-hover);
+}
+
+.ht-task-field__choice[aria-current='true'],
+.ht-task-field__choice:has(input:checked) {
+  color: var(--ht-color-primary);
+  background: var(--ht-color-primary-subtle);
+}
+
+.ht-task-field__choice:focus-visible,
+.ht-task-field__choice:has(input:focus-visible),
+.ht-task-tags__search:focus-within {
+  outline: var(--ht-focus-ring-width) solid var(--ht-color-ring);
+  outline-offset: calc(-1 * var(--ht-focus-ring-width));
+}
+
+.ht-task-field__choice input {
+  accent-color: var(--ht-color-primary);
+  cursor: pointer;
+}
+
+.ht-task-tags__search {
+  background: var(--ht-color-surface-subtle);
+  cursor: text;
+  margin-block-end: var(--ht-space-1);
+  color: var(--ht-color-foreground-muted);
+}
+
+.ht-task-tags__search input {
+  flex: 1;
+  min-inline-size: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ht-color-foreground);
+  font: inherit;
+}
+
+.ht-task-tags__choices {
+  max-block-size: min(35dvh, calc(6 * var(--ht-touch-target-min)));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ht-task-field__create,
+.ht-task-field .ht-task-field__confirm {
+  color: var(--ht-color-primary);
+}
+
+.ht-task-field .ht-task-field__confirm {
+  display: flex;
+  margin-inline-start: auto;
+  margin-block-start: var(--ht-space-1);
+}
+
+.ht-task-field__error {
+  margin: var(--ht-space-1);
+  color: var(--ht-color-danger);
+}

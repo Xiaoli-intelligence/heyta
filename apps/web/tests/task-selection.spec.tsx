@@ -172,7 +172,9 @@ describe('A. 任务的每一处投影都接上了选中', () => {
     expect(projections).toBe(5);
     // 🔴 "接了一个点漏另一个"就是本仓库那种部分接线的形状：不比这两个数，
     //    下一条渲染路径加进去时不会有人发现它没接。
-    expect(count('onOpenTask={openTask}')).toBe(projections);
+    // 看板直接从共享选中状态读取高亮，打开操作仍须交给同一个处理器。
+    expect(count('<KanbanView')).toBe(1);
+    expect(count('onOpenTask={openTask}')).toBe(projections + count('<KanbanView'));
   });
 
   it('行的高亮光标与选中是**同一个值**，且每一处投影都递到', () => {
@@ -207,6 +209,13 @@ describe('D. 其余两种投影与搜索的两个入口也接上了', () => {
     expect(block).toContain('activeTaskId={selectedTaskId}');
   });
 
+  it('看板也接入相同的详情与选中状态', () => {
+    expect(tagBlock('<KanbanView')).toContain('onOpenTask={openTask}');
+    const board = readFileSync(resolve(process.cwd(), 'src/features/kanban/KanbanView.tsx'), 'utf8');
+    expect(board).toContain("useSelected('task')");
+    expect(board).toContain('activeTaskId={selectedTaskId}');
+  });
+
   it('时间线：同样两处都递到（此前 web 的行体根本不可点，而触屏端早就能）', () => {
     const block = tagBlock('<TimelinePanel');
     expect(block).toContain('onOpenTask={openTask}');
@@ -219,7 +228,7 @@ describe('D. 其余两种投影与搜索的两个入口也接上了', () => {
       /const openTaskFromSearch = useCallback\(\(taskId: string\) => \{[^}]*openTask\(taskId, detailColumnShown\);/,
     );
     expect(APP_SOURCE).toMatch(
-      /const openTask = useCallback\(\s*\(taskId: string, inColumn = taskPaneWillShow\) => \{\s*selection\.select\('task', taskId\);/,
+      /const openTask = useCallback\(\s*\(taskId: string, inColumn = taskPaneWillShow\) => \{\s*setAssistantPanelOpen\(false\);\s*selection\.select\('task', taskId\);/,
     );
     expect(APP_SOURCE).toMatch(
       /const openNoteFromSearch = useCallback\(\s*\(noteId: string\) => \{\s*selection\.select\('note', noteId\);/,

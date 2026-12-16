@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Check, CalendarClock, ChevronDown, ChevronRight, Clock, Paperclip, TriangleAlert } from 'lucide-react';
 import { addDays, formatCompactDate, toLocalDate, type Task } from '@heyta/domain';
 import {
-  canApplySlot, createTaskPlanner, scheduleMatches, snapshotSchedule,
+  canApplySlot, createTaskPlanner, noteWithoutDependency, scheduleMatches, snapshotSchedule,
   type ScheduleSnapshot, type TaskSlot,
 } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
@@ -69,36 +69,65 @@ export function DaySuggestions({ plan, now, onOpen, today, preview }: {
   </>;
 }
 
-export function DependencyPicker({ task, close }: { task: Task; close: () => void }) {
+export function DependencyPicker({ task, close, noteReady }: {
+  task: Task; close: () => void; noteReady: boolean;
+}) {
   const { t, locale } = useI18n();
   const { entities, now } = useTaskStore();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const candidates = useMemo(() => createTaskPlanner(entities, now).prerequisiteOptions(task), [entities, now, task]);
-  async function choose(id: string) {
-    if (!id || busy) return;
+  const [error, setError] = useState<string>();
+  const writing = useRef(false);
+  const select = useRef<HTMLSelectElement>(null);
+  const planner = useMemo(() => createTaskPlanner(entities, now), [entities, now]);
+  const candidates = useMemo(() => planner.prerequisiteOptions(task), [planner, task]);
+  const dependencies = useMemo(() => planner.context(task).deps, [planner, task]);
+  async function change(action: 'add' | 'remove', value: string) {
+    if (!value || writing.current) return;
     const store = useTaskStore.getState();
     const current = store.entities.tasks[task.id];
-    if (!current || current.note !== task.note) { setFailed(true); return; }
-    const note = createTaskPlanner(store.entities, store.now).noteWithDependency(current, id, locale.startsWith('en'));
-    if (!note) { setFailed(true); return; }
+    if (!noteReady || !current || current.note !== task.note) {
+      setError(t('web.relations.noteChanged'));
+      return;
+    }
+    const fail = t(action === 'add' ? 'web.plan.dependencyFailed' : 'web.relations.unlinkFailed');
+    const note = action === 'add'
+      ? createTaskPlanner(store.entities, store.now).noteWithDependency(current, value, locale.startsWith('en'))
+      : noteWithoutDependency(current, value);
+    if (note === null || (action === 'add' && !note)) { setError(fail); return; }
+    writing.current = true;
     setBusy(true);
-    try { await store.setNote(task.id, note); close(); }
-    catch { setFailed(true); }
-    finally { setBusy(false); }
+    setError(undefined);
+    try {
+      await store.setNote(task.id, note);
+      if (!select.current?.isConnected) return;
+      if (action === 'add') close();
+      else requestAnimationFrame(() => select.current?.focus());
+    } catch {
+      setError(fail);
+    } finally {
+      writing.current = false;
+      setBusy(false);
+    }
   }
-  if (!candidates.length && !failed) return null;
-  return <FormField id="task-dependency-picker" label={t('web.plan.dependency')}
-    error={failed ? t('web.plan.dependencyFailed') : undefined}>
-    {field => <div className="ht-input-field__select">
-      <select {...field} value="" disabled={busy} data-testid="plan-dependency-picker"
-        onChange={event => void choose(event.currentTarget.value)}>
-        <option value="">{t('web.plan.addDependency')}</option>
-        {candidates.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
-      </select>
-      <ChevronDown size={ICON_SIZE.xs} aria-hidden="true" />
-    </div>}
-  </FormField>;
+  return <>
+    <FormField id="task-dependency-picker" label={t('web.plan.dependency')} error={error}>
+      {field => <div className="ht-input-field__select">
+        <select {...field} ref={select} value="" disabled={busy || !noteReady || !candidates.length} data-testid="plan-dependency-picker"
+          onChange={event => void change('add', event.currentTarget.value)}>
+          <option value="">{t(candidates.length ? 'web.plan.addDependency' : 'web.relations.noDependency')}</option>
+          {candidates.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}
+        </select>
+        <ChevronDown size={ICON_SIZE.xs} aria-hidden="true" />
+      </div>}
+    </FormField>
+    {dependencies.map(({ title }) => <div className="ht-detail-relations__dependency" key={title}>
+      <span>{title}</span>
+      <Button tone="ghost" size="sm" disabled={busy || !noteReady} data-testid="task-dependency-unlink"
+        aria-label={t('web.relations.removeDependency', { title })} onClick={() => void change('remove', title)}>
+        {t('web.relations.unlink')}
+      </Button>
+    </div>)}
+  </>;
 }
 
 export function TaskPlanning({ task }: { task: Task }) {

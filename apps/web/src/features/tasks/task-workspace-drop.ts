@@ -1,3 +1,4 @@
+import { taskFieldActions } from './task-field-actions.js';
 /**
  * 跨工作区任务拖拽落点解析与执行（Web 壳）
  * ==========================================
@@ -188,7 +189,7 @@ export async function executeWorkspaceTaskDrop(
   if (drop.kind === 'date') {
     const plan = planCalendarDrop(task, drop.date);
     if (plan) {
-      await store.setDueDate(taskId, plan.dueDate, plan.dueDateLocal);
+      await taskFieldActions(taskId).setDue(plan.dueDate, plan.dueDateLocal);
     }
     return;
   }
@@ -196,7 +197,7 @@ export async function executeWorkspaceTaskDrop(
   if (drop.kind === 'allDay') {
     const plan = planCalendarAllDayDrop(task, drop.date);
     if (plan) {
-      await store.setDueDate(taskId, plan.dueDate, plan.dueDateLocal);
+      await taskFieldActions(taskId).setDue(plan.dueDate, plan.dueDateLocal);
     }
     return;
   }
@@ -204,21 +205,21 @@ export async function executeWorkspaceTaskDrop(
   if (drop.kind === 'time') {
     const plan = planCalendarTimeDrop(task, drop.date, drop.hour, drop.minute);
     if (plan) {
-      await store.setDueDate(taskId, plan.dueDate);
+      await taskFieldActions(taskId).setDue(plan.dueDate);
     }
     return;
   }
 
   if (drop.kind === 'clearDate') {
     if (task.dueDate !== undefined || task.dueDateLocal !== undefined) {
-      await store.setDueDate(taskId, undefined);
+      await taskFieldActions(taskId).setDue(undefined);
     }
     return;
   }
 
   if (drop.kind === 'project') {
     if ((task.projectId ?? undefined) !== drop.projectId) {
-      await store.moveToProject(taskId, drop.projectId);
+      await taskFieldActions(taskId).move(drop.projectId);
     }
     return;
   }
@@ -238,7 +239,7 @@ export async function executeWorkspaceTaskDrop(
   if (drop.kind === 'tag') {
     const cur = task.tagIds ?? [];
     if (!cur.includes(drop.tagId)) {
-      await store.setTags(taskId, [...cur, drop.tagId]);
+      await taskFieldActions(taskId).setTagIds([...cur, drop.tagId]);
     }
   }
 }

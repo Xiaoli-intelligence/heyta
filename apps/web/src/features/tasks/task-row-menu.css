@@ -1,36 +1,12 @@
-/*
- * 任务行的右键菜单（行操作 UX 重设计，2026-11）
- * ============================================
- *
- * 🔴 **这是新加的一个 css 文件**，不是改既有样式表：`apps/web/src/styles/**` 与
- * `features/**\/*.css` 那一批正由断点收敛那一路在同一份工作区上改，
- * 所以本族的类只长在**自己的文件**里（同目录 `auth-dialog.css` /
- * `category-create-dialog.css` 是先例）。合并回去时整族搬走即可。
- *
- * 取值纪律：本文件**每一行含数字的声明都走 `var(--ht-*)`**
- * （`check:design` 的 `LINE_ALLOW` 对含 `--ht-` 的行整行放行，但这不是"放过"，
- * 而是要求"值只许来自 token"）。刻意**不写** `font-size`/`font-weight` 成对声明：
- * 那不是档位（`design-system.md` 的排版纪律），字号继承宿主。
- *
- * 定位不在这里：`inset-block-start` / `inset-inline-start` 由组件用
- * `style.setProperty` 落（见 `TaskRowMenu.tsx` 那段注释 —— 不写内联字面量、
- * 也不自造 CSS 变量）。
- */
-
 .ht-row-menu {
-  position: fixed;
   display: flex;
   flex-direction: column;
-  /* 弹出的层：阴影只给真正的浮层（`design-system.md` 的"扁平风格用边框表达层次"）。 */
-  box-shadow: var(--ht-shadow-lg);
-  border-radius: var(--ht-radius-lg);
-  padding: var(--ht-space-1);
-  /* 一条命令一行，不要把宽度交给最长那句去撑 —— 菜单的宽度应当由宿主语种决定，
-     而不是由某一句"含 3 条子任务"的后果说明撑成一条横幅。 */
-  max-inline-size: 18rem;
+  inline-size: var(--ht-layout-detail-min-width);
 }
 
 .ht-row-menu__item {
+  gap: var(--ht-space-2);
+  min-block-size: var(--ht-space-10);
   display: flex;
   align-items: center;
   inline-size: 100%;
@@ -62,7 +38,7 @@
 
 /* 分组只有一条线，且跨整个菜单宽（`ux-principles.md` §6：线数 = 组数 − 1）。 */
 .ht-row-menu__sep {
-  block-size: 1px;
+  block-size: var(--ht-border-width-thin);
   margin: var(--ht-space-1) 0;
   background: var(--ht-color-border);
 }
@@ -283,117 +259,7 @@
   line-height: var(--ht-line-height-normal);
 }
 
-/*
- * 子菜单（优先级 / 移动到 / 标签）
- * ================================
- *
- * 触发项带箭头指示，悬停时展开同级面板。面板定位由触发项的 `position: relative`
- * 承接（不另起 `position: fixed` 层 —— 那会让键盘导航断掉）。
- */
-.ht-row-menu__submenu-trigger {
-  position: relative;
-}
-
-.ht-row-menu__item--has-submenu {
-  justify-content: space-between;
-}
-
-/* 箭头指示符（用 CSS 画，不引入图标依赖） */
-.ht-row-menu__item--has-submenu::after {
-  content: '›';
-  margin-inline-start: var(--ht-space-2);
-  color: var(--ht-color-foreground-muted);
-}
-
-.ht-row-menu__submenu {
-  position: absolute;
-  /* 贴在触发项右侧，与主菜单同一高度起点 */
-  inset-inline-start: 100%;
-  inset-block-start: 0;
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 12rem;
-  padding: var(--ht-space-1);
-  border: var(--ht-border-width-thin) solid var(--ht-color-border);
-  border-radius: var(--ht-radius-lg);
-  background: var(--ht-color-surface-raised);
-  box-shadow: var(--ht-shadow-lg);
-  z-index: var(--ht-z-dropdown);
-}
-
-/*
- * 「新建标签」那一格（B3 的另一半）：入口一行，点开之后就地换成草稿行，
- * 不再弹第二层（这一格本来已经住在 `document.body` 的浮层里）。
- * 输入框复用共享的 `.ht-input`（`controls.css`），这里只补两件浮层里才需要的：
- * 在横排里占满剩余宽度、以及窄容器里不许把菜单撑破。
- */
-.ht-row-menu__item--create {
-  border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border);
-  border-radius: var(--ht-radius-sm);
-  color: var(--ht-color-foreground-muted);
-}
-
-.ht-row-menu__create {
-  display: flex;
-  align-items: center;
-  gap: var(--ht-space-1);
-  padding-block-start: var(--ht-space-1);
-}
-
-.ht-row-menu__create-input {
-  flex: 1;
-  min-inline-size: 0;
-}
-
-/*
- * 空名不给提交：`disabled` 之外还要一条"按下不响应"的样式，
- * 因为键盘用户可以按 Enter 绕过按钮的 disabled 直接提交表单。
- */
-.ht-row-menu__create-submit[disabled] {
-  color: var(--ht-color-foreground-subtle);
-  cursor: not-allowed;
-}
-
-/* 当前选中项的高亮（优先级 / 清单） */
-.ht-row-menu__item--active {
-  background: var(--ht-color-active);
-}
-
-.ht-row-menu__item--active:hover {
-  background: var(--ht-color-active);
-}
-
-/* 菜单项里的图标 */
-.ht-row-menu__icon {
-  flex: 0 0 auto;
-  margin-inline-end: var(--ht-space-2);
-}
-
-/*
- * 优先级旗标的颜色走**修饰类**，不走 JSX 里的 `style={{…}}`。
- *
- * 🔴 为什么这格值得单独写下来：`check:l4-no-style` 的断言 C 按"含 `style={{` 的行数"只减不增，
- *    而本组件的 TSX 里早就有一句说明这条规矩；2026-11-04 那笔加旗标时还是漏了一处
- *    （`df8abb7f5`），把 web 侧抬到 **75 > 基线 74**，并且跟着那次推送上了 `origin/main` ——
- *    也就是说这条红是**公开的**，不是某棵本地树上的。
- *    "优先级 → 色"本来就是一张语义映射表，落在 CSS 里才是它的家；留在 JSX 里既踩棘轮，
- *    也让下一次"再加一档优先级"要改两处（TSX 的三元与色值）。
- */
-.ht-row-menu__icon--high {
-  color: var(--ht-color-priority-high);
-}
-
-.ht-row-menu__icon--medium {
-  color: var(--ht-color-priority-medium);
-}
-
-.ht-row-menu__icon--low {
-  color: var(--ht-color-priority-low);
-}
-
-.ht-row-menu__icon--none {
-  color: var(--ht-color-foreground-subtle);
-}
+.ht-row-menu__icon { flex: 0 0 auto; }
 
 /*
  * 详情面底部工具条（C2，滴答对齐 2026-11）
@@ -680,4 +546,74 @@
   outline-offset: calc(var(--ht-border-width-thin) * -1);
   background: var(--ht-color-primary-subtle);
   border-radius: var(--ht-radius-md);
+}
+
+/* 详情、任务行和键盘触发的同一个菜单。子面板使用独立滚动区域。 */
+.ht-row-menu,
+.ht-task-menu-panel {
+  position: fixed;
+  z-index: var(--ht-z-popover);
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--ht-space-2);
+  border-radius: var(--ht-radius-lg);
+  color: var(--ht-color-foreground);
+  background: var(--ht-color-surface);
+  box-shadow: var(--ht-shadow-xl);
+  font-size: var(--ht-font-size-sm);
+}
+.ht-task-menu-panel { inline-size: var(--ht-layout-detail-min-width); }
+.ht-task-menu-panel[data-field="due"] { inline-size: var(--ht-layout-detail-width); }
+.ht-row-menu[data-covered="true"] { visibility: hidden; }
+.ht-row-menu[aria-busy="true"] { pointer-events: none; }
+.ht-row-menu > * { flex: none; }
+.ht-row-menu__item > span { flex: 1; }
+.ht-task-context-name,
+.ht-task-menu-error {
+  padding: var(--ht-space-2);
+  color: var(--ht-color-foreground-muted);
+  font-size: var(--ht-font-size-xs);
+}
+.ht-task-context-name { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.ht-task-menu-error { color: var(--ht-color-danger); }
+.ht-task-quick {
+  display: flex;
+  gap: var(--ht-space-1);
+  align-items: center;
+  padding-inline: var(--ht-space-2);
+}
+.ht-task-quick > span {
+  color: var(--ht-color-foreground-muted);
+  min-inline-size: var(--ht-touch-target-min);
+  font-size: var(--ht-font-size-xs);
+}
+.ht-task-quick button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--ht-space-1);
+  min-block-size: var(--ht-space-10);
+  flex: 1 0 auto;
+  border-radius: var(--ht-radius-md);
+  color: inherit;
+  background: transparent;
+  padding: var(--ht-space-1);
+  font-size: var(--ht-font-size-xs);
+  border: none;
+  cursor: pointer;
+}
+.ht-task-quick button:hover,
+.ht-task-panel-back:hover { background: var(--ht-color-hover); }
+.ht-task-quick button[data-current="true"] { background: var(--ht-color-hover); font-weight: var(--ht-font-weight-medium); }
+.ht-task-quick [data-rank="high"] svg { color: var(--ht-color-priority-high); }
+.ht-task-quick [data-rank="medium"] svg { color: var(--ht-color-priority-medium); }
+.ht-task-quick [data-rank="low"] svg { color: var(--ht-color-priority-low); }
+.ht-task-slot { font-variant-numeric: tabular-nums; }
+.ht-task-slot > span, .ht-task-slot > svg:first-child { color: var(--ht-color-foreground-muted); }
+.ht-task-panel-back { margin-block-end: var(--ht-space-1); }
+[data-task-context="active"] { background-color: var(--ht-color-hover); }
+@media (pointer: coarse) {
+  .ht-task-quick button,
+  .ht-row-menu__item { min-block-size: var(--ht-touch-target-min); }
 }

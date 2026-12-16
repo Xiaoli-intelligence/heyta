@@ -1,81 +1,12 @@
-/**
- * 任务行的**右键上下文菜单**（行操作 UX 重设计，2026-11）
- * ==========================================================
- *
- * ## 它替掉了什么
- *
- * 改之前行尾是一枚「⋯ 更多」的 `<details>`，展开后把**九个控件**摊成一行：
- * 备注 / 子任务 / 清单+标签 / 重复 / 截止 / 提醒 / AI 拆解 / AI 估时 / 删除。
- * 九个同级、无分组、无主次，"删除"与"重复"同一视觉重量 —— 产品负责人的原话是
- * 「不需要有更多的三个点」，参照产品那一行只有**勾选 + 标题 + 一行淡元信息**。
- *
- * ## 菜单里有哪些项：**由共享层那份词汇表决定，不由本文件决定**
- *
- * 2026-11-06（R14 入口契约 · C2）改的就是这一句。之前本文件自己维护了一份
- * 7 个 id 的清单，与 `packages/ui/src/task-list/row-actions.ts` 的 7 个**只交集 3 个**
- * （`open` / `pin` / `delete`）—— 于是同一个"删除"两端各叫各的，而"放弃"在 Web 上
- * 干脆没有词（A1 的零入口就是这么长出来的）。两套词汇表不会有任何测试变红。
- *
- * 现在：
- *
- * | 决定 | 谁定 |
- * |---|---|
- * | 有哪些 id | `ROW_ACTION_IDS`（`@heyta/ui`，唯一一份） |
- * | 顺序 | 同上（`groupRowActions()` 按它排） |
- * | 分组：安全 / 危险（分隔线在哪） | `groupRowActions()` |
- * | 这一项长什么样、点了做什么 | **本文件**（`hostContentOf` + `renderRowAction`） |
- *
- * 于是"本端有哪几项"= 遍历共享清单 × 本端这一档能不能提供。
- * 加一项 = 先在共享层加 id（并按 `docs/plans/r14-entry-table.md` 登记层级），
- * 而不是先在这里插一枚按钮。
- *
- * ⚠️ 项数不是常量：宿主没接的能力**不画**（"按下去没反应的一行"不留）。
- * 只接 `onOpenDetail` + `onDelete` 时菜单就是两枚（判据 `task-row-menu.spec.tsx` 的 P1）。
- *
- * ## 一级的两枚是"最小集"，其余都在同一层里按能力长出来
- *
- * | 项 | 层级 | 为什么在这儿 |
- * |---|---|---|
- * | 打开详情 | 对象层 | 它是**所有字段编辑的唯一门口**：右键只是给熟练用户的加速键 |
- * | 置顶 / 放弃 | 对象层 | 改的是**这一条任务本身**（J2），不是某个字段的值 |
- * | 优先级 / 移动到 / 标签 | 字段值子菜单 | 抄参照产品的做法（取证 §3.2 #2）；⚠️ 与详情面同字段两落点是 R1 的债，入口表登记为"收敛" |
- * | 加子任务 | 对象层第 2 跳 | 需要父任务上下文才成立（取证 §3.2 #4） |
- * | 删除 | 对象层 · 危险区（分隔线以下） | 它不可与"打开详情"并列成同一档（J5） |
- *
- * 截止 / 提醒 / 重复 / 备注 / AI 不在这里 —— 它们住在 `TaskDetailCard`
- * （详情列或窄档的详情对话框）。判据是 `ux-principles.md` §4「配置项默认收起」。
- *
- * ## 🔴 右键**不是**唯一通路，这是硬要求
- *
- * 右键在三个场景下根本不可达：**触屏**（笔记本的触摸屏、平板）、**键盘**（没有鼠标）、
- * **不认这个手势的用户**。所以本组件永远成对出现两条别的路径：
- *
- *  1. **键盘等价**：行本身是 `role="button"` + `tabIndex=0`（共享 `TaskRow` 的
- *     `onOpenTask` 那一枚），浏览器在 `Shift+F10` / 菜单键上会派发 `contextmenu`，
- *     目标就是**当前聚焦的那一行** ⇒ 与鼠标右键走**同一个**处理函数（宿主侧）。
- *     宿主另外显式接了 `Shift+F10` / `ContextMenu` 的 `keydown`，因为个别引擎
- *     不派发合成事件，而那一条落空时用户看到的是"按了没反应"。
- *  2. **可发现入口**：**点行 → 详情**。这是界面上真的看得见的那条路，
- *     而且它到达的是**同一批能力**（详情面里字段是全集）。右键盘菜单里那两枚
- *     都是它的子集 ⇒ "右键找不到"不会让任何一个功能变成不可达。
- *
- * 换句话说：**右键是加速器，不是入口**。删掉右键，功能一个都不少。
- *
- * ## 危险项按档位走，不按"文案里有没有删除"
- *
- * 档位由 `@heyta/domain` 的 `resolveDangerTier()` 裁决（`overlay-feedback.md` §2）：
- * 单条任务删除 `undoAvailable = isUndoableDeletion('task')` 为真、连带为 0 ⇒ `undo`
- * （直接做 + 撤销回执，**不弹确认**）；**带子任务时** `collateralImpact > 0` ⇒
- * `popconfirm`（就地二次确认）。判定不在本文件里写第二份。
- *
- * ⚠️ 本组件的"就地二次确认"是 `popconfirm` 档的**实现**，不是自定档位：
- * 第一下点"删除"只把那一行换成「仍要删除」+ 一句后果，第二下才真的删。
- * 判据 `apps/web/tests/task-row-menu.spec.tsx` 的 D1–D3。
- */
-
+/** 行、详情与键盘共用的任务操作。对象动作由 ROW_ACTION_IDS 排序，字段编辑交给共享面板。 */
+import { ArrowLeft, CornerDownRight, Link2, PanelRightOpen, Trash2 } from 'lucide-react';
+import { taskLayerKey, type TaskPanel, type TaskRelation } from '@heyta/ui';
+import { useAnchoredLayer } from '../../lib/menu/useAnchoredLayer.js';
+import { TaskFieldPanel } from './TaskFieldPanel.js';
+import { panelLabels, TaskQuickActions, type RunMenuAction } from './TaskQuickActions.js';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { isUndoableDeletion, resolveDangerTier, Priority } from '@heyta/domain';
+import { isUndoableDeletion, resolveDangerTier, type Task } from '@heyta/domain';
 import {
   closePolicyOf,
   dismissActionFor,
@@ -87,7 +18,7 @@ import {
 import { ICON_SIZE } from '@heyta/design-system';
 import { useMenuKeyboard } from '../../lib/menu/useMenuKeyboard.js';
 import { useI18n } from '@heyta/i18n';
-import { Archive, ArchiveRestore, CalendarOff, Flag, FolderOpen, Plus, Tag, ListPlus, Pin, PinOff } from 'lucide-react';
+import { Archive, ArchiveRestore, CalendarOff, ListPlus, Pin, PinOff } from 'lucide-react';
 
 import './task-row-menu.css';
 
@@ -98,6 +29,12 @@ export interface TaskRowMenuAnchor {
 }
 
 export interface TaskRowMenuProps {
+  readonly task?: Task;
+  readonly fromDetail?: boolean;
+  readonly onFocus?: () => Promise<boolean>;
+  readonly onCopy?: () => Promise<void>;
+  readonly onSchedule?: (start: number, minutes: number) => Promise<void>;
+  readonly onRelation?: (mode: TaskRelation) => void;
   readonly taskId: string;
   readonly taskTitle: string;
   /** 直接子任务数（存活）。`> 0` 时档位抬到 `popconfirm`。 */
@@ -150,6 +87,7 @@ export interface TaskRowMenuProps {
 }
 
 export function TaskRowMenu({
+  task, fromDetail, onFocus, onCopy, onSchedule, onRelation,
   taskId,
   taskTitle,
   childCount,
@@ -195,98 +133,79 @@ export function TaskRowMenu({
     [onClose, policy],
   );
 
-  /**
-   * 🔴 定位**不写内联 `style` 字面量**：`check:l4-no-style` 的棘轮按"含 `style={{` 的行数"
-   * 计（web 上限 98，只减不增）。这里用 `style.setProperty` 落两条**标准属性**，
-   * 于是既没有字面量、也没有自造 CSS 变量（后者被同一道门禁的断言 B 禁止）。
-   * 夹取在视口内：菜单画到屏幕外等于"点了没反应"。
-   */
+  const childRef = useRef<HTMLDivElement>(null);
+  const [nested, setNested] = useState<{ field: TaskPanel; trigger: HTMLElement }>();
+  const [error, setError] = useState<'busy' | 'stale' | 'failed'>();
+  const [pending, setPending] = useState(false);
+  const saving = useRef(false);
+  const alive = useRef(true);
+  const run: RunMenuAction = action => {
+    if (saving.current) return;
+    setError(undefined);
+    const fail = (reason: unknown) => {
+      if (!alive.current) return;
+      setError(reason instanceof Error && reason.message === 'stale_slot' ? 'stale' : 'failed');
+    };
+    try {
+      const result = action();
+      if (!result) { onClose(); return; }
+      saving.current = true;
+      setPending(true);
+      void result.then(ok => {
+        if (!alive.current) return;
+        if (ok === false) setError('busy');
+        else onClose();
+      }, fail).finally(() => {
+        saving.current = false;
+        if (alive.current) setPending(false);
+      });
+    } catch (reason) { fail(reason); }
+  };
+  useAnchoredLayer(panelRef, childRef, anchor, nested?.trigger);
   useLayoutEffect(() => {
-    const node = panelRef.current;
-    if (node === null) return;
-    node.style.setProperty('inset-block-start', `${anchor.y}px`);
-    node.style.setProperty('inset-inline-start', `${anchor.x}px`);
-    const rect = node.getBoundingClientRect();
-    const margin = 8;
-    if (rect.right > window.innerWidth - margin) {
-      node.style.setProperty('inset-inline-start', `${Math.max(margin, window.innerWidth - rect.width - margin)}px`);
-    }
-    if (rect.bottom > window.innerHeight - margin) {
-      node.style.setProperty('inset-block-start', `${Math.max(margin, window.innerHeight - rect.height - margin)}px`);
-    }
-  }, [anchor.x, anchor.y, confirming]);
-
-  /**
-   * 焦点：打开即给第一枚（键盘用户按 Enter 就已经在"打开详情"上）。
-   * 关闭时归还给触发那一行 —— 由宿主在 `onClose` 里做（它才知道是哪一行）。
-   */
-  useEffect(() => {
-    panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
+    alive.current = true;
+    panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus({ preventScroll: true });
+    return () => { alive.current = false; };
   }, []);
-
-  /** 点外面收走。`mousedown` 而不是 `click`：与 `WebModalShell` 同一条理由。 */
+  useLayoutEffect(() => {
+    if (!nested) return;
+    const panel = childRef.current;
+    const first = panel?.querySelector<HTMLElement>('[data-testid="task-tag-search"]') ??
+      panel?.querySelector<HTMLElement>('[data-field-body] button:enabled, [data-field-body] input:enabled, [data-field-body] [role="button"]');
+    (first ?? panel)?.focus({ preventScroll: true });
+  }, [nested]);
+  const back = () => {
+    if (panelRef.current) delete panelRef.current.dataset.covered;
+    nested?.trigger.focus({ preventScroll: true });
+    setNested(undefined);
+  };
   useEffect(() => {
-    const onPointerDown = (event: MouseEvent | TouchEvent): void => {
-      const node = panelRef.current;
-      if (node === null) return;
-      if (event.target instanceof Node && node.contains(event.target)) return;
+    const inside = (target: EventTarget | null) => target instanceof Node &&
+      (panelRef.current?.contains(target) || childRef.current?.contains(target));
+    const outside = (event: Event) => {
+      if (inside(event.target) || saving.current) return;
       onClose();
     };
-    document.addEventListener('mousedown', onPointerDown, true);
-    document.addEventListener('touchstart', onPointerDown, true);
+    const scroll = (event: Event) => {
+      if (!nested && !inside(event.target) && event.target !== document) onClose();
+    };
+    document.addEventListener('mousedown', outside, true);
+    document.addEventListener('touchstart', outside, true);
+    window.addEventListener('scroll', scroll, true);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown, true);
-      document.removeEventListener('touchstart', onPointerDown, true);
+      document.removeEventListener('mousedown', outside, true);
+      document.removeEventListener('touchstart', outside, true);
+      window.removeEventListener('scroll', scroll, true);
     };
-  }, [onClose]);
+  }, [onClose, nested]);
 
-  /**
-   * 滚动 / 改窗口大小之后锚点就没有意义了 —— 收走，而不是画在一个错的地方。
-   *
-   * 🔴 但**面板自己的滚动不算**：锚点是 `position: fixed` 钉在视口上的，
-   * 面板内部滚一下并不改变它和那一行的关系；而列表/页面滚动会。
-   * 少了这一格判断，"面板里长出输入框并被浏览器滚进视野"就会自己把自己关掉。
-   */
-  useEffect(() => {
-    const onMove = (event?: Event): void => {
-      const node = panelRef.current;
-      if (node !== null && event?.target instanceof Node && node.contains(event.target)) return;
-      onClose();
-    };
-    window.addEventListener('resize', onMove);
-    window.addEventListener('scroll', onMove, true);
-    return () => {
-      window.removeEventListener('resize', onMove);
-      window.removeEventListener('scroll', onMove, true);
-    };
-  }, [onClose]);
-
-  /**
-   * 键盘：**交给全仓唯一那份判断**（`packages/ui/src/control/menu.ts` +
-   * `lib/menu/useMenuKeyboard.ts`）。
-   *
-   * 🔴 这里原本是**第四份**手写键盘模型：只认 Escape / Tab / 上下 / Home-End，
-   * 没有类型查找、没有环绕（`menuActionOf` 的 `focus` 动作自带环绕），
-   * 而且三枚菜单项都**没有** `tabIndex={-1}` —— 于是 Tab 会走进菜单而菜单还开着
-   * （`check:menu-keyboard` 的 M1/M2 两格各红一次）。
-   *
-   * 关闭仍然走 `closeIfAllowed`：共享判断只给出"要不要还焦点"，
-   * **这一层的关闭策略是查表来的**（`closePolicyOf('menu')`），不是它的事。
-   * `refocusTrigger` 恰好就是"Esc（还焦点）"与"Tab（去下一枚控件，不还）"的分界，
-   * 所以两者用同一个布尔分开，不会把 Tab 也当成 Esc 处理。
-   */
   const noTriggerRef = useRef<HTMLElement | null>(null);
-  const onKeyDown = useMenuKeyboard({
+  const menuKey = useMenuKeyboard({
     open: true,
     containerRef: panelRef,
     triggerRef: noTriggerRef,
-    itemSelector: '[role="menuitem"]',
-    // 🔴 草稿框展开时把整把键盘让给它：打字不是"类型查找"，方向键也不该把焦点
-    // 从输入框里抢走。用的就是共享层为"菜单里再开一层"准备的那一格（`nestedOpen`），
-    // 不在这里另写一份按键解释。
-    // 菜单里没有第二层输入框了（标签子菜单已按 R1 收敛到面单），所以这里是 `false`。
-    nestedOpen: false,
-    // 焦点进入由上面那条既有 `useEffect` 负责（它按"第一枚"取，与共享常量同值）。
+    itemSelector: '[role="menuitem"],[role="menuitemradio"]',
+    nestedOpen: !!nested || pending,
     focusOnOpen: false,
     // 焦点归还由宿主做（它才知道是哪一行触发的菜单），见文件头那段说明。
     focusTrigger: () => {},
@@ -301,7 +220,7 @@ export function TaskRowMenu({
       setConfirming(true);
       return;
     }
-    onDelete(taskId);
+    run(() => onDelete(taskId));
   };
 
   /**
@@ -321,7 +240,7 @@ export function TaskRowMenu({
   ): { label: string; confirmingLabel?: string; icon: ReactNode } | null => {
     switch (id) {
       case 'open':
-        return { label: t('web.rowMenu.open'), icon: null };
+        return fromDetail ? null : { label: t('web.rowMenu.open'), icon: <PanelRightOpen size={ICON_SIZE.sm} aria-hidden="true" /> };
       // 设为今天（`dueToday`）：移动端左滑「排期」专用；web 在面单/拖放改到期，行菜单不提供。
       case 'dueToday':
         return null;
@@ -412,11 +331,11 @@ export function TaskRowMenu({
             className="ht-row-menu__item"
             data-testid="task-row-menu-open"
             onClick={() => {
-              onOpenDetail(taskId);
               onClose();
+              onOpenDetail(taskId);
             }}
           >
-            {action.label}
+            {action.icon}{action.label}
           </button>
         );
 
@@ -445,8 +364,7 @@ export function TaskRowMenu({
             className="ht-row-menu__item"
             data-testid="task-row-menu-pin"
             onClick={() => {
-              onSetPinned?.(taskId, !pinned);
-              onClose();
+              run(() => onSetPinned?.(taskId, !pinned));
             }}
           >
             {action.icon}
@@ -464,8 +382,8 @@ export function TaskRowMenu({
             className="ht-row-menu__item"
             data-testid="task-row-menu-add-subtask"
             onClick={() => {
-              onAddSubtask?.(taskId);
               onClose();
+              onAddSubtask?.(taskId);
             }}
           >
             {action.icon}
@@ -483,8 +401,7 @@ export function TaskRowMenu({
             className="ht-row-menu__item"
             data-testid="task-row-menu-skip-occurrence"
             onClick={() => {
-              onSkipOccurrence?.(taskId);
-              onClose();
+              run(() => onSkipOccurrence?.(taskId));
             }}
           >
             {action.icon}
@@ -509,8 +426,7 @@ export function TaskRowMenu({
             className="ht-row-menu__item"
             data-testid="task-row-menu-abandon"
             onClick={() => {
-              onSetAbandoned?.(taskId, !abandoned);
-              onClose();
+              run(() => onSetAbandoned?.(taskId, !abandoned));
             }}
           >
             {action.icon}
@@ -535,6 +451,7 @@ export function TaskRowMenu({
               data-testid="task-row-menu-delete"
               onClick={runDelete}
             >
+              <Trash2 size={ICON_SIZE.sm} aria-hidden="true" />
               {confirming ? (action.confirmingLabel ?? action.label) : action.label}
             </button>
             {confirming ? (
@@ -561,26 +478,74 @@ export function TaskRowMenu({
   };
 
   return createPortal(
-    <div
-      ref={panelRef}
-      role="menu"
-      aria-label={t('web.rowMenu.label', { title: taskTitle })}
-      className="ht-row-menu ht-material"
-      data-testid="task-row-menu"
-      onKeyDown={onKeyDown}
-    >
-      {safe.map((action) => (
-        <Fragment key={action.id}>{renderRowAction(action)}</Fragment>
-      ))}
-
-      {/* 🔴 危险项**单独一组**：分隔线以上的都安全，以下那一条不可与它们并列成同一档。
-          线的位置由"共享层判成危险组"决定，不由本文件决定。 */}
+    <>
+    <div ref={panelRef} role="menu" aria-label={t('web.rowMenu.label', { title: taskTitle })}
+      aria-busy={pending} className="ht-row-menu" data-testid="task-row-menu"
+      onClickCapture={event => {
+        if (pending) { event.preventDefault(); event.stopPropagation(); }
+      }}
+      onKeyDown={event => {
+        if (pending) { event.preventDefault(); event.stopPropagation(); return; }
+        if (nested) return;
+        const target = event.target as HTMLElement;
+        if (taskLayerKey(event.key, false, false) === 'expand' && target.hasAttribute('aria-haspopup')) {
+          event.preventDefault();
+          event.stopPropagation();
+          target.click();
+          return;
+        }
+        menuKey(event);
+      }}>
+      {task && <div role="presentation" className="ht-task-context-name" title={taskTitle}>{taskTitle}</div>}
+      {error && <div className="ht-task-menu-error" role="alert">
+        {t(error === 'busy' ? 'web.rowMenu.focusBusy' : error === 'stale' ? 'web.rowMenu.stale' : 'web.rowMenu.failed')}
+      </div>}
+      {task && onSchedule && <TaskQuickActions task={task} run={run} onCopy={onCopy} onFocus={onFocus}
+        onSchedule={onSchedule} show={(field, trigger) => {
+          setConfirming(false);
+          setError(undefined);
+          setNested({ field, trigger });
+        }} />}
+      {safe.map(action => <Fragment key={action.id}>{renderRowAction(action)}</Fragment>)}
       <div className="ht-row-menu__sep" role="separator" />
-
-      {danger.map((action) => (
-        <Fragment key={action.id}>{renderRowAction(action)}</Fragment>
-      ))}
-    </div>,
-    document.body,
+      {danger.map(action => <Fragment key={action.id}>{renderRowAction(action)}</Fragment>)}
+    </div>
+    {task && nested && <div ref={childRef} className="ht-task-menu-panel" role="dialog"
+      data-testid="task-action-panel" data-field={nested.field} tabIndex={-1} aria-label={t(panelLabels[nested.field])}
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing) return;
+        event.stopPropagation();
+        const target = event.target as HTMLElement;
+        if (taskLayerKey(event.key, true, target.matches('input, textarea, select, [contenteditable], [role="gridcell"]')) === 'back') {
+          event.preventDefault();
+          back();
+        } else if (event.key === 'Tab') {
+          const items = childRef.current?.querySelectorAll<HTMLElement>('button:enabled, input:enabled, select:enabled, [tabindex="0"]');
+          if (!items?.length) return;
+          const first = items[0], last = items[items.length - 1];
+          if (event.shiftKey ? target === first : target === last) {
+            event.preventDefault();
+            (event.shiftKey ? last : first)?.focus();
+          }
+        }
+      }}>
+      <button type="button" className="ht-row-menu__item ht-task-panel-back" aria-label={t('web.rowMenu.back')}
+        data-testid="task-panel-back" onClick={back}>
+        <ArrowLeft size={ICON_SIZE.sm} aria-hidden="true" />{t(panelLabels[nested.field])}
+      </button>
+      <div data-field-body="">
+        {nested.field === 'relations' ? <>
+          <button type="button" className="ht-row-menu__item" data-testid="task-relation-parent"
+            onClick={() => { onClose(); onRelation?.('parent'); }}>
+            <CornerDownRight size={ICON_SIZE.sm} aria-hidden="true" />{t('web.rowMenu.parent')}
+          </button>
+          <button type="button" className="ht-row-menu__item" data-testid="task-relation-dependency"
+            onClick={() => { onClose(); onRelation?.('dependency'); }}>
+            <Link2 size={ICON_SIZE.sm} aria-hidden="true" />{t('web.rowMenu.dependency')}
+          </button>
+        </> : <TaskFieldPanel task={task} field={nested.field} onDone={() => { if (alive.current) onClose(); }} />}
+      </div>
+    </div>}
+    </>, document.body,
   );
 }

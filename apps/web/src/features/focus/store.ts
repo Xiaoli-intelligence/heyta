@@ -60,6 +60,7 @@ import {
   focusOverview,
   focusSeriesFromState,
   manualFocusSession,
+  taskFocusDecision,
   type ActionContext,
   type FocusLogFailureCode,
   type FocusOverview,
@@ -105,7 +106,9 @@ interface FocusStoreState {
    */
   error?: { code?: FocusLogFailureCode; reason: string };
 
-  start: (taskId?: string) => void;
+  /** null 明确表示这次不关联任务，undefined 沿用上一次。 */
+  start: (taskId?: string | null) => void;
+  startForTask: (taskId: string) => 'started' | 'current' | 'busy';
   /** 切换计时模式（倒计时 / 正计时）。只在 idle 生效（领域层判）。 */
   selectMode: (mode: FocusMode) => void;
   /**
@@ -191,12 +194,20 @@ export const useFocusStore = create<FocusStoreState>((set, get) => ({
   tick: 0,
 
   start: (taskId) => {
-    const now = Date.now();
-    set({
-      state: startFn(get().state, now, get().config, taskId),
-      tick: get().tick + 1,
-    });
+    const { state, config, tick } = get();
+    if (state.phase !== 'idle') return;
+    const ready = taskId === null ? clearTask(state) : state;
+    set({ state: startFn(ready, Date.now(), config, taskId ?? undefined), tick: tick + 1 });
     ensureTicking(get, set);
+  },
+
+  startForTask: (taskId) => {
+    const { state, config, tick } = get();
+    const decision = taskFocusDecision(currentState(), taskId, state, config);
+    if (typeof decision === 'string') return decision;
+    set({ state: startFn(decision, Date.now(), config, taskId), tick: tick + 1 });
+    ensureTicking(get, set);
+    return 'started';
   },
 
   selectMode: (mode) => {

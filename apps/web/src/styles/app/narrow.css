@@ -271,6 +271,8 @@
      底部导航恢复成"图标 + 常显文字"，所以标签回到文档流里。
      ⚠️ 用 `position: static` 而不是覆盖 `top/left`：一条属性关掉整组偏移。 */
   .ht-rail__label {
+    /* 窄屏标签已回到文档流，解除桌面工具提示的浮层层级。 */
+    z-index: auto;
     position: static;
     transform: none;
     padding: 0;

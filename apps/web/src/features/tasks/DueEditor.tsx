@@ -54,6 +54,7 @@ import { DatePicker, WEEKDAY_MESSAGE_KEYS, formatMonthTitleText, type DatePicker
 import { Calendar } from 'lucide-react';
 
 import type { MessageKey } from '@heyta/i18n';
+import { dueOnDay } from './task-field-actions.js';
 
 const TRIGGER_ICON_SIZE = 14;
 
@@ -183,22 +184,7 @@ export function DueField({
           onSetDueDate(dueDateToEpoch(value, next), next === undefined ? value : undefined);
         },
       }}
-      onChange={(date) => {
-        /*
-         * 换日子**搬运已填的时刻**。
-         *
-         * 🔴 不搬就是"改个日期，16:00 悄悄没了" —— 界面上看不出任何事发生过，
-         *   而提醒会因此提前一整天到（提醒算的是 `dueDate - offset`）。
-         *   仓里对这件事已有先例：`postponeToToday` 用
-         *   `dueDate - startOfDay(dueDate)` 主动把时分搬到新的一天，
-         *   同一条立场在这里的输入侧执行一次。
-         *   清掉日子（`undefined`）没有"哪一天的几点"可言，那时才真的归零。
-         */
-        onSetDueDate(
-          date === undefined ? undefined : dueDateToEpoch(date, timeValue),
-          date !== undefined && timeValue === undefined ? date : undefined,
-        );
-      }}
+      onChange={(date) => onSetDueDate(...dueOnDay(task, date))}
     />
   );
 }

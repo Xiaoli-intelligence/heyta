@@ -10,12 +10,15 @@
  *   3. 空闲倒计时态点击中央大数字 `25:00`（或下方轻收起项）即可展开时长设置。
  */
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { taskFocusCandidates } from '@heyta/app-host';
+import { isLive } from '@heyta/domain';
 import { ICON_SIZE } from '@heyta/design-system';
 import { Check, ChevronRight } from 'lucide-react';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 import { FocusPanel, focusLogFailureMessageKey } from '@heyta/ui';
 
+import { useMenuKeyboard } from '../../lib/menu/useMenuKeyboard.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { useTaskStore } from '../tasks/store.js';
 import {
@@ -132,6 +135,21 @@ export function FocusTimer() {
   const [configOpen, setConfigOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement | null>(null);
   const selectedTaskId = useSelected('task');
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const optionsRef = useRef<HTMLDivElement>(null);
+  const pickerKeyDown = useMenuKeyboard({
+    open: pickerOpen,
+    triggerRef,
+    containerRef: optionsRef,
+    itemSelector: '[role="option"]',
+    focusOnOpen: false,
+    onClose: () => setPickerOpen(false),
+  });
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    optionsRef.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus();
+  }, [pickerOpen]);
 
   useEffect(() => {
     if (focus.state.phase !== 'running') return;
@@ -154,28 +172,20 @@ export function FocusTimer() {
         setPickerOpen(false);
       }
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPickerOpen(false);
-    };
     document.addEventListener('mousedown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('mousedown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
     };
   }, [pickerOpen]);
 
-  const allAliveTasks = Object.values(tasks.entities.tasks).filter(
-    (task) => task.deletedAt === undefined,
-  );
-  const pendingTasks = allAliveTasks.filter((task) => task.completedAt === undefined);
-
-  const activeTaskId =
-    (focus.state.phase === 'idle' ? selectedTaskId : focus.state.taskId) ?? '';
-  const linkedTask =
-    activeTaskId === '' ? undefined : allAliveTasks.find((task) => task.id === activeTaskId);
-
+  const pendingTasks = useMemo(() => taskFocusCandidates(tasks.entities), [tasks.entities]);
   const idle = focus.state.phase === 'idle';
+  // 空闲时只接受仍可启动的选中项，计时中保持本轮归属，不随列表切换。
+  const frozen = focus.state.taskId ? tasks.entities.tasks[focus.state.taskId] : undefined;
+  const linkedTask = idle
+    ? pendingTasks.find(task => task.id === selectedTaskId)
+    : frozen && isLive(frozen) ? frozen : undefined;
+  const activeTaskId = linkedTask?.id ?? '';
   const defaultPhaseTitle =
     focus.state.kind === 'work' ? t('web.focus.phase.work') : t('web.focus.phase.break');
   const targetTitle = linkedTask?.title ?? defaultPhaseTitle;
@@ -189,6 +199,7 @@ export function FocusTimer() {
     selection.select('task', next);
     if (next === null) focus.clearLinkedTask();
     setPickerOpen(false);
+    triggerRef.current?.focus();
   };
 
   const targetHeader = (
@@ -196,6 +207,7 @@ export function FocusTimer() {
       <button
         type="button"
         className="ht-app__focus-target ht-type-row-title"
+        ref={triggerRef}
         data-testid="focus-linked-task"
         disabled={!idle}
         aria-haspopup="listbox"
@@ -213,6 +225,8 @@ export function FocusTimer() {
           className="ht-app__focus-target-menu"
           role="listbox"
           aria-label={t('web.focus.task.label')}
+          ref={optionsRef}
+          onKeyDown={pickerKeyDown}
           data-testid="focus-linked-task-menu"
         >
           <button
@@ -220,6 +234,7 @@ export function FocusTimer() {
             role="option"
             aria-selected={activeTaskId === ''}
             className="ht-app__focus-target-option"
+            tabIndex={-1}
             data-testid="focus-linked-task-none"
             onClick={() => selectTask('')}
           >
@@ -235,6 +250,7 @@ export function FocusTimer() {
                 role="option"
                 aria-selected={isSelected}
                 className="ht-app__focus-target-option"
+                tabIndex={-1}
                 data-value={task.id}
                 onClick={() => selectTask(task.id)}
               >
@@ -293,7 +309,7 @@ export function FocusTimer() {
             : { error: t(saveFailedKey, { reason: focus.error.reason }) }),
         }}
         onStart={() => {
-          focus.start(selectedTaskId ?? undefined);
+          focus.start(linkedTask?.id ?? null);
           setNow(Date.now());
         }}
         onPause={focus.pause}

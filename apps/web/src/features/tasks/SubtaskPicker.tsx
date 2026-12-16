@@ -46,18 +46,77 @@
 
 import { ICON_SIZE } from '@heyta/design-system';
 import type { Task } from '@heyta/domain';
-import { canSetParent } from '@heyta/domain';
+import { canSetParent, visibleTasks } from '@heyta/domain';
 import { useI18n } from '@heyta/i18n';
 import { rejectionReasonOf, subtaskRejectionMessageKey } from '@heyta/ui';
-import { ChevronDown, CornerDownRight } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { ChevronDown, CornerDownRight, Plus } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
 
 import { FormField } from '../../lib/form/FormField.js';
 
+import { Button } from '../../components/hta/index.js';
+import { selection } from '../../lib/selection.js';
+import './task-relations.css';
 import { useTaskStore } from './store.js';
 
 /** 图标统一尺寸。**不许在 JSX 里散落字面量。** */
 const CHIP_ICON_SIZE = 12;
+
+/** 创建子任务与改挂既有任务方向相反，分别给出明确的输入和结果。 */
+export function ChildTaskField({ task }: { task: Task }): React.JSX.Element {
+  const { t } = useI18n();
+  const tasks = useTaskStore(s => s.entities.tasks);
+  const children = useMemo(() => visibleTasks(Object.values(tasks)).filter(item => item.parentId === task.id), [tasks, task.id]);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const input = useRef<HTMLInputElement>(null);
+  const writing = useRef(false);
+
+  async function add() {
+    const title = draft.trim();
+    if (!title || writing.current) return;
+    writing.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await useTaskStore.getState().createSubtask(task.id, title);
+      setDraft('');
+    } catch (cause) {
+      const reason = subtaskRejectionMessageKey(rejectionReasonOf(cause));
+      setError(t(reason === 'common.subtask.reject.unknown' ? 'web.relations.childFailed' : reason));
+    } finally {
+      writing.current = false;
+      setBusy(false);
+      input.current?.focus();
+    }
+  }
+  return <>
+    <FormField id="task-child-title" label={t('web.relations.addChild')} error={error}>
+      {field => <form className="ht-input-field__fieldrow" onSubmit={event => {
+        event.preventDefault();
+        void add();
+      }}>
+        <input {...field} ref={input} value={draft} readOnly={busy}
+          data-testid="task-child-title" placeholder={t('web.relations.childTitle')}
+          onChange={event => { setDraft(event.target.value); setError(undefined); }}
+          onKeyDown={event => {
+            if (event.key === 'Enter' && event.nativeEvent.isComposing) event.preventDefault();
+          }} />
+        <Button type="submit" tone="ghost" size="sm" loading={busy} disabled={!draft.trim()}
+          data-testid="task-child-create" title={t('web.relations.addChild')} aria-label={t('web.relations.addChild')}>
+          <Plus size={ICON_SIZE.sm} aria-hidden="true" />
+        </Button>
+      </form>}
+    </FormField>
+    <div className="ht-detail-relations__children" aria-live="polite">
+      {children.map(child => <button type="button" key={child.id} className="ht-detail-relations__child"
+        data-testid="task-child-link" onClick={() => selection.select('task', child.id)}>
+        <CornerDownRight size={ICON_SIZE.xs} aria-hidden="true" /> <span>{child.title}</span>
+      </button>)}
+    </div>
+  </>;
+}
 
 export function SubtaskField({
   task,
@@ -69,6 +128,7 @@ export function SubtaskField({
 }): React.JSX.Element {
   const { t } = useI18n();
   const entities = useTaskStore((s) => s.entities);
+  const [pending, setPending] = useState(false);
   const [errorKey, setErrorKey] = useState<string | undefined>(undefined);
 
   const allTasks = useMemo(() => Object.values(entities.tasks), [entities.tasks]);
@@ -89,6 +149,8 @@ export function SubtaskField({
   );
 
   const onPick = (value: string): void => {
+    if (pending) return;
+    setPending(true);
     const parentId = value === '' ? undefined : value;
     setErrorKey(undefined);
     onSetParent(parentId).catch((cause: unknown) => {
@@ -96,14 +158,14 @@ export function SubtaskField({
       // 那是给开发者的诊断串（`改父被拒绝（cycle）：a → b`），
       // 里面有原始 id。与认证那条"message 是诊断数据、不许直接给用户看"同一个纪律。
       setErrorKey(subtaskRejectionMessageKey(rejectionReasonOf(cause)));
-    });
+    }).finally(() => setPending(false));
   };
 
   return (
     <>
       <FormField
         id={`subtask-select-${task.id}`}
-        label={t('web.subtask.pick.label')}
+        label={t('web.relations.parent')}
       >
         {(field) => (
           <div className="ht-input-field__select">
@@ -111,6 +173,7 @@ export function SubtaskField({
               {...field}
               data-testid={`subtask-select-${task.id}`}
               aria-label={t('web.subtask.pick.aria', { title: task.title })}
+              disabled={pending}
               value={task.parentId ?? ''}
               onChange={(e) => {
                 onPick(e.target.value);

@@ -63,11 +63,30 @@ function eventSpan(event: CalendarEvent): Occupied | undefined {
 }
 
 // 同一清单内的独立备注行，避免把检查项内部的依赖误解成整个任务的依赖。
+function prerequisiteLine(line: string): string | undefined {
+  return /^(?:依赖|前置任务|depends on)\s*[：:]\s*(.+)$/i.exec(line.trim())?.[1]?.trim();
+}
+
 function prerequisites(task: Task): string[] {
-  const entries = task.note?.split(/\r?\n/).map(line =>
-    /^(?:依赖|前置任务|depends on)\s*[：:]\s*(.+)$/i.exec(line.trim())?.[1]?.trim(),
-  ).filter((value): value is string => !!value) ?? [];
+  const entries = task.note?.split(/\r?\n/).map(prerequisiteLine).filter((value): value is string => !!value) ?? [];
   return [...new Set(entries)];
+}
+
+/** 只移除明确选择的独立依赖行。保留其他正文和原有换行；未匹配返回 null，避免覆盖并发改动。 */
+export function noteWithoutDependency(task: Task, title: string): string | undefined | null {
+  if (!task.note || !title) return null;
+  const kept: string[] = [];
+  let removed = false;
+  for (const line of task.note.split(/(?<=\n)/)) {
+    if (prerequisiteLine(line) === title) {
+      removed = true;
+      if (!line.endsWith('\n') && kept.length) {
+        kept[kept.length - 1] = kept[kept.length - 1]!.replace(/\r?\n$/, '');
+      }
+    } else kept.push(line);
+  }
+  if (!removed) return null;
+  return kept.join('') || undefined;
 }
 
 export function snapshotSchedule(task: Task): ScheduleSnapshot {

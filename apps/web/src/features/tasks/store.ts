@@ -204,6 +204,7 @@ interface TaskState {
    * `@heyta/ui` 的 `subtaskRejectionMessageKey` 把它翻成人话，**不许吞掉**。
    */
   setParent: (id: string, parentId: string | undefined) => Promise<void>;
+  createSubtask: (parentId: string, title: string) => Promise<string>;
   /**
    * 覆盖式设置任务的标签集合（**一次调用 = 一条 op**）。
    *
@@ -355,6 +356,7 @@ const actionContext: ActionContext = {
 };
 
 const taskActions = createTaskActions(actionContext);
+export const createTaskWithId = taskActions.create;
 const templateActions = createTaskTemplateActions(actionContext);
 
 /**
@@ -592,6 +594,7 @@ export const useTaskStore = create<TaskState>((set) => ({
     await taskActions.bulkMoveToProject(ids, projectId);
   },
 
+  createSubtask: (parentId, title) => taskActions.createSubtask(parentId, title),
   setParent: async (id, parentId) => {
     // 🔴 **不 catch、不吞**：拒绝原因要一路冒到界面去说清楚。
     // 领域层把"为什么不行"做成了封闭集合（cycle / depth / …），

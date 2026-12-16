@@ -1,59 +1,5 @@
-/**
- * 任务行上的「整理」：清单归属 + 标签
- * ==========================================
- *
- * 🔴 **这个文件补的是 Web 端的一个真实空洞。**
- *
- * 在它之前，Web 能**建**清单和标签（`ProjectsPanel`），却**没法把它们挂到任务上**：
- * `TaskStore.moveToProject` 一直存在、`ProjectActions` 也一直在 ——
- * 但 `moveToProject` 在 Web 里**没有任何调用点**，`tagIds` 更是**全仓库零读写**。
- * 于是 Web 上的标签只能"建出来放在侧栏里看着"，一个都用不上。
- *
- * （移动端在上一轮补的正是同一件事。两端都缺，只是移动端先修的。）
- *
- * ─────────────────────────────────────────────────────────────────────────
- * ## 这一格里今天有三个导出，不是一个
- *
- * 工单 §8.147 把"整理"搬进详情列那一格，走的是这条线已经用了五次的形状
- * （备注 §8.138 / 重复 §8.141 / 子任务 §8.144 / 提醒 §8.145 / 截止 §8.146）：
- * **一份实现、两个落点**，宿主读同一枚 `taskPaneInColumn`。于是必须拆开——
- *
- * | 导出 | 是什么 | 画在哪 |
- * |---|---|---|
- * | `OrganizerField` | 编辑本体（清单下拉 + 标签复选框），**不带**展开机关与浮层外壳 | `TaskDetailCard`（栏里）**和** `TaskOrganizer`（行尾那支内） |
- * | `TagChips` | 只读显示（挂了哪几个标签） | `App.tsx` 行尾：宽档只剩它，窄档在 `TaskOrganizer` 里 |
- * | `TaskOrganizer` | `TagChips` + `<summary>` 触发器 + `<details>` + `.ht-material` 外壳，内嵌 `OrganizerField` | `App.tsx` 行尾，只在窄档 |
- *
- * 🔴 为什么**显示**留在行上、不像截止那样整块撤掉：截止那一格的显示今天另有其人
- * （共享 `TaskBadges` 的 `task-meta` 槽），而**标签在共享层没有对应槽**（见下面第 1 条决定），
- * 这一处 chip 就是它的唯一显示位 —— 撤掉就等于"列表里看不出哪条挂了标签"，
- * 那是 §8.138 那条不变量明确不许的（搬进栏里不能丢掉"扫一眼看得出"）。
- *
- * ─────────────────────────────────────────────────────────────────────────
- * 三个刻意的决定
- *
- * 1. **本控件只管"改"，不管"说"。**
- *    归属结果仍然**常驻可见**，但它现在由共享 `TaskBadges` 的那一槽说出
- *    （两端同一份实现）；标签 chip 留在本文件里，因为共享层没有标签徽章。
- *    原来"只放进展开面板"的顾虑没有变 —— 用户扫一眼列表必须**看得出**哪些任务
- *    已经归了类，那是整理的前提；变的是**由谁来说**。
- *    反过来，把 `<select>` 和一堆复选框直接铺在每一行上，列表就没法看了。
- *
- * 2. **用原生 `<select>` / `<input type="checkbox">`，不自造下拉。**
- *    原生控件自带键盘操作、读屏语义、移动端适配 —— 自造一个"看起来更漂亮"
- *    的下拉，等于把这些全部重做一遍，而且必然做得更差。
- *    这也让验收能用 `selectOption` / `check` 这些**真交互**，不必模拟坐标点击。
- *
- * 3. **一次交互 = 一条 op。** 标签是**整组**交给 `setTags`（契约见
- *    `packages/app-host/src/actions.ts`）：勾一个 = 算出新的一组 = 一条 op。
- *    不在这里"攒一批再提交" —— 那一屏的其它字段（优先级、完成）全是即点即写，
- *    多一种交互节奏只会让人不确定"到底存没存"。
- *
- * 🔴 本文件里**没有一行业务逻辑**：哪些算未删除、顺序是什么、空名字怎么办、
- * 悬空 tagId 要不要拦 —— 全部由 `@heyta/app-host` 决定。
- * 这里只做两件事：把用户想要的那一组算出来，然后交给 store。
- */
-
+/** 清单归属与标签编辑。任务行展示标签，详情和快捷面板复用选择器。 */
+import { useEffect, useRef, useState } from 'react';
 import { cssVar, ICON_SIZE } from '@heyta/design-system';
 
 import { FormField } from '../../lib/form/FormField.js';
@@ -67,40 +13,12 @@ import {
   type Tag,
   type Task,
 } from '@heyta/domain';
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
+import { ChevronDown, Plus, Search, SlidersHorizontal, Tag as TagIcon } from 'lucide-react';
 
 import { selectChildProjects, selectTopLevelProjects, useProjectStore } from '../projects/store.js';
 import { moveBlockedForTask } from '../share/share-move-guards.js';
-
-const TRIGGER_ICON_SIZE = 14;
-
-const emptyTagsTextStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: cssVar('font-size.xs'),
-  color: cssVar('color.foreground-subtle'),
-};
-
-const tagFieldsetStyle: React.CSSProperties = {
-  margin: 0,
-  padding: 0,
-  border: 'none',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: cssVar('space.2'),
-};
-
-const tagLegendStyle: React.CSSProperties = {
-  padding: 0,
-  marginBottom: cssVar('space.1'),
-  fontSize: cssVar('font-size.xs'),
-  color: cssVar('color.foreground-muted'),
-};
-
-const tagOptionRowStyle: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: cssVar('space.2'),
-};
+import { useTaskStore } from './store.js';
+import './task-field-panel.css';
 
 const summaryResetStyle: React.CSSProperties = {
   listStyle: 'none',
@@ -211,29 +129,79 @@ export function useProjectMoveModel(task: Task): ProjectMoveModel {
   return { options, inboxBlocked, moveUnavailable };
 }
 
-/**
- * 标签选择本体：只画「标签」这一组复选框（`<fieldset>` + `<legend>`）。
- * 空标签时说明去哪建；只显示活着的标签（别名已解析）。
- */
+/** 新建标签后聚焦该选项，勾选时再关联任务。 */
 export function TagPickerField({
   task,
   onSetTags,
 }: {
   task: Task;
-  /** 传**整组**。算"用户想要哪一组"是本组件的责任。 */
-  onSetTags: (tagIds: string[]) => void;
+  onSetTags: (tagIds: string[]) => void | Promise<void>;
 }): React.JSX.Element {
   const { t } = useI18n();
-  const projectState = useProjectStore();
-  /** 有效标签（别名已解析）—— 勾选状态与"下一组"都基于它，见下面那条注释。 */
-  const effectiveTagIds = resolveTagIds(task.tagIds, indexTags(projectState.tags));
+  const { tags, addTag } = useProjectStore();
+  const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const focusAfterCreate = useRef<string | undefined>(undefined);
+  const choices = useRef<HTMLDivElement>(null);
+  const pending = useRef(Promise.resolve());
+  const [changes, setChanges] = useState<{ id: string; checked: boolean }[]>([]);
+  const search = query.trim().toLowerCase();
+  const effectiveTagIds = resolveTagIds(task.tagIds, indexTags(tags));
+
+  useEffect(() => {
+    if (creating || !focusAfterCreate.current) return;
+    const inputs = choices.current?.querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
+    const target = Array.from(inputs ?? []).find(input => input.value === focusAfterCreate.current);
+    if (target) {
+      target.focus();
+      focusAfterCreate.current = undefined;
+    }
+  }, [creating, tags]);
+
+  // 本地写入完成前先显示用户刚勾选的状态，失败只回退该次操作，后续选择仍然有效。
+  const checkedIds = new Set(effectiveTagIds);
+  for (const change of changes) {
+    if (change.checked) checkedIds.add(change.id);
+    else checkedIds.delete(change.id);
+  }
+  function toggle(id: string) {
+    const change = { id, checked: !checkedIds.has(id) };
+    setChanges(list => [...list, change]);
+    setFailed(false);
+    pending.current = pending.current.then(async () => {
+      // 每次轮到自己的写入时再读全量，防止快速连选覆盖前一项或同步来的其他标签。
+      const latest = useTaskStore.getState().entities.tasks[task.id];
+      if (!latest || !isLive(latest) || latest.purgedAt !== undefined) return setFailed(true);
+      const ids = resolveTagIds(latest.tagIds, indexTags(useProjectStore.getState().tags));
+      if (ids.includes(id) !== change.checked) {
+        await onSetTags(change.checked ? [...ids, id] : ids.filter(item => item !== id));
+      }
+    }).catch(() => setFailed(true)).finally(() => {
+      setChanges(list => list.filter(item => item !== change));
+    });
+  }
+
+  async function createTag() {
+    if (creating || !canCreate) return;
+    setCreating(true);
+    setFailed(false);
+    try {
+      const id = await addTag(query.trim());
+      focusAfterCreate.current = id;
+    } catch {
+      setFailed(true);
+    } finally {
+      setCreating(false);
+    }
+  }
 
   /**
    * 标签复选框的**两层**排列（ADR-0090）：顶层标签后紧跟它的子标签（缩进）。
    * 只显示活着的标签；父已被删的子标签作为孤儿**按顶层**列出（否则任务上那个
    * 勾选就没法取消了）。
    */
-  const liveTags = projectState.tags.filter(isLive);
+  const liveTags = tags.filter(isLive);
   const liveById = new Map(liveTags.map((tag) => [tag.id, tag] as const));
   const childrenByParent = new Map<string, typeof liveTags>();
   for (const tag of liveTags) {
@@ -252,52 +220,62 @@ export function TagPickerField({
     if (tag.parentId !== undefined && !liveById.has(tag.parentId)) tagRows.push({ tag, depth: 0 });
   }
 
-  if (liveTags.length === 0) {
-    // 一个标签都没有时**说明去哪建**。留一片空白会让人以为这功能坏了。
-    return <p style={emptyTagsTextStyle}>{t('web.organize.noTags')}</p>;
-  }
-
+  const rows = tagRows.filter(({ tag }) => tag.name.toLowerCase().includes(search));
+  const matching = rows.filter(({ tag }) => tag.name.toLowerCase() === search);
+  const canCreate = !!search && matching.length === 0;
   return (
-    <fieldset style={tagFieldsetStyle}>
-      <legend style={tagLegendStyle}>{t('web.organize.tagsLegend')}</legend>
-      {tagRows.map(({ tag, depth }) => {
-        const checked = effectiveTagIds.includes(tag.id);
-        return (
-          <label key={tag.id} style={tagOptionRowStyle}>
-            <input
-              type="checkbox"
-              checked={checked}
-              aria-label={t('web.organize.tagToggle', { name: tag.name, title: task.title })}
-              onChange={() => {
-                // 🔴 用**有效**标签算下一组：这样一次勾选会把别名顺手"化实"
-                //（载荷里写的是目标标签的 id），而下一次读不再依赖解析。
-                // 去重与"空数组写 null"仍由 `app-host` 的 `setTags` 决定。
-                onSetTags(
-                  checked
-                    ? effectiveTagIds.filter((id) => id !== tag.id)
-                    : [...effectiveTagIds, tag.id],
-                );
-              }}
-            />
-            {depth === 0 ? tag.name : `　${tag.name}`}
-          </label>
-        );
-      })}
+    <fieldset className="ht-task-tags" aria-label={t('web.organize.tagsLegend')}>
+      <legend>{t('web.organize.tagsLegend')}</legend>
+      <label className="ht-task-tags__search">
+        <Search size={ICON_SIZE.sm} aria-hidden="true" />
+        <input
+          type="search"
+          aria-label={t('web.organize.findTag')}
+          placeholder={t('web.organize.findTag')}
+          data-testid="task-tag-search"
+          value={query}
+          readOnly={creating}
+          onChange={event => setQuery(event.currentTarget.value)}
+          onKeyDown={event => {
+            if (event.nativeEvent.isComposing || event.key !== 'Enter') return;
+            event.preventDefault();
+            if (matching.length === 1) toggle(matching[0]!.tag.id);
+            else if (!rows.length) void createTag();
+          }}
+        />
+      </label>
+      {failed && <p className="ht-task-field__error" role="alert">{t('web.organize.saveFailed')}</p>}
+      {!liveTags.length && !search && <p className="ht-type-caption">{t('web.organize.noTags')}</p>}
+      <div ref={choices} className="ht-task-tags__choices" aria-busy={changes.length > 0}>
+        {rows.map(({ tag, depth }) => {
+          const checked = checkedIds.has(tag.id);
+          const parent = depth && tag.parentId ? liveById.get(tag.parentId)?.name : undefined;
+          const label = parent ? parent + ' / ' + tag.name : tag.name;
+          return (
+            <label key={tag.id} className="ht-task-field__choice" data-child={!!parent && !search || undefined}>
+              <TagIcon size={ICON_SIZE.sm} aria-hidden="true" />
+              <span>{search ? label : tag.name}</span>
+              <input
+                value={tag.id}
+                type="checkbox"
+                checked={checked}
+                aria-label={t('web.organize.tagToggle', { name: label, title: task.title })}
+                onChange={() => toggle(tag.id)}
+              />
+            </label>
+          );
+        })}
+        {canCreate && <button type="button" className="ht-task-field__choice ht-task-field__create"
+          data-testid="task-tag-create" disabled={creating} onClick={() => void createTag()}>
+          <Plus size={ICON_SIZE.sm} aria-hidden="true" />
+          <span>{t('web.organize.createTag', { name: query.trim() })}</span>
+        </button>}
+      </div>
     </fieldset>
   );
 }
 
-/**
- * 编辑本体：清单归属下拉 + 标签复选框。**不带 `<details>`，也不带 `.ht-material`** ——
- * 那两件是"这一格在哪儿画"的细节，属于行尾那一支。
- *
- * 🔴 它**自带两个区块头**（`<label>` 里那句「清单」与 `<fieldset>` 的 `<legend>`「标签」），
- * 所以宿主不许再叠 `<h3>`：两处同一个词说两遍，读到的是"有两个区块"
- * （§8.141 的 R4 与 §8.145 的 M2 钉的就是这一档）。
- * 🔴 它**全程零 `useState`**（两个控件都是受控于 store），所以搬进栏里**不需要** `key` ——
- * §8.145 那条纪律（"有本地 state 才要 key"）在这一格落在"不挂"那一侧，
- * 与截止那一格（`DatePicker` 带 `useState(month)` ⇒ **必须**挂）正好相反。
- */
+/** 同时展示清单和标签的表单。 */
 export function OrganizerField({
   task,
   onMoveToProject,
@@ -370,7 +348,7 @@ export function OrganizerField({
         )}
       </FormField>
 
-      <TagPickerField task={task} onSetTags={onSetTags} />
+      <TagPickerField key={task.id} task={task} onSetTags={onSetTags} />
     </>
   );
 }
@@ -421,7 +399,7 @@ export function TaskOrganizer({
           data-testid="task-organize-summary"
           style={summaryResetStyle}
         >
-          <SlidersHorizontal size={TRIGGER_ICON_SIZE} aria-hidden="true" />
+          <SlidersHorizontal size={ICON_SIZE.sm} aria-hidden="true" />
         </summary>
 
         {/*

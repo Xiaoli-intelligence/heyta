@@ -27,15 +27,12 @@
  *
  * ## 为什么"通路"要有白名单，而不是数文件数就完事
  *
- * 看板拖拽真的在 `App.tsx` 里调了 `store.moveToProject` —— 按"文件数"数它就是
- * 第二个落点，但它**不是**：它和详情卡写的是同一个 `store.moveToProject`，
- * 也就是同一个落点，只是另一条输入通路。
- * 🔴 若把这种通路一律判红，下一次的正确做法会变成"给看板单独写一个 setter" ——
- * 那才真的长出第二个落点。**所以白名单必须存在，但它必须是显式的、会过期的。**
+ * 日历拖拽和行内重命名可以直接调用已有字段方法。看板和清单拖放已走共享操作，
+ * 不需要例外。任何剩余例外都必须同时包含通路锚点和实际调用。
  *
  * ## 自检（`--self-test`）
  *
- * 5 条臂 + 1 条阳性对照。臂在**内存里**构造文件集合，不写盘、不碰仓库
+ * 4 条反例 + 1 条阳性对照。臂在**内存里**构造文件集合，不写盘、不碰仓库
  * （本仓不允许门禁脚本改仓库）。判据与主扫描共用同一个 `judge()`。
  *
  * ```
@@ -55,10 +52,10 @@ const ROOT = process.env.HEYTA_CHECK_ROOT ?? process.cwd();
  * 是一次看得见的改动，而不是一次静默漂移。
  */
 const FIELD_SPECS = [
-  { field: 'dueDate', method: 'setDueDate', editor: 'apps/web/src/features/tasks/TaskDetailCard.tsx' },
-  { field: 'priority', method: 'setPriority', editor: 'apps/web/src/features/tasks/TaskDetailCard.tsx' },
-  { field: 'tags', method: 'setTags', editor: 'apps/web/src/features/tasks/TaskDetailCard.tsx' },
-  { field: 'project', method: 'moveToProject', editor: 'apps/web/src/features/tasks/TaskDetailCard.tsx' },
+  { field: 'dueDate', method: 'setDueDate', editor: 'apps/web/src/features/tasks/task-field-actions.ts' },
+  { field: 'priority', method: 'setPriority', editor: 'apps/web/src/features/tasks/task-field-actions.ts' },
+  { field: 'tags', method: 'setTags', editor: 'apps/web/src/features/tasks/task-field-actions.ts' },
+  { field: 'project', method: 'moveToProject', editor: 'apps/web/src/features/tasks/task-field-actions.ts' },
   { field: 'title', method: 'renameTask', editor: 'apps/web/src/features/tasks/TaskDetailCard.tsx' },
   { field: 'repeat', method: 'setRepeat', editor: 'apps/web/src/features/tasks/TaskDetailCard.tsx' },
 ];
@@ -75,12 +72,6 @@ const GESTURE_PATHS = [
     file: 'apps/web/src/features/calendar/CalendarView.tsx',
     anchor: 'const onReschedule = useCallback(',
     why: '日历拖拽改期：调的是同一个 store.setDueDate，属于输入通路不是第二个落点',
-  },
-  {
-    field: 'project',
-    file: 'apps/web/src/App.tsx',
-    anchor: 'onMoveTask={(taskId, projectId)',
-    why: '看板拖拽：调的是同一个 store.moveToProject，属于输入通路不是第二个落点',
   },
   {
     field: 'title',
@@ -107,7 +98,7 @@ function walk(dir, out = []) {
     const full = join(dir, name);
     const st = statSync(full);
     if (st.isDirectory()) walk(full, out);
-    else if (name.endsWith('.tsx')) out.push(full);
+    else if (name.endsWith('.tsx') || (name.endsWith('.ts') && !full.endsWith(join('features', 'tasks', 'store.ts')))) out.push(full);
   }
   return out;
 }
@@ -158,10 +149,10 @@ function judge(files) {
           rule: 'R2',
           message: `通路白名单指向的文件不存在：${g.file}（字段 ${spec.field}）`,
         });
-      } else if (!content.includes(g.anchor)) {
+      } else if (!content.includes(g.anchor) || !callers.includes(g.file)) {
         errors.push({
           rule: 'R2',
-          message: `通路白名单的锚点已不在 ${g.file} 里：\`${g.anchor}\`（字段 ${spec.field}）—— 落点可能搬走了，删掉或更新这条`,
+          message: `通路锚点或字段调用已不在 ${g.file} 里：\`${g.anchor}\`（字段 ${spec.field}）—— 落点可能搬走了，删掉或更新这条`,
         });
       }
     }
@@ -204,25 +195,19 @@ function judge(files) {
 /* ─────────────────────────────── 自检 ─────────────────────────────── */
 
 function selfTest() {
-  /**
-   * 基线形状：6 个字段的调用**都在同一个编辑器文件里**（现实就是这样）。
-   *
-   * 🔴 第一版把每个字段各 `files.set()` 一次 —— 而它们指向同一个路径，
-   * 后写的把先写的覆盖掉，于是阳性对照立刻红了 5 处。
-   * 那不是判据坏了，是**自检的夹具坏了**：它构造的世界里根本不存在那个文件。
-   */
-  const EDITOR = FIELD_SPECS[0].editor;
+  // 按真实编辑器分组，移动一项不应吞掉同一文件内的其他字段。
   const base = () => {
     const files = new Map();
-    files.set(
-      EDITOR,
-      FIELD_SPECS.map((spec) => `void store.${spec.method}(id, x);`).join('\n') + '\n',
-    );
+    for (const spec of FIELD_SPECS) {
+      const prev = files.get(spec.editor) ?? '';
+      files.set(spec.editor, prev + `void store.${spec.method}(id, x);\n`);
+    }
     // 每条白名单通路都要在夹具里出现：否则阳性对照会因为"锚点缺失"红在 R2，
     // 那不是判据坏了，是夹具没有构造出白名单描述的那个世界。
     for (const gesture of GESTURE_PATHS) {
       const prev = files.get(gesture.file) ?? '';
-      files.set(gesture.file, `${prev}${gesture.anchor}\n`);
+      const { method } = FIELD_SPECS.find((spec) => spec.field === gesture.field);
+      files.set(gesture.file, `${prev}${gesture.anchor}\nstore.${method}(id, value);\n`);
     }
     return files;
   };
@@ -249,11 +234,11 @@ function selfTest() {
 
   // 臂 2：白名单锚点消失 ⇒ R2 红（白名单长蛆）
   arms.push({
-    name: '臂 2 通路白名单锚点失效（看板那条调用被改名）',
+    name: '臂 2 通路白名单锚点失效（行内重命名锚点被改名）',
     rule: 'R2',
     detail: (() => {
       const { errors } = run((f) => {
-        f.set('apps/web/src/App.tsx', 'void store.moveToProject(taskId, projectId);\n');
+        f.set('apps/web/src/App.tsx', 'void store.renameTask(taskId, title);\n');
       });
       return errors.some((e) => e.rule === 'R2') ? '' : '没有红在 R2';
     })(),
@@ -266,7 +251,7 @@ function selfTest() {
     detail: (() => {
       const { errors } = run((f) => {
         const spec = FIELD_SPECS.find((s) => s.field === 'priority');
-        f.set(EDITOR, f.get(EDITOR).replace(`store.${spec.method}(`, 'noop('));
+        f.set(spec.editor, f.get(spec.editor).replace(`store.${spec.method}(`, 'noop('));
         f.set('apps/web/src/features/tasks/NewPriority.tsx', `void store.${spec.method}(id, x);\n`);
       });
       return errors.some((e) => e.rule === 'R3') ? '' : '没有红在 R3';
@@ -280,7 +265,7 @@ function selfTest() {
     detail: (() => {
       const { errors } = run((f) => {
         const spec = FIELD_SPECS.find((s) => s.field === 'tags');
-        f.set(EDITOR, f.get(EDITOR).replace(`store.${spec.method}(`, 'noop('));
+        f.set(spec.editor, f.get(spec.editor).replace(`store.${spec.method}(`, 'noop('));
       });
       return errors.some((e) => e.rule === 'R1') ? '' : '没有红在 R1';
     })(),

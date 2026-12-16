@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import {
-  openApp,
+  openReturningApp,
   switchTheme,
   switchView,
 } from './helpers';
@@ -127,10 +127,10 @@ test.describe('R1 · 勾选框命中区与不被裁（桌面载荷）', () => {
     });
     page.on('pageerror', (e) => errors.push(String(e)));
 
-    // 首启隐私同意面板由 `openApp` 做完（真点「只用本机」，不塞 localStorage）：
+    // 首启隐私同意面板由 `openReturningApp` 做完（真点「只用本机」，不塞 localStorage）：
     // 它是 `position: fixed; inset: 0` 的整屏遮罩，**rail 也在它底下** ——
     // 不做完这一步，后面每一次 `click()` 都会卡在"…intercepts pointer events"直到超时。
-    await openApp(page, '/');
+    await openReturningApp(page, '/');
     const add = async (text: string): Promise<void> => {
       const before = await page.locator('[data-testid^="task-item-"]').count();
       const composer = page.locator('input[placeholder^="添加任务"]');
