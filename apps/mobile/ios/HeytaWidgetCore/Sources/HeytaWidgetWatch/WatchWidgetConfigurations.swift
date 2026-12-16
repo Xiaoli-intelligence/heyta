@@ -57,13 +57,11 @@ struct WatchTimelineProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchEntry>) -> Void) {
-        // 与 iPhone 侧同一条策略：`.never`，由应用显式推送。
-        completion(
-            Timeline(
-                entries: [WatchEntry(date: Date(), content: Self.readContent(), privacy: Self.readPrivacy())],
-                policy: .never
-            )
-        )
+        let privacy = Self.readPrivacy()
+        let entries = Self.readContent().timeline(from: Date()).map {
+            WatchEntry(date: $0.date, content: $0.content, privacy: privacy)
+        }
+        completion(Timeline(entries: entries, policy: .never))
     }
 
     /// 🔴 **同一份**读取路径（`WidgetSharedStore`），不是手表专用的一条。
@@ -82,20 +80,11 @@ struct WatchTimelineProvider: TimelineProvider {
     }
 
     static var previewContent: WidgetContent {
-        WidgetContent(
-            state: .ready,
-            dayStr: "2026-09-27",
-            payload: WidgetPayload(
-                today: [
-                    WidgetTask(id: "w1", title: "买牛奶", isDone: false),
-                    WidgetTask(id: "w2", title: "写周报", isDone: false),
-                    WidgetTask(id: "w3", title: "锻炼", isDone: true),
-                ]
-            ),
-            targets: [:]
-        )
+        WidgetStrings(language: .current()).previewContent
     }
 }
+
+private var galleryStrings: WidgetStrings { WidgetStrings(language: .current()) }
 
 public struct WatchTodayWidget: Widget {
     public init() {}
@@ -105,8 +94,8 @@ public struct WatchTodayWidget: Widget {
             WatchTodayRoot(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("今日任务")
-        .description("今天要做的任务与条数。")
+        .configurationDisplayName(Text(verbatim: galleryStrings.widgetTitle))
+        .description(Text(verbatim: galleryStrings.watchTodayDescription))
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -119,8 +108,8 @@ public struct WatchHabitsWidget: Widget {
             WatchHabitsRoot(entry: entry)
                 .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("今日习惯")
-        .description("今天的习惯与连续天数。")
+        .configurationDisplayName(Text(verbatim: galleryStrings.widgetTitleHabits))
+        .description(Text(verbatim: galleryStrings.habitsDescription))
         .supportedFamilies([.accessoryCircular, .accessoryRectangular])
     }
 }

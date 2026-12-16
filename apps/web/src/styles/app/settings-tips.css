@@ -422,3 +422,31 @@
     animation: none;
   }
 }
+
+.ht-settings__widget-toggle.ht-chip {
+  color: var(--ht-color-primary);
+  font-size: var(--ht-font-size-sm);
+  padding-inline: var(--ht-space-3);
+}
+
+.ht-settings__widget-guide:not([hidden]) {
+  display: grid;
+  gap: var(--ht-space-2);
+  padding-block: var(--ht-space-2);
+  overflow-wrap: anywhere;
+}
+
+.ht-settings__widget-guide .ht-type-caption,
+.ht-settings__widget-guide li::marker {
+  color: var(--ht-color-foreground-muted);
+}
+
+.ht-settings__widget-guide ol {
+  list-style: decimal;
+  margin: 0;
+  padding-inline-start: var(--ht-space-5);
+}
+
+.ht-settings__widget-guide li + li {
+  margin-block-start: var(--ht-space-2);
+}

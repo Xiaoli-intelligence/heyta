@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppHost } from '@heyta/app-host';
 import type { WidgetFocus } from '@heyta/widget-core';
+import type { WidgetDrainSummary } from '../src/widgets/drain';
+import { __resetSyncStateForTests, useMobileSync } from '../src/sync/store';
+
+// Read the same external store snapshot as the mounted task and calendar screens.
+vi.mock('react', async (importOriginal) => ({
+  ...await importOriginal<typeof import('react')>(),
+  useSyncExternalStore: (_subscribe: unknown, read: () => unknown) => read(),
+}));
 
 const platform = vi.hoisted(() => ({
   currentState: 'active',
@@ -9,7 +17,7 @@ const platform = vi.hoisted(() => ({
   seal: vi.fn(async (payload: string) => payload),
   write: vi.fn(async (_envelope: string) => true),
   activity: vi.fn(async () => 'noop'),
-  drain: vi.fn(async () => null),
+  drain: vi.fn(async (): Promise<WidgetDrainSummary | null> => null),
 }));
 vi.mock('react-native', () => ({
   AppState: {
@@ -67,6 +75,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-10-08T03:00:00Z'));
   vi.clearAllMocks();
+  __resetSyncStateForTests();
   platform.currentState = 'active';
   __resetFocusTimerForTests();
   __resetWidgetLifecycleForTests();
@@ -79,6 +88,40 @@ afterEach(() => {
   __resetWidgetLifecycleForTests();
   __resetWidgetPublishForTests();
   vi.useRealTimers();
+});
+
+describe('widget writes invalidate mounted task and calendar views offline', () => {
+  const applied = {
+    applied: 2, skippedAlreadyInTarget: 0, skippedMissing: 0, pending: 0, acknowledgementFailed: false,
+  };
+
+  it('advances the UI revision once per applied batch, including a failed native acknowledgement', async () => {
+    stop = startWidgetLifecycle();
+    await flush();
+    const before = useMobileSync();
+    platform.drain.mockResolvedValueOnce({ ...applied, pending: 2, acknowledgementFailed: true });
+    platform.listener?.('background');
+    platform.listener?.('active');
+    await flush();
+    expect(useMobileSync()).toEqual({ ...before, dataRevision: before.dataRevision + 1 });
+    platform.drain.mockResolvedValueOnce({ ...applied, applied: 0, skippedAlreadyInTarget: 2 });
+    platform.listener?.('background');
+    platform.listener?.('active');
+    await flush();
+    expect(useMobileSync().dataRevision).toBe(before.dataRevision + 1);
+  });
+
+  it('does not announce an old host’s applied batch after cleanup', async () => {
+    let finish!: (summary: WidgetDrainSummary) => void;
+    platform.drain.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    stop = startWidgetLifecycle();
+    await flush();
+    const lease = await beginWidgetCleanup();
+    lease.release(true);
+    finish(applied);
+    await flush();
+    expect(useMobileSync().dataRevision).toBe(0);
+  });
 });
 
 describe('focus changes publish system widgets immediately', () => {

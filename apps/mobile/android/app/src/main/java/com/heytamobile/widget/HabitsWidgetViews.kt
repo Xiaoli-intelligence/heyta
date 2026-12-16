@@ -13,25 +13,17 @@ import com.heytamobile.R
  */
 object HabitsWidgetViews {
 
-    fun render(context: Context, model: HabitsWidgetModel): RemoteViews {
+    fun render(context: Context, model: HabitsWidgetModel, rowLimit: Int): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_habits)
 
-        WidgetViewParts.bindHeader(
-            context,
-            views,
-            model.dayStr?.let { dayStr ->
-                if (model.state == WidgetState.READY) {
-                    context.getString(R.string.widget_header, dayStr, model.doneCount, model.totalCount)
-                } else {
-                    dayStr
-                }
-            },
+        WidgetViewParts.bindListHeader(
+            context, views, R.string.widget_habits_description, model.state, model.doneCount, model.totalCount,
         )
 
         WidgetViewParts.bindReadOnlyRows(
             context,
             views,
-            model.rows.map { habit ->
+            model.rows.take(rowLimit).map { habit ->
                 WidgetViewParts.ReadOnlyRow(
                     // `title` 是**已经拼好**的正文（`名称` 或 `名称 · 连续 N 天`）；
                     // `textRes` 只决定前缀符号（✓ / ○）——
@@ -56,7 +48,7 @@ object HabitsWidgetViews {
             R.id.widget_root,
             intArrayOf(R.id.widget_header, R.id.widget_row_0, R.id.widget_row_1, R.id.widget_row_2,
                 R.id.widget_row_3, R.id.widget_row_4),
-            mutedTextIds = intArrayOf(R.id.widget_message),
+            mutedTextIds = intArrayOf(R.id.widget_message, R.id.widget_progress),
         )
 
         return views

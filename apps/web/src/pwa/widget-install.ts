@@ -155,13 +155,7 @@ export function resolveWidgetJourneyHost(
   };
 }
 
-/**
- * 某个平台上「装成应用」的步骤。
- *
- * ⚠️ Windows 那三步里**第 3 步是"卡片才会出现在小组件面板里"** —— 它不是操作，
- * 但它必须说出来：用户装完应用后会去找卡片，不告诉他"面板里现在应该有 heyta 了"，
- * 他就不知道这一步到底成没成功。
- */
+/** 尚未安装时才展示安装步骤。是否能添加取决于系统小组件面板。 */
 export function installSteps(platform: InstallPlatform): readonly InstallStepKey[] {
   switch (platform) {
     case 'windows':
@@ -203,6 +197,21 @@ export function isRunningStandalone(matches: (query: string) => boolean): boolea
  */
 export function shouldShowInstallGuide(standalone: boolean): boolean {
   return !standalone;
+}
+
+/** Windows 的 IO 桥也面向没有注册提供方的安装包。 */
+export function supportsNativeGallery(
+  platform: InstallPlatform,
+  bridge?: { readonly supportsSystemWidgets?: boolean },
+): boolean {
+  if (!bridge || platform === 'other') return false;
+  return bridge.supportsSystemWidgets ?? (platform === 'macos');
+}
+
+export function widgetGuideSteps(state: WidgetJourneyHostState) {
+  if (state.provider === 'native') return nativeWidgetSteps(state.platform);
+  if (state.provider === 'windows-pwa') return ['web.widgetJourney.windows.step3'] as const;
+  return state.showInstallGuide ? installSteps(state.platform) : [];
 }
 
 /** OS-specific entry, shown only when the installed shell provides native widget IO. */

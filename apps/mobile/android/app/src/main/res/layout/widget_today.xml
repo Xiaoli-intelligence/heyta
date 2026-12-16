@@ -1,81 +1,30 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!--
-  今天列表组件的布局（W1-3）。
-
-  ## 🔴 为什么是「固定行槽」而不是动态添加
-
-  `RemoteViews` **不能动态添加子视图**（`addView` 在多数启动器上不可靠）。
-  所以这里预置 5 个行槽，渲染时按条数显示/隐藏。行数上限选 5 的理由：
-  再多就得靠更大的网格，而小尺寸组件上塞 7 行会挤成一团；5 行是"看一眼今天"的量级。
-
-  ## 为什么颜色使用应用资源
-
-  组件由**启动器**进程通过 `RemoteViews` 充气，不能依赖启动器自己的
-  `?android:attr/...` 主题属性：不同启动器可能把它们固定解析成浅色组件主题。
-  所以这里使用与 design-system 语义 token 对齐的 `@color/heyta_widget_*`，
-  并由 `values-night/colors.xml` 在系统夜间模式下切换暗色档。
-
-  ⚠️ 资源限定符在 `RemoteViews` 里的解析仍依赖启动器实现，所以这一条
-  **必须在真机上验收**（亮暗两档都要看）。
--->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/widget_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:padding="12dp"
-    android:background="@color/heyta_widget_surface">
-
-    <!-- 头部：日期 + 完成进度 -->
-    <TextView
-        android:id="@+id/widget_header"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:textColor="@color/heyta_widget_foreground"
-        android:textSize="13sp"
-        android:textStyle="bold" />
-
-    <!--
-      5 个行槽。渲染时：
-        - 有条目的槽 setViewVisibility(VISIBLE) 并 setTextViewText
-        - 多余的槽 setViewVisibility(GONE)
-      点击：每个槽绑定一个 PendingIntent → provider 的 onReceive
-            → **只写意图队列**，绝不构造 op。
-    -->
-    <TextView
+    style="@style/HeytaWidget"
+    android:id="@+id/widget_root">
+    <LinearLayout style="@style/HeytaWidgetBar">
+        <TextView style="@style/HeytaWidgetLabel"
+            android:id="@+id/widget_header"
+            android:text="@string/widget_today_description" />
+        <TextView style="@style/HeytaWidgetCaption"
+            android:id="@+id/widget_progress" />
+    </LinearLayout>
+    <TextView style="@style/HeytaWidgetRow"
         android:id="@+id/widget_row_0"
-        style="@style/HeytaWidgetRow" />
-
-    <TextView
+        android:visibility="gone" />
+    <TextView style="@style/HeytaWidgetRow"
         android:id="@+id/widget_row_1"
-        style="@style/HeytaWidgetRow" />
-
-    <TextView
+        android:visibility="gone" />
+    <TextView style="@style/HeytaWidgetRow"
         android:id="@+id/widget_row_2"
-        style="@style/HeytaWidgetRow" />
-
-    <TextView
+        android:visibility="gone" />
+    <TextView style="@style/HeytaWidgetRow"
         android:id="@+id/widget_row_3"
-        style="@style/HeytaWidgetRow" />
-
-    <TextView
+        android:visibility="gone" />
+    <TextView style="@style/HeytaWidgetRow"
         android:id="@+id/widget_row_4"
-        style="@style/HeytaWidgetRow" />
-
-    <!--
-      占位 / 过期 / 空列表 三种情况共用这一条。
-      为什么共用：它们对用户是**同一类信息**（"现在这里没有可信的任务可看"），
-      而分开做三个视图只会让 RemoteViews 的可见性逻辑更绕、更容易写错。
-      文案由渲染层决定。
-    -->
-    <TextView
+        android:visibility="gone" />
+    <TextView style="@style/HeytaWidgetMessage"
         android:id="@+id/widget_message"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:textColor="@color/heyta_widget_foreground_muted"
-        android:textSize="12sp" />
-
+        android:text="@string/widget_message_open_app" />
 </LinearLayout>

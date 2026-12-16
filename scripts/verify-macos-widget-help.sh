@@ -95,7 +95,7 @@ step() { printf '\n── %s ──\n' "$1"; }
 mkdir -p "$RUN_DIR" "$DB_DIR" || env_invalid "建不出私有落点（${RUN_DIR}）"
 
 step "1. 从当前源码构建壳（增量；编不过是**源码缺陷**，按红算不按环境算）"
-( cd "$SHELL_DIR" && swift build --product HeytaMac ) >"$BUILD_LOG" 2>&1
+( cd "$SHELL_DIR" && bash scripts/sync-tokens.sh && swift build --product HeytaMac ) >"$BUILD_LOG" 2>&1
 BUILD_RC=$?
 if [ "$BUILD_RC" -ne 0 ]; then
   bad "swift build rc=$BUILD_RC —— 读 $BUILD_LOG"

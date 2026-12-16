@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Native equivalents of space.2/3/8, font-size.xs/sm/base and line-height.normal. -->
+    <dimen name="widget_inset">8dp</dimen>
+    <dimen name="widget_side_inset">12dp</dimen>
+    <dimen name="widget_row_height">32dp</dimen>
+    <dimen name="widget_title_height">24sp</dimen>
+    <dimen name="widget_group_height">20sp</dimen>
+    <dimen name="widget_title_size">16sp</dimen>
+    <dimen name="widget_row_size">14sp</dimen>
+    <dimen name="widget_caption_size">12sp</dimen>
+
+    <style name="HeytaWidget" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:background">@color/heyta_widget_surface</item>
+        <item name="android:paddingTop">@dimen/widget_inset</item>
+        <item name="android:paddingBottom">@dimen/widget_inset</item>
+        <item name="android:paddingStart">@dimen/widget_side_inset</item>
+        <item name="android:paddingEnd">@dimen/widget_side_inset</item>
+    </style>
+
+    <style name="HeytaWidgetLine" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+        <item name="android:textColor">@color/heyta_widget_foreground</item>
+        <item name="android:textSize">@dimen/widget_row_size</item>
+    </style>
+    <style name="HeytaWidgetRow" parent="HeytaWidgetLine">
+        <item name="android:minHeight">@dimen/widget_row_height</item>
+    </style>
+    <style name="HeytaWidgetTitle" parent="HeytaWidgetLine">
+        <item name="android:minHeight">@dimen/widget_title_height</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">@dimen/widget_title_size</item>
+    </style>
+    <style name="HeytaWidgetLabel" parent="HeytaWidgetTitle">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_weight">1</item>
+    </style>
+    <style name="HeytaWidgetGroupHeader" parent="HeytaWidgetLabel">
+        <item name="android:minHeight">@dimen/widget_group_height</item>
+        <item name="android:textSize">@dimen/widget_caption_size</item>
+    </style>
+    <style name="HeytaWidgetCaption" parent="HeytaWidgetLine">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:minHeight">@dimen/widget_group_height</item>
+        <item name="android:textSize">@dimen/widget_caption_size</item>
+        <item name="android:textColor">@color/heyta_widget_foreground_muted</item>
+    </style>
+    <style name="HeytaWidgetMessage" parent="HeytaWidgetCaption">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:singleLine">false</item>
+        <item name="android:maxLines">2</item>
+    </style>
+
+    <style name="HeytaWidgetBar" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:orientation">horizontal</item>
+        <item name="android:baselineAligned">false</item>
+        <item name="android:gravity">center_vertical</item>
+    </style>
+    <style name="HeytaWidgetBand" parent="HeytaWidgetBar">
+        <item name="android:layout_height">0dp</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">top</item>
+    </style>
+    <style name="HeytaWidgetCell" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:orientation">vertical</item>
+    </style>
+</resources>

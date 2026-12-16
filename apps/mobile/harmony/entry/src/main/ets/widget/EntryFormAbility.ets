@@ -17,7 +17,7 @@ import { hilog } from '@kit.PerformanceAnalysisKit';
 //    卡片进程越薄越好。
 import { i18n } from '@kit.LocalizationKit';
 import { readSnapshot } from './WidgetStore';
-import { buildData, resolveIsZh, rememberForm, forgetForm } from './WidgetForms';
+import { buildData, resolveIsZh, rememberForm, forgetForm, isFormName, registeredFormName } from './WidgetForms';
 import { appendIntent } from './WidgetIntents';
 
 const DOMAIN: number = 0x0001;
@@ -30,7 +30,7 @@ export default class EntryFormAbility extends FormExtensionAbility {
     //    卡片的 name / id 是通过 **bracket 字符串键**取的（平台约定）。
     const params: Record<string, Object> = want.parameters ?? {};
     const nameValue: Object | undefined = params['ohos.extra.param.key.form_name'];
-    const name: string = typeof nameValue === 'string' ? nameValue : 'today';
+    const name: string = typeof nameValue === 'string' ? nameValue : '';
     hilog.info(DOMAIN, TAG, `onAddForm ${name}`);
     // 🔴 `onAddForm` **是同步签名**，而读快照是异步的（要走磁盘与解密）。
     //    所以这里先返回占位态，真正的内容由下面的异步任务补推。
@@ -40,8 +40,10 @@ export default class EntryFormAbility extends FormExtensionAbility {
     const formId: string = typeof idValue === 'string' ? idValue : '';
     // 🔴 **登记 formId 是这一环的关键。** 不登记的话，应用之后写入快照时
     //    没有任何东西知道"该推给哪张卡片" —— 卡片会永远停在加它的那一刻。
-    void rememberForm(this.context, formId, name);
-    void this.refresh(formId, name);
+    if (isFormName(name)) {
+      void rememberForm(this.context, formId, name);
+      void this.refresh(formId, name);
+    }
     // ⚠️ 这里也要走 `resolveIsZh()` —— 占位态正是**最需要**说对话言的一屏
     //    （用户还没打开过应用，卡片上只有这一句话可读）。写死 `true`
     //    会让英文用户在唯一有字可读的那一屏看到中文。
@@ -50,7 +52,7 @@ export default class EntryFormAbility extends FormExtensionAbility {
 
   onUpdateForm(formId: string): void {
     hilog.info(DOMAIN, TAG, `onUpdateForm ${formId}`);
-    void this.refresh(formId, 'today');
+    void this.refresh(formId);
   }
 
   onFormEvent(formId: string, message: string): void {
@@ -92,9 +94,11 @@ export default class EntryFormAbility extends FormExtensionAbility {
     void forgetForm(this.context, formId);
   }
 
-  private async refresh(formId: string, name: string): Promise<void> {
+  private async refresh(formId: string, addedName?: string): Promise<void> {
     if (formId.length === 0) return;
     try {
+      const name: string | undefined = addedName ?? await registeredFormName(this.context, formId);
+      if (name === undefined) return;
       const snapshot = await readSnapshot(this.context, Date.now());
       await formProvider.updateForm(formId, buildData(snapshot, name));
     } catch (err) {

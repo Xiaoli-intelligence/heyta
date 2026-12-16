@@ -26,25 +26,14 @@ object TodayWidgetViews {
     /** 供测试断言"模型里的行数够不够放"用。 */
     val ROW_SLOTS: Int get() = WidgetViewParts.ROW_COUNT
 
-    fun render(context: Context, model: TodayWidgetModel): RemoteViews {
+    fun render(context: Context, model: TodayWidgetModel, rowLimit: Int = ROW_SLOTS): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_today)
 
-        // 头部：能显示时给"日期 · 完成/总数"；占位与过期时**只给日期** ——
-        // 显示 "9月27日 · 3/5" 会让人以为那是今天的进度。
-        // 连信封都没有（dayStr == null）时**不显示头部**：没有可信的"哪一天"可说。
-        WidgetViewParts.bindHeader(
-            context,
-            views,
-            model.dayStr?.let { dayStr ->
-                if (model.state == WidgetState.READY) {
-                    context.getString(R.string.widget_header, dayStr, model.doneCount, model.totalCount)
-                } else {
-                    dayStr
-                }
-            },
+        WidgetViewParts.bindListHeader(
+            context, views, R.string.widget_today_description, model.state, model.doneCount, model.totalCount,
         )
 
-        WidgetViewParts.bindRows(context, views, model.rows, TodayWidgetProvider::class.java, AUTHORITY)
+        WidgetViewParts.bindRows(context, views, model.rows.take(rowLimit), TodayWidgetProvider::class.java, AUTHORITY)
 
         WidgetViewParts.bindMessage(
             context,
@@ -61,7 +50,7 @@ object TodayWidgetViews {
             R.id.widget_root,
             intArrayOf(R.id.widget_header, R.id.widget_row_0, R.id.widget_row_1, R.id.widget_row_2,
                 R.id.widget_row_3, R.id.widget_row_4),
-            mutedTextIds = intArrayOf(R.id.widget_message),
+            mutedTextIds = intArrayOf(R.id.widget_message, R.id.widget_progress),
         )
 
         return views

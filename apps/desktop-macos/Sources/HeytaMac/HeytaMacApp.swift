@@ -988,7 +988,7 @@ struct SharedWebView: NSViewRepresentable {
 
          ⚠️ 为什么**不**直接把面板当"在 DOM 里就算"：各节都是常驻 DOM、用 `hidden` 切换。
          于是"面板存在"只证明代码分支走对了，不证明用户看得见它 —— 所以这一链**先点导航**，
-         再回读 `section.hidden`（下面 `visible` 那一格），把"可见"单独记成读数。
+         再回读展开后状态行与能力行的实际布局（下面 `visible` 那一格），把"可见"单独记成读数。
          */
         static func settingsNavClickProbe(_ sectionId: String) -> String {
             """
@@ -1019,7 +1019,7 @@ struct SharedWebView: NSViewRepresentable {
           var panel = document.querySelector('[data-testid="widget-journey-panel"]');
           var status = document.querySelector('[data-testid="widget-journey-status"]');
           var capability = document.querySelector('[data-testid="widget-journey-capability"]');
-          var section = panel ? panel.closest('section') : null;
+          var guide = panel && panel.querySelector('[data-testid="widget-journey-guide"]');
           var rows = panel ? Array.prototype.slice
             .call(panel.querySelectorAll('[data-testid]'))
             .map(function (el) { return el.getAttribute('data-testid'); }) : [];
@@ -1029,7 +1029,8 @@ struct SharedWebView: NSViewRepresentable {
             rows: rows.join(','),
             status: status ? (status.textContent || '') : '',
             capability: capability ? (capability.textContent || '') : '',
-            visible: section ? (section.hidden === false ? 1 : 0) : 0,
+            visible: guide && guide.getAttribute('aria-expanded') === 'true'
+              && status && status.getClientRects().length && capability && capability.getClientRects().length ? 1 : 0,
             platform: (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '',
             host: 'storagePort=' + (typeof window.__heytaHostStoragePort !== 'undefined') +
               ' webview2=' + !!(window.chrome && window.chrome.webview) +
@@ -1618,7 +1619,7 @@ struct SharedWebView: NSViewRepresentable {
 
          ## 三条实测形状
          1. **各节常驻 DOM、用 `hidden` 切换** ⇒ "面板在 DOM 里"只证明分支走对了，
-            不证明用户看得见。所以链先点导航、再回读 `section.hidden`，
+            不证明用户看得见。所以链先点导航、再回读展开后状态行与能力行的实际布局，
             把"可见"单独记成一格读数（`WIDGET_*_VISIBLE`）。
          2. **`link.href` 要读解析后的绝对地址**，不是 `getAttribute('href')` ——
             判据问的是"壳实际收到哪个 URL"，而相对写法在 `heyta-local://app` 下
@@ -1703,8 +1704,18 @@ struct SharedWebView: NSViewRepresentable {
 
         func runWidgetJourneyChain(_ webView: WKWebView) {
             ranWidgetJourney = true
-            webView.evaluateJavaScript(Self.settingsNavClickProbe("settings-group-appearance")) { res, _ in
-                self.onStorageFact("WIDGET_NAV_APPEARANCE=\((res as? String) ?? "NIL")")
+            let navigate = Self.settingsNavClickProbe("settings-group-notifications")
+            let expand = """
+            (function () {
+              var result = \(navigate);
+              setTimeout(function () {
+                document.querySelector('[data-testid="widget-journey-guide"][aria-expanded="false"]')?.click();
+              }, 0);
+              return result;
+            })()
+            """
+            webView.evaluateJavaScript(expand) { res, _ in
+                self.onStorageFact("WIDGET_NAV_NOTIFICATIONS=\((res as? String) ?? "NIL")")
                 // ⚠️ 点完要等一拍：切节是 React 本地状态更新，同一拍里读还是旧界面。
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                     webView.evaluateJavaScript(Self.widgetJourneyFactsProbe) { r, _ in

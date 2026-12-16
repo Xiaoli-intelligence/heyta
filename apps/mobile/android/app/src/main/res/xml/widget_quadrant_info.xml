@@ -24,13 +24,13 @@
   Android 的对应做法是**不声明** `keyguard`（而且 Android 5.0 之后系统本身就移除了锁屏组件）。
 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:minWidth="180dp"
+    android:minWidth="250dp"
     android:minHeight="180dp"
-    android:targetCellWidth="3"
+    android:targetCellWidth="4"
     android:targetCellHeight="3"
     android:resizeMode="horizontal|vertical"
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_quadrant"
-    android:previewLayout="@layout/widget_quadrant"
+    android:previewLayout="@layout/widget_quadrant_preview"
     android:description="@string/widget_quadrant_description" />

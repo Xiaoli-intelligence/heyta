@@ -40,9 +40,9 @@
     "web.quadrant.q1": "Important and urgent",
     "web.quadrant.q2": "Important, not urgent",
     "web.quadrant.q3": "Urgent, not important",
-    "web.quadrant.q4": "Not important, not urgent",
+    "web.quadrant.q4": "Neither important nor urgent",
     "widget.card.desc.focus": "The focus session in progress",
-    "widget.card.desc.habits": "Today's habits and their streaks",
+    "widget.card.desc.habits": "Today’s habits and their streaks",
     "widget.card.desc.quadrant": "Tasks grouped by importance and urgency",
     "widget.card.desc.today": "What is on the table today. Tap to finish an item.",
     "widget.focus.idle": "No focus session running",
@@ -67,6 +67,6 @@
     "widget.task.reopenAction": "Reopen task: {title}",
     "widget.today.count": "{count} to do",
     "widget.today.empty": "No tasks today",
-    "widget.today.title": "Today's tasks"
+    "widget.today.title": "Today’s tasks"
   }
 }

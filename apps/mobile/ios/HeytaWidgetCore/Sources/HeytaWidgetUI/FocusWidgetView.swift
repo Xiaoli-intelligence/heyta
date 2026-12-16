@@ -39,42 +39,35 @@ public struct FocusWidgetView: View {
     }
 
     public var body: some View {
-        Group {
-            switch model.state {
-            case .placeholder:
-                WidgetMessageView(strings.openAppToShow)
-            case .stale:
-                WidgetMessageView(strings.dataExpired)
-            case .idle:
-                WidgetMessageView(strings.notFocusing)
-            case .active:
-                active
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }
-
-    private var active: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Image(systemName: "timer")
-                    .font(.system(size: 13))
+        switch model.state {
+        case .placeholder:
+            WidgetMessageView(strings.openAppToShow, title: strings.widgetTitleFocus)
+        case .stale:
+            WidgetMessageView(strings.dataExpired, title: strings.widgetTitleFocus)
+        case .idle:
+            WidgetMessageView(strings.notFocusing, title: strings.widgetTitleFocus)
+        case .active:
+            VStack(alignment: .leading, spacing: WidgetLayout.sectionGap) {
+                Label(strings.widgetTitleFocus, systemImage: "timer")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Color.accentColor)
-                // ⚠️ 空标题换成通用文案 —— 画一个空字符串会看起来像渲染坏了。
-                //    "用户没填标题"与"用户填了'专注中'"在**模型层**必须可区分（那里保留 ""），
-                //    但**视图层**要显示得像样。
-                Text(model.sessionTitle.map { $0.isEmpty ? strings.focusInProgress : $0 } ?? strings.focusInProgress)
-                    .font(.system(size: 13, weight: .semibold))
                     .lineLimit(1)
                 Spacer(minLength: 0)
-            }
-            if let seconds = model.targetSeconds {
-                // 静态事实：这一轮定的是多久。**不是**剩余时间。
-                Text(strings.targetMinutes((seconds + 30) / 60))
-                    .font(.system(size: 12))
+                if let seconds = model.targetSeconds {
+                    Text(strings.targetMinutes((seconds + 30) / 60))
+                        .font(.title3.weight(.semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .layoutPriority(1)
+                }
+                Text(model.sessionTitle.flatMap { $0.isEmpty ? nil : $0 } ?? strings.focusInProgress)
+                    .font(.subheadline)
                     .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
     }
 }

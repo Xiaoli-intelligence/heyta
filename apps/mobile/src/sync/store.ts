@@ -41,7 +41,7 @@ export interface MobileSyncState {
   /** 正在同步（用于禁用按钮，避免连点打出并发请求）。 */
   busy: boolean;
   /**
-   * **本地物化数据的版本号。每完成一次同步就 +1**（成功或失败都加）。
+   * **本地物化数据的版本号。** 同步结束或小组件批次写入后递增。
    *
    * 🔴 为什么必须有它：任务屏、日历屏读的是**内存里的物化状态**
    * （`host.engine.getState()`），而它们只在挂载时读一次。
@@ -88,6 +88,11 @@ function getSnapshot(): MobileSyncState {
 
 export function useMobileSync(): MobileSyncState {
   return useSyncExternalStore(subscribe, getSnapshot);
+}
+
+/** 屏幕外完成的本地写入也要让已挂载的视图重读。离线时不改同步状态、不请求网络。 */
+export function notifyMaterializedChange(): void {
+  set({ dataRevision: state.dataRevision + 1 });
 }
 
 /** 重新读取待上传数。**任何一次成功或失败的同步之后都要调。** */

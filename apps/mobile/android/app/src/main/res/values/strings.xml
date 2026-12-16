@@ -9,10 +9,7 @@
       `check:ui-language` 只看 `apps/mobile/src`（TS），**不扫这里** ——
       所以这几条是"手工保持同步"的，改中文时**必须**同时改 `values-en`。
     -->
-    <string name="widget_today_description">今天的任务</string>
-
-    <!-- 头部：%1$s = 日期，%2$d = 已完成数，%3$d = 总数 -->
-    <string name="widget_header">%1$s · %2$d/%3$d</string>
+    <string name="widget_today_description">今日任务</string>
 
     <!-- 行：%1$s = 任务标题。前缀在资源里，免得在 Kotlin 里拼字符串。 -->
     <string name="widget_row_done">✓ %1$s</string>
@@ -38,7 +35,6 @@
 
     <!-- 四象限 -->
     <string name="widget_quadrant_description">四象限</string>
-    <string name="widget_quadrant_header">%1$s %2$d/%3$d</string>
     <!-- ⚠️ 这四个名称必须与 `packages/domain/src/quadrant.ts` 的 QUADRANT_META.label 一致 ——
          不一致的表现是"应用里叫重要且紧急、组件上叫别的"，两处都"对"，只是不同。 -->
     <string name="widget_quadrant_1">重要且紧急</string>
@@ -56,4 +52,17 @@
     <string name="widget_focus_untitled">专注中</string>
     <string name="widget_focus_target">目标 %1$d 分钟</string>
     <string name="widget_focus_idle">没有进行中的专注</string>
+
+    <string name="widget_progress">%1$d/%2$d</string>
+    <string name="widget_preview_progress">1/2</string>
+    <string name="widget_preview_task">○ 查看日程</string>
+    <string name="widget_preview_task_done">✓ 整理笔记</string>
+    <string name="widget_preview_habit">○ 阅读</string>
+    <string name="widget_preview_habit_done">✓ 散步</string>
+    <string name="widget_preview_focus">写周报</string>
+    <string name="widget_preview_target">目标 25 分钟</string>
+    <string name="widget_preview_q1">○ 回复邮件</string>
+    <string name="widget_preview_q2">○ 制订计划</string>
+    <string name="widget_preview_q3">○ 取快递</string>
+    <string name="widget_preview_q4">○ 整理照片</string>
 </resources>

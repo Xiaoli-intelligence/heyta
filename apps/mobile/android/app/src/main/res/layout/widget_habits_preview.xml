@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/HeytaWidget">
+    <LinearLayout style="@style/HeytaWidgetBar">
+        <TextView style="@style/HeytaWidgetLabel"
+            android:text="@string/widget_habits_description" />
+        <TextView style="@style/HeytaWidgetCaption"
+            android:text="@string/widget_preview_progress" />
+    </LinearLayout>
+    <TextView style="@style/HeytaWidgetRow"
+        android:text="@string/widget_preview_habit" />
+    <TextView style="@style/HeytaWidgetRow"
+        android:text="@string/widget_preview_habit_done" />
+</LinearLayout>

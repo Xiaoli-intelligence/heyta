@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="@style/HeytaWidget">
+    <TextView style="@style/HeytaWidgetTitle"
+        android:text="@string/widget_quadrant_description" />
+    <LinearLayout style="@style/HeytaWidgetBand">
+        <LinearLayout style="@style/HeytaWidgetCell"
+            android:layout_marginEnd="@dimen/widget_inset">
+            <LinearLayout style="@style/HeytaWidgetBar">
+                <TextView style="@style/HeytaWidgetGroupHeader"
+                    android:text="@string/widget_quadrant_1" />
+            </LinearLayout>
+            <TextView style="@style/HeytaWidgetRow"
+                android:text="@string/widget_preview_q1" />
+        </LinearLayout>
+        <LinearLayout style="@style/HeytaWidgetCell">
+            <LinearLayout style="@style/HeytaWidgetBar">
+                <TextView style="@style/HeytaWidgetGroupHeader"
+                    android:text="@string/widget_quadrant_2" />
+            </LinearLayout>
+            <TextView style="@style/HeytaWidgetRow"
+                android:text="@string/widget_preview_q2" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout style="@style/HeytaWidgetBand">
+        <LinearLayout style="@style/HeytaWidgetCell"
+            android:layout_marginEnd="@dimen/widget_inset">
+            <LinearLayout style="@style/HeytaWidgetBar">
+                <TextView style="@style/HeytaWidgetGroupHeader"
+                    android:text="@string/widget_quadrant_3" />
+            </LinearLayout>
+            <TextView style="@style/HeytaWidgetRow"
+                android:text="@string/widget_preview_q3" />
+        </LinearLayout>
+        <LinearLayout style="@style/HeytaWidgetCell">
+            <LinearLayout style="@style/HeytaWidgetBar">
+                <TextView style="@style/HeytaWidgetGroupHeader"
+                    android:text="@string/widget_quadrant_4" />
+            </LinearLayout>
+            <TextView style="@style/HeytaWidgetRow"
+                android:text="@string/widget_preview_q4" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

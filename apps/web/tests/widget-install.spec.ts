@@ -10,6 +10,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   installSteps,
+  widgetGuideSteps,
+  supportsNativeGallery,
   isNativeShellHost,
   isRunningStandalone,
   resolveInstallPlatform,
@@ -194,5 +196,24 @@ describe('isNativeShellHost', () => {
     // `webkit.messageHandlers` 却没有我们注册的那两个名字。
     expect(isNativeShellHost(none)).toBe(false);
     expect(isNativeShellHost({ ...none, shellMessageHandlers: ['anotherHandler'] })).toBe(false);
+  });
+});
+
+describe('系统小组件添加入口', () => {
+  it('Windows 仅有快照桥时不宣称有提供方', () => {
+    expect(supportsNativeGallery('windows', {})).toBe(false);
+    expect(supportsNativeGallery('windows', { supportsSystemWidgets: true })).toBe(true);
+    expect(supportsNativeGallery('macos', {})).toBe(true);
+    expect(supportsNativeGallery('macos', undefined)).toBe(false);
+    expect(supportsNativeGallery('other', {})).toBe(false);
+  });
+
+  it('应用安装后仍可查看 Win+W 步骤，无能力的壳不显示添加步骤', () => {
+    expect(widgetGuideSteps(resolveWidgetJourneyHost('Win32', true, false)))
+      .toEqual(['web.widgetJourney.windows.step3']);
+    expect(widgetGuideSteps(resolveWidgetJourneyHost('Win32', false, true))).toEqual([]);
+    expect(widgetGuideSteps(resolveWidgetJourneyHost('MacIntel', false, true, true)))
+      .toEqual(['web.widgetJourney.native.macos.step1', 'web.widgetJourney.native.choose']);
+    expect(widgetGuideSteps(resolveWidgetJourneyHost('Linux', false, false))).toEqual([]);
   });
 });

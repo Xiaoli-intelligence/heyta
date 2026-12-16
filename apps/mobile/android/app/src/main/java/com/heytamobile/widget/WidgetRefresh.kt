@@ -4,7 +4,10 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.os.Build
+import android.util.SizeF
 import android.widget.RemoteViews
+import com.heytamobile.R
 import org.json.JSONObject
 
 /**
@@ -31,6 +34,8 @@ import org.json.JSONObject
  *    这**不是在取数据**，只是重新判断一次"过期了没有"。
  */
 object WidgetRefresh {
+    // RemoteViews(Map) accepts at most 16 variants; some launchers omit the list altogether.
+    private const val MAX_WIDGET_SIZES = 16
 
     /**
      * 一款组件的接线：它是哪个 provider、用哪个渲染器。
@@ -42,21 +47,24 @@ object WidgetRefresh {
      */
     private class Spec(
         val provider: Class<out AppWidgetProvider>,
-        val render: (Context, WidgetContent) -> RemoteViews,
+        val render: (Context, WidgetContent, WidgetLayout, Int) -> RemoteViews,
     )
 
     private fun specs(): List<Spec> = listOf(
-        Spec(TodayWidgetProvider::class.java) { context, content ->
-            TodayWidgetViews.render(context, TodayWidgetModelBuilder.build(content))
+        Spec(TodayWidgetProvider::class.java) { context, content, layout, height ->
+            TodayWidgetViews.render(context, TodayWidgetModelBuilder.build(content), layout.listRows(height))
         },
-        Spec(QuadrantWidgetProvider::class.java) { context, content ->
-            QuadrantWidgetViews.render(context, QuadrantWidgetModelBuilder.build(content))
+        Spec(QuadrantWidgetProvider::class.java) { context, content, layout, height ->
+            QuadrantWidgetViews.render(context, QuadrantWidgetModelBuilder.build(content), layout.quadrantRows(height))
         },
-        Spec(HabitsWidgetProvider::class.java) { context, content ->
-            HabitsWidgetViews.render(context, HabitsWidgetModelBuilder.build(content))
+        Spec(HabitsWidgetProvider::class.java) { context, content, layout, height ->
+            HabitsWidgetViews.render(context, HabitsWidgetModelBuilder.build(content), layout.listRows(height))
         },
-        Spec(FocusWidgetProvider::class.java) { context, content ->
-            FocusWidgetViews.render(context, FocusWidgetModelBuilder.build(content))
+        Spec(FocusWidgetProvider::class.java) { context, content, layout, height ->
+            FocusWidgetViews.render(
+                context, FocusWidgetModelBuilder.build(content),
+                layout.showFocusHeader(height), layout.showFocusTarget(height),
+            )
         },
     )
 
@@ -79,8 +87,43 @@ object WidgetRefresh {
     }
 
     private fun pushRendered(context: Context, spec: Spec, content: WidgetContent) {
-        AppWidgetManager.getInstance(context)
-            .updateAppWidget(ComponentName(context, spec.provider), spec.render(WidgetLocalePreference.localizedContext(context), content))
+        val manager = AppWidgetManager.getInstance(context)
+        val ids = manager.getAppWidgetIds(ComponentName(context, spec.provider))
+        if (ids.isEmpty()) return
+        val localized = WidgetLocalePreference.localizedContext(context)
+        val resources = localized.resources
+        val titleHeight = resources.getDimensionPixelSize(R.dimen.widget_title_height)
+        val layout = WidgetLayout(
+            inset = resources.getDimensionPixelSize(R.dimen.widget_inset),
+            header = titleHeight,
+            group = resources.getDimensionPixelSize(R.dimen.widget_group_height),
+            row = maxOf(titleHeight, resources.getDimensionPixelSize(R.dimen.widget_row_height)),
+        )
+        val density = resources.displayMetrics.density
+        fun render(height: Int) = spec.render(localized, content, layout, height)
+        // Two instances of the same provider can occupy different numbers of cells.
+        for (id in ids) {
+            val options = manager.getAppWidgetOptions(id)
+            @Suppress("DEPRECATION") // The typed Bundle overload requires API 33.
+            val sizes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+            } else null
+            val views = if (
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                !sizes.isNullOrEmpty() && sizes.size <= MAX_WIDGET_SIZES
+            ) {
+                RemoteViews(sizes.associateWith { render((it.height * density).toInt()) })
+            } else {
+                val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)
+                val height = if (minHeight > 0) {
+                    (minHeight * density).toInt()
+                } else {
+                    manager.getAppWidgetInfo(id)?.minHeight ?: continue
+                }
+                render(height)
+            }
+            manager.updateAppWidget(id, views)
+        }
     }
 
     /**

@@ -3,21 +3,21 @@ import { ICON_SIZE } from '@heyta/design-system';
  * Browser/PWA installation remains a separate path; capability never means
  * the user has already added a widget in the operating system gallery. */
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 import { useI18n } from '@heyta/i18n';
-import { MonitorCheck } from 'lucide-react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 
 import {
-  installSteps,
-  nativeWidgetSteps,
+  resolveInstallPlatform,
+  supportsNativeGallery,
+  widgetGuideSteps,
   isNativeShellHost,
   isRunningStandalone,
   resolveWidgetJourneyHost,
   SHELL_MESSAGE_HANDLER_NAMES,
 } from '../../pwa/widget-install.js';
 import { nativeWidgetBridge } from '../../lib/native-widgets.js';
-import { SettingsInfoTip } from './SettingsInfoTip.js';
 
 /** 取当前平台名。⚠️ `userAgentData` 在部分浏览器没有，回落到 `platform`。 */
 function currentPlatformName(): string {
@@ -48,69 +48,59 @@ function shellHostSignals() {
 
 export function WidgetJourneyPanel(): React.JSX.Element {
   const { t } = useI18n();
-  const [standalone, setStandalone] = useState(false);
-  // 原生壳通过真实端口注入能力；不要用 UA 把原生窗口当成浏览器标签页。
-  const nativeShell = isNativeShellHost(shellHostSignals());
-
+  const [expanded, setExpanded] = useState(false);
+  const guideId = useId();
+  const section = useRef<HTMLElement>(null);
   useEffect(() => {
-    // ⚠️ 放进 effect 而不是渲染期：`matchMedia` 在 SSR / 无 DOM 环境下不存在，
-    //    渲染期调用会在导入时就炸（而 `isRunningStandalone` 内部已兜住抛异常）。
-    setStandalone(isRunningStandalone((q) => window.matchMedia(q).matches));
-  }, []);
-
-  const hostState = resolveWidgetJourneyHost(currentPlatformName(), standalone, nativeShell, nativeWidgetBridge() !== undefined);
-  const nativeAvailable = hostState.provider === 'native';
-  const steps = nativeAvailable ? nativeWidgetSteps(hostState.platform) : installSteps(hostState.platform);
-  // Installation and native widget capability are independent facts.
-  const showInstall = hostState.showInstallGuide;
-  const statusKey =
-    hostState.host === 'native-shell'
-      ? 'web.widgetJourney.status.native'
-      : hostState.host === 'windows-pwa' || hostState.host === 'standalone'
-        ? 'web.widgetJourney.status.standalone'
-        : 'web.widgetJourney.status.browser';
-  const noteKey =
-    nativeAvailable
-      ? 'web.widgetJourney.note.nativeAvailable'
-      : hostState.host === 'native-shell'
-      ? 'web.widgetJourney.note.nativeShell'
-      : hostState.provider !== 'none'
-        ? 'web.widgetJourney.note.widgetSource'
-        : 'web.widgetJourney.note.unsupportedPlatform';
-
-  const guideText = (
-    <>
-      {t(noteKey)}
-      {(showInstall || nativeAvailable) && steps.length > 0 ? (
-        <>
-          {' '}
-          {steps.map((key, index) => `${index + 1}. ${t(key)}`).join(' ')}
-        </>
-      ) : null}
-    </>
+    // 设置列表底端展开时，让新增的操作步骤进入视口，保留按钮焦点。
+    if (expanded) section.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [expanded]);
+  const platform = currentPlatformName();
+  const state = resolveWidgetJourneyHost(
+    platform,
+    isRunningStandalone((query) => window.matchMedia(query).matches),
+    isNativeShellHost(shellHostSignals()),
+    supportsNativeGallery(resolveInstallPlatform(platform), nativeWidgetBridge()),
   );
+  const steps = widgetGuideSteps(state);
+  const statusKey = state.host === 'native-shell'
+    ? 'web.widgetJourney.status.native'
+    : state.standalone ? 'web.widgetJourney.status.standalone' : 'web.widgetJourney.status.browser';
+  const noteKey = state.provider === 'native'
+    ? 'web.widgetJourney.note.nativeAvailable'
+    : state.host === 'native-shell'
+      ? 'web.widgetJourney.note.nativeShell'
+      : state.provider === 'none'
+        ? 'web.widgetJourney.note.unsupportedPlatform'
+        : 'web.widgetJourney.note.widgetSource';
+  const Chevron = expanded ? ChevronUp : ChevronDown;
 
   return (
-    <section className="ht-settings" data-testid="widget-journey-panel">
+    <section ref={section} className="ht-settings" data-testid="widget-journey-panel">
       <div className="ht-settings__preference-row">
-        <div className="ht-settings__row-label">
-          <h2 className="ht-settings__title ht-type-section-title">
-            {t('web.widgetJourney.sectionTitle')}
-          </h2>
-          <SettingsInfoTip
-            testId="tip-widget-journey"
-            label={t('web.widgetJourney.sectionTitle')}
-            text={guideText}
-          />
-        </div>
-        <span
-          className="ht-settings__tag"
-          data-testid="widget-journey-status"
-          data-settings-readout="true"
+        <h2 className="ht-settings__title ht-type-section-title">
+          {t('web.widgetJourney.sectionTitle')}
+        </h2>
+        <button
+          type="button"
+          className="ht-chip ht-chip--action ht-settings__widget-toggle"
+          aria-controls={guideId}
+          aria-expanded={expanded}
+          data-testid="widget-journey-guide"
+          onClick={() => setExpanded((open) => !open)}
         >
-          <MonitorCheck aria-hidden="true" size={ICON_SIZE.xs} />
-          {t(statusKey)}
-        </span>
+          {t(steps.length ? 'mobile.widgetJourney.howTo' : 'web.widgetJourney.support')}
+          <Chevron size={ICON_SIZE.xs} aria-hidden="true" />
+        </button>
+      </div>
+      <div id={guideId} hidden={!expanded} className="ht-settings__widget-guide">
+        <span className="ht-type-caption" data-testid="widget-journey-status">{t(statusKey)}</span>
+        <div data-testid="widget-journey-capability">{t(noteKey)}</div>
+        {steps.length > 0 && (
+          <ol>
+            {steps.map((key) => <li key={key} data-testid={key}>{t(key)}</li>)}
+          </ol>
+        )}
       </div>
     </section>
   );

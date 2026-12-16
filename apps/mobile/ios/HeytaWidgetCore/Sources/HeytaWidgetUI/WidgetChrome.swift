@@ -54,11 +54,11 @@ public struct WidgetStrings: Sendable {
 
     /// 没有快照 / 密钥拿不到 / 解密失败。四款组件共用。
     public var openAppToShow: String {
-        pick("打开 Heyta 以显示内容", "Open Heyta to show content")
+        pick("打开 heyta 查看内容", "Open heyta to show content")
     }
 
     /// 快照过期（`now >= validUntil`）。
-    public var dataExpired: String { pick("数据已过期", "Data expired") }
+    public var dataExpired: String { pick("内容已过期，打开 heyta 更新", "Open heyta to refresh outdated content") }
 
     /// 用完但确实没有内容可列。
     public var nothingToday: String { pick("今天没有任务", "Nothing today") }
@@ -87,6 +87,16 @@ public struct WidgetStrings: Sendable {
         case "3": return quadrant3
         case "4": return quadrant4
         default: return slot
+        }
+    }
+
+    /// 仅当完整文案放不下时使用。辅助功能总是读取完整名称。
+    public func compactQuadrant(_ slot: String) -> String {
+        switch slot {
+        case "1": return pick("重要且紧急", "Both")
+        case "2": return pick("重要不紧急", "Important only")
+        case "3": return pick("紧急不重要", "Urgent only")
+        default: return quadrant(slot)
         }
     }
 
@@ -154,115 +164,206 @@ public struct WidgetStrings: Sendable {
 // 零件
 // ─────────────────────────────────────────────────────────────
 
-/// 组件头部：左边一句标题（日期 / 计数），右边可选一点补充。
-public struct WidgetHeaderView: View {
-    let title: String
-    let trailing: String?
+public extension WidgetStrings {
+    var widgetTitleFocus: String { pick("今日专注", "Focus") }
+    var widgetTitleQuadrant: String { pick("四象限", "Priority matrix") }
+    var watchTodayDescription: String { pick("查看今天的任务和进度。", "See today’s tasks and progress.") }
+    var todayDescription: String { pick("查看今日进度，轻点任务即可勾选。", "See today’s progress and tap a task to check it off.") }
+    var quadrantDescription: String { pick("按重要性和紧急程度查看任务。", "View tasks by importance and urgency.") }
+    var habitsDescription: String { pick("查看今天的打卡进度和连续天数。", "See today’s habits and streaks.") }
+    var focusDescription: String { pick("查看本轮专注的目标时长。", "See the goal for your current focus session.") }
+    func compactStreak(_ days: Int) -> String { pick("\(days) 天", "\(days)d") }
+    var completed: String { pick("已完成", "Completed") }
+    var incomplete: String { pick("未完成", "Not completed") }
 
-    public init(title: String, trailing: String? = nil) {
-        self.title = title
-        self.trailing = trailing
+    /// 仅供系统选取器使用。示例不读取快照，也不显示容易过时的固定日期。
+    var previewContent: WidgetContent {
+        let brief = pick("整理会议纪要", "Meeting notes")
+        let books = pick("归还图书", "Return books")
+        let walk = pick("午后散步", "Afternoon walk")
+        let plan = pick("准备下周计划", "Plan next week")
+        return WidgetContent(
+            state: .ready, dayStr: nil,
+            payload: WidgetPayload(
+                today: [
+                    WidgetTask(id: "p1", title: brief, isDone: false),
+                    WidgetTask(id: "p2", title: books, isDone: false),
+                    WidgetTask(id: "p3", title: walk, isDone: true),
+                ],
+                quadrant: [
+                    "1": [WidgetTask(id: "q1", title: brief, isDone: false)],
+                    "2": [WidgetTask(id: "q2", title: plan, isDone: false)],
+                    "3": [WidgetTask(id: "q3", title: books, isDone: false)],
+                    "4": [WidgetTask(id: "q4", title: pick("整理相册", "Sort photos"), isDone: true)],
+                ],
+                habits: [
+                    WidgetHabit(id: "h1", title: pick("晨跑", "Run"), doneToday: true, streak: 12),
+                    WidgetHabit(id: "h2", title: pick("阅读", "Read"), doneToday: false, streak: 3),
+                    WidgetHabit(id: "h3", title: pick("拉伸", "Stretch"), doneToday: false, streak: 0),
+                ],
+                focus: WidgetFocus(active: true, targetSeconds: 1500, sessionTitle: plan),
+                projectColors: [:]
+            ), targets: [:]
+        )
     }
+}
 
-    public var body: some View {
-        HStack(spacing: 6) {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            if let trailing {
-                Text(trailing)
-                    .font(.system(size: 12))
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                    .lineLimit(1)
+enum WidgetLayout {
+    static let sectionGap: CGFloat = 6
+    static let columnGap: CGFloat = 12
+    static let rowHeight: CGFloat = 30
+
+    /// 只截取显示行。计数和点击目标始终来自完整模型。
+    static func visible<Row>(_ rows: [Row], height: CGFloat, rowHeight: CGFloat) -> ArraySlice<Row> {
+        guard height > 0, rowHeight > 0 else { return rows.prefix(0) }
+        let count = max(1, Int(height / rowHeight))
+        return rows.prefix(min(count, TodayWidgetModel.rowSlots))
+    }
+}
+
+/// 先为标题与计数保留空间。系统边距、字体或卡片尺寸变化后，剩余空间决定行数。
+struct WidgetRows<Row, ID: Hashable, Content: View>: View {
+    let rows: [Row]
+    let id: KeyPath<Row, ID>
+    @ViewBuilder let content: (Row) -> Content
+    @ScaledMetric(relativeTo: .subheadline) private var rowHeight = WidgetLayout.rowHeight
+
+    var body: some View {
+        GeometryReader { bounds in
+            let visible = WidgetLayout.visible(rows, height: bounds.size.height, rowHeight: rowHeight)
+            let height = min(rowHeight * 1.25, bounds.size.height / CGFloat(max(1, visible.count)))
+            VStack(spacing: 0) {
+                ForEach(visible, id: id) { row in
+                    content(row)
+                        .frame(height: height)
+                }
             }
         }
     }
 }
 
-/// 一行任务。
-///
-/// 🔴 点击**不是**本地改状态，而是触发 [toggle]（一个 App Intent）。
-/// 这是 iOS 17 交互式组件唯一正确的做法：组件进程**不允许**直接改应用数据，
-/// 它只能把"我希望它变成 X"这件事写进共享容器，等应用醒来时 drain。
-/// 参见 `WidgetIntentQueue` 的文件头。
+public struct WidgetHeaderView: View {
+    let title: String
+    let compactTitle: String?
+    let trailing: String?
+
+    public init(title: String, compactTitle: String? = nil, trailing: String? = nil) {
+        self.compactTitle = compactTitle
+        self.title = title
+        self.trailing = trailing
+    }
+
+    public var body: some View {
+        HStack(spacing: WidgetLayout.sectionGap) {
+            ViewThatFits(in: .horizontal) {
+                Text(title)
+                Text(compactTitle ?? title)
+            }
+            .font(.subheadline.weight(.semibold))
+            .accessibilityLabel(title)
+            Spacer(minLength: 0)
+            if let trailing {
+                Text(trailing)
+                    .font(.caption.weight(.medium))
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+                    .layoutPriority(1)
+            }
+        }
+        .lineLimit(1)
+    }
+}
+
 public struct WidgetTaskRowView<Intent: AppIntent>: View {
     let row: WidgetTaskRow
     let toggle: Intent
+    let strings: WidgetStrings
 
-    public init(row: WidgetTaskRow, toggle: Intent) {
+    public init(row: WidgetTaskRow, toggle: Intent, strings: WidgetStrings) {
         self.row = row
         self.toggle = toggle
+        self.strings = strings
     }
 
     public var body: some View {
         Button(intent: toggle) {
-            HStack(spacing: 6) {
+            HStack(spacing: WidgetLayout.sectionGap) {
                 Image(systemName: row.isDone ? "checkmark.circle.fill" : "circle")
-                    .font(.system(size: 13))
+                    .font(.body)
                     .foregroundStyle(row.isDone ? Color.accentColor : Color.secondary)
+                    .accessibilityHidden(true)
                 Text(row.title)
-                    .font(.system(size: 13))
+                    .font(.subheadline)
                     .strikethrough(row.isDone, color: .secondary)
                     .foregroundStyle(row.isDone ? Color.secondary : Color.primary)
                     .lineLimit(1)
-                Spacer(minLength: 0)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityValue(row.isDone ? strings.completed : strings.incomplete)
     }
 }
 
-/// **只读**的一行（习惯用，也可以给任何"点了就打开应用"的行）。
-public struct WidgetReadOnlyRowView: View {
-    let title: String
-    let trailing: String?
-    let isDone: Bool
+struct WidgetReadOnlyRowView: View {
+    let row: HabitsWidgetRow
+    let strings: WidgetStrings
 
-    public init(title: String, trailing: String? = nil, isDone: Bool = false) {
-        self.title = title
-        self.trailing = trailing
-        self.isDone = isDone
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            if row.streak > 0 { habit(streak: strings.streakDays(row.streak)) }
+            habit(streak: nil)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(row.title)
+        .accessibilityValue(accessibilityStatus)
     }
 
-    public var body: some View {
-        HStack(spacing: 6) {
-            Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 13))
-                .foregroundStyle(isDone ? Color.accentColor : Color.secondary)
-            Text(title)
-                .font(.system(size: 13))
-                .foregroundStyle(isDone ? Color.secondary : Color.primary)
-                .lineLimit(1)
+    private var accessibilityStatus: String {
+        let status = row.doneToday ? strings.completed : strings.incomplete
+        return row.streak > 0 ? "\(status), \(strings.streakDays(row.streak))" : status
+    }
+
+    private func habit(streak: String?) -> some View {
+        HStack(spacing: WidgetLayout.sectionGap) {
+            Image(systemName: row.doneToday ? "checkmark" : "minus")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(row.doneToday ? Color.accentColor : Color.secondary)
+                .accessibilityHidden(true)
+            Text(row.title)
+                .font(.subheadline)
+                .foregroundStyle(row.doneToday ? Color.secondary : Color.primary)
             Spacer(minLength: 0)
-            if let trailing {
-                Text(trailing)
-                    .font(.system(size: 11))
+            if row.streak > 0 {
+                Text(streak ?? strings.compactStreak(row.streak))
+                    .font(.caption)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .monospacedDigit()
+                    .layoutPriority(1)
+                    .minimumScaleFactor(0.8)
             }
         }
     }
 }
 
-/// 一段居中的说明（占位 / 过期 / 空）。
-public struct WidgetMessageView: View {
+struct WidgetMessageView: View {
     let text: String
+    let title: String
 
-    public init(_ text: String) {
+    init(_ text: String, title: String) {
         self.text = text
+        self.title = title
     }
 
-    public var body: some View {
-        VStack {
-            Spacer(minLength: 0)
+    var body: some View {
+        VStack(alignment: .leading, spacing: WidgetLayout.sectionGap) {
+            WidgetHeaderView(title: title)
             Text(text)
-                .font(.system(size: 13))
+                .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity)
     }
 }

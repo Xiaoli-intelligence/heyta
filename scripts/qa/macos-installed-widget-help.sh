@@ -165,11 +165,11 @@ on run argv
       set theWindow to front window
       set end of lines to "WINDOW_TITLE=" & (name of theWindow)
 
-      -- Reach Settings → Tasks and display without stealing foreground focus.
+      -- Reach Settings → Alerts & widgets without stealing foreground focus.
       -- The probe must exercise the same user path as the Windows probe; reading
       -- whatever screen happened to be open would not prove the Widget journey.
       set nodes to entire contents of theWindow
-      set appearanceButton to missing value
+      set notificationsButton to missing value
       repeat with nodeRef in nodes
         set nodeItem to contents of nodeRef
         try
@@ -182,10 +182,10 @@ on run argv
         on error
           -- keep the empty label
         end try
-        if labelText is "任务与显示" or labelText is "Tasks and display" then set appearanceButton to nodeItem
+        if labelText is "提醒、通知与小组件" or labelText is "Alerts & widgets" then set notificationsButton to nodeItem
       end repeat
 
-      if appearanceButton is missing value then
+      if notificationsButton is missing value then
         set avatarButton to missing value
         repeat with nodeRef in nodes
           set nodeItem to contents of nodeRef
@@ -236,11 +236,26 @@ on run argv
           on error
             -- keep the empty label
           end try
-          if labelText is "任务与显示" or labelText is "Tasks and display" then set appearanceButton to nodeItem
+          if labelText is "提醒、通知与小组件" or labelText is "Alerts & widgets" then set notificationsButton to nodeItem
         end repeat
       end if
-      if appearanceButton is missing value then error "AX did not expose the appearance settings section"
-      click appearanceButton
+      if notificationsButton is missing value then error "AX did not expose the notification settings section"
+      click notificationsButton
+      delay 1
+      set guideButton to missing value
+      set nodes to entire contents of front window
+      repeat with nodeRef in nodes
+        set nodeItem to contents of nodeRef
+        try
+          if role of nodeItem is "AXButton" then
+            set labelText to description of nodeItem as text
+            if labelText is "" then set labelText to name of nodeItem as text
+            if labelText is in {"如何添加", "How to add", "支持情况", "Availability"} then set guideButton to nodeItem
+          end if
+        end try
+      end repeat
+      if guideButton is missing value then error "AX did not expose the widget guide"
+      click guideButton
       delay 1
       set theWindow to front window
       set nodes to entire contents of theWindow

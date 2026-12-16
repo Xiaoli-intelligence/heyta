@@ -4,14 +4,15 @@ import { useFocusStore } from '../features/focus/store.js';
 import { widgetDrainTasks } from '../features/tasks/store.js';
 import { currentLocale, subscribeLocale } from './locale.js';
 
-type WidgetWindow = Window & { __heytaNativeWidgetBridge?: NativeWidgetBridge };
+type DesktopWidgetBridge = NativeWidgetBridge & { readonly supportsSystemWidgets?: boolean };
+type WidgetWindow = Window & { __heytaNativeWidgetBridge?: DesktopWidgetBridge };
 let running: ReturnType<typeof createNativeWidgetSession> | undefined;
 let unsubscribe: (() => void) | undefined;
 // Serialize preference IO across session restarts too: an older in-flight native
 // call must finish before the new session writes the current device language.
 let localeFlight = Promise.resolve();
 
-export function nativeWidgetBridge(): NativeWidgetBridge | undefined {
+export function nativeWidgetBridge(): DesktopWidgetBridge | undefined {
   if (typeof window === 'undefined') return undefined;
   const bridge = (window as WidgetWindow).__heytaNativeWidgetBridge;
   return bridge && ['sealWidgetSnapshot', 'setWidgetSnapshot', 'drainIntentQueue', 'ackIntentQueue', 'mergeIntentQueue', 'clearWidgetState']

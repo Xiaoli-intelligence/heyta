@@ -439,11 +439,8 @@ public sealed partial class MainWindow : Window
             SharedUi.CoreWebView2.SetVirtualHostNameToFolderMapping(
                 "heyta.local", root, CoreWebView2HostResourceAccessKind.Allow);
 
-            // Native Widgets Board support is available only from the packaged
-            // identity that also carries the COM provider registration. Keep
-            // unpackaged development and the legacy shell probe on their old
-            // bridge surface instead of advertising a capability they cannot
-            // actually serve.
+            // A package identity provides LocalState for snapshot IO and cleanup.
+            // The bridge declares Widgets Board support separately.
             var widgetBridgeAvailable = TryConfigureWindowsWidgetStore();
             if (widgetBridgeAvailable)
             {

@@ -26,13 +26,6 @@
  ⚠️ 这也是为什么这个文件**只声明转发**：声明错了没有编译器帮你，
  所以这里的东西越少越好。（逻辑全在 `HeytaWidgetBridge`，81 条单测覆盖。）
 
- ## 未接线
-
- 这个文件与 `HeytaWidgetModule.swift` **还没有加进 Xcode target**（见账本 W2-2 / U10）：
- 需要
- 1. 把两个文件加入 `Heyta` target 的 Compile Sources；
- 2. 让 `Heyta` target 链接本地的 `HeytaWidgetCore` SwiftPM 包；
- 3. 两个 target 都开 App Group 能力，bundle id 改成 `com.heyta.mobile[.WidgetExtension]`。
  */
 
 /*
@@ -70,6 +63,16 @@ RCT_EXTERN_METHOD(sealWidgetSnapshot:(NSString *)payloadJson
                   dayStr:(NSString *)dayStr
                   validUntil:(double)validUntil
                   resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(readWidgetPrivacy:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(setWidgetPrivacy:(BOOL)alwaysHideTitles
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+
+RCT_EXTERN_METHOD(syncFocusActivity:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 
 RCT_EXTERN_METHOD(setWidgetLocale:(NSString *)locale

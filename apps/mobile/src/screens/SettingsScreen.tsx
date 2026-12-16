@@ -43,10 +43,8 @@ import { checkMobileUpdateNow, InstallationContext } from '../lib/app-update';
 import { HEYTA_APP_VERSION, isOfficialHostedInstance } from '@heyta/app-host';
 import { OPERATOR, operatorFilingLine } from '@heyta/legal';
 import {
-  SettingsInfoTip,
   SettingsSection,
   resolveSettingAvailability,
-  shouldRenderSettingsRow,
   type SettingsRowModel,
 } from '@heyta/ui';
 import { telemetryStorage } from '../lib/telemetry-storage';
@@ -57,6 +55,7 @@ import {
   Card,
   Chip,
   ChoiceRows,
+  HStack,
   IconButton,
   SectionHeader,
   Stack,
@@ -247,15 +246,8 @@ export function SettingsScreen({
   const { scheme, setScheme } = useThemePreference();
   const navigation = useMobileNavigation();
 
-  /**
-   * W5-2 · 锁屏组件的"隐藏任务标题"开关。
-   *
-   * 🔴 `null` 有三重含义，**必须区分**：
-   *   - `null` = **这个平台没有这一项**（安卓/鸿蒙）或还没读到 → **整段不渲染**；
-   *   - `false` = 用户关着；
-   *   - `true` = 用户开着。
-   * 把 `null` 当成 `false` 会让安卓上出现一个**按了没反应的开关**。
-   */
+  const [showWidgetGuide, setShowWidgetGuide] = useState(false);
+  // null 表示尚未读取或设备不支持锁屏偏好，仅隐藏开关，保留添加指引。
   const [hideTitles, setHideTitles] = useState<boolean | null>(null);
   const [widgetBridgeAvailable] = useState(() => isWidgetBridgeAvailable());
   const [privacyFailed, setPrivacyFailed] = useState(false);
@@ -349,6 +341,7 @@ export function SettingsScreen({
     enteredThroughDirectory.current = false;
     sectionRef.current = initialSection;
     setSection(initialSection);
+    setShowWidgetGuide(false);
   }, [initialSection, visible]);
 
   /*
@@ -447,28 +440,36 @@ export function SettingsScreen({
         ? 'common.privacy.settings.accepted'
         : 'common.privacy.settings.localOnly';
 
-  /**
-   * 桌面小组件那一组。
-   *
-   * ## 🔴 2026-11-14：从「一条长教程」瘦身成「一个开关 + 一个问号」
-   *
-   * 改前这一组有 7 行：两条介绍、一个「如何添加」标题、三步操作、「系统不允许…」、
-   * 最后才是那个**唯一真正的设置**（隐藏标题的开关）。也就是说：用户来这一屏
-   * 多半是来改那个开关的，但他要先划过 6 行说明才看得见它。
-   *
-   * 两条公开规范在这一格上指的是同一个方向：
-   *   · Apple HIG「Offering help」：*"If a feature requires more than three actions,
-   *     it's probably too complicated for a tip"* —— 多步任务走**独立教学**，不塞设置页。
-   *   · Material「Settings」：*"Settings should not contain information about the app"*，
-   *     且 *"Settings that require longer explanations may add a description on a
-   *     second screen"* —— 设置行只显示**当前状态**，不写描述。
-   *
-   * 所以：设置页留开关 + 一枚挂在组标题上的「?」；教程进「?」。
-   * ⚠️ 没有把它搬去「关于与帮助」那个屏 —— 那会是一次真实的路由跳转，
-   * 而这一屏的教程是"就地要用的"（用户正在桌面上找小组件），跳走再跳回来
-   * 比点开一个气泡更贵。
-   */
+  // 添加方法和隐私开关独立。读不到锁屏偏好时仍可查看系统操作。
   const widgetRows: readonly SettingsRowModel[] = [
+    {
+      kind: 'host',
+      testID: 'widget-guide-row',
+      node: (
+        <Stack gap="tight">
+          <Button
+            label={t('mobile.widgetJourney.howTo')}
+            testID="widget-journey-guide"
+            tone="ghost"
+            expanded={showWidgetGuide}
+            icon={showWidgetGuide ? 'action.collapse' : 'action.expand'}
+            onPress={() => setShowWidgetGuide((shown) => !shown)}
+          />
+          {showWidgetGuide ? (
+            <Stack gap="tight" testID="widget-journey-steps">
+              <Text variant="row-title">{WIDGET_CARD_KEYS.map((key) => t(key)).join(' · ')}</Text>
+              {WIDGET_ADD_STEPS.map((key, index) => (
+                <HStack key={key} gap="tight">
+                  <Text variant="body-sm" tone="muted">{String(index + 1)}.</Text>
+                  <Text variant="body-sm" testID={key} grow>{t(key)}</Text>
+                </HStack>
+              ))}
+              <Text variant="caption" tone="subtle">{t('mobile.widgetJourney.openOnce')}</Text>
+            </Stack>
+          ) : null}
+        </Stack>
+      ),
+    },
     {
       kind: 'toggle',
       testID: 'widget-privacy-toggle',
@@ -743,43 +744,9 @@ export function SettingsScreen({
   const renderNotifications = (): React.JSX.Element => (
     <>
       <ReminderDeliverySection />
-      {/*
-        🔴 2026-11-14：`&& widgetRows.some(shouldRenderSettingsRow)`。
-        
-        这一组瘦身之后只剩**一个开关**（其余都进了组标题的「?」）。那个开关在
-        `hideTitles === null`（还没从原生读到）时会被 `shouldRenderSettingsRow`
-        过滤掉 —— 截图里因此出现了一张**空白卡片**：有组标题、有问号、里面什么都没有。
-        
-        ⚠️ 不能改 `shouldRenderSettingsRow` 让它渲染灰开关 ——
-        `settings-model.spec.ts` 钉着「灰着的开关比没有更坏」，那条是对的
-        （灰开关会让人以为"功能存在但暂时坏了"，而真相是"这台设备没有"）。
-        
-        正确的修在**调用点**：过滤后一行都不剩，就不画这张卡（连组标题）。
-      */}
-      {shouldShowWidgetJourney(widgetBridgeAvailable) && widgetRows.some(shouldRenderSettingsRow) ? (
+      {shouldShowWidgetJourney(widgetBridgeAvailable) ? (
         <>
-          {/*
-            🔴 2026-11-14：与上面那一组一致，组标题移到卡片**外**。
-            同一屏两组必须同一个位置 —— 上一组（提醒送达）这一轮刚挪出来，
-            这一组如果留在卡片内，那一屏就有两种组标题位置。
-          */}
-          <SectionHeader
-            title={t('mobile.widgetJourney.sectionTitle')}
-            tip={
-              <SettingsInfoTip
-                text={[
-                  t('mobile.widgetJourney.intro'),
-                  WIDGET_CARD_KEYS.map((key) => t(key)).join(' · '),
-                  `${t('mobile.widgetJourney.howTo')}：${WIDGET_ADD_STEPS.map(
-                    (key, index) => `${String(index + 1)}. ${t(key)}`,
-                  ).join(' ')}`,
-                  t('mobile.widgetJourney.cannotAutoAdd'),
-                  t('mobile.widgetJourney.openOnce'),
-                ].join('\n')}
-                label={t('mobile.widgetJourney.sectionTitle')}
-              />
-            }
-          />
+          <SectionHeader title={t('mobile.widgetJourney.sectionTitle')} />
           <SettingsSection
             variant="card"
             testID="widget-journey"

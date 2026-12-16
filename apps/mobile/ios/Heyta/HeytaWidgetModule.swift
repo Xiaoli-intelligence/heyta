@@ -160,15 +160,10 @@ final class HeytaWidgetModule: NSObject {
     }
   }
 
-  /// W5-2 · 读锁屏隐私偏好。⚠️ 返回 `nil` = 从来没设过（JS 侧归一成 `null`）。
+  /// 与锁屏组件使用同一解析器。首次使用尚未写过偏好时也能看到并操作开关。
   @objc(readWidgetPrivacy:reject:)
   func readWidgetPrivacy(resolve: RCTPromiseResolveBlock, reject: RCTPromiseRejectBlock) {
-    // 把 `Any?` 收成 `Bool?`：**只有真正的布尔才算数**。
-    // 坏值（字符串 / 数字 / 整个对象不是字典）一律给 `nil`，让 JS 侧走"没设过"那条路，
-    // 与 `WidgetPrivacyPreference.parse` 的处置一致 —— 那里也是**回落默认**，
-    // 而不是"藏起来"。
-    let raw = service.readPrivacyRaw() as? [String: Any]
-    resolve(raw?["alwaysHideTitles"] as? Bool)
+    resolve(WidgetPrivacyPreference.parse(service.readPrivacyRaw()).alwaysHideTitles)
   }
 
   /// W5-2 · 写锁屏隐私偏好。

@@ -32,5 +32,5 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_focus"
-    android:previewLayout="@layout/widget_focus"
+    android:previewLayout="@layout/widget_focus_preview"
     android:description="@string/widget_focus_description" />

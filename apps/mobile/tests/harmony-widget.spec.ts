@@ -23,6 +23,8 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import ts from 'typescript';
 
 import { CATALOGS, type MessageKey } from '@heyta/i18n';
 import {
@@ -52,6 +54,101 @@ const ENVELOPE = fixture<unknown>('v1.golden.json');
 const UNKNOWN_VERSION = fixture<unknown>('v99.unknown.golden.json');
 const TEST_DAY = '2026-09-27';
 const TEST_VALID_UNTIL = 1_790_000_000_000;
+
+// 在内存中运行真实的 .ets 生命周期和表单绑定，只替换系统服务与快照来源。
+// 每次重建 Ability 时保留 preferences，模拟系统跨进程唤醒。
+function formHarness() {
+  const updates = new Map<string, Record<string, string>>();
+  const storage = new Map<string, string>();
+  const store = {
+    get: (key: string, fallback: string) => storage.get(key) ?? fallback,
+    put: (key: string, value: string) => storage.set(key, value),
+    flush: () => {},
+  };
+  const modules: Record<string, unknown> = {
+    '@kit.ArkData': { preferences: { getPreferences: () => store } },
+    '@kit.FormKit': {
+      FormExtensionAbility: class {},
+      formBindingData: { createFormBindingData: (data: object) => data },
+      formProvider: { updateForm: (id: string, data: Record<string, string>) => updates.set(id, data) },
+    },
+    '@kit.LocalizationKit': { i18n: { System: { getSystemLanguage: () => 'zh-CN' } } },
+    '@kit.PerformanceAnalysisKit': { hilog: { info() {}, warn() {}, error() {} } },
+    './WidgetStore': {
+      readSnapshot: () => ({ state: 'ready' }),
+      todayCard: () => M.buildTodayModel(PLAINTEXT, false),
+      quadrantCard: () => M.buildQuadrantModel(PLAINTEXT, true),
+      habitsCard: () => M.buildHabitsModel(PLAINTEXT),
+      focusCard: () => M.buildFocusModel(PLAINTEXT),
+    },
+  };
+  for (const name of ['WidgetForms', 'EntryFormAbility']) {
+    const code = ts.transpileModule(readFileSync(join(WIDGET_DIR, `${name}.ets`), 'utf8'), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText;
+    const exports = {};
+    vm.runInNewContext(code, { exports, require: (key: string) => modules[key] });
+    modules[`./${name}`] = exports;
+  }
+  const { default: Ability } = modules['./EntryFormAbility'] as { default: new () => {
+    onAddForm(want: { parameters: Record<string, string> }): void;
+    onUpdateForm(id: string): void;
+    onRemoveForm(id: string): void;
+  } };
+  return { Ability, updates, storage };
+}
+
+describe('鸿蒙系统刷新复用已登记的卡片类型', () => {
+  const settle = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+  it('重新唤醒后，四种卡片只更新各自的绑定字段，已移除的实例不再更新', async () => {
+    const { Ability, updates } = formHarness();
+    const initial = new Ability();
+    const cards = [
+      ['today', 'todayRows', M.buildTodayModel(PLAINTEXT, false).rows],
+      ['quadrant', 'quadrantSlots', M.buildQuadrantModel(PLAINTEXT, true).slots],
+      ['habits', 'habitRows', M.buildHabitsModel(PLAINTEXT).rows],
+      ['focus', 'focusModel', M.buildFocusModel(PLAINTEXT)],
+    ] as const;
+    for (const [i, [name]] of cards.entries()) {
+      initial.onAddForm({ parameters: {
+        'ohos.extra.param.key.form_identity': String(i),
+        'ohos.extra.param.key.form_name': name,
+      } });
+      await settle();
+    }
+    updates.clear();
+    const relaunched = new Ability();
+    for (const [i, [, field, expected]] of cards.entries()) {
+      relaunched.onUpdateForm(String(i));
+      await settle();
+      expect(updates.get(String(i))).toMatchObject({
+        state: 'ready', todayRows: '[]', quadrantSlots: '[]', habitRows: '[]', focusModel: '{}',
+        [field]: JSON.stringify(expected),
+      });
+    }
+    relaunched.onRemoveForm('1');
+    await settle();
+    updates.clear();
+    relaunched.onUpdateForm('1');
+    await settle();
+    expect(updates.size).toBe(0);
+  });
+
+  it('未登记、未知类型或注册表损坏时不推送其他卡片的内容', async () => {
+    const { Ability, updates, storage } = formHarness();
+    const ability = new Ability();
+    ability.onAddForm({ parameters: { 'ohos.extra.param.key.form_identity': '1' } });
+    await settle();
+    expect(updates.size).toBe(0);
+    for (const raw of ['[]', 'null', '{}', 'bad json', '[null,{"formId":"1","name":"unknown"}]']) {
+      storage.set('form_registry', raw);
+      ability.onUpdateForm('1');
+      await settle();
+      expect(updates.size).toBe(0);
+    }
+  });
+});
 
 // ─────────────────────────────────────────────────────────────
 

@@ -22,6 +22,8 @@ internal static class WindowsWidgetBridge
           window.chrome.webview.postMessage({ heytaNativeWidget: { requestId, method, args } });
         });
         window.__heytaNativeWidgetBridge = Object.freeze({
+          // The MSIX ships the storage bridge without a registered Widgets Board provider.
+          supportsSystemWidgets: false,
           sealWidgetSnapshot: (payloadJson, dayStr, validUntil) => call('sealWidgetSnapshot', [payloadJson, dayStr, validUntil]),
           setWidgetSnapshot: envelopeJson => call('setWidgetSnapshot', [envelopeJson]),
           setWidgetLocale: locale => call('setWidgetLocale', [locale]),

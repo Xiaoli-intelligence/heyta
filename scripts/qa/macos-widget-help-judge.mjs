@@ -58,7 +58,7 @@ export function judge(r, { expectedSite = EXPECTED_SITE } = {}) {
 
   // ── 0. 链自身 ────────────────────────────────────────────────────────────
   if (!need('WIDGET_PROBE') || r.WIDGET_PROBE !== 'ran') say('WIDGET_PROBE 不等于 ran');
-  if (r.WIDGET_NAV_APPEARANCE !== 'CLICKED') say(`设置页「任务与显示」那一节没点到（${r.WIDGET_NAV_APPEARANCE ?? '缺读数'}）`);
+  if (r.WIDGET_NAV_NOTIFICATIONS !== 'CLICKED') say(`设置页「提醒、通知与小组件」那一节没点到（${r.WIDGET_NAV_NOTIFICATIONS ?? '缺读数'}）`);
   if (r.WIDGET_NAV_HELP !== 'CLICKED') say(`设置页「关于与帮助」那一节没点到（${r.WIDGET_NAV_HELP ?? '缺读数'}）`);
 
   // ── 1. 环境识别：壳真的被页侧认成原生壳吗 ────────────────────────────────
@@ -174,7 +174,7 @@ function selfTest() {
   const native = nativeStepKeys();
   const good = {
     WIDGET_PROBE: 'ran',
-    WIDGET_NAV_APPEARANCE: 'CLICKED',
+    WIDGET_NAV_NOTIFICATIONS: 'CLICKED',
     WIDGET_NAV_HELP: 'CLICKED',
     WIDGET_HOST_SIGNALS: 'storagePort=true webview2=false heytaStorage=true heytaWidget=true widgetBridgeSeal=function',
     WIDGET_PLATFORM: 'macOS',

@@ -17,48 +17,4 @@
 
     <!-- API < 31 的默认档：就是 Base，没有额外项。 -->
     <style name="AppTheme" parent="AppTheme.Base" />
-
-    <!--
-      小组件里的一行任务。
-
-      ⚠️ 只放**结构**属性（行高、字号、省略），不放任何颜色：
-      颜色使用应用自有的 `@color/heyta_widget_*` 资源，并由
-      `values-night/colors.xml` 选择系统暗色档。RemoteViews 由启动器进程充气，
-      不能依赖启动器自己的 `?android:attr/...` 主题属性；详见 widget_today.xml 顶部注释。
-
-      `singleLine` 而不是 `maxLines`：行槽的高度必须**固定**，
-      否则 5 个槽会随着长标题各自换行，把布局撑成高低不齐的样子。
-    -->
-    <style name="HeytaWidgetRow" parent="">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">13sp</item>
-        <item name="android:textColor">@color/heyta_widget_foreground</item>
-        <item name="android:singleLine">true</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:paddingTop">3dp</item>
-        <item name="android:paddingBottom">3dp</item>
-    </style>
-
-    <!--
-      四象限组件的**象限标题**样式（W1-5）。
-
-      与 HeytaWidgetRow 的区别只有三处，每处都有理由：
-        - `textSize` 12sp（行是 13sp）：标题是**分类标签**，比内容轻一档；
-        - `textStyle` bold：四个标签要在视觉上压得住下面两行；
-        - `paddingTop` 6dp（行是 3dp）：象限之间要**看得出分组**，
-          否则四组 8 行会连成一片，2×2 的格局就散了。
-    -->
-    <style name="HeytaWidgetGroupHeader" parent="">
-        <item name="android:layout_width">match_parent</item>
-        <item name="android:layout_height">wrap_content</item>
-        <item name="android:textSize">12sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/heyta_widget_foreground</item>
-        <item name="android:singleLine">true</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:paddingTop">6dp</item>
-        <item name="android:paddingBottom">1dp</item>
-    </style>
-
 </resources>

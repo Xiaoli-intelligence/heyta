@@ -4,6 +4,7 @@ import type { AppHost } from '@heyta/app-host';
 
 import { getOpenTaskHostIfReady, openTaskHost } from '../db/open-host';
 import { onFocusStateChange } from '../lib/focus-timer';
+import { notifyMaterializedChange } from '../sync/store';
 import { drainWidgetIntentsNow } from './drain';
 import { publishWidgetSnapshot } from './publish';
 import { syncFocusActivity } from './widget-bridge';
@@ -85,7 +86,12 @@ async function wake(generation: number): Promise<void> {
   // 各自 try/catch：一个失败不该把另一个也带下去。
   // （两者内部都已经吞了异常，这里再包一层是为了"将来有人改了它们"也不会连带。）
   try {
-    await drainWidgetIntentsNow(host);
+    const summary = await drainWidgetIntentsNow(host);
+    // 本地写入信号负责同步调度，已挂载的任务和日历视图还需重读物化数据。
+    // 原生确认失败也不撤销已提交的操作。跳过与重试不重复刷新。
+    if (summary && summary.applied > 0 && canRefresh(host, epoch, generation)) {
+      notifyMaterializedChange();
+    }
   } catch (error) {
     console.warn('[widget] drain 抛出（不应发生）：', error);
   }

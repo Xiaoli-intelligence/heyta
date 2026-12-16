@@ -25,28 +25,19 @@ public struct HabitsWidgetView: View {
     }
 
     public var body: some View {
-        Group {
-            if let message = WidgetStatusMessage.forState(model.state, model.totalCount, strings, empty: strings.noHabits) {
-                WidgetMessageView(message)
-            } else {
-                VStack(alignment: .leading, spacing: 6) {
-                    WidgetHeaderView(
-                        title: model.dayStr ?? "",
-                        trailing: strings.counter(done: model.doneCount, total: model.totalCount)
-                    )
-                    VStack(alignment: .leading, spacing: 4) {
-                        ForEach(model.rows, id: \.habitId) { row in
-                            WidgetReadOnlyRowView(
-                                title: row.title,
-                                trailing: row.streak > 0 ? strings.streakDays(row.streak) : nil,
-                                isDone: row.doneToday
-                            )
-                        }
-                    }
-                    Spacer(minLength: 0)
+        let title = strings.widgetTitleHabits
+        if let message = WidgetStatusMessage.forState(model.state, model.totalCount, strings, empty: strings.noHabits) {
+            WidgetMessageView(message, title: title)
+        } else {
+            VStack(alignment: .leading, spacing: WidgetLayout.sectionGap) {
+                WidgetHeaderView(
+                    title: title,
+                    trailing: strings.counter(done: model.doneCount, total: model.totalCount)
+                )
+                WidgetRows(rows: model.rows, id: \.habitId) { row in
+                    WidgetReadOnlyRowView(row: row, strings: strings)
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

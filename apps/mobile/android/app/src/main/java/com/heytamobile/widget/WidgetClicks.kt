@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
 import android.util.Log
 import com.heytamobile.MainActivity
 
@@ -125,9 +126,6 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         appWidgetManager: AppWidgetManager,
         appWidgetIds: IntArray,
     ) {
-        // ⚠️ 刻意用"重画全部实例"而不是逐个 id：`updateAppWidget(ComponentName, views)`
-        // 一次覆盖所有实例，少一处"漏掉某个实例"的可能。
-        //
         // 🔴 系统回调入口必须收口（崩溃审计 2026-11-08 · U18 第 1 条 P0）。
         // 这里是**系统进程**调进来的同步入口：抛出去不是"这一次没画成"，
         // 而是「Heyta 已停止运行」—— 广播也没了，用户只看到一个停不掉的弹窗。
@@ -137,6 +135,15 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         } catch (error: Throwable) {
             Log.w(TAG, "刷新小组件失败（已忽略，不影响应用）", error)
         }
+    }
+
+    override fun onAppWidgetOptionsChanged(
+        context: Context,
+        appWidgetManager: AppWidgetManager,
+        appWidgetId: Int,
+        newOptions: Bundle,
+    ) {
+        refreshProvider(context)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -185,6 +192,14 @@ abstract class BaseWidgetProvider : AppWidgetProvider() {
         // 🔴 只重画**收到广播的那个组件**，不是全部。
         //    用户在象限组件上点了一下，没有理由让习惯组件也重画一次 ——
         //    每多推一个 `RemoteViews` 就是多一次跨进程事务，而它在主线程上。
-        WidgetRefresh.push(context, this::class.java)
+        refreshProvider(context)
+    }
+
+    private fun refreshProvider(context: Context) {
+        try {
+            WidgetRefresh.push(context, this::class.java)
+        } catch (error: Throwable) {
+            Log.w(TAG, "刷新小组件失败", error)
+        }
     }
 }

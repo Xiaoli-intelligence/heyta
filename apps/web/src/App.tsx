@@ -4585,6 +4585,7 @@ export function App(): React.JSX.Element {
                 没配同步时整节不渲染，避免把一堆永不生效的开关摆到界面上。
               */}
               {syncConfigured ? <ShareNotificationSettings /> : null}
+              <WidgetJourneyPanel />
               <WidgetPushPanel active={activeSettingsSection === 'settings-group-notifications'} />
             </section>
             {/*
@@ -4817,7 +4818,6 @@ export function App(): React.JSX.Element {
                 </div>
               </div>
             </section>
-              <WidgetJourneyPanel />
             </section>
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-ai'} id="settings-group-ai" aria-label={t('mobile.settings.section.aiOnly')}>
               <AiSettings

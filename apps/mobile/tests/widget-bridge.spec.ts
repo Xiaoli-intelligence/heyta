@@ -18,6 +18,7 @@
  * `src/i18n/locale.ts` 把可测部分抽出来是同一个手法。
  */
 
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
@@ -203,4 +204,17 @@ describe('显式清理不能将原生失败报告为成功', () => {
     await expect(clearWidgetState({ clearWidgetState: async () => false })).rejects.toThrow('could not be cleared');
     await expect(clearWidgetState({ clearWidgetState: async () => true })).resolves.toBeUndefined();
   });
+});
+
+it('iOS 把锁屏偏好和专注刷新方法以相同选择器导出给 RN', () => {
+  const read = (file: string) => readFileSync(new URL('../ios/Heyta/' + file, import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, '');
+  const swift = read('HeytaWidgetModule.swift');
+  const bridge = read('HeytaWidgetModuleBridge.m');
+  const selectors = [...bridge.matchAll(/RCT_EXTERN_METHOD\(([\s\S]*?)\)\s*(?=RCT_EXTERN_METHOD|@end)/g)]
+    .map((match) => match[1]!.match(/\b\w+:/g)?.join(''));
+  for (const selector of ['readWidgetPrivacy:reject:', 'setWidgetPrivacy:resolve:reject:', 'syncFocusActivity:reject:']) {
+    expect(swift).toContain(`@objc(${selector})`);
+    expect(selectors).toContain(selector);
+  }
 });

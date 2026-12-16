@@ -15,18 +15,12 @@ import com.heytamobile.R
  */
 object FocusWidgetViews {
 
-    fun render(context: Context, model: FocusWidgetModel): RemoteViews {
+    fun render(context: Context, model: FocusWidgetModel, showHeader: Boolean, showTarget: Boolean): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_focus)
 
-        WidgetViewParts.bindHeader(
-            context,
-            views,
-            model.dayStr?.let { dayStr ->
-                // 头部**永远只有日期**：专注组件没有"完成 x/y"这种进度可说，
-                // 而"专注中"是正文的事（见下），不是头部的事。
-                dayStr
-            },
-        )
+        // In one-cell layouts keep the session title, then the target, then the heading.
+        views.setTextViewText(R.id.widget_header, context.getString(R.string.widget_focus_description))
+        views.setViewVisibility(R.id.widget_header, if (showHeader) View.VISIBLE else View.GONE)
 
         when (model.state) {
             FocusWidgetState.ACTIVE -> {
@@ -44,7 +38,7 @@ object FocusWidgetViews {
                 //    `null` 递给一个非空参数（Kotlin 编译期就报错；Java 侧则是崩溃）。
                 //    没有目标秒数时**隐藏这一行**，不要显示"目标 --"。
                 val targetSeconds = model.targetSeconds
-                if (targetSeconds == null) {
+                if (targetSeconds == null || !showTarget) {
                     views.setViewVisibility(R.id.widget_focus_target, View.GONE)
                 } else {
                     views.setViewVisibility(R.id.widget_focus_target, View.VISIBLE)
@@ -69,9 +63,6 @@ object FocusWidgetViews {
             }
         }
 
-        // 点击整块打开应用：专注的启停只能在应用里做（本轮不做契约变更，见模型注释）。
-        views.setOnClickPendingIntent(R.id.widget_focus_body, WidgetClicks.openApp(context))
-
         WidgetViewParts.bindMessage(
             context,
             views,
@@ -79,8 +70,6 @@ object FocusWidgetViews {
                 FocusWidgetState.PLACEHOLDER -> R.string.widget_message_open_app
                 FocusWidgetState.STALE -> R.string.widget_message_stale
                 FocusWidgetState.IDLE -> R.string.widget_focus_idle
-                // ACTIVE 时只有在"目标时长那一行被隐藏"的情况下才有话可说 ——
-                // 而那时正文已经够清楚了，所以不给消息。
                 FocusWidgetState.ACTIVE -> null
             },
         )

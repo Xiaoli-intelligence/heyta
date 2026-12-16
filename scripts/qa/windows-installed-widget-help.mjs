@@ -198,10 +198,12 @@ await page.locator('[data-testid="account-menu-avatar"]').click();
 await page.locator('[data-testid="account-menu-settings"]').click();
 await page.locator('[data-testid="settings-sheet"]').waitFor();
 
-// Widget Journey 在「显示」组；用 aria-controls 选组，不依赖中文文案或排列位置。
-await page.locator('button.ht-settings__nav-link[aria-controls="settings-group-appearance"]').click();
+// Widget Journey 在「提醒、通知与小组件」组；用 aria-controls 选组，不依赖中文文案或排列位置。
+await page.locator('button.ht-settings__nav-link[aria-controls="settings-group-notifications"]').click();
 const widget = page.locator('[data-testid="widget-journey-panel"]');
 await widget.waitFor();
+await widget.getByTestId('widget-journey-guide').click();
+await widget.getByTestId('widget-journey-capability').waitFor();
 const widgetFacts = await widget.evaluate((panel, facts) => ({
   statusCount: panel.querySelectorAll('[data-testid="widget-journey-status"]').length,
   statusText: panel.querySelector('[data-testid="widget-journey-status"]')?.textContent?.trim() ?? '',

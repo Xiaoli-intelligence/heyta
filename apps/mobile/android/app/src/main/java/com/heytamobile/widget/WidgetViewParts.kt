@@ -71,6 +71,7 @@ object WidgetViewParts {
         textIds: IntArray,
         mutedTextIds: IntArray = intArrayOf(),
     ) {
+        views.setOnClickPendingIntent(rootId, WidgetClicks.openApp(context))
         val themedContext = systemThemedContext(context)
         views.setInt(rootId, "setBackgroundColor", themedContext.getColor(R.color.heyta_widget_surface))
         val foreground = themedContext.getColor(R.color.heyta_widget_foreground)
@@ -215,20 +216,21 @@ object WidgetViewParts {
         }
     }
 
-    /**
-     * 画头部并绑"打开应用"。
-     *
-     * `text == null` 时隐藏头部 —— 连信封都没有时**没有可信的"哪一天"可说**，
-     * 画一个空标题或者今天的日期都是在无中生有。
-     */
-    fun bindHeader(context: Context, views: RemoteViews, text: String?) {
-        if (text == null) {
-            views.setViewVisibility(R.id.widget_header, View.GONE)
-            return
+    /** Keep the progress separate so a long localized title cannot truncate the count. */
+    fun bindListHeader(
+        context: Context,
+        views: RemoteViews,
+        title: Int,
+        state: WidgetState,
+        done: Int,
+        total: Int,
+    ) {
+        views.setTextViewText(R.id.widget_header, context.getString(title))
+        val hasProgress = state == WidgetState.READY && total > 0
+        views.setViewVisibility(R.id.widget_progress, if (hasProgress) View.VISIBLE else View.GONE)
+        if (hasProgress) {
+            views.setTextViewText(R.id.widget_progress, context.getString(R.string.widget_progress, done, total))
         }
-        views.setViewVisibility(R.id.widget_header, View.VISIBLE)
-        views.setTextViewText(R.id.widget_header, text)
-        views.setOnClickPendingIntent(R.id.widget_header, WidgetClicks.openApp(context))
     }
 
     /**

@@ -90,11 +90,9 @@ public struct ToggleTaskIntent: AppIntent {
         )
         #endif
 
-        // 🔴 只刷这一款组件。`reloadTimelines(ofKind:)` 而不是
-        //    `reloadAllTimelines()` —— 后者会让四款全部重画，
-        //    而系统对刷新有预算（每款组件每天的次数有限）。
-        //    用户的点击只影响一款，没有理由消耗另外三款的预算。
+        // 同一任务可能同时显示在今日与四象限，两处都需读取刚写入的目标状态。
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.today)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetKind.quadrant)
 
         return .result()
     }

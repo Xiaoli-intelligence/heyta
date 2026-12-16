@@ -43,14 +43,32 @@ interface FormRef {
   name: string;
 }
 
+export function isFormName(name: string): boolean {
+  return name === 'today' || name === 'quadrant' || name === 'habits' || name === 'focus';
+}
+
 function parseRegistry(raw: string): FormRef[] {
   try {
     const parsed: Object = JSON.parse(raw) as Object;
-    return parsed as FormRef[];
+    if (!Array.isArray(parsed)) return [];
+    return (parsed as FormRef[]).filter((ref: FormRef) =>
+      ref !== null && typeof ref.formId === 'string' && ref.formId.length > 0 && isFormName(ref.name));
   } catch (err) {
     // ⚠️ 坏了就当空表：**不抛**。一个坏掉的注册表不该让"加卡片"这件事失败。
     return [];
   }
+}
+
+async function registeredForms(context: Context): Promise<FormRef[]> {
+  const store = await preferences.getPreferences(context, STORE_NAME);
+  const raw: string = await store.get(FORMS_KEY, '[]') as string;
+  return parseRegistry(raw);
+}
+
+/** 系统定时更新只传实例 ID，重新唤醒时从持久化登记表恢复卡片类型。 */
+export async function registeredFormName(context: Context, formId: string): Promise<string | undefined> {
+  const forms: FormRef[] = await registeredForms(context);
+  return forms.find((ref: FormRef) => ref.formId === formId)?.name;
 }
 
 /**
@@ -94,7 +112,7 @@ export function buildData(snapshot: SnapshotResult, name: string): formBindingDa
     } else if (name === 'habits') {
       const model = habitsCard(snapshot);
       if (typeof model !== 'string') habitRows = JSON.stringify(model.rows);
-    } else {
+    } else if (name === 'focus') {
       const model = focusCard(snapshot);
       if (typeof model !== 'string') focusModel = JSON.stringify(model);
     }
@@ -158,9 +176,7 @@ export async function forgetForm(context: Context, formId: string): Promise<void
 export async function pushAllForms(context: Context, now: number): Promise<number> {
   let pushed: number = 0;
   try {
-    const store = await preferences.getPreferences(context, STORE_NAME);
-    const raw: string = await store.get(FORMS_KEY, '[]') as string;
-    const list: FormRef[] = parseRegistry(raw);
+    const list: FormRef[] = await registeredForms(context);
     if (list.length === 0) return 0;
 
     const snapshot: SnapshotResult = await readSnapshot(context, now);

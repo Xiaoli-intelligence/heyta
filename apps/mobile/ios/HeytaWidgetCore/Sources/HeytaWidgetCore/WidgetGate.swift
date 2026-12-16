@@ -50,6 +50,16 @@ public struct WidgetContent: Sendable, Equatable {
     public let payload: WidgetPayload?
     /// 待处理意图的**乐观叠加**：`taskId` → 用户点出来的目标状态。
     public let targets: [String: Bool]
+    /// 仅由通过认证的快照提供。预览和不可用状态没有下一帧。
+    fileprivate var expiresAt: Date?
+
+    /// 宿主不在运行时，系统也能切到无任务内容的过期帧。跨日切点只取自信封。
+    public func timeline(from start: Date) -> [(date: Date, content: WidgetContent)] {
+        guard let expiresAt else { return [(start, self)] }
+        let stale = Self.blank(.stale, dayStr: dayStr)
+        guard start < expiresAt else { return [(start, stale)] }
+        return [(start, self), (expiresAt, stale)]
+    }
 
     public init(state: WidgetState, dayStr: String?, payload: WidgetPayload?, targets: [String: Bool]) {
         self.state = state
@@ -100,7 +110,9 @@ public enum WidgetGate {
             targets[intent.taskId] = intent.targetIsDone
         }
 
-        return WidgetContent(state: .ready, dayStr: envelope.dayStr, payload: payload, targets: targets)
+        var content = WidgetContent(state: .ready, dayStr: envelope.dayStr, payload: payload, targets: targets)
+        content.expiresAt = Date(timeIntervalSince1970: envelope.validUntil / 1000)
+        return content
     }
 
     /// 把乐观叠加应用到一条任务上：**用户点过就用目标状态，否则用快照里的**。

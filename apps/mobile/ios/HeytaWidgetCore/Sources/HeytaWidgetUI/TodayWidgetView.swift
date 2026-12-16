@@ -24,23 +24,20 @@ public struct TodayWidgetView<Intent: AppIntent>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if let message = WidgetStatusMessage.forState(model.state, model.totalCount, strings, empty: strings.nothingToday) {
-                WidgetMessageView(message)
-            } else {
+        let title = strings.widgetTitle
+        if let message = WidgetStatusMessage.forState(model.state, model.totalCount, strings, empty: strings.nothingToday) {
+            WidgetMessageView(message, title: title)
+        } else {
+            VStack(alignment: .leading, spacing: WidgetLayout.sectionGap) {
                 WidgetHeaderView(
-                    title: model.dayStr ?? "",
+                    title: title,
                     trailing: strings.counter(done: model.doneCount, total: model.totalCount)
                 )
-                VStack(alignment: .leading, spacing: 4) {
-                    ForEach(model.rows, id: \.taskId) { row in
-                        WidgetTaskRowView(row: row, toggle: toggleBuilder(row))
-                    }
+                WidgetRows(rows: model.rows, id: \.taskId) { row in
+                    WidgetTaskRowView(row: row, toggle: toggleBuilder(row), strings: strings)
                 }
-                Spacer(minLength: 0)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 

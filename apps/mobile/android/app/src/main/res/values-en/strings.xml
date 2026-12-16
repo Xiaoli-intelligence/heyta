@@ -11,7 +11,6 @@
 -->
 <resources>
     <string name="widget_today_description">Today\'s tasks</string>
-    <string name="widget_header">%1$s · %2$d/%3$d</string>
     <string name="widget_row_done">✓ %1$s</string>
     <string name="widget_row_todo">○ %1$s</string>
     <string name="widget_message_open_app">Open Heyta to show content</string>
@@ -23,7 +22,6 @@
 
     <!-- Quadrants -->
     <string name="widget_quadrant_description">Quadrants</string>
-    <string name="widget_quadrant_header">%1$s %2$d/%3$d</string>
     <string name="widget_quadrant_1">Important &amp; urgent</string>
     <string name="widget_quadrant_2">Important, not urgent</string>
     <string name="widget_quadrant_3">Urgent, not important</string>
@@ -39,4 +37,17 @@
     <string name="widget_focus_untitled">Focusing</string>
     <string name="widget_focus_target">Target %1$d min</string>
     <string name="widget_focus_idle">No focus session running</string>
+
+    <string name="widget_progress">%1$d/%2$d</string>
+    <string name="widget_preview_progress">1/2</string>
+    <string name="widget_preview_task">○ Review calendar</string>
+    <string name="widget_preview_task_done">✓ Organize notes</string>
+    <string name="widget_preview_habit">○ Read</string>
+    <string name="widget_preview_habit_done">✓ Walk</string>
+    <string name="widget_preview_focus">Weekly report</string>
+    <string name="widget_preview_target">Target 25 min</string>
+    <string name="widget_preview_q1">○ Reply to email</string>
+    <string name="widget_preview_q2">○ Make a plan</string>
+    <string name="widget_preview_q3">○ Collect parcel</string>
+    <string name="widget_preview_q4">○ Sort photos</string>
 </resources>

@@ -20,40 +20,34 @@ public struct QuadrantWidgetView<Intent: AppIntent>: View {
     }
 
     public var body: some View {
-        Group {
-            if let message = WidgetStatusMessage.forState(model.state, model.totalCount, strings, empty: strings.nothingToday) {
-                WidgetMessageView(message)
-            } else {
-                // 2×2。`Grid` 需要 iOS 16+，而扩展的部署目标是 17，安全。
-                Grid(horizontalSpacing: 6, verticalSpacing: 4) {
-                    GridRow {
-                        cell(model.groups[0])
-                        cell(model.groups[1])
-                    }
-                    GridRow {
-                        cell(model.groups[2])
-                        cell(model.groups[3])
-                    }
+        if let message = WidgetStatusMessage.forState(model.state, model.totalCount, strings, empty: strings.nothingToday) {
+            WidgetMessageView(message, title: strings.widgetTitleQuadrant)
+        } else {
+            VStack(spacing: WidgetLayout.sectionGap) {
+                HStack(spacing: WidgetLayout.columnGap) {
+                    cell(model.groups[0])
+                    cell(model.groups[1])
+                }
+                Divider()
+                HStack(spacing: WidgetLayout.columnGap) {
+                    cell(model.groups[2])
+                    cell(model.groups[3])
                 }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    @ViewBuilder
     private func cell(_ group: QuadrantWidgetGroup) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            // ⚠️ 即使这一格是空的，头部**也要画** —— 否则 2×2 的格局会塌，
-            //    用户看不出"这一格是空的"还是"我少配了一格"。
+        VStack(alignment: .leading, spacing: 0) {
             WidgetHeaderView(
                 title: strings.quadrant(group.slot),
+                compactTitle: strings.compactQuadrant(group.slot),
                 trailing: group.total == 0 ? nil : strings.counter(done: group.done, total: group.total)
             )
-            ForEach(group.rows, id: \.taskId) { row in
-                WidgetTaskRowView(row: row, toggle: toggleBuilder(row))
+            WidgetRows(rows: group.rows, id: \.taskId) { row in
+                WidgetTaskRowView(row: row, toggle: toggleBuilder(row), strings: strings)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

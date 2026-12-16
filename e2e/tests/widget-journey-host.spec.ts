@@ -2,8 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { openApp } from './helpers';
 
-/** 图落在证据目录而不是 `test-results/`：后者每次运行会被清空，而这两张图要能入库、能被下一个人对着看。 */
-const EVIDENCE = '../apps/web/evidence/ux-final-20261009/widget-journey-host';
+const EVIDENCE = process.env['HEYTA_WIDGET_OUT'] ?? 'test-results/widget-journey-host';
 
 /**
  * 「桌面小组件」那段说明，在原生壳里不能再教用户"先把 heyta 装成应用"。
@@ -27,19 +26,24 @@ const EVIDENCE = '../apps/web/evidence/ux-final-20261009/widget-journey-host';
  */
 
 async function openWidgetJourney(page: Page) {
+  page.on('pageerror', (error) => console.error(error));
+  page.on('console', (message) => {
+    if (message.type() === 'error') console.error(message.text());
+  });
+  await page.addLocatorHandler(page.getByTestId('welcome-tour-scrim'), async () => {
+    await page.getByTestId('welcome-skip').click();
+  });
   await openApp(page, '/?lang=zh-CN');
   await page.getByTestId('account-menu-avatar').click();
   await page.getByTestId('account-menu-settings').click();
   const sheet = page.getByTestId('settings-sheet');
-  /*
-   * 🔴 「桌面小组件」那一块 2026-10-27 起住在 **G4 提醒与通知**里，不在「外观与语言」。
-   * 这里原来点的是 `-appearance`：组还在、按钮还在，所以**不会报"选择器找不到"** ——
-   * 症状是切过去之后 `widget-journey-panel` 仍然 `hidden`，红在下一行。
-   * 分组归属的现量在 `apps/web/src/App.tsx` 的 `<section id="settings-group-notifications">`。
-   */
+  // 设置各组共用 DOM，沿实际导航展开后再断言步骤可见。
   await sheet.locator('[aria-controls="settings-group-notifications"]').click();
   const panel = sheet.getByTestId('widget-journey-panel');
-  await expect(panel).toBeVisible();
+  const guide = panel.getByTestId('widget-journey-guide');
+  await expect(guide).toHaveAttribute('aria-expanded', 'false');
+  await guide.click();
+  await expect(guide).toHaveAttribute('aria-expanded', 'true');
   return panel;
 }
 
@@ -93,3 +97,28 @@ for (const theme of ['light', 'dark']) {
     await panel.screenshot({ path: `${EVIDENCE}/native-shell-storage-host-off-${theme}.png` });
   });
 }
+
+test('Mac 原生壳可展开、用键盘收起添加步骤', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { get: () => 'MacIntel' });
+    Object.defineProperty(navigator, 'userAgentData', { get: () => undefined });
+    Object.assign(window, {
+      webkit: { messageHandlers: { heytaWidget: {} } },
+      __heytaNativeWidgetBridge: {
+        sealWidgetSnapshot: async () => '{}', setWidgetSnapshot: async () => true,
+        drainIntentQueue: async () => null, ackIntentQueue: async () => 0,
+        mergeIntentQueue: async () => 0, clearWidgetState: async () => true,
+      },
+    });
+  });
+  const panel = await openWidgetJourney(page);
+  await page.screenshot({ path: `${EVIDENCE}/mac-settings.png` });
+  await panel.screenshot({ path: `${EVIDENCE}/mac-guide.png` });
+  await expect(panel.getByTestId('web.widgetJourney.native.macos.step1')).toContainText('编辑小组件');
+  await expect(panel.getByTestId('web.widgetJourney.native.choose')).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await panel.screenshot({ path: `${EVIDENCE}/mac-narrow.png` });
+  expect(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await panel.getByTestId('widget-journey-guide').press('Enter');
+  await expect(panel.getByTestId('web.widgetJourney.native.choose')).toBeHidden();
+});

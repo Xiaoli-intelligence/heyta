@@ -32,5 +32,5 @@
     android:widgetCategory="home_screen"
     android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_habits"
-    android:previewLayout="@layout/widget_habits"
+    android:previewLayout="@layout/widget_habits_preview"
     android:description="@string/widget_habits_description" />

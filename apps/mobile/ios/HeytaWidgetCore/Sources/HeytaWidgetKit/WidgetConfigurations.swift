@@ -25,24 +25,10 @@ import HeytaWidgetUI
  "有几款组件"在代码里的形状不同 —— 但那个**声明**都只有一处
  （这里是 `WidgetKind`，那边是 `WidgetRefresh.specs()`）。
 
- ## 🔴 刷新策略是 `.never` —— 由应用显式推送
+ ## 时间线由快照驱动
 
- 四款组件的 `getTimeline` 都返回 `policy: .never`。这不是偷懒：
-
- | 方案 | 问题 |
- |---|---|
- | `.after(15 分钟)` | 系统**不保证**准时（预算限制），而且刷出来的还是同一份快照 —— 因为原生不会自己算"今天"。结果是"看起来在刷新、内容永远不变" |
- | `.atEnd` | 同上 |
- | **`.never` + 应用 `reloadTimelines`** | 每一帧都对应一次真实的快照更新 |
-
- 关键理由：**原生不知道"今天"是什么**（时区、跨日切点都是产品规则，
- 由应用算，见 `WidgetGate` 规则 2）。所以按时间刷新的组件**必然**在某一天
- 显示昨天的数据 —— 直到应用推送新快照为止。
- 与其让它"刷新但刷新出错的东西"，不如让它**只在数据真的变了时**刷新。
-
- ⚠️ 代价：如果应用长期不打开，组件会一直显示 `.stale`（"数据已过期"）而不是
- 自己变空。这是**刻意的** —— 那个文案是真话，而"自己变空"会让用户以为
- 今天没有任务。
+ 应用发布后显式请求刷新。可用快照另附一帧在信封 validUntil 生效的过期提示，
+ 即使应用没有再次打开，系统也有无内容的下一帧。使用 .never 避免定时重读旧数据。
 
  ## App Group 读取失败 = 占位，不是崩溃
 
@@ -88,11 +74,11 @@ struct HeytaTimelineProvider: TimelineProvider {
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<HeytaEntry>) -> Void) {
-        let entry = HeytaEntry(
-            date: Date(), content: Self.readContent(), privacy: Self.readPrivacy()
-        )
-        // 见文件头：`.never`，由应用显式 `reloadTimelines` 推送。
-        completion(Timeline(entries: [entry], policy: .never))
+        let privacy = Self.readPrivacy()
+        let entries = Self.readContent().timeline(from: Date()).map {
+            HeytaEntry(date: $0.date, content: $0.content, privacy: privacy)
+        }
+        completion(Timeline(entries: entries, policy: .never))
     }
 
     /// **唯一**的一条"从共享容器到内容"的路径。
@@ -118,32 +104,11 @@ struct HeytaTimelineProvider: TimelineProvider {
     /// ⚠️ 它是**硬编码**的，所以**永远不能**被当成真实数据 ——
     /// 它只出现在 `context.isPreview` 为真的那条路径上。
     static var previewContent: WidgetContent {
-        WidgetContent(
-            state: .ready,
-            dayStr: "2026-09-27",
-            payload: WidgetPayload(
-                today: [
-                    WidgetTask(id: "p1", title: "买牛奶", isDone: false),
-                    WidgetTask(id: "p2", title: "写周报", isDone: false),
-                    WidgetTask(id: "p3", title: "锻炼", isDone: true),
-                ],
-                quadrant: [
-                    "1": [WidgetTask(id: "q1", title: "交方案", isDone: false)],
-                    "2": [WidgetTask(id: "q2", title: "读论文", isDone: false)],
-                    "3": [],
-                    "4": [],
-                ],
-                habits: [
-                    WidgetHabit(id: "h1", title: "跑步", doneToday: true, streak: 12),
-                    WidgetHabit(id: "h2", title: "阅读", doneToday: false, streak: 3),
-                ],
-                focus: WidgetFocus(active: true, targetSeconds: 1500, sessionTitle: "写方案"),
-                projectColors: [:]
-            ),
-            targets: [:]
-        )
+        WidgetStrings(language: .current()).previewContent
     }
 }
+
+private var galleryStrings: WidgetStrings { WidgetStrings(language: .current()) }
 
 // ─────────────────────────────────────────────────────────────
 // 四款组件
@@ -174,8 +139,8 @@ public struct TodayWidget: Widget {
         StaticConfiguration(kind: WidgetKind.today, provider: HeytaTimelineProvider()) { entry in
             TodayWidgetRoot(entry: entry)
         }
-        .configurationDisplayName("今日任务")
-        .description("今天要做的任务，点一下即可完成。锁屏上也放得下。")
+        .configurationDisplayName(Text(verbatim: galleryStrings.widgetTitle))
+        .description(Text(verbatim: galleryStrings.todayDescription))
         // 🔴 一个 `Widget` 声明多个家族、按 `@Environment(\.widgetFamily)` 自适应 ——
         //    这是 iOS 的惯例。分成两个 `Widget` 的话，用户在组件库里会看到
         //    "今日任务"和"今日任务（锁屏）"，而后者听起来像是另一种东西。
@@ -205,11 +170,7 @@ public struct TodayWidget: Widget {
 
 /// 今日任务的**家族分派**。
 ///
-/// ## 🔴 为什么 `.containerBackground` 不能无条件加
-///
-/// 主屏组件要它（不透明的卡片底）。**锁屏组件不能有它** ——
-/// 锁屏组件是画在壁纸上的，加一个底色就是一块补丁，
-/// 而系统的锁屏渲染会按"着色/透明"模式处理，两种模式下那块补丁的样子还不一样。
+/// 主屏与锁屏均声明可移除的组件背景，锁屏使用透明背景。
 private struct TodayWidgetRoot: View {
     let entry: HeytaEntry
     @Environment(\.widgetFamily) private var family
@@ -219,10 +180,13 @@ private struct TodayWidgetRoot: View {
         #if os(iOS)
         case .accessoryCircular:
             LockScreenCircularView(model: lockModel, strings: strings)
+                .containerBackground(.clear, for: .widget)
         case .accessoryRectangular:
             LockScreenRectangularView(model: lockModel, strings: strings, privacy: entry.privacy)
+                .containerBackground(.clear, for: .widget)
         case .accessoryInline:
             LockScreenInlineView(model: lockModel, strings: strings)
+                .containerBackground(.clear, for: .widget)
         #endif
         default:
             TodayWidgetView(
@@ -262,8 +226,8 @@ public struct QuadrantWidget: Widget {
             )
             .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("四象限")
-        .description("按重要与紧急看今天的事。")
+        .configurationDisplayName(Text(verbatim: galleryStrings.widgetTitleQuadrant))
+        .description(Text(verbatim: galleryStrings.quadrantDescription))
         .supportedFamilies([.systemMedium, .systemLarge])
     }
 }
@@ -284,8 +248,8 @@ public struct HabitsWidget: Widget {
             .widgetURL(URL(string: "heyta://habits"))
             .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("今日习惯")
-        .description("今天的习惯与连续天数。")
+        .configurationDisplayName(Text(verbatim: galleryStrings.widgetTitleHabits))
+        .description(Text(verbatim: galleryStrings.habitsDescription))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
@@ -304,8 +268,8 @@ public struct FocusWidget: Widget {
             .widgetURL(URL(string: "heyta://focus"))
             .containerBackground(.fill.tertiary, for: .widget)
         }
-        .configurationDisplayName("今日专注")
-        .description("当前这一轮专注的目标时长。")
+        .configurationDisplayName(Text(verbatim: galleryStrings.widgetTitleFocus))
+        .description(Text(verbatim: galleryStrings.focusDescription))
         .supportedFamilies([.systemSmall])
     }
 }
