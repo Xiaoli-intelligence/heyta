@@ -88,7 +88,8 @@ import {
 
 import { useTaskHost } from '../db/use-task-host';
 import { useMobileSync } from '../sync/store';
-import { Button, Card, SectionHeader, Text, TextField } from '../ui/kit';
+import { Button, Card, SectionHeader, Text } from '../ui/kit';
+import { CategoryCreateSheet } from '../ui/CategoryCreateSheet';
 
 export function ListsSection(): React.JSX.Element {
   const { t } = useI18n();
@@ -116,7 +117,6 @@ export function ListsSection(): React.JSX.Element {
    * 而漂移的表现是"确认框里的数字和行上那个对不上"。
    */
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   /**
    * 「显示已归档」这个开关**不是装饰**：归档按钮一旦画出来，就必须有一条
@@ -219,15 +219,6 @@ export function ListsSection(): React.JSX.Element {
       projects.find((project) => project.id === id)?.parentId ?? undefined,
     [projects],
   );
-
-  const add = useCallback((): void => {
-    const trimmed = name.trim();
-    // 「按了空回车什么都不做」是**交互**决定，由界面自己判断 ——
-    // 业务层对空名字是抛错的，不能让它抛到这里。
-    if (trimmed === '' || actions === null) return;
-    setName('');
-    run(actions.createProject(trimmed));
-  }, [actions, name, run]);
 
   return (
     <>
@@ -390,32 +381,14 @@ export function ListsSection(): React.JSX.Element {
         {t('mobile.lists.removeHint')}
       </Text>
 
-      <TextField
-        label={t('mobile.lists.nameLabel')}
-        value={name}
-        onChangeText={setName}
-        placeholder={t('mobile.lists.newPlaceholder')}
-        autoCapitalize="sentences"
-        testID="mobile-list-name"
-      />
-      <Button
-        label={t('mobile.lists.add')}
-        /*
-         * 🔴 2026-11-15：`secondary` → `primary`。
-         *
-         * 「填名字 → 新建」是这一屏**唯一的主动作**，而习惯页同一个动作是 `primary`
-         * （蓝色）。同一件事两个分量，用户读不出"这一屏该先做什么"。
-         * 判据见 `docs/agents/design-体系-分页配速配色.md` §五 规则一：
-         * **按钮分量由动作性质决定，不由屏决定**；`primary` 每屏至多一枚。
-         */
-        tone="primary"
-        icon="task.add"
-        loading={busy}
-        // 设备级验收的锚点（`Button` 落在 `Pressable` 上才进 AX 树，前提见 traps #575）。
-        testID="mobile-list-add"
-        // 空名字时**禁用**而不是点了没反应：禁用态本身就是"还差什么"的提示。
-        disabled={name.trim() === ''}
-        onPress={add}
+      <CategoryCreateSheet
+        kind="list"
+        disabled={busy || actions === null}
+        onCreate={async (name, color) => {
+          if (!actions) throw new Error('Host unavailable');
+          await actions.createProject(name, undefined, color);
+          read();
+        }}
       />
     </>
   );

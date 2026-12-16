@@ -58,7 +58,8 @@ import { FolderPicker, OrganizerList, liveTaskCountsByTag, rejectionReasonOf, to
 
 import { useTaskHost } from '../db/use-task-host';
 import { useMobileSync } from '../sync/store';
-import { Button, Card, SectionHeader, Text, TextField } from '../ui/kit';
+import { Card, SectionHeader, Text } from '../ui/kit';
+import { CategoryCreateSheet } from '../ui/CategoryCreateSheet';
 
 export function TagsSection(): React.JSX.Element {
   const { t } = useI18n();
@@ -82,7 +83,6 @@ export function TagsSection(): React.JSX.Element {
    * 两批任务在两次读取之间会漂移，而漂移的表现是"数字对不上"。
    */
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
 
   
@@ -134,13 +134,6 @@ export function TagsSection(): React.JSX.Element {
 
   /** 确认那一行的影响面（口径与 web 同一个函数，见 `@heyta/ui#liveTaskCountsByTag`）。 */
   const removeImpact = useMemo(() => liveTaskCountsByTag(tasks), [tasks]);
-
-  const add = useCallback((): void => {
-    const trimmed = name.trim();
-    if (trimmed === '' || actions === null) return;
-    setName('');
-    run(actions.createTag(trimmed));
-  }, [actions, name, run]);
 
   return (
     <>
@@ -236,20 +229,14 @@ export function TagsSection(): React.JSX.Element {
         </Text>
       )}
 
-      <TextField
-        label={t('mobile.tags.nameLabel')}
-        value={name}
-        onChangeText={setName}
-        placeholder={t('mobile.tags.newPlaceholder')}
-        autoCapitalize="sentences"
-      />
-      <Button
-        label={t('mobile.tags.add')}
-        tone="secondary"
-        icon="task.add"
-        loading={busy}
-        disabled={name.trim() === ''}
-        onPress={add}
+      <CategoryCreateSheet
+        kind="tag"
+        disabled={busy || actions === null}
+        onCreate={async (name) => {
+          if (!actions) throw new Error('Host unavailable');
+          await actions.createTag(name);
+          read();
+        }}
       />
     </>
   );

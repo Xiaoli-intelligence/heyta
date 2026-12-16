@@ -9,7 +9,7 @@ import { WebModalShell } from '../../lib/dialog/WebModalShell.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { useDirtyDismissGuard } from '../../lib/form/useDirtyDismissGuard.js';
 import { useTaskStore } from './store.js';
-import '../categories/category-create-dialog.css';
+import '../../lib/dialog/creation-dialog.css';
 
 type Draft =
   | { kind: 'kanban'; column: TaskBoardColumn; projectId?: string }
@@ -102,40 +102,46 @@ export function BoardEditor({ draft, close }: { draft: Draft; close: () => void 
   return (
     <WebModalShell portalToBody policy="modal-dirty-form" testId="board-editor"
       labelledBy="board-editor-heading" initialFocusRef={input} busy={busy}
-      overlayClass="ht-category-create-dialog" dialogClass="ht-category-create-dialog__dialog"
+      overlayClass="ht-create" dialogClass="ht-create__panel ht-create__panel--expanded"
       onCancel={close} onDismissAttempt={requestDismiss} overlayChildren={guard}>
-      <h2 className="ht-type-section-title" id="board-editor-heading" aria-live="polite">{heading}</h2>
-      <form className="ht-category-create-dialog__form" onSubmit={(e) => { e.preventDefault(); void save(); }}
+      <header className="ht-create__header">
+        <h2 className="ht-type-section-title" id="board-editor-heading" aria-live="polite">{heading}</h2>
+      </header>
+      <form className="ht-create__form" onSubmit={(e) => { e.preventDefault(); void save(); }}
         onKeyDown={(e) => { if (e.key === 'Enter' && e.nativeEvent.isComposing) e.preventDefault(); }}>
-        {!task && <FormField id="board-name" required label={draft.kind === 'rename' ? t('web.quadrant.name') : t('web.board.taskTitle')}>
-          {(field) => <input {...field} ref={input} value={name} autoComplete="off"
-            maxLength={draft.kind === 'rename' ? 24 : undefined} onChange={(e) => setName(e.target.value)} />}
-        </FormField>}
-        {draft.kind !== 'rename' && <FormField id="board-date" required={draft.kind === 'timeline'}
-          label={draft.kind === 'timeline' ? t('web.ai.inbound.field.startDate') : t('web.due.trigger')}>
-          {(field) => <input {...field} ref={task ? input : undefined} type="datetime-local"
-            value={date} onChange={(e) => { setSuggested(undefined); setStale(false); setDate(e.target.value); }} />}
-        </FormField>}
-        {draft.kind === 'timeline' && <FormField id="board-duration" label={t('web.board.duration')}>
-          {(field) => <input {...field} type="number" step="1" min={MIN_DURATION_MINUTES} max={MAX_DURATION_MINUTES} value={duration} onChange={(e) => { setSuggested(undefined); setStale(false); setDuration(e.target.value); }} />}
-        </FormField>}
-        {proposal && <Button type="button" tone="ghost" data-testid="board-use-slot" disabled={busy}
-          onClick={() => {
-            setSuggested(proposal);
-            setDate(dateInput(proposal.slot.start));
-            setDuration(String(proposal.slot.minutes));
-            setStale(false);
-          }}>
-          {t('web.plan.use')} · {dateInput(proposal.slot.start).replace('T', ' ')}
-        </Button>}
-        {stale && <p role="alert">{t('web.plan.stale')}</p>}
-        {failed && <p role="alert">{t('web.board.failed')}</p>}
-        <div className="ht-category-create-dialog__actions">
-          <Button tone="ghost" disabled={busy} onClick={() => requestDismiss('escape')}>{t('mobile.common.cancel')}</Button>
-          <Button type="submit" tone="primary" loading={busy} disabled={!task && !name.trim()} data-testid="board-save">
-            {draft.kind === 'rename' || task ? t('web.calendar.capture.save') : t('mobile.common.add')}
-          </Button>
+        <div className="ht-create__body">
+          {!task && <FormField id="board-name" required label={draft.kind === 'rename' ? t('web.quadrant.name') : t('web.board.taskTitle')}>
+            {(field) => <input {...field} ref={input} value={name} autoComplete="off"
+              maxLength={draft.kind === 'rename' ? 24 : undefined} onChange={(e) => setName(e.target.value)} />}
+          </FormField>}
+          {draft.kind !== 'rename' && <FormField id="board-date" required={draft.kind === 'timeline'}
+            label={draft.kind === 'timeline' ? t('web.ai.inbound.field.startDate') : t('web.due.trigger')}>
+            {(field) => <input {...field} ref={task ? input : undefined} type="datetime-local"
+              value={date} onChange={(e) => { setSuggested(undefined); setStale(false); setDate(e.target.value); }} />}
+          </FormField>}
+          {draft.kind === 'timeline' && <FormField id="board-duration" label={t('web.board.duration')}>
+            {(field) => <input {...field} type="number" step="1" min={MIN_DURATION_MINUTES} max={MAX_DURATION_MINUTES} value={duration} onChange={(e) => { setSuggested(undefined); setStale(false); setDuration(e.target.value); }} />}
+          </FormField>}
+          {proposal && <Button type="button" tone="ghost" data-testid="board-use-slot" disabled={busy}
+            onClick={() => {
+              setSuggested(proposal);
+              setDate(dateInput(proposal.slot.start));
+              setDuration(String(proposal.slot.minutes));
+              setStale(false);
+            }}>
+            {t('web.plan.use')} · {dateInput(proposal.slot.start).replace('T', ' ')}
+          </Button>}
+          {stale && <p role="alert">{t('web.plan.stale')}</p>}
+          {failed && <p role="alert">{t('web.board.failed')}</p>}
         </div>
+        <footer className="ht-create__footer">
+          <div className="ht-create__actions">
+            <Button tone="ghost" disabled={busy} onClick={() => requestDismiss('escape')}>{t('mobile.common.cancel')}</Button>
+            <Button type="submit" tone="primary" loading={busy} disabled={!task && !name.trim()} data-testid="board-save">
+              {draft.kind === 'rename' || task ? t('web.calendar.capture.save') : t('mobile.common.add')}
+            </Button>
+          </div>
+        </footer>
       </form>
     </WebModalShell>
   );

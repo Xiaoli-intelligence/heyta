@@ -94,16 +94,37 @@ function conditionBlocks(el: HTMLElement): Element[] {
 }
 
 describe('已存视图面板（组合筛选）', () => {
-  it('创建表单默认不占位；点「新建视图」展开后有一条默认条件（状态=未完成）', async () => {
+  it('创建表单默认不占位；打开「新建筛选器」弹窗后有一条默认条件（状态=未完成）', async () => {
     const el = await mount(vi.fn());
-    expect(el.textContent).toContain('已存视图');
+    expect(el.textContent).toContain('筛选器');
     expect(el.querySelector('[data-testid="filter-create-form"]'), '默认不该有常驻表单').toBeNull();
 
     await clickAsync(el.querySelector('[data-testid="filter-add"]'));
-    expect(el.querySelector('[data-testid="filter-create-form"]')).not.toBeNull();
+    expect(el.querySelector('[role="dialog"] [data-testid="filter-create-form"]')).not.toBeNull();
+    expect(el.querySelector('[data-testid="filter-save"]')?.hasAttribute('disabled')).toBe(true);
     expect(conditionBlocks(el).length).toBe(1);
     // 只有一条条件时不显示「且/或」。
     expect(el.querySelector('[data-testid="filter-op"]')).toBeNull();
+  });
+
+  it('本机保存失败保留草稿，重试后只生成一条筛选器', async () => {
+    const el = await mount(vi.fn());
+    await clickAsync(el.querySelector('[data-testid="filter-add"]'));
+    const input = el.querySelector<HTMLInputElement>('[data-testid="filter-create-form"] input');
+    typeInto(input, '待跟进');
+    const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+      throw new Error('quota');
+    });
+    try {
+      await clickAsync(el.querySelector('[data-testid="filter-save"]'));
+      expect(el.querySelector('[role="alert"]')?.textContent).toContain('保存失败');
+      expect(input?.value).toBe('待跟进');
+      expect(el.querySelector('[data-testid^="filter-apply-"]')).toBeNull();
+    } finally {
+      write.mockRestore();
+    }
+    await clickAsync(el.querySelector('[data-testid="filter-save"]'));
+    expect(el.querySelectorAll('[data-testid^="filter-apply-"]')).toHaveLength(1);
   });
 
   it('多条件 + 且：状态=未完成 且 日期=今天 ⇒ 存成 compound 并交给宿主', async () => {
@@ -170,7 +191,7 @@ describe('已存视图面板（组合筛选）', () => {
     await clickAsync(el.querySelector('[data-testid="filter-save"]'));
     expect(el.querySelector('[data-testid^="filter-apply-"]')).not.toBeNull();
 
-    const remove = el.querySelector<HTMLElement>('[aria-label="删除视图"]');
+    const remove = el.querySelector<HTMLElement>('[aria-label="删除筛选器"]');
     expect(remove).not.toBeNull();
     await clickAsync(remove);
     expect(el.querySelector('[data-testid^="filter-apply-"]')).toBeNull();

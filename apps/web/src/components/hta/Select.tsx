@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useCallback, useId, useState } from 'react';
 
 import * as RS from '@radix-ui/react-select';
 import { ICON_SIZE } from '@heyta/design-system';
@@ -51,6 +51,11 @@ export function Select({
   name,
   testID,
 }: SelectProps): React.JSX.Element {
+  // showModal() 会让原生 dialog 外的节点不可交互，包括默认挂在 body 的菜单。
+  const [container, setContainer] = useState<HTMLDialogElement | null>(null);
+  const bindTrigger = useCallback((node: HTMLButtonElement | null) => {
+    if (node) setContainer(node.closest('dialog'));
+  }, []);
   const autoId = useId();
   const fieldId = id ?? autoId;
 
@@ -58,6 +63,7 @@ export function Select({
   const control = (describedBy?: string) => (
     <RS.Root value={value} onValueChange={onChange} disabled={disabled} name={name} required={required}>
       <RS.Trigger
+        ref={bindTrigger}
         id={fieldId}
         className="ht-input-field__select hta-select__trigger"
         aria-label={hideLabel ? label : undefined}
@@ -70,7 +76,7 @@ export function Select({
           <ChevronDown size={ICON_SIZE.xs} aria-hidden="true" />
         </RS.Icon>
       </RS.Trigger>
-      <RS.Portal>
+      <RS.Portal container={container}>
         <RS.Content className="hta-select__content" position="popper" align="start"
           onEscapeKeyDown={event => event.stopPropagation()}>
           <RS.Viewport>

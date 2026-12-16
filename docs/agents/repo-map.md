@@ -2,22 +2,22 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-16 22:48:43` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`8cfaeede9559c7c353704bf8f77fc283209efee994a8277504d2832240b7d37a`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-16 23:58:43` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`85ea407cbb24d3715bc7f2db17bfdfb7e0c5c6b6973c32e616d6585cc12cec00`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4081** 个 · 约 **51.7 MB**
-- 语言分布：TS 2305、TSX 632、JS 534、Shell 228、Python 196、Swift 71、Kotlin 53、C# 41、C 20、Ruby 1
+- 源码文件：**4095** 个 · 约 **51.8 MB**
+- 语言分布：TS 2309、TSX 634、JS 539、Shell 228、Python 196、Swift 72、Kotlin 55、C# 41、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1457 | 15110 KB | 查项目约定 |
+| `apps/` | 1470 | 15158 KB | 查项目约定 |
 | `packages/` | 1066 | 15222 KB | 查项目约定 |
 | `server/` | 454 | 6722 KB | 查项目约定 |
 | `scripts/` | 388 | 7267 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |
-| `e2e/` | 255 | 2803 KB | 查项目约定 |
+| `e2e/` | 256 | 2808 KB | 查项目约定 |
 | `品牌资料/` | 42 | 472 KB | 查项目约定 |
 | `tmp/` | 22 | 135 KB | 查项目约定 |
 | `docs/` | 16 | 303 KB | 查项目约定 |
@@ -60,14 +60,14 @@
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
-| `packages/i18n/src/index.ts` | 524 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/mockup/app-shell-shape.d.ts, apps/landing/dist-types/site/PageSections.js, apps/landing/dist-types/site/help-search.js … |
-| `packages/domain/src/index.ts` | 519 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/app-host/src/index.ts` | 317 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
-| `packages/ui/src/index.ts` | 258 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 252 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/site/help-search.js, apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx … |
+| `packages/i18n/src/index.ts` | 530 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/mockup/app-shell-shape.d.ts, apps/landing/dist-types/site/PageSections.js, apps/landing/dist-types/site/help-search.js … |
+| `packages/domain/src/index.ts` | 525 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
+| `packages/app-host/src/index.ts` | 318 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/ui/src/index.ts` | 261 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
+| `packages/design-system/src/index.ts` | 257 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/site/help-search.js, apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx … |
 | `packages/sync-core/src/index.ts` | 204 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 168 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
-| `e2e/tests/helpers.ts` | 163 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
+| `e2e/tests/helpers.ts` | 164 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
 | `packages/op-log/src/index.ts` | 152 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
 | `packages/storage/src/index.ts` | 141 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `apps/web/src/features/sync/store.ts` | 110 | apps/web/src/App.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/store.ts, apps/web/src/features/ai/managed-transport.ts … |

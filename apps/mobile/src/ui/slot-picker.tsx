@@ -37,6 +37,7 @@ import { useTokens } from '../theme';
 import { Text } from './kit';
 
 export interface SlotPickerProps {
+  disabled?: boolean;
   /** 这个色板是给谁的 —— 进无障碍名（同一屏可能出现多个）。 */
   name: string;
   /** 当前槽位。`undefined` = 没用颜色。 */
@@ -45,78 +46,48 @@ export interface SlotPickerProps {
   onChange: (slot: CategorySlot | undefined) => void;
 }
 
-export function SlotPicker({ name, value, onChange }: SlotPickerProps): React.JSX.Element {
+export function SlotPicker({ name, value, onChange, disabled }: SlotPickerProps): React.JSX.Element {
   const tokens = useTokens();
   const { t } = useI18n();
-
   return (
-    <View
-      role="radiogroup"
-      aria-label={t('mobile.categories.picker.group', { name })}
-      style={{ flexDirection: 'row', flexWrap: 'wrap', gap: tokens['space.1'] }}
-    >
-      {CATEGORY_SLOTS.map((slot) => (
-        <Pressable
-          key={slot}
-          onPress={() => {
-            onChange(value === slot ? undefined : slot);
-          }}
-          role="radio"
-          aria-checked={value === slot}
-          aria-label={t('mobile.categories.picker.slot', { slot })}
+    <View role="radiogroup" aria-label={t('mobile.categories.picker.group', { name })}
+      style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      {[undefined, ...CATEGORY_SLOTS].map((slot) => (
+        <Pressable key={slot ?? 'none'} disabled={disabled}
+          onPress={() => onChange(value === slot ? undefined : slot)}
+          role="radio" aria-checked={value === slot}
+          aria-label={slot === undefined ? t('mobile.categories.slot.none') : t('mobile.categories.picker.slot', { slot })}
           style={({ pressed }) => ({
             minWidth: tokens['touch-target.min'],
             minHeight: tokens['touch-target.min'],
-            flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
-            gap: tokens['space.1'],
             borderRadius: tokens['radius.md'],
-            backgroundColor: value === slot
-              ? tokens['color.primary-subtle']
-              : pressed
-                ? tokens['color.surface-sunken']
-                : tokens['color.surface'],
-          })}
-        >
-          <View
-            style={{
-              width: tokens['space.3'],
-              height: tokens['space.3'],
-              borderRadius: tokens['radius.sm'],
-              // 🔴 取值来自共享层唯一的「槽位 → 颜色 token」映射，
-              // 这个文件里**不许**再出现第二份手抄。
-              backgroundColor: tokens[categorySlotToken(slot)],
-            }}
-          />
-          <Text variant="row-meta">{String(slot)}</Text>
+            backgroundColor: pressed ? tokens['color.surface-sunken'] : tokens['color.surface'],
+          })}>
+          <View style={{
+            minWidth: tokens['space.8'],
+            minHeight: tokens['space.8'],
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: tokens['radius.full'],
+            borderColor: value === slot ? tokens['color.primary'] : 'transparent',
+            borderWidth: tokens['border-width.thick'],
+          }}>
+            {slot === undefined ? (
+              <Text variant="row-meta">{t('mobile.categories.slot.none')}</Text>
+            ) : (
+              <View style={{
+                width: tokens['space.5'],
+                height: tokens['space.5'],
+                borderRadius: tokens['radius.full'],
+                backgroundColor: tokens[categorySlotToken(slot)],
+              }} />
+            )}
+          </View>
+          {slot === undefined ? null : <Text variant="row-meta">{String(slot)}</Text>}
         </Pressable>
       ))}
-
-      {/* 「不用颜色」也是**一个选项**，放在最后：它不该看起来像「错误状态」。 */}
-      <Pressable
-        onPress={() => {
-          onChange(undefined);
-        }}
-        role="radio"
-        aria-checked={value === undefined}
-        aria-label={t('mobile.categories.slot.none')}
-        style={({ pressed }) => ({
-          minWidth: tokens['touch-target.min'],
-          minHeight: tokens['touch-target.min'],
-          alignItems: 'center',
-          justifyContent: 'center',
-          paddingHorizontal: tokens['space.2'],
-          borderRadius: tokens['radius.md'],
-          backgroundColor: value === undefined
-            ? tokens['color.primary-subtle']
-            : pressed
-              ? tokens['color.surface-sunken']
-              : tokens['color.surface'],
-        })}
-      >
-        <Text variant="row-meta">{t('mobile.categories.slot.none')}</Text>
-      </Pressable>
     </View>
   );
 }

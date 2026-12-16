@@ -1,34 +1,34 @@
 {
- "generated_at": "2026-12-16 22:48:43",
+ "generated_at": "2026-12-16 23:58:43",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "8cfaeede9559c7c353704bf8f77fc283209efee994a8277504d2832240b7d37a",
- "file_count": 4081,
- "total_bytes": 54224242,
+ "tree_hash": "85ea407cbb24d3715bc7f2db17bfdfb7e0c5c6b6973c32e616d6585cc12cec00",
+ "file_count": 4095,
+ "total_bytes": 54279123,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2305,
-  "TSX": 632,
-  "JS": 534,
+  "TS": 2309,
+  "TSX": 634,
+  "JS": 539,
   "C": 20,
-  "Swift": 71,
+  "Swift": 72,
   "Python": 196,
   "C#": 41,
-  "Kotlin": 53,
+  "Kotlin": 55,
   "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 1457,
-   "bytes": 15472225,
+   "files": 1470,
+   "bytes": 15522010,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1066,
-   "bytes": 15586861,
+   "bytes": 15587574,
    "can_edit": "查项目约定"
   },
   {
@@ -40,7 +40,7 @@
   {
    "dir": "scripts",
    "files": 388,
-   "bytes": 7441459,
+   "bytes": 7441628,
    "can_edit": "查项目约定"
   },
   {
@@ -51,8 +51,8 @@
   },
   {
    "dir": "e2e",
-   "files": 255,
-   "bytes": 2870750,
+   "files": 256,
+   "bytes": 2874964,
    "can_edit": "查项目约定"
   },
   {
@@ -128,23 +128,23 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 524
+   "imported_by": 530
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 519
+   "imported_by": 525
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 317
+   "imported_by": 318
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 258
+   "imported_by": 261
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 252
+   "imported_by": 257
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -156,7 +156,7 @@
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 163
+   "imported_by": 164
   },
   {
    "file": "packages/op-log/src/index.ts",

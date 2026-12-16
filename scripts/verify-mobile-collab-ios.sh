@@ -1853,9 +1853,13 @@ back_to_anchor "id:profile-entry-share" \
 #    （截图 17d：那一节写着空态）。这里不绕过它 —— 产品定义里「手机用户能建清单」那一格
 #    此前从未在设备上走过，建不出来就是产品红，不是装置前提不成立。
 PHONE_LIST_NAME="手机自建清单${STAMP}"
-if ! ax_press_until "id:profile-entry-lists" "id:mobile-list-add"; then
+if ! ax_press_until "id:profile-entry-lists" "id:mobile-list-open"; then
   shot "17b1-进不到清单管理"
   env_bail "按「我的」页那行清单入口进不到清单管理面（装置读不到落点，不判产品）"
+fi
+if ! ax_press_until "id:mobile-list-open" "id:mobile-list-name"; then
+  shot "17b2-新建清单面板未打开"
+  env_bail "新建清单面板没有出现输入框"
 fi
 if ! fill_field "id:mobile-list-name" "$PHONE_LIST_NAME"; then
   shot "17b3-清单名填不进"

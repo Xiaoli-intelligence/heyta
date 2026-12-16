@@ -1,41 +1,20 @@
-/**
- * 已存视图面板（D1 ②③，2026-11-24 重做为「滴答式组合筛选」）
- *
- * 落点在侧栏底部、「回收站」那一组下面（与 D2 对回收站那行规定的形状一致）。
- *
- * ## 它是什么
- *
- * 一条已存视图 = `{ name, filter: TaskFilter }`，其中 `filter` 现在可以是
- * **多条件组合**：`{ kind: 'compound', op: 'and' | 'or', conditions: [...] }`。
- * 每个条件只表达**一个维度**（状态 / 日期 / 清单 / 标签 / 四象限），
- * 与 `packages/domain/src/task-filter.ts` 的 `FilterCondition` 一一对应。
- *
- * 这正是滴答「过滤器 / 高级筛选」的核心：把「清单 + 标签 + 日期 + 优先级」
- * 用「且 / 或」串起来，一次点开看结果；多个条件在
- * `task-filter.ts` 里是**正交维度**求交/并（不是把两套自带完成态口径的
- * 简单视图硬求交，那会让「已完成 + 清单」恒为空）。
- *
- * ## 为什么创建表单「点 + 才出现」
- *
- * 侧栏「清单 / 标签」那节的注解记过同一个教训：常驻的空输入框看起来像
- * **一个没填完的表单**。所以这里是「区块头 + 一枚 + 图标」：点 + 才展开。
- */
-
+/** 侧栏只列出已保存的筛选器。编辑期间使用独立草稿，保存后仍由用户决定何时应用。 */
 import { useCallback, useMemo, useRef, useState } from 'react';
 
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 import {
+  filterTasks,
   Quadrant,
   type CompoundOperator,
   type FilterCondition,
   type FilterDateRange,
   type TaskFilter,
 } from '@heyta/domain';
-import { Check, Filter as FilterIcon, Plus, X } from 'lucide-react';
+import { Filter as FilterIcon, Plus, X } from 'lucide-react';
 
 import { Button, IconButton, Select } from '../../components/hta/index.js';
-import { FormField } from '../../lib/form/FormField.js';
+import { CreationDialog } from '../../lib/dialog/CreationDialog.js';
 import { useProjectStore } from '../projects/store.js';
 import { useTaskStore } from './store.js';
 import { addSavedFilter, loadSavedFilters, removeSavedFilter, type SavedFilter } from './saved-filters.js';
@@ -68,6 +47,15 @@ const DATE_RANGE_LABEL: Readonly<Record<FilterDateRange, MessageKey>> = {
   overdue: 'web.filter.date.overdue',
   undated: 'web.filter.date.undated',
 };
+
+function MatchCount({ filter }: { filter: TaskFilter }): React.JSX.Element {
+  const { t } = useI18n();
+  const count = useTaskStore((state) => filterTasks(Object.values(state.entities.tasks), filter, {
+    now: state.now,
+    tags: state.entities.tags,
+  }).length);
+  return <span role="status">{t('web.filter.matches', { count })}</span>;
+}
 
 export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps): React.JSX.Element {
   const { t } = useI18n();
@@ -121,7 +109,6 @@ export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps):
     setOp('and');
     setConditions([{ kind: 'status', status: 'open' }]);
     setError('');
-    requestAnimationFrame(() => nameRef.current?.focus());
   }, []);
 
   const closeCreate = useCallback(() => {
@@ -133,18 +120,20 @@ export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps):
     () => [
       { value: 'status', label: t('web.filter.dim.status') },
       { value: 'date', label: t('web.filter.dim.date') },
-      { value: 'project', label: t('web.filter.kind.project') },
-      { value: 'tag', label: t('web.filter.kind.tag') },
+      { value: 'project', label: t('web.filter.kind.project'), disabled: projectOptions.length === 0 },
+      { value: 'tag', label: t('web.filter.kind.tag'), disabled: tagOptions.length === 0 },
       { value: 'quadrant', label: t('web.filter.kind.quadrant') },
     ],
-    [t],
+    [t, projectOptions, tagOptions],
   );
 
   const replaceCondition = useCallback((index: number, next: FilterCondition) => {
     setConditions((prev) => prev.map((condition, i) => (i === index ? next : condition)));
   }, []);
 
+  const rulesRef = useRef<HTMLDivElement>(null);
   const addCondition = useCallback(() => {
+    requestAnimationFrame(() => rulesRef.current?.lastElementChild?.scrollIntoView?.({ block: 'nearest' }));
     setConditions((prev) => [...prev, { kind: 'status', status: 'open' }]);
   }, []);
 
@@ -156,31 +145,32 @@ export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps):
   const conditionComplete = (condition: FilterCondition): boolean => {
     switch (condition.kind) {
       case 'project':
-        return condition.projectId !== '';
+        return projectOptions.some((item) => item.value === condition.projectId);
       case 'tag':
-        return condition.tagId !== '';
+        return tagOptions.some((item) => item.value === condition.tagId);
       default:
         return true;
     }
   };
 
-  const canSave =
-    name.trim() !== '' && conditions.length > 0 && conditions.every(conditionComplete);
+  const valid = conditions.length > 0 && conditions.every(conditionComplete);
+  const draft: TaskFilter = { kind: 'compound', op, conditions };
+  const dirty = name.trim() !== '' || conditions.length !== 1 ||
+    conditions[0]?.kind !== 'status' || conditions[0].status !== 'open';
 
-  const handleSave = useCallback(() => {
-    const trimmed = name.trim();
-    if (trimmed === '') {
-      setError(t('web.filter.nameRequired'));
+  const handleSave = () => {
+    let next: SavedFilter[];
+    try {
+      next = addSavedFilter(name.trim(), draft);
+    } catch {
+      setError(t('web.filter.saveFailed'));
       nameRef.current?.focus();
       return;
     }
-    if (conditions.length === 0 || !conditions.every(conditionComplete)) return;
-    const filter: TaskFilter = { kind: 'compound', op, conditions };
-    const next = addSavedFilter(trimmed, filter);
     setFilters(next);
     onCountChange?.(next.length);
     closeCreate();
-  }, [name, op, conditions, closeCreate, onCountChange, t]);
+  };
 
   const handleRemove = useCallback((id: string) => {
     const next = removeSavedFilter(id);
@@ -258,18 +248,15 @@ export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps):
           type="button"
           className="ht-sidebar__organizer-add"
           aria-label={t('web.filter.new')}
-          aria-expanded={creating}
+          aria-haspopup="dialog"
           data-testid="filter-add"
-          onClick={() => {
-            if (creating) closeCreate();
-            else openCreate();
-          }}
+          onClick={openCreate}
         >
           <Plus size={ICON_SIZE.sm} aria-hidden="true" />
         </button>
       </div>
 
-      {filters.length === 0 && !creating ? null : (
+      {filters.length === 0 ? null : (
         <div className="ht-nav ht-sidebar__filter-list">
           {filters.map((saved) => {
             const active = sameFilter(saved.filter, currentFilter);
@@ -303,105 +290,74 @@ export function FilterPanel({ onApplyFilter, onCountChange }: FilterPanelProps):
       )}
 
       {creating ? (
-        <form
-          className="ht-sidebar__filter-form"
-          data-testid="filter-create-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            handleSave();
-          }}
+        <CreationDialog
+          id="filter-create"
+          expanded
+          title={t('web.filter.new')}
+          name={name}
+          nameRef={nameRef}
+          nameLabel={t('web.filter.nameLabel')}
+          nameIcon={<FilterIcon size={ICON_SIZE.sm} />}
+          onNameChange={(value) => { setName(value); setError(''); }}
+          onClose={closeCreate}
+          dirty={dirty}
+          valid={valid}
+          onSubmit={handleSave}
+          error={error}
+          submitLabel={t('web.filter.save')}
+          submitTestId="filter-save"
+          preview={valid ? <MatchCount filter={draft} /> : null}
         >
-          <FormField
-            id="ht-filter-name"
-            label={t('web.filter.nameLabel')}
-            layout="stacked"
-            required
-          >
-            {(field) => (
-              <input
-                {...field}
-                ref={nameRef}
-                value={name}
-                placeholder={t('web.filter.namePlaceholder')}
-                aria-invalid={error === '' ? undefined : true}
-                aria-describedby={error === '' ? undefined : 'ht-filter-name-error'}
-                onChange={(event) => {
-                  setName(event.target.value);
-                  if (error !== '') setError('');
-                }}
-              />
-            )}
-          </FormField>
-
-          <div className="ht-sidebar__filter-conds" data-testid="filter-conditions">
-            {conditions.map((condition, index) => (
-              <div className="ht-sidebar__filter-cond" key={index} data-testid={`filter-cond-${index}`}>
+          <div className="ht-filter-rules" role="group" aria-labelledby="ht-filter-conditions">
+            <div className="ht-filter-rules__heading">
+              <span id="ht-filter-conditions">{t('web.filter.conditions')}</span>
+              {conditions.length > 1 ? (
                 <Select
-                  label={t('web.filter.dimLabel')}
-                  value={condition.kind}
-                  onChange={(value) => replaceCondition(index, conditionForDim(value as FilterCondition['kind']))}
-                  options={dimOptions}
-                  testID={`filter-cond-${index}-dim`}
+                  label={t('web.filter.opLabel')}
+                  value={op}
+                  onChange={(value) => setOp(value === 'or' ? 'or' : 'and')}
+                  options={[
+                    { value: 'and', label: t('web.filter.op.and') },
+                    { value: 'or', label: t('web.filter.op.or') },
+                  ]}
+                  testID="filter-op"
                 />
-                {renderValueSelect(condition, index)}
-                {conditions.length > 1 ? (
-                  <div className="ht-sidebar__filter-cond-actions">
+              ) : null}
+            </div>
+            <div className="ht-filter-rules__rows" ref={rulesRef} data-testid="filter-conditions">
+              {conditions.map((condition, index) => (
+                <div className="ht-filter-rules__row" key={index} data-testid={`filter-cond-${index}`}>
+                  <Select
+                    label={t('web.filter.dimLabel')}
+                    value={condition.kind}
+                    onChange={(value) => replaceCondition(index, conditionForDim(value as FilterCondition['kind']))}
+                    options={dimOptions}
+                    testID={`filter-cond-${index}-dim`}
+                  />
+                  {renderValueSelect(condition, index)}
+                  {conditions.length > 1 ? (
                     <IconButton
                       label={t('web.filter.removeCondition')}
                       icon={<X size={ICON_SIZE.xs} aria-hidden="true" />}
                       size="sm"
                       onClick={() => removeCondition(index)}
                     />
-                  </div>
-                ) : null}
-              </div>
-            ))}
-          </div>
+                  ) : null}
+                </div>
+              ))}
+            </div>
 
-          {conditions.length > 1 ? (
-            <Select
-              label={t('web.filter.opLabel')}
-              value={op}
-              onChange={(value) => setOp(value === 'or' ? 'or' : 'and')}
-              options={[
-                { value: 'and', label: t('web.filter.op.and') },
-                { value: 'or', label: t('web.filter.op.or') },
-              ]}
-              testID="filter-op"
-            />
-          ) : null}
-
-          <Button
-            tone="ghost"
-            size="sm"
-            leadingIcon={<Plus size={ICON_SIZE.sm} aria-hidden="true" />}
-            data-testid="filter-add-condition"
-            onClick={addCondition}
-          >
-            {t('web.filter.addCondition')}
-          </Button>
-
-          {error === '' ? null : (
-            <p id="ht-filter-name-error" className="ht-sidebar__filter-form__error" role="alert">
-              {error}
-            </p>
-          )}
-
-          <div className="ht-sidebar__filter-form__actions">
-            <Button tone="ghost" onClick={closeCreate}>
-              {t('web.filter.cancel')}
-            </Button>
             <Button
-              type="submit"
-              tone="primary"
-              disabled={!canSave}
-              leadingIcon={<Check size={ICON_SIZE.sm} aria-hidden="true" />}
-              data-testid="filter-save"
+              tone="ghost"
+              size="sm"
+              leadingIcon={<Plus size={ICON_SIZE.sm} aria-hidden="true" />}
+              data-testid="filter-add-condition"
+              onClick={addCondition}
             >
-              {t('web.filter.save')}
+              {t('web.filter.addCondition')}
             </Button>
           </div>
-        </form>
+        </CreationDialog>
       ) : null}
     </section>
   );
