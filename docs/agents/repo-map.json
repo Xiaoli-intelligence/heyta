@@ -1,16 +1,16 @@
 {
- "generated_at": "2026-12-17 01:06:42",
+ "generated_at": "2026-12-23 17:11:02",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "010cfb5dc5331392ee2e4125d342d68b20acd4404a0476d2c364aa5c5238f67c",
- "file_count": 4104,
- "total_bytes": 54373219,
+ "tree_hash": "8b7445fecb13532e0bb97150281e006b4d6a0245e563dd78c5d143898617fa0d",
+ "file_count": 4082,
+ "total_bytes": 54234797,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2312,
-  "TSX": 634,
-  "JS": 544,
+  "TS": 2310,
+  "TSX": 630,
+  "JS": 528,
   "C": 20,
   "Swift": 72,
   "Python": 196,
@@ -59,12 +59,6 @@
    "dir": "品牌资料",
    "files": 42,
    "bytes": 483785,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "tmp",
-   "files": 22,
-   "bytes": 138422,
    "can_edit": "查项目约定"
   },
   {
@@ -128,11 +122,11 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 532
+   "imported_by": 531
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 526
+   "imported_by": 522
   },
   {
    "file": "packages/app-host/src/index.ts",
@@ -140,11 +134,11 @@
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 261
+   "imported_by": 260
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 258
+   "imported_by": 255
   },
   {
    "file": "packages/sync-core/src/index.ts",

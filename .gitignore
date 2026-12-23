@@ -336,3 +336,14 @@ brand-kit/_pipeline/_tmp_*
 brand-kit/[0-9][0-9]-*/_*
 # 品牌资料（成品物料 + 生成物）：体积数百 MB，不纳入仓库
 /品牌资料/
+
+# 本机缓存、凭据与临时产物
+/.local
+/.worktrees
+/.pnpm-store
+xcrun_db
+.env.local
+.env.*.local
+!.env.template
+/dist
+/tmp
