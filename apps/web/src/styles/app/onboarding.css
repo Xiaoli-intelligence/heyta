@@ -13,7 +13,7 @@
   position: fixed;
   pointer-events: none;
   border-radius: var(--ht-radius-md);
-  box-shadow: 0 0 0 var(--ht-space-1) var(--ht-color-primary), 0 0 0 150vmax var(--ht-color-overlay);
+  --kit-guide-mask: 0 0 0 150vmax var(--ht-color-overlay);
 }
 .ht-sheet__tour-card {
   position: relative;

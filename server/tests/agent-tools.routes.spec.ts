@@ -34,6 +34,13 @@ async function makeApp(opts: {
 }
 
 describe('agentToolsRoutes', () => {
+  it('原型上的授权既不能进入目录也不能调用', async () => {
+    const execute = async () => { throw new Error('不应执行'); };
+    const app = await makeApp({ grants: Object.create({ list_tasks: true }), execute });
+    expect((await app.inject({ method: 'GET', url: '/api/agent/tools' })).json().data.tools).toEqual([]);
+    expect((await app.inject({ method: 'POST', url: '/api/agent/tools/list_tasks' })).statusCode).toBe(403);
+  });
+
   it('未登录 → 401', async () => {
     const app = await makeApp({ withUser: false });
     const res = await app.inject({ method: 'GET', url: '/api/agent/tools' });

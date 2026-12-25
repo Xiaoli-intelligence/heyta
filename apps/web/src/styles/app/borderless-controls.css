@@ -138,6 +138,12 @@ a[href], a[href]:hover, a[href]:focus-visible {
    🔴 2026-11-17：`.ht-input` 已从本块**移出** —— 输入面恢复「白底 + 一圈细线」
    （与 AuthForm、移动 kit.tsx 的 TextField 同一条规则，多端统一）。
  */
+/* 程序聚焦的普通对话框不描整圈，键盘焦点仍落在实际控件。 */
+@media (forced-colors: none) {
+  :is(div, section)[role='dialog'][aria-modal='true'][tabindex='-1']:focus {
+    outline: none;
+  }
+}
 .ht-ai-agent-surface,
 .ht-search-overlay > *,
 .ht-settings__profile-identity,

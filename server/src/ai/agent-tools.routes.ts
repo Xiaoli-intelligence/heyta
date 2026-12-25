@@ -5,10 +5,9 @@
  * **工具的实际执行由注入的 `execute` 提供**（读/写落在服务端数据层，属独立实现），
  * 避免把业务执行逻辑塞进 vendored 路由层。
  *
- * ⚠️ 本文件**尚未在 `server/src/api.ts` 注册**：注册需要把"账号授权来源(grants)"与
- * "工具执行器(execute)"接到真实服务端数据层（当前服务端无逐实体业务 REST），属独立工作。
- * 这里先固定端点形状 + 语义，并用注入测试钉住判据。
+ * server.ts 注册生产只读目录。写入测试使用独立注入的执行器。
  */
+import { toolDecision, type ToolRisk } from './product-kit/agent.js';
 import type { FastifyPluginAsync } from 'fastify';
 
 export type AgentToolRisk = 'read' | 'write' | 'destructive-reversible' | 'destructive-irreversible';
@@ -33,6 +32,12 @@ export interface AgentToolsRoutesOptions {
   resolveGrants: (userId: string) => Promise<Record<string, boolean>> | Record<string, boolean>;
   /** 工具执行器；缺省则 POST 返回 501（尚未接入数据层）。 */
   execute?: (name: string, args: Record<string, unknown>, ctx: { userId: string }) => Promise<AgentToolExecuteResult>;
+}
+
+function canInvoke(tool: AgentToolCatalogEntry, grants: Record<string, boolean>) {
+  const risk: ToolRisk = tool.risk === 'destructive-reversible' ? 'destructive'
+    : tool.risk === 'read' || tool.risk === 'write' ? tool.risk : 'forbidden';
+  return toolDecision(risk, Object.prototype.hasOwnProperty.call(grants, tool.name) && grants[tool.name] === true, 'managed') === 'execute';
 }
 
 function userIdOf(request: unknown): string | undefined {
@@ -61,7 +66,7 @@ export const agentToolsRoutes: FastifyPluginAsync<AgentToolsRoutesOptions> = asy
     }
     const grants = await options.resolveGrants(userId);
     const tools = options.catalog
-      .filter((tool) => grants[tool.name] === true && tool.risk !== 'destructive-irreversible')
+      .filter((tool) => canInvoke(tool, grants))
       .map((tool) => ({ name: tool.name, description: tool.description, parameters: tool.parameters, risk: tool.risk }));
     return { ok: true, data: { tools } };
   });
@@ -79,11 +84,11 @@ export const agentToolsRoutes: FastifyPluginAsync<AgentToolsRoutesOptions> = asy
       return { ok: false, reason: 'not-found', message: '没有这个工具。' };
     }
     const grants = await options.resolveGrants(userId);
-    if (grants[name] !== true) {
+    if (!Object.prototype.hasOwnProperty.call(grants, name) || grants[name] !== true) {
       reply.code(403);
       return { ok: false, reason: 'not-granted', message: '这个工具没有授权给该账号。' };
     }
-    if (entry.risk === 'destructive-irreversible') {
+    if (!canInvoke(entry, grants)) {
       reply.code(403);
       return { ok: false, reason: 'irreversible-blocked', message: '该动作不可由 AI 执行。' };
     }
@@ -94,7 +99,7 @@ export const agentToolsRoutes: FastifyPluginAsync<AgentToolsRoutesOptions> = asy
 
     const header = request.headers['idempotency-key'];
     const idemKey =
-      typeof header === 'string' && header !== '' ? `${userId}:${name}:${header}` : undefined;
+      typeof header === 'string' && header !== '' ? JSON.stringify([userId, name, header]) : undefined;
     if (idemKey !== undefined) {
       const cached = idempotency.get(idemKey);
       if (cached !== undefined) return cached;

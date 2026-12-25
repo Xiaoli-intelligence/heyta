@@ -5,6 +5,18 @@ test('首次导览对齐实际控件，结束后可以从帮助重播', async ({
   await page.goto('/?lang=zh-CN');
   const tour = page.getByTestId('welcome-tour');
   await expect(tour).toBeVisible();
+  await expect(tour).toHaveCSS('outline-style', 'none');
+  const targetFrame = page.getByTestId('welcome-target');
+  await expect(targetFrame).toBeVisible();
+  // 计算样式中的颜色也含逗号，先排除括号内部再统计阴影层。
+  const layers = await targetFrame.evaluate((el) =>
+    getComputedStyle(el).boxShadow.replace(/\([^)]*\)/g, '').split(',').length);
+  expect(layers).toBe(1);
+  await page.keyboard.press('Tab');
+  await expect.poll(() => tour.evaluate((el) => {
+    const focused = el.ownerDocument.activeElement;
+    return !!focused && el.contains(focused) && focused !== el && getComputedStyle(focused).outlineStyle !== 'none';
+  })).toBe(true);
   for (const selector of ['[data-testid="capture-input"]', '.ht-rail__more > button',
     '[data-testid="quadrant-add-1"]', '[data-testid="timeline-axis"]']) {
     const target = page.locator(selector);
