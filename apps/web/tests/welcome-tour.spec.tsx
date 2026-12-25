@@ -110,6 +110,29 @@ describe('#69 首启导览 · 组件', () => {
     expect(hasSeenWelcome()).toBe(true);
   });
 
+  it('仅处理当前引导内未消费的方向键，末步须主动完成', () => {
+    const el = mount();
+    const card = el.querySelector<HTMLElement>('[data-testid="welcome-tour"]')!;
+    const press = (key: string, options: KeyboardEventInit = {}, target: HTMLElement = card) => {
+      act(() => { target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })); });
+    };
+    press('ArrowRight', {}, document.body);
+    press('ArrowRight', { repeat: true });
+    press('ArrowRight', { isComposing: true });
+    press('ArrowRight', { altKey: true });
+    expect(card.textContent).toContain('1 / 4');
+    press('ArrowRight');
+    expect(card.textContent).toContain('2 / 4');
+    const back = el.querySelector<HTMLElement>('[data-testid="welcome-back"]')!;
+    back.focus();
+    press('ArrowLeft', {}, back);
+    expect(card.contains(document.activeElement)).toBe(true);
+    expect(card.textContent).toContain('1 / 4');
+    for (let i = 0; i < 4; i++) press('ArrowRight');
+    expect(card.textContent).toContain('4 / 4');
+    expect(hasSeenWelcome()).toBe(false);
+  });
+
   it('看过之后再挂载 ⇒ 什么都不渲染', () => {
     markWelcomeSeen();
     mount();

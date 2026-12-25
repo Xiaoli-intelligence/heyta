@@ -80,3 +80,49 @@ test('第二个窗口等待 SQLite，关闭原窗口后自动读到同一任务'
   await other.reload();
   await expect(other.getByText(name, { exact: true }).first()).toBeVisible();
 });
+
+test('窄屏导览保留强制颜色边界，底栏没有连排黑框', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 });
+  await page.goto('/?lang=zh-CN');
+  const card = page.getByTestId('welcome-tour');
+  const frame = page.getByTestId('welcome-target');
+  await page.getByTestId('welcome-next').click();
+  await page.reload();
+  await expect(page.getByTestId('welcome-slide')).toContainText('2 / 4');
+  await page.emulateMedia({ forcedColors: 'active' });
+  await expect(card).toHaveCSS('border-top-style', 'solid');
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('welcome-skip')).toBeFocused();
+  await expect(page.getByTestId('welcome-skip')).toHaveCSS('outline-style', 'solid');
+  await expect(card).toHaveCSS('border-top-style', 'solid');
+  await expect(frame).toHaveCSS('outline-style', 'solid');
+  const rail = page.locator('.ht-compact-rail');
+  await expect(rail).toHaveCSS('border-top-style', 'solid');
+  await expect(rail.locator('[aria-current="page"] .ht-rail__label')).toHaveCSS('text-decoration-line', 'underline');
+  const tabs = rail.locator('.ht-rail__tab');
+  expect(await tabs.count()).toBeGreaterThan(1);
+  expect(await tabs.evaluateAll((els) => els.every((el) => getComputedStyle(el).borderStyle === 'none'))).toBe(true);
+  for (const [width, height] of [[320, 568], [568, 320], [390, 820]] as const) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => {
+      const panel = await card.boundingBox();
+      const target = await page.getByTestId('compact-rail-more').boundingBox();
+      const marker = await frame.boundingBox();
+      return !!(panel && target && marker && Math.abs(target.y - marker.y) < 2 &&
+        Math.abs(target.x - marker.x) < 2 && panel.x >= 0 && panel.y >= 0 &&
+        panel.x + panel.width <= width + 1 && panel.y + panel.height <= height + 1 &&
+        (panel.y + panel.height <= target.y || panel.x + panel.width <= target.x ||
+          panel.x >= target.x + target.width));
+    }).toBe(true);
+    await expect(page.getByTestId('welcome-skip')).toBeFocused();
+  }
+  await page.keyboard.press('ArrowLeft');
+  await expect(page.getByTestId('welcome-slide')).toContainText('1 / 4');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByTestId('welcome-slide')).toContainText('2 / 4');
+  await page.getByTestId('compact-rail-more').evaluate((el) => el.remove());
+  await expect(frame).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeHidden();
+});

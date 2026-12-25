@@ -13,7 +13,10 @@
   .kit-guide-target {
     outline: medium solid Highlight;
   }
-  .kit-guide-panel[role="dialog"][tabindex="-1"]:focus {
-    outline: thin solid CanvasText;
+  /* 系统会去掉阴影。即使 Tab 进入子控件，卡片与页面也要保持分界。 */
+  .kit-guide-card {
+    border: thin solid CanvasText;
+    background-color: Canvas;
+    color: CanvasText;
   }
 }

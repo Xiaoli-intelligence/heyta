@@ -102,6 +102,21 @@
     color: var(--ht-color-primary);
   }
 
+  /* 强制配色会把透明按钮边框改为实线。只在整条导航上方分隔，保留控件焦点。 */
+  @media (forced-colors: active) {
+    .ht-rail.ht-compact-rail {
+      border-block-start: thin solid CanvasText;
+    }
+
+    .ht-rail.ht-compact-rail .ht-rail__tab {
+      border-style: none;
+    }
+
+    .ht-compact-rail [aria-current="page"] .ht-rail__label {
+      text-decoration: underline;
+    }
+  }
+
   .ht-compact-rail__panel {
     display: contents;
   }

@@ -1,8 +1,10 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { useI18n } from '@heyta/i18n';
 import { Button } from '../../components/hta/index.js';
 import { WebModalShell } from '../../lib/dialog/WebModalShell.js';
 import './guide-edges.css';
+import { guidePlacement } from './guideLayout.js';
+import { guideKey } from './guideKeys.js';
 import { guideProgress, guideStep, guideVisible } from './guide.js';
 import { hasSeenWelcome, markWelcomeSeen } from './first-run.js';
 import { usePrivacyStore } from '../privacy/store.js';
@@ -42,11 +44,35 @@ export function WelcomeTour({ replay, onPreview, onFinish }: TourProps = {}) {
   const visible = guideVisible(open, privacyOpen || wantsSignInOnLoad(), false, !!replay);
   const step = steps[index]!;
   const last = guideStep(steps.length, index, 'show').last;
-  const move = (event: 'back' | 'next') => {
+  const move = useCallback((event: 'back' | 'next') => {
     const next = guideStep(steps.length, index, event);
     if (!replay) progress.save(next.index);
+    if (next.index === 0 && body.current?.parentElement?.querySelector('[data-testid="welcome-back"]:focus')) {
+      body.current.parentElement.querySelector<HTMLElement>('[data-testid="welcome-next"]')?.focus();
+    }
     setIndex(next.index);
-  };
+  }, [index, replay]);
+
+  // 弹窗壳独占 Tab 和 Escape。只在本层接收左右键。
+  useLayoutEffect(() => {
+    const card = body.current?.parentElement;
+    if (!visible || !card) return;
+    const navigate = (event: KeyboardEvent) => {
+      if (!(event.target instanceof HTMLElement) || event.target.closest('[role="dialog"]') !== card) return;
+      const action = guideKey({
+        key: event.key, editing: event.target.isContentEditable || !!event.target.closest('input, textarea, select, [role="textbox"]'),
+        modified: event.altKey || event.ctrlKey || event.metaKey || event.shiftKey,
+        composing: event.isComposing, repeat: event.repeat, prevented: event.defaultPrevented, interactive: false,
+      });
+      if ((action === 'back' && index > 0) || (action === 'next' && !last)) {
+        event.preventDefault();
+        event.stopPropagation();
+        move(action);
+      }
+    };
+    card.addEventListener('keydown', navigate);
+    return () => card.removeEventListener('keydown', navigate);
+  }, [visible, index, last, move]);
 
   useLayoutEffect(() => {
     if (!visible) return;
@@ -58,41 +84,43 @@ export function WelcomeTour({ replay, onPreview, onFinish }: TourProps = {}) {
     if (!visible) return;
     const card = body.current?.parentElement;
     if (!card) return;
+    let observed: HTMLElement | undefined;
     const measure = () => {
-      const target = Array.from(document.querySelectorAll<HTMLElement>(step.selector))
-        .map((el) => el.getBoundingClientRect())
-        .find((r) => r.width && r.height && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth);
-      if (!target) { setPosition(undefined); return; }
-      const { width, height } = card.getBoundingClientRect();
-      const gap = parseFloat(getComputedStyle(card).paddingLeft);
-      const clamp = (value: number, max: number) => Math.max(gap, Math.min(value, max - gap));
-      let left = clamp(target.left + (target.width - width) / 2, innerWidth - width);
-      let top = target.bottom + gap;
-      if (target.right + width + 2 * gap <= innerWidth && target.width < width) {
-        left = target.right + gap;
-        top = clamp(target.top - gap, innerHeight - height);
-      } else if (top + height + gap > innerHeight) {
-        top = target.top - height - gap;
+      const el = Array.from(document.querySelectorAll<HTMLElement>(step.selector)).find((node) => {
+        const r = node.getBoundingClientRect();
+        return r.width && r.height && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
+      });
+      if (observed !== el) {
+        if (observed) observer?.unobserve(observed);
+        if (el) observer?.observe(el);
+        observed = el;
       }
-      if (top < 0 || top + height > innerHeight || left + width > innerWidth) {
-        setPosition(undefined);
-        return;
-      }
+      const target = el?.getBoundingClientRect();
+      const { width } = card.getBoundingClientRect();
+      if (!target || !width) { setPosition(undefined); return; }
+      const gap = parseFloat(getComputedStyle(card).paddingLeft) || 0;
+      const height = card.scrollHeight + card.offsetHeight - card.clientHeight;
+      const pos = guidePlacement({ width: innerWidth, height: innerHeight }, target, { width, height },
+        gap, gap, target.width < width ? 'right' : 'bottom');
+      if (!pos.showTarget) { setPosition(undefined); return; }
       setPosition({
         frame: { left: target.left, top: target.top, width: target.width, height: target.height },
-        card: { position: 'fixed', left, top },
+        card: { position: 'fixed', left: pos.left, top: pos.top, maxHeight: pos.maxHeight },
       });
     };
-    setPosition(undefined);
-    const frame = requestAnimationFrame(measure);
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
     observer?.observe(card);
     observer?.observe(document.documentElement);
+    const changes = new MutationObserver(measure);
+    changes.observe(document.body, { childList: true, subtree: true });
+    setPosition(undefined);
+    const frame = requestAnimationFrame(measure);
     window.addEventListener('resize', measure);
     window.addEventListener('scroll', measure, true);
     return () => {
       cancelAnimationFrame(frame);
       observer?.disconnect();
+      changes.disconnect();
       window.removeEventListener('resize', measure);
       window.removeEventListener('scroll', measure, true);
     };
@@ -107,7 +135,7 @@ export function WelcomeTour({ replay, onPreview, onFinish }: TourProps = {}) {
   };
   return (
     <WebModalShell policy="modal-readonly" testId="welcome-tour" labelledBy="welcome-tour-title"
-      onCancel={close} overlayClass="ht-sheet__tour" dialogClass="ht-sheet__tour-card kit-guide-panel"
+      onCancel={close} overlayClass="ht-sheet__tour" dialogClass="ht-sheet__tour-card kit-guide-panel kit-guide-card"
       dialogStyle={position?.card}
       overlayChildren={position && <div className="ht-sheet__tour-frame kit-guide-target" data-testid="welcome-target" aria-hidden style={position.frame} />}>
       <div ref={body} data-testid="welcome-slide" aria-live="polite">
