@@ -1,3 +1,6 @@
+import { decideRecovery, recoveryDelay } from './product-kit/recovery.js';
+
+const MAX_ATTEMPTS = 8;
 /** 同一轮事件合并，写入落盘即排。只有临时故障才按指数退避，恢复连接立即补齐。 */
 export const FAILURE_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 60_000;
@@ -48,7 +51,7 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
   let pending = false;
   let timer: TimerHandle | undefined;
   let retryAt = 0;
-  let backoff = FAILURE_BACKOFF_MS;
+  let attempts = 0;
   let disposed = false;
 
   function cancel(): void {
@@ -58,12 +61,17 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
 
   function request(): void {
     if (disposed) return;
+    // 再次同步只读取原操作日志。由服务端按同一操作号复核，客户端不能新建操作。
+    const now = deps.now();
+    const next = decideRecovery({ phase: attempts ? 'safe' : 'ready', now, dueAt: retryAt,
+      attempts, maxAttempts: MAX_ATTEMPTS, checks: 0, maxChecks: 0 });
+    if (next === 'manual') return;
     pending = true;
     if (running || timer !== undefined || !deps.ready()) return;
     timer = deps.setTimer(() => {
       timer = undefined;
       void flush();
-    }, Math.max(0, retryAt - deps.now()));
+    }, next === 'wait' ? retryAt - now : 0);
   }
 
   async function flush(): Promise<void> {
@@ -84,11 +92,11 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
     if (settled) {
       syncedGen = gen;
       retryAt = 0;
-      backoff = FAILURE_BACKOFF_MS;
+      attempts = 0;
     } else if (startedAtResume === resumeGen) {
       // 旧请求的失败不能覆盖重连或更换凭据时已排好的立即补传。
-      retryAt = deps.now() + backoff;
-      backoff = Math.min(MAX_BACKOFF_MS, backoff * 2);
+      attempts++;
+      retryAt = deps.now() + recoveryDelay(attempts, FAILURE_BACKOFF_MS, MAX_BACKOFF_MS);
     }
     if (!settled || pending) request();
   }
@@ -98,7 +106,7 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
     cancel();
     resumeGen++;
     retryAt = 0;
-    backoff = FAILURE_BACKOFF_MS;
+    attempts = 0;
     request();
   }
 
