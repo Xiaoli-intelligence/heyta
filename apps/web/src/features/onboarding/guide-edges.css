@@ -1,0 +1,19 @@
+/* 遮罩开孔表达定位。面板只承接程序焦点，保留子控件的键盘焦点环。 */
+.kit-guide-target {
+  pointer-events: none;
+  border: 0;
+  box-shadow: var(--kit-guide-mask, none);
+}
+
+.kit-guide-panel[role="dialog"][tabindex="-1"]:focus {
+  outline: none;
+}
+
+@media (forced-colors: active) {
+  .kit-guide-target {
+    outline: medium solid Highlight;
+  }
+  .kit-guide-panel[role="dialog"][tabindex="-1"]:focus {
+    outline: thin solid CanvasText;
+  }
+}

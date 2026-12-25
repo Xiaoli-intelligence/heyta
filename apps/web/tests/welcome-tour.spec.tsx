@@ -19,14 +19,14 @@ import { WelcomeTour } from '../src/features/onboarding/WelcomeTour.js';
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 
-function mount(): HTMLDivElement {
+function mount(replay = false): HTMLDivElement {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
   act(() => {
     root?.render(
       <I18nProvider locale="zh-CN">
-        <WelcomeTour />
+        <WelcomeTour replay={replay} />
       </I18nProvider>,
     );
   });
@@ -92,6 +92,22 @@ describe('#69 首启导览 · 组件', () => {
 
     expect(localStorage.getItem(WELCOME_SEEN_STORAGE_KEY)).toBe('1');
     expect(document.body.querySelector('[data-testid="welcome-tour"]')).toBeNull();
+  });
+
+  it('中断保留步骤标识，手动重播从头开始，跳过清除进度', () => {
+    const el = mount();
+    act(() => { el.querySelector<HTMLElement>('[data-testid="welcome-next"]')!.click(); });
+    expect(localStorage.getItem('heyta.welcome.step')).toContain('more');
+    act(() => root?.unmount());
+    container?.remove();
+    expect(mount().textContent).toContain('2 / 4');
+    act(() => root?.unmount());
+    container?.remove();
+    const replay = mount(true);
+    expect(replay.textContent).toContain('1 / 4');
+    act(() => { replay.querySelector<HTMLElement>('[data-testid="welcome-skip"]')!.click(); });
+    expect(localStorage.getItem('heyta.welcome.step')).toBeNull();
+    expect(hasSeenWelcome()).toBe(true);
   });
 
   it('看过之后再挂载 ⇒ 什么都不渲染', () => {
