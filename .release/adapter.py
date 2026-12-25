@@ -7,15 +7,14 @@ import subprocess
 import sys
 
 CONFIG = ('heyta',
- 'server',
- ['node_modules/.bin/vitest',
-  'run',
-  'tests/duplicate-operation-precheck.spec.ts',
-  'tests/causal-full-state-sql.pglite.spec.ts',
-  'tests/sync.service.spec.ts',
-  'tests/request-deduplication.service.spec.ts'],
- ['node_modules/.bin/tsc', '--noEmit', '--incremental', 'false'],
- ['server/src/sync/product-kit/product-kit.json',
+ '.',
+ ['python3', '-I', '-B', '.release/check-sync.py', 'test'],
+ ['python3', '-I', '-B', '.release/check-sync.py', 'build'],
+ ['.release/check-sync.py',
+  'packages/app-host/src/auto-sync.ts',
+  'packages/app-host/src/product-kit/recovery.ts',
+  'packages/app-host/tests/auto-sync.spec.ts',
+  'server/src/sync/product-kit/product-kit.json',
   'server/src/sync/product-kit/receipt.ts',
   'server/src/sync/receipt.ts',
   'server/src/sync/services/operation-upload.service.ts',
@@ -32,7 +31,7 @@ def main():
     request = json.load(sys.stdin)
     t = request['ticket']
     name, cwd, test, check, paths, markers = CONFIG
-    if (request['capability'] != 'request-idempotency' or request['upgrade'] is not None
+    if (request['capability'] not in ('request-idempotency', 'sync-jobs') or request['upgrade'] is not None
             or t['environment'] != 'local' or t['repo'] != name or t['action'] not in ('test', 'build')
             or not set(paths).issubset(request['paths']) or '.release/adapter.py' not in request['paths']):
         sys.exit('仅支持固定范围的本地测试和源码打包')

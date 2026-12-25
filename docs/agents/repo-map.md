@@ -2,18 +2,18 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-25 10:18:32` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`526ce85f2adbd2f3e76788d369fd3baa3c090f433890464cfd37524b97adbfea`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-25 10:51:26` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`65aa95bbad500ae37997261193acbc541718fbc55c0a038205a76e62137e9aee`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4084** 个 · 约 **51.7 MB**
-- 语言分布：TS 2312、TSX 630、JS 528、Shell 228、Python 196、Swift 72、Kotlin 55、C# 42、C 20、Ruby 1
+- 源码文件：**4085** 个 · 约 **51.7 MB**
+- 语言分布：TS 2313、TSX 630、JS 528、Shell 228、Python 196、Swift 72、Kotlin 55、C# 42、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
 | `apps/` | 1479 | 15246 KB | 查项目约定 |
-| `packages/` | 1066 | 15224 KB | 查项目约定 |
+| `packages/` | 1067 | 15227 KB | 查项目约定 |
 | `server/` | 456 | 6721 KB | 查项目约定 |
 | `scripts/` | 388 | 7269 KB | 查项目约定 |
 | `research/` | 376 | 4858 KB | 查项目约定 |

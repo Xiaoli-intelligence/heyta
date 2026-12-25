@@ -55,3 +55,38 @@ describe('重连与在途同步', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+describe('自动补传预算', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('连续八次失败后停止计时，普通写入不绕过，重连带上积压操作', async () => {
+    const { scheduler, sync } = setup();
+    scheduler.notifyLocalWrite();
+    await vi.advanceTimersByTimeAsync(300_000);
+    expect(sync).toHaveBeenCalledTimes(8);
+    expect(scheduler.debugState()).toMatchObject({ dirty: true, scheduled: false });
+    scheduler.notifyLocalWrite();
+    scheduler.notifyForeground();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sync).toHaveBeenCalledTimes(8);
+    sync.mockResolvedValueOnce(true);
+    scheduler.notifyReachable();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sync).toHaveBeenCalledTimes(9);
+    expect(scheduler.debugState().dirty).toBe(false);
+  });
+
+  it('进程重建后由配置就绪触发拉取本地队列，不需要新写入', async () => {
+    const old = setup();
+    old.scheduler.notifyLocalWrite();
+    await vi.advanceTimersByTimeAsync(1);
+    old.scheduler.dispose();
+    const fresh = setup();
+    fresh.sync.mockResolvedValueOnce(true);
+    fresh.scheduler.notifyConfigured();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(old.sync).toHaveBeenCalledTimes(1);
+    expect(fresh.sync).toHaveBeenCalledTimes(1);
+  });
+});
