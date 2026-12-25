@@ -1,5 +1,7 @@
 # heyta
 
+版本与迁移规则遵循[跨项目版本规范](../_shared/docs/standards/versioning.md)。根 `package.json` 为产品版号真源，沿用 `check:app-version`、`check:app-version-server` 和 `check:version-declarations`。现有壳版本与产品版本的兼容过渡须单独验证，不为形式统一降低已分发版本。
+
 先看用户价值。云端托管、默认公开与明文是产品默认形态，自托管可选。禁止要求每个消费者自备模型或 Key。产品默认值不授予处理真实数据或发布的权限。改界面以排版和交互表达，禁冗余说明。
 
 ## 1. 这个项目是什么
