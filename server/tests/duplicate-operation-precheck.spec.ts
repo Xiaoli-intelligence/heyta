@@ -448,7 +448,7 @@ describe('Duplicate Operation Pre-check', () => {
       });
     });
 
-    it('should answer a lost insert race with the concurrent row as idempotent success', async () => {
+    it.each([1, 0, -1])('only replays a lost insert race with a valid original sequence %i', async (seq) => {
       const raceTimestamp = Date.now() - 1000;
       const tx = {
         vaultKeyPackage: { findUnique: vi.fn().mockResolvedValue(null) },
@@ -461,7 +461,7 @@ describe('Duplicate Operation Pre-check', () => {
               id: 'race-op',
               userId: 1,
               // 幂等分支要回"并发插入那条"的序号，所以 mock 必须带上它
-              serverSeq: 1,
+              serverSeq: seq,
               clientId: 'client-1',
               actionType: '[Test] Action',
               opType: 'UPD',
@@ -513,6 +513,12 @@ describe('Duplicate Operation Pre-check', () => {
       ]);
 
       expect(results).toHaveLength(1);
+      if (seq <= 0) {
+        expect(results[0]).toMatchObject({ accepted: false, errorCode: SYNC_ERROR_CODES.INTERNAL_ERROR });
+        expect(results[0].serverSeq).toBeUndefined();
+        expect(tx.syncDevice.upsert).not.toHaveBeenCalled();
+        return;
+      }
       expect(results[0]).toMatchObject({
         accepted: true,
         serverSeq: 1,
