@@ -379,5 +379,12 @@
       "engine": "prisma",
       "path": "server/prisma/migrations"
     }
+  ],
+  "artifact_version": "0.1.1",
+  "files": [
+    {
+      "path": "package.json",
+      "key": "version"
+    }
   ]
 }
