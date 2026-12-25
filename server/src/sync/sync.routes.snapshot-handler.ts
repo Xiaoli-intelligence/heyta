@@ -1,3 +1,4 @@
+import { canReplaySequence } from './receipt';
 import { FastifyReply, FastifyRequest } from 'fastify';
 import { uuidv7 } from 'uuidv7';
 import { SuperSyncUploadSnapshotRequestSchema } from '@heyta/shared-schema';
@@ -310,7 +311,7 @@ export const uploadSnapshotHandler = async (
                 existingFullStateOp.opType === 'BACKUP_IMPORT' ||
                 existingFullStateOp.opType === 'REPAIR') &&
               isSameIncomingOperation(existingOperation, op, 0, 0);
-            if (isExactRetry) {
+            if (canReplaySequence(existingFullStateOp.userId, userId, isExactRetry, existingFullStateOp.serverSeq)) {
               Logger.info(
                 `[user:${userId}] Idempotent full-state retry from client ${clientId} ` +
                   `for existing op seq=${existingFullStateOp.serverSeq}`,

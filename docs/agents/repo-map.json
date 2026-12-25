@@ -1,40 +1,40 @@
 {
- "generated_at": "2026-12-16 17:21:18",
+ "generated_at": "2026-12-25 14:17:21",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "212b0d67c405fc0d832b15d215130d08ed8ea096bef6780712a2207a79605276",
- "file_count": 4104,
- "total_bytes": 54407041,
+ "tree_hash": "e676a089dd621b95ee5a3a34e63239ec74f8956810504910a92670c312f6cdd6",
+ "file_count": 3875,
+ "total_bytes": 49276228,
  "lang_counts": {
-  "Shell": 228,
-  "TS": 2316,
-  "TSX": 632,
-  "JS": 546,
+  "TS": 2292,
+  "TSX": 628,
+  "Shell": 196,
   "C": 20,
-  "Swift": 71,
-  "Python": 196,
-  "C#": 41,
+  "Swift": 70,
+  "JS": 488,
+  "Python": 105,
+  "C#": 22,
   "Kotlin": 53,
   "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 1482,
-   "bytes": 15679255,
+   "files": 1351,
+   "bytes": 13340451,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1066,
-   "bytes": 15572141,
+   "files": 1065,
+   "bytes": 13788595,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
-   "files": 454,
-   "bytes": 6883420,
+   "files": 456,
+   "bytes": 6882787,
    "can_edit": "查项目约定"
   },
   {
@@ -45,44 +45,20 @@
   },
   {
    "dir": "research",
-   "files": 376,
-   "bytes": 4974887,
+   "files": 372,
+   "bytes": 4972458,
    "can_edit": "查项目约定"
   },
   {
    "dir": "e2e",
-   "files": 254,
-   "bytes": 2864134,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "品牌资料",
-   "files": 42,
-   "bytes": 483785,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "tmp",
-   "files": 22,
-   "bytes": 138422,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "docs",
-   "files": 16,
-   "bytes": 310135,
+   "files": 239,
+   "bytes": 2812989,
    "can_edit": "查项目约定"
   },
   {
    "dir": "design-system",
    "files": 2,
    "bytes": 36810,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "(root)",
-   "files": 1,
-   "bytes": 22268,
    "can_edit": "查项目约定"
   },
   {
@@ -95,6 +71,12 @@
    "dir": "design-demos",
    "files": 1,
    "bytes": 832,
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "docs",
+   "files": 1,
+   "bytes": 354,
    "can_edit": "查项目约定"
   }
  ],
@@ -128,23 +110,23 @@
  "hubs": [
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 540
+   "imported_by": 511
   },
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 531
+   "imported_by": 511
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 326
+   "imported_by": 312
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 269
+   "imported_by": 251
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 262
+   "imported_by": 242
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -152,19 +134,19 @@
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 168
+   "imported_by": 167
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 162
+   "imported_by": 160
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 154
+   "imported_by": 152
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 142
+   "imported_by": 141
   },
   {
    "file": "apps/web/src/features/sync/store.ts",

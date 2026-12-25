@@ -1,3 +1,4 @@
+import { canReplaySequence } from '../receipt';
 import { authorizeInboundOperations, completeInboundOperation, type InboundUploadIdentity } from '../../automation/worker-identity';
 import { Prisma } from '@prisma/client';
 import { Logger } from '../../logger';
@@ -304,16 +305,11 @@ export class OperationUploadService {
       select: { ...DUPLICATE_OP_SELECT, serverSeq: true },
     });
 
-    if (existingOp) {
-      if (
-        !isSameDuplicateOperation(
-          existingOp,
-          userId,
-          op,
-          this.config.maxClockDriftMs,
-          originalTimestamp,
-        )
-      ) {
+    const replay = async (stored: NonNullable<typeof existingOp>): Promise<ProcessOperationResult> => {
+      const match = isSameDuplicateOperation(
+        stored, userId, op, this.config.maxClockDriftMs, originalTimestamp,
+      );
+      if (!canReplaySequence(stored.userId, userId, match, stored.serverSeq)) {
         return reject(
           this.rejectedUploadResult(
             userId,
@@ -325,25 +321,15 @@ export class OperationUploadService {
         );
       }
 
-      // 🔴 幂等重试：`isSameDuplicateOperation` 已经确认磁盘上那条就是**同一个 op**
-      // （内容不同会走上面的 INVALID_OP_ID，那仍然是硬拒绝）。也就是说客户端上一次
-      // 其实传成功了，只是没收到响应。
-      //
-      // 这时回 `DUPLICATE_OPERATION` 是错的 —— 它的字面意思是"服务端已经有了"，
-      // 而那**正是上传想要的结果**。把它当失败，客户端就不会去标记"已上传"，
-      // 于是队列永不清空 → 下次重传整批 → 又全是重复 → **永久卡死**：
-      // 用户看到"同步一直失败 + 待上传数永远不减"，而数据其实一条都没丢。
-      //
-      // 按幂等语义回 accepted + 原来那个 serverSeq。
-      // 存储计量必须是 0：本次没有写入任何东西（调用方只在 accepted 时读 storageBytes）。
-      // 与 sync.routes.snapshot-handler.ts 里 BACKUP_IMPORT / REPAIR 的幂等分支同形。
+      // 同一操作直接返回原序号，不再计量存储。预查命中与并发写入失败走同一条路径。
       await completeInboundOperation(tx, userId, op);
       return {
-        result: { opId: op.id, accepted: true, serverSeq: existingOp.serverSeq },
+        result: { opId: op.id, accepted: true, serverSeq: stored.serverSeq },
         storageBytes: 0,
         fallback: false,
       };
-    }
+    };
+    if (existingOp) return replay(existingOp);
 
     if (wasOccupiedAtRequestStart) {
       return reject(
@@ -474,44 +460,7 @@ export class OperationUploadService {
         data: { lastSeq: { decrement: 1 } },
       });
 
-      if (
-        !isSameDuplicateOperation(
-          duplicateOp,
-          userId,
-          op,
-          this.config.maxClockDriftMs,
-          originalTimestamp,
-        )
-      ) {
-        return reject(
-          this.rejectedUploadResult(
-            userId,
-            clientId,
-            op,
-            'Operation ID already belongs to a different operation',
-            SYNC_ERROR_CODES.INVALID_OP_ID,
-          ),
-        );
-      }
-
-      // 🔴 幂等重试：`isSameDuplicateOperation` 已经确认磁盘上那条就是**同一个 op**
-      // （内容不同会走上面的 INVALID_OP_ID，那仍然是硬拒绝）。也就是说客户端上一次
-      // 其实传成功了，只是没收到响应。
-      //
-      // 这时回 `DUPLICATE_OPERATION` 是错的 —— 它的字面意思是"服务端已经有了"，
-      // 而那**正是上传想要的结果**。把它当失败，客户端就不会去标记"已上传"，
-      // 于是队列永不清空 → 下次重传整批 → 又全是重复 → **永久卡死**：
-      // 用户看到"同步一直失败 + 待上传数永远不减"，而数据其实一条都没丢。
-      //
-      // 按幂等语义回 accepted + 原来那个 serverSeq。
-      // 存储计量必须是 0：本次没有写入任何东西（调用方只在 accepted 时读 storageBytes）。
-      // 与 sync.routes.snapshot-handler.ts 里 BACKUP_IMPORT / REPAIR 的幂等分支同形。
-      await completeInboundOperation(tx, userId, op);
-      return {
-        result: { opId: op.id, accepted: true, serverSeq: duplicateOp.serverSeq },
-        storageBytes: 0,
-        fallback: false,
-      };
+      return replay(duplicateOp);
     }
 
     if (fullStateVectorClock) {

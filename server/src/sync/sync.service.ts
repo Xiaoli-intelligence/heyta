@@ -1,3 +1,4 @@
+import { canReplaySequence } from './receipt';
 import type { InboundUploadIdentity } from '../automation/worker-identity';
 import { prisma } from '../db';
 import {
@@ -325,7 +326,7 @@ export class SyncService {
               if (stored) {
                 const exact = this.validationService.validateOp(op, clientId).valid &&
                   isSameDuplicateOperation(stored, userId, op, this.config.maxClockDriftMs, op.timestamp);
-                results.push(exact
+                results.push(canReplaySequence(stored.userId, userId, exact, stored.serverSeq)
                   ? { opId: op.id, accepted: true, serverSeq: stored.serverSeq }
                   : { opId: op.id, accepted: false, errorCode: SYNC_ERROR_CODES.INVALID_OP_ID,
                     error: 'Operation ID already belongs to a different operation' });

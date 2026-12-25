@@ -1,0 +1,11 @@
+{
+  "package": "product-kit/receipt",
+  "version": "1",
+  "source": "policies",
+  "original": {
+    "receipt.ts": "44c8f381c03d587d82b64a53743dd88ef6e0e20c7ce9377ca7f256ae4bea33e4"
+  },
+  "files": {
+    "receipt.ts": "44c8f381c03d587d82b64a53743dd88ef6e0e20c7ce9377ca7f256ae4bea33e4"
+  }
+}
