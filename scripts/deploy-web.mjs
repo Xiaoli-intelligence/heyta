@@ -48,17 +48,22 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DIST = resolve(ROOT, 'apps/web/dist');
+let DIST = resolve(ROOT, 'apps/web/dist');
 const A = process.argv.slice(2);
 const has = (f) => A.includes(f);
 const val = (f, d) => (A.includes(f) ? A[A.indexOf(f) + 1] : d);
 
 const APPLY = has('--apply');
 const NO_BUILD = has('--no-build');
+const PREPARE = has('--prepare');
+const ONLY_APPLY = has('--onlyapply');
+const REMOTE_BUILD = has('--remote-build') || PREPARE;
+const ARTIFACT_DIR = val('--artifact-dir', '');
+const RELEASE_COMMIT = val('--commit', process.env.RELEASE_COMMIT || '');
 
 const die = (title, detail, extra = '') => {
   console.error(`\n🔴 ${title}\n   ${detail}`);
@@ -102,6 +107,9 @@ if (APPLY && !IS_STAGING && !has('--yes-production')) {
     '   要真发生产，请 `--apply --yes-production --env production` 同时给。',
   );
 }
+if (PREPARE && APPLY) die('--prepare 不能同时 --apply', '先生成并验证制品，再用 --onlyapply --artifact-dir 切换。');
+if (ONLY_APPLY && !APPLY) die('--onlyapply 需要 --apply', '它只允许复用已验证制品执行切换。');
+if (ONLY_APPLY && !ARTIFACT_DIR) die('--onlyapply 缺少 --artifact-dir', '请传入 remote_build.py 返回的隔离制品目录。');
 
 const originHost = (() => {
   try {
@@ -146,11 +154,36 @@ const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'Contr
 const ssh = (c, o = {}) => run('ssh', [...SSH_OPTS, HOST, c], o);
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
+function prepareRemoteArtifact() {
+  if (!/^[0-9a-f]{40}$/.test(RELEASE_COMMIT)) {
+    die('固定提交缺失或格式错误', 'remote build 必须显式提供完整 40 位 --commit。');
+  }
+  const runner = resolve(ROOT, '../_shared/scripts/remote_build.py');
+  const profile = resolve(ROOT, 'deploy/remote-build-web.json');
+  const result = run('python3', [runner, 'build', '--root', ROOT, '--commit', RELEASE_COMMIT,
+    '--profile', profile, '--host', process.env.REMOTE_BUILD_HOST || 'linux-dev-oob']);
+  if (result.status !== 0) die('Linuxdev 构建失败', (result.stderr || '').slice(-3000));
+  let receipt;
+  try { receipt = JSON.parse(result.stdout.trim().split(/\n/).pop()); } catch (error) {
+    die('Linuxdev 回执无效', `${error.message}\n${result.stdout}`);
+  }
+  if (!receipt.artifact_dir) die('Linuxdev 回执缺少 artifact_dir', JSON.stringify(receipt));
+  const candidate = resolve(receipt.artifact_dir, 'apps/web/dist');
+  if (!existsSync(resolve(candidate, 'index.html'))) die('Linuxdev 制品缺少 index.html', candidate);
+  DIST = candidate;
+  console.log(`   ✅ 固定提交 ${RELEASE_COMMIT} 制品：${DIST}（${receipt.verified} files，cache_hit=${receipt.cache_hit}）`);
+}
+
 async function main() {
   console.log(`\n=== deploy-web ===\n  env=${TARGET_ENV}  mount=${MOUNT}  host=${HOST}  dir=${DIR}  origin=${ORIGIN}  apply=${APPLY}  build=${!NO_BUILD}\n`);
 
   // ── 步骤 1：构建（base 与 mount 同一个变量，物理上不可能对不上） ──
-  if (!NO_BUILD) {
+  if (ARTIFACT_DIR) DIST = resolve(ARTIFACT_DIR, 'apps/web/dist');
+  if (REMOTE_BUILD) {
+    console.log(`步骤 1：Linuxdev 预构建（commit=${RELEASE_COMMIT || '<missing>'}）`);
+    if (ARTIFACT_DIR) die('--artifact-dir 与 --remote-build/--prepare 不能同时使用', '二选一。');
+    prepareRemoteArtifact();
+  } else if (!NO_BUILD && !ONLY_APPLY) {
     console.log(`步骤 1：构建（HEYTA_WEB_BASE=${MOUNT}）`);
     // 用 `@heyta/web...`（含工作区依赖）一起构建：确保 @heyta/ui 等依赖的 dist 也是新产物，
     // 避免"web 产物新、ui dist 旧"这类静默错配。
