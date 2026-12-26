@@ -178,7 +178,9 @@ function findRemoteRunner() {
   const runnerCandidates = [
     process.env.REMOTE_BUILD_RUNNER,
     resolve(commonRoot, '_shared/scripts/remote_build.py'),
+    resolve(commonRoot, '..', '_shared/scripts/remote_build.py'),
     resolve(ROOT, '../_shared/scripts/remote_build.py'),
+    resolve(ROOT, '../../_shared/scripts/remote_build.py'),
   ].filter(Boolean);
   const runner = runnerCandidates.find((candidate) => existsSync(candidate));
   if (!runner) die('找不到 remote_build.py', runnerCandidates.join('\n'));
