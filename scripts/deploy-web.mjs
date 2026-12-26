@@ -48,7 +48,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { dirname, resolve, join } from 'node:path';
+import { dirname, resolve, join, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,9 +116,18 @@ if (ONLY_APPLY && !ARTIFACT_DIR) die('--onlyapply 缺少 --artifact-dir', '请�
 if (APPLY && TARGET_ENV === 'production' && !REMOTE_BUILD && !ONLY_APPLY) {
   die('生产发布必须使用固定提交制品', '请先 --prepare，再用 --onlyapply --artifact-dir 切换。');
 }
-if (ONLY_APPLY && !/^\/Users\/[^/]+\/Desktop\/All in one Data\/01_PROJECTS\/\.remote-build-artifacts\/heyta-web\/[0-9a-f]{64}$/.test(resolve(ARTIFACT_DIR))) {
-  die('制品目录不受管', '只接受 remote_build.py 生成的隔离 heyta-web artifact 目录。');
+const MANAGED_ARTIFACT_ROOT = resolve(ROOT, '..', '.remote-build-artifacts', 'heyta-web');
+function managedArtifactDir(value) {
+  const candidate = resolve(value);
+  const rel = relative(MANAGED_ARTIFACT_ROOT, candidate);
+  return isAbsolute(rel) || rel.startsWith('..') || rel.split('/').length !== 1 || !/^[0-9a-f]{64}$/.test(rel)
+    ? null
+    : candidate;
 }
+if (ONLY_APPLY && !managedArtifactDir(ARTIFACT_DIR)) {
+  die('制品目录不受管', `只接受 ${MANAGED_ARTIFACT_ROOT}/<64hex> 下的 remote_build.py 隔离制品。`);
+}
+if (ONLY_APPLY && !RELEASE_COMMIT) die('--onlyapply 缺少 --commit', '复用制品必须绑定固定提交。');
 
 const originHost = (() => {
   try {
@@ -163,11 +172,36 @@ const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'Contr
 const ssh = (c, o = {}) => run('ssh', [...SSH_OPTS, HOST, c], o);
 const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
 
+function findRemoteRunner() {
+  const commonGitDir = run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']).stdout.trim();
+  const commonRoot = commonGitDir ? dirname(commonGitDir) : resolve(ROOT, '..');
+  const runnerCandidates = [
+    process.env.REMOTE_BUILD_RUNNER,
+    resolve(commonRoot, '_shared/scripts/remote_build.py'),
+    resolve(ROOT, '../_shared/scripts/remote_build.py'),
+  ].filter(Boolean);
+  const runner = runnerCandidates.find((candidate) => existsSync(candidate));
+  if (!runner) die('找不到 remote_build.py', runnerCandidates.join('\n'));
+  return runner;
+}
+
+function verifyLocalArtifact(artifactDir) {
+  if (!/^[0-9a-f]{40}$/.test(RELEASE_COMMIT)) {
+    die('固定提交缺失或格式错误', 'remote build 制品必须显式绑定完整 40 位 --commit。');
+  }
+  const runner = findRemoteRunner();
+  const profile = resolve(ROOT, 'deploy/remote-build-web.json');
+  const manifest = resolve(dirname(artifactDir), `${artifactDir.split('/').pop()}.manifest.json`);
+  const verified = run('python3', [runner, 'verify-artifact', '--root', ROOT, '--commit', RELEASE_COMMIT,
+    '--profile', profile, '--artifact-dir', artifactDir, '--manifest', manifest]);
+  if (verified.status !== 0) die('Linuxdev 制品本地复验失败', (verified.stderr || '').slice(-3000));
+}
+
 function prepareRemoteArtifact() {
   if (!/^[0-9a-f]{40}$/.test(RELEASE_COMMIT)) {
     die('固定提交缺失或格式错误', 'remote build 必须显式提供完整 40 位 --commit。');
   }
-  const runner = resolve(ROOT, '../_shared/scripts/remote_build.py');
+  const runner = findRemoteRunner();
   const profile = resolve(ROOT, 'deploy/remote-build-web.json');
   const result = run('python3', [runner, 'build', '--root', ROOT, '--commit', RELEASE_COMMIT,
     '--profile', profile, '--host', process.env.REMOTE_BUILD_HOST || 'linux-dev-oob']);
@@ -177,7 +211,9 @@ function prepareRemoteArtifact() {
     die('Linuxdev 回执无效', `${error.message}\n${result.stdout}`);
   }
   if (!receipt.artifact_dir) die('Linuxdev 回执缺少 artifact_dir', JSON.stringify(receipt));
-  const candidate = resolve(receipt.artifact_dir, 'apps/web/dist');
+  const artifactDir = resolve(receipt.artifact_dir);
+  verifyLocalArtifact(artifactDir);
+  const candidate = resolve(artifactDir, 'apps/web/dist');
   if (!existsSync(resolve(candidate, 'index.html'))) die('Linuxdev 制品缺少 index.html', candidate);
   DIST = candidate;
   console.log(`   ✅ 固定提交 ${RELEASE_COMMIT} 制品：${DIST}（${receipt.verified} files，cache_hit=${receipt.cache_hit}）`);
@@ -187,7 +223,12 @@ async function main() {
   console.log(`\n=== deploy-web ===\n  env=${TARGET_ENV}  mount=${MOUNT}  host=${HOST}  dir=${DIR}  origin=${ORIGIN}  apply=${APPLY}  build=${!NO_BUILD}\n`);
 
   // ── 步骤 1：构建（base 与 mount 同一个变量，物理上不可能对不上） ──
-  if (ARTIFACT_DIR) DIST = resolve(ARTIFACT_DIR, 'apps/web/dist');
+  if (ARTIFACT_DIR) {
+    const managed = managedArtifactDir(ARTIFACT_DIR);
+    if (!managed) die('制品目录不受管', `只接受 ${MANAGED_ARTIFACT_ROOT}/<64hex> 下的 remote_build.py 隔离制品。`);
+    verifyLocalArtifact(managed);
+    DIST = resolve(managed, 'apps/web/dist');
+  }
   if (REMOTE_BUILD) {
     console.log(`步骤 1：Linuxdev 预构建（commit=${RELEASE_COMMIT || '<missing>'}）`);
     if (ARTIFACT_DIR) die('--artifact-dir 与 --remote-build/--prepare 不能同时使用', '二选一。');
@@ -222,11 +263,13 @@ async function main() {
   const backupPath = `/tmp/heyta-app-backup-${stamp}.tgz`;
   const parent = DIR.replace(/\/[^/]+\/?$/, '') || '/var/www';
   const leaf = DIR.replace(/\/+$/, '').split('/').pop();
+  const incomingDir = `${DIR}.incoming-${stamp}-${localIndexSha.slice(0, 12)}`;
+  const previousDir = `${DIR}.previous-${stamp}`;
 
   if (!APPLY) {
     console.log('\n步骤 3～5（dry-run，不执行）：');
     run('ssh', [...SSH_OPTS, HOST, `tar czf ${backupPath} -C ${parent} ${leaf}`], { dry: true });
-    run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${DIR}/`], { dry: true });
+    run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${incomingDir}/`], { dry: true });
     console.log(`   [dry-run] 线上验证：GET ${ORIGIN}${MOUNT} → 校验 index 字节 + ${localRefs.length} 条资源 2xx`);
     console.log(`\n✅ dry-run 通过（未碰线上）。真发布：\`--env ${TARGET_ENV} --apply${IS_STAGING ? '' : ' --yes-production'}\`。`);
     return;
@@ -238,19 +281,23 @@ async function main() {
   console.log('   ✅ 备份完成');
 
   const restore = () => {
-    console.log(`\n↩️  回滚：恢复 ${backupPath} → ${DIR}`);
-    const r = ssh(`tar xzf ${backupPath} -C ${parent} && echo RESTORED`);
-    console.log(r.status === 0 && /RESTORED/.test(r.stdout || '') ? '   ✅ 已回滚' : `   ⚠️ 回滚命令失败，请手动：ssh ${HOST} 'tar xzf ${backupPath} -C ${parent}'`);
+    console.log(`\n↩️  回滚：恢复上一套目录 → ${DIR}`);
+    const r = ssh(`set -eu; if test -d ${previousDir}; then mv ${DIR} ${DIR}.failed-${stamp}; mv ${previousDir} ${DIR}; echo RESTORED_PREVIOUS; else tar xzf ${backupPath} -C ${parent}; echo RESTORED_BACKUP; fi`);
+    console.log(r.status === 0 && /RESTORED_(PREVIOUS|BACKUP)/.test(r.stdout || '') ? '   ✅ 已回滚（保留失败目录与备份）' : `   ⚠️ 回滚命令失败，请手动：ssh ${HOST} 'tar xzf ${backupPath} -C ${parent}'`);
   };
 
   // ── 步骤 4：rsync 送达 ──
   console.log('步骤 4：rsync 送达');
-  const rs = run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${DIR}/`]);
+  const rs = run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${incomingDir}/`]);
   if (rs.status !== 0) {
     console.error((rs.stderr || '').slice(-1200));
     die('步骤 4（rsync）', `rsync 失败 rc=${rs.status}`);
   }
-  console.log('   ✅ 已送达');
+  const switched = ssh(`set -eu; test -f ${incomingDir}/index.html; if mv ${DIR} ${previousDir} && mv ${incomingDir} ${DIR}; then echo SWITCHED; else test -d ${previousDir} && test ! -e ${DIR} && mv ${previousDir} ${DIR}; exit 1; fi`);
+  if (switched.status !== 0 || !/SWITCHED/.test(switched.stdout || '')) {
+    die('步骤 4（原子切换）', 'incoming 制品已保留，现网目录未确认切换；请检查远端 incoming/previous 目录。', (switched.stderr || '').slice(-1200));
+  }
+  console.log('   ✅ 已完成 incoming 校验并原子切换（旧版本保留）');
 
   // ── 步骤 5：线上验证（字节一致 + 逐资源 2xx） ──
   console.log('步骤 5：线上验证');
