@@ -16,7 +16,7 @@
     "apps/web",
     "packages"
   ],
-  "build": "npx --yes pnpm@11.8.0 install --frozen-lockfile --force && HEYTA_WEB_BASE=/app/ npx --yes pnpm@11.8.0 --workspace-concurrency=2 --filter @heyta/web... build",
+  "build": "test \"$(node --version)\" = v24.9.0 && test \"$(uname -m)\" = x86_64 && npx --yes pnpm@11.8.0 install --frozen-lockfile --force && HEYTA_WEB_BASE=/app/ npx --yes pnpm@11.8.0 --workspace-concurrency=2 --filter @heyta/web... build",
   "outputs": ["apps/web/dist"],
   "toolchain": {"node": "24.9.0", "pnpm": "11.8.0", "platform": "linux-x64"},
   "cache_env": {

@@ -98,6 +98,9 @@ function normalizeMount(p) {
   return p;
 }
 const MOUNT = normalizeMount(MOUNT_RAW);
+if (!/^\/var\/www\/heyta(?:-staging)?-app$/.test(DIR)) {
+  die('远端目录不受管', `只允许 heyta app 目录，收到：${DIR}`);
+}
 const mountNoSlashes = MOUNT.replace(/^\/+|\/+$/g, '');
 
 if (APPLY && !IS_STAGING && !has('--yes-production')) {
@@ -110,6 +113,12 @@ if (APPLY && !IS_STAGING && !has('--yes-production')) {
 if (PREPARE && APPLY) die('--prepare 不能同时 --apply', '先生成并验证制品，再用 --onlyapply --artifact-dir 切换。');
 if (ONLY_APPLY && !APPLY) die('--onlyapply 需要 --apply', '它只允许复用已验证制品执行切换。');
 if (ONLY_APPLY && !ARTIFACT_DIR) die('--onlyapply 缺少 --artifact-dir', '请传入 remote_build.py 返回的隔离制品目录。');
+if (APPLY && TARGET_ENV === 'production' && !REMOTE_BUILD && !ONLY_APPLY) {
+  die('生产发布必须使用固定提交制品', '请先 --prepare，再用 --onlyapply --artifact-dir 切换。');
+}
+if (ONLY_APPLY && !/^\/Users\/[^/]+\/Desktop\/All in one Data\/01_PROJECTS\/\.remote-build-artifacts\/heyta-web\/[0-9a-f]{64}$/.test(resolve(ARTIFACT_DIR))) {
+  die('制品目录不受管', '只接受 remote_build.py 生成的隔离 heyta-web artifact 目录。');
+}
 
 const originHost = (() => {
   try {
