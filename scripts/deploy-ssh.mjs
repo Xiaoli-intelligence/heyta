@@ -75,6 +75,7 @@ const PREPARE = has('--prepare') || has('--remote-build');
 const ONLY_APPLY = has('--onlyapply');
 const ARTIFACT_DIR_ARG = val('--artifact-dir', '');
 const RELEASE_COMMIT = val('--commit', process.env.RELEASE_COMMIT || '');
+const RELEASE_RECIPE_COMMIT = val('--recipe-commit', process.env.RELEASE_RECIPE_COMMIT || '');
 const APK = process.env.APK_MIRROR || 'mirrors.aliyun.com';
 const NPM = process.env.NPM_REGISTRY || 'https://registry.npmmirror.com/';
 const PRISMA = process.env.PRISMA_ENGINES_MIRROR || 'https://binaries.prisma.sh';
@@ -126,14 +127,14 @@ function artifactManifestPath(directory) {
   return join(dirname(directory), `${directory.split('/').pop()}.manifest.json`);
 }
 
-function verifyPreparedArtifact(directory, commit) {
+function verifyPreparedArtifact(directory, commit, recipeCommit) {
   const managed = managedArtifactDir(directory);
   if (!managed) die('制品目录不受管', `只接受 ${MANAGED_ARTIFACT_ROOT}/<64hex> 下的 remote_build.py 制品。`);
   const runner = findRemoteRunner();
   const profile = resolve(REPO, 'deploy/remote-build-server.json');
   const manifest = artifactManifestPath(managed);
   const verified = run('python3', [runner, 'verify-artifact', '--root', REPO, '--commit', commit,
-    '--profile', profile, '--artifact-dir', managed, '--manifest', manifest]);
+    '--profile', profile, '--profile-commit', recipeCommit, '--artifact-dir', managed, '--manifest', manifest]);
   if (verified.status !== 0) die('Linuxdev 制品本地复验失败', (verified.stderr || '').slice(-3000));
   const imageTar = resolve(managed, '.remote-release/supersync-image.tar');
   const imageIid = resolve(managed, '.remote-release/image.iid');
@@ -151,22 +152,22 @@ function verifyPreparedArtifact(directory, commit) {
   return { directory: managed, imageTar, imageIid, manifest, sourceCommit: provenance.source_commit || '', fingerprint: provenance.fingerprint || '' };
 }
 
-function prepareRemoteArtifact(commit) {
+function prepareRemoteArtifact(commit, recipeCommit) {
   const runner = findRemoteRunner();
   const profile = resolve(REPO, 'deploy/remote-build-server.json');
   if (DRY) {
-    console.log(`   [dry-run] python3 ${runner} build --root ${REPO} --commit ${commit} --profile ${profile} --host ${process.env.REMOTE_BUILD_HOST || 'linux-dev-oob'}`);
+    console.log(`   [dry-run] python3 ${runner} build --root ${REPO} --commit ${commit} --profile-commit ${recipeCommit} --profile ${profile} --host ${process.env.REMOTE_BUILD_HOST || 'linux-dev-oob'}`);
     return;
   }
   const result = run('python3', [runner, 'build', '--root', REPO, '--commit', commit,
-    '--profile', profile, '--host', process.env.REMOTE_BUILD_HOST || 'linux-dev-oob']);
+    '--profile', profile, '--profile-commit', recipeCommit, '--host', process.env.REMOTE_BUILD_HOST || 'linux-dev-oob']);
   if (result.status !== 0) die('Linuxdev 服务端构建失败', (result.stderr || '').slice(-3000));
   let receipt;
   try { receipt = JSON.parse(result.stdout.trim().split(/\n/).pop()); } catch (error) {
     die('Linuxdev 回执无效', `${error.message}\n${result.stdout}`);
   }
   if (!receipt.artifact_dir || !/^[0-9a-f]{40}$/.test(receipt.source_commit || '')) die('Linuxdev 回执来源不一致', JSON.stringify(receipt));
-  const verified = verifyPreparedArtifact(receipt.artifact_dir, commit);
+  const verified = verifyPreparedArtifact(receipt.artifact_dir, commit, RELEASE_RECIPE_COMMIT);
   console.log(`✅ Linuxdev 固定提交 ${commit} 制品已准备：${verified.directory}（cache_hit=${receipt.cache_hit}）`);
   return verified;
 }
@@ -442,18 +443,20 @@ console.log(`步骤 1：打包清单 = server/image-inputs.txt（${inputs.length
 /* ── 步骤 2：归档 + .env 硬判据 ── */
 const ref = RELEASE_COMMIT || val('--ref', '');
 const headSha = run('git', ['rev-parse', ref || 'HEAD'], { always: true }).stdout.trim();
+const recipeCommit = RELEASE_RECIPE_COMMIT || run('git', ['rev-parse', 'HEAD'], { always: true }).stdout.trim();
 if (!headSha) die('步骤 2', '解析不到 ref');
+if ((PREPARE || ONLY_APPLY) && !/^[0-9a-f]{40}$/.test(recipeCommit)) die('步骤 2', '固定制品路径需要完整 recipe commit');
 if ((PREPARE || ONLY_APPLY) && !/^[0-9a-f]{40}$/.test(headSha)) die('步骤 2', '固定制品路径需要完整 40 位提交');
 if (PREPARE) {
   console.log(`步骤 2：Linuxdev 预构建固定提交 ${headSha}`);
-  prepareRemoteArtifact(headSha);
+  prepareRemoteArtifact(headSha, recipeCommit);
   process.exit(0);
 }
 const short = headSha.slice(0, 12);
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '');
 const runId = `${stamp}-${short}`;
 const tar = `/tmp/heyta-deploy-${runId}.tar.gz`;
-const preparedArtifact = ONLY_APPLY ? verifyPreparedArtifact(ARTIFACT_DIR_ARG, headSha) : null;
+const preparedArtifact = ONLY_APPLY ? verifyPreparedArtifact(ARTIFACT_DIR_ARG, headSha, recipeCommit) : null;
 let localSha = '';
 if (ONLY_APPLY) {
   localSha = sha256(preparedArtifact.imageTar);
