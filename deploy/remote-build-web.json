@@ -16,7 +16,7 @@
     "apps/web",
     "packages"
   ],
-  "build": "npx --yes pnpm@11.8.0 install --frozen-lockfile && HEYTA_WEB_BASE=/app/ npx --yes pnpm@11.8.0 --filter @heyta/web... build",
+  "build": "npx --yes pnpm@11.8.0 install --frozen-lockfile --force && HEYTA_WEB_BASE=/app/ npx --yes pnpm@11.8.0 --filter @heyta/web... build",
   "outputs": ["apps/web/dist"],
   "cache_env": {
     "PNPM_HOME": "/home/xaiver/.cache/pnpm",
