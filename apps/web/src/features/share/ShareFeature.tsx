@@ -24,7 +24,7 @@
  * 被移除的成员 ⇒ `shareDetail` 403 ⇒ 显示「已不在成员列表」，**不假装还在**。
  */
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 
 import { cssVar, ICON_SIZE } from '@heyta/design-system';
@@ -47,6 +47,7 @@ import {
 import { useSyncStore } from '../sync/store.js';
 import { useProjectStore } from '../projects/store.js';
 import { getWebVaultSession } from '../../lib/vault-session.js';
+import { createCopyFeedback } from '../../lib/vendor/product-kit/interaction.js';
 import { createWebAuthFetch } from '../../lib/auth-fetch.js';
 import { text } from '../../lib/text.js';
 import { Button } from '../../components/hta/index.js';
@@ -227,6 +228,13 @@ export function ShareFeature(props: ShareFeatureProps) {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [needsUnlock, setNeedsUnlock] = useState(false);
   const [copied, setCopied] = useState<'token' | 'link' | undefined>();
+  const activeCopyTarget = useRef<'token' | 'link' | undefined>(undefined);
+  const copyFeedback = useMemo(() => createCopyFeedback({
+    durationMs: 2000,
+    onStatus: (status) => setCopied(status === 'copied' ? activeCopyTarget.current : undefined),
+  }), []);
+
+  useEffect(() => () => copyFeedback.cancel(), [copyFeedback]);
 
   const api = useMemo(() => {
     if (baseUrl.trim() === '' || token === undefined || token.trim() === '') return undefined;
@@ -439,12 +447,9 @@ export function ShareFeature(props: ShareFeatureProps) {
   }, [phase, api, inviteEmail, appBaseUrl]);
 
   const copyText = useCallback(async (value: string, which: 'token' | 'link') => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(which);
-      window.setTimeout(() => setCopied(undefined), 2000);
-    } catch { /* 剪贴板被拒：token 仍完整显示，可手动选中。 */ }
-  }, []);
+    activeCopyTarget.current = which;
+    await copyFeedback.copy(value);
+  }, [copyFeedback]);
 
   const panelLabels = useMemo(() => ({
     membersTitle: t('common.share.panel.membersTitle'),
