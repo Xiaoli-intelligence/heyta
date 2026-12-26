@@ -34,7 +34,8 @@ WORKDIR /repo
 
 RUN set -eux; \
     if [ "$APK_MIRROR" != "dl-cdn.alpinelinux.org" ]; then \
-      sed -i "s|dl-cdn.alpinelinux.org|${APK_MIRROR}|g" /etc/apk/repositories; \
+      sed -i -e "s|dl-cdn.alpinelinux.org|${APK_MIRROR}|g" \
+             -e "s|cdn.alpinelinux.org|${APK_MIRROR}|g" /etc/apk/repositories; \
     fi; \
     apk add --no-cache openssl libc6-compat
 
@@ -266,7 +267,8 @@ LABEL org.opencontainers.image.revision=$VCS_REF
 # System deps for Prisma & healthcheck + create user BEFORE copying files
 RUN set -eux; \
     if [ "$APK_MIRROR" != "dl-cdn.alpinelinux.org" ]; then \
-      sed -i "s|dl-cdn.alpinelinux.org|${APK_MIRROR}|g" /etc/apk/repositories; \
+      sed -i -e "s|dl-cdn.alpinelinux.org|${APK_MIRROR}|g" \
+             -e "s|cdn.alpinelinux.org|${APK_MIRROR}|g" /etc/apk/repositories; \
     fi; \
     apk add --no-cache openssl libc6-compat wget && \
     addgroup -g 1001 -S nodejs && \

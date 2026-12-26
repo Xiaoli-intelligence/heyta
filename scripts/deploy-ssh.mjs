@@ -61,7 +61,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
-import { dirname, join, posix } from 'node:path';
+import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -71,6 +71,10 @@ const val = (f, d) => (A.includes(f) ? A[A.indexOf(f) + 1] : d);
 const DRY = has('--dry-run');
 const APPLY = has('--apply');
 const SANDBOX = !APPLY;
+const PREPARE = has('--prepare') || has('--remote-build');
+const ONLY_APPLY = has('--onlyapply');
+const ARTIFACT_DIR_ARG = val('--artifact-dir', '');
+const RELEASE_COMMIT = val('--commit', process.env.RELEASE_COMMIT || '');
 const APK = process.env.APK_MIRROR || 'mirrors.aliyun.com';
 const NPM = process.env.NPM_REGISTRY || 'https://registry.npmmirror.com/';
 const PRISMA = process.env.PRISMA_ENGINES_MIRROR || 'https://binaries.prisma.sh';
@@ -97,6 +101,92 @@ const die = (step, detail, extra = '') => {
   process.exit(1);
 };
 const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+
+function findRemoteRunner() {
+  const common = run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { always: true }).stdout.trim();
+  const commonRoot = common ? dirname(common) : resolve(REPO, '..');
+  const candidates = [
+    process.env.REMOTE_BUILD_RUNNER,
+    resolve(commonRoot, '../_shared/scripts/remote_build.py'),
+    resolve(REPO, '../_shared/scripts/remote_build.py'),
+  ].filter(Boolean);
+  const runner = candidates.find((candidate) => existsSync(candidate));
+  if (!runner) die('找不到 remote_build.py', candidates.join('\n'));
+  return runner;
+}
+
+function managedArtifactDir(value) {
+  const candidate = resolve(value);
+  const rel = relative(MANAGED_ARTIFACT_ROOT, candidate);
+  return isAbsolute(rel) || rel.startsWith('..') || rel.split('/').length !== 1 || !/^[0-9a-f]{64}$/.test(rel)
+    ? null : candidate;
+}
+
+function artifactManifestPath(directory) {
+  return join(dirname(directory), `${directory.split('/').pop()}.manifest.json`);
+}
+
+function verifyPreparedArtifact(directory, commit) {
+  const managed = managedArtifactDir(directory);
+  if (!managed) die('制品目录不受管', `只接受 ${MANAGED_ARTIFACT_ROOT}/<64hex> 下的 remote_build.py 制品。`);
+  const runner = findRemoteRunner();
+  const profile = resolve(REPO, 'deploy/remote-build-server.json');
+  const manifest = artifactManifestPath(managed);
+  const verified = run('python3', [runner, 'verify-artifact', '--root', REPO, '--commit', commit,
+    '--profile', profile, '--artifact-dir', managed, '--manifest', manifest]);
+  if (verified.status !== 0) die('Linuxdev 制品本地复验失败', (verified.stderr || '').slice(-3000));
+  const imageTar = resolve(managed, '.remote-release/supersync-image.tar');
+  const imageIid = resolve(managed, '.remote-release/image.iid');
+  if (!existsSync(imageTar)) die('Linuxdev 制品缺少服务端镜像归档', imageTar);
+  if (!existsSync(imageIid)) die('Linuxdev 制品缺少镜像配置摘要', imageIid);
+  let provenance = {};
+  if (!DRY) {
+    try { provenance = JSON.parse((verified.stdout || '').trim().split(/\n/).pop()); } catch (error) {
+      die('Linuxdev 制品验证回执无效', error.message);
+    }
+  }
+  if (!DRY && !/^[0-9a-f]{40}$/.test(provenance.source_commit || '')) {
+    die('Linuxdev 制品缺少真实 source_commit', JSON.stringify(provenance));
+  }
+  return { directory: managed, imageTar, imageIid, manifest, sourceCommit: provenance.source_commit || '', fingerprint: provenance.fingerprint || '' };
+}
+
+function prepareRemoteArtifact(commit) {
+  const runner = findRemoteRunner();
+  const profile = resolve(REPO, 'deploy/remote-build-server.json');
+  if (DRY) {
+    console.log(`   [dry-run] python3 ${runner} build --root ${REPO} --commit ${commit} --profile ${profile} --host ${process.env.REMOTE_BUILD_HOST || 'linux-dev-oob'}`);
+    return;
+  }
+  const result = run('python3', [runner, 'build', '--root', REPO, '--commit', commit,
+    '--profile', profile, '--host', process.env.REMOTE_BUILD_HOST || 'linux-dev-oob']);
+  if (result.status !== 0) die('Linuxdev 服务端构建失败', (result.stderr || '').slice(-3000));
+  let receipt;
+  try { receipt = JSON.parse(result.stdout.trim().split(/\n/).pop()); } catch (error) {
+    die('Linuxdev 回执无效', `${error.message}\n${result.stdout}`);
+  }
+  if (!receipt.artifact_dir || !/^[0-9a-f]{40}$/.test(receipt.source_commit || '')) die('Linuxdev 回执来源不一致', JSON.stringify(receipt));
+  const verified = verifyPreparedArtifact(receipt.artifact_dir, commit);
+  console.log(`✅ Linuxdev 固定提交 ${commit} 制品已准备：${verified.directory}（cache_hit=${receipt.cache_hit}）`);
+  return verified;
+}
+
+function uploadPreparedImage(artifact) {
+  const shared = resolve(dirname(findRemoteRunner()), 'release_artifacts.py');
+  const digest = sha256(artifact.imageTar);
+  const destination = `/tmp/heyta-server-image-${RELEASE_COMMIT.slice(0, 12)}-${digest.slice(0, 12)}.tar`;
+  const synced = run('python3', [shared, 'sync', '--host', HOST, '--source', artifact.imageTar,
+    '--destination', destination, '--sha256', digest]);
+  if (synced.status !== 0) die('服务端镜像传输失败', (synced.stderr || '').slice(-2000));
+  const expectedIid = readFileSync(artifact.imageIid, 'utf8').trim();
+  if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid) || !/^[0-9a-f]{40}$/.test(artifact.sourceCommit)) {
+    die('服务端镜像身份材料无效', `iid=${expectedIid} source_commit=${artifact.sourceCommit}`);
+  }
+  const tag = `supersync:${artifact.fingerprint}`;
+  const loaded = ssh(`docker load --input ${destination} >/tmp/heyta-load.$$ && test \"$(docker image inspect -f '{{.Id}}' ${tag})\" = \"${expectedIid}\" && test \"$(docker image inspect -f '{{ index .Config.Labels \"org.opencontainers.image.revision\" }}' ${tag})\" = \"${artifact.sourceCommit}\" && docker tag ${tag} supersync:local && rm -f -- ${destination} /tmp/heyta-load.$$ && echo IMAGE_LOADED`);
+  if (loaded.status !== 0 || !/IMAGE_LOADED/.test(loaded.stdout || '')) die('服务端镜像加载或 OCI 身份校验失败', loaded.stderr || loaded.stdout);
+  console.log(`   ✅ 已校验并加载 Linuxdev 镜像（sha256=${digest.slice(0, 16)}…）`);
+}
 
 /* ── 目标环境：默认 production，但默认不 apply（--apply 才碰线上） ──────────
  * `--env staging` 使用完全独立的远程目录、域名与端口；生产必须 `--yes-production`。
@@ -125,6 +215,7 @@ const CONTAINER_NAME = IS_STAGING ? 'heyta-staging-server' : 'supersync-server';
 const IMAGE_NAME = IS_STAGING ? 'supersync:staging' : 'supersync:local';
 const ROLLBACK_REPO = IS_STAGING ? 'supersync-staging' : 'supersync';
 const COMPOSE_ENV_FILE = IS_STAGING ? '.env.staging' : '';
+const MANAGED_ARTIFACT_ROOT = resolve(REPO, '..', '.remote-build-artifacts', 'heyta-server-image');
 
 /**
  * 沙箱轮次保留数（含本趟）。旧轮次每轮约 530 MB，此前无人清理 ⇒ 2026-10-31 实测
@@ -208,6 +299,14 @@ if (APPLY && !IS_STAGING && !has('--yes-production')) {
     `--env production --apply 会覆盖在用的镜像 tag、写生产库、重启 ${CONTAINER_NAME}。三个都不可逆或影响可用性。`,
     '   要真做，请 `--apply --yes-production --env production` 三个旗标同时给（由人拍，不由脚本顺手做）。',
   );
+}
+
+if (PREPARE && APPLY) die('参数冲突', '--prepare 只生成 Linuxdev 制品，不能同时切换环境。');
+if (ONLY_APPLY && !APPLY) die('--onlyapply 需要 --apply', '它只允许复用已验证的 Linuxdev 制品执行切换。');
+if (ONLY_APPLY && !ARTIFACT_DIR_ARG) die('--onlyapply 缺少 --artifact-dir', '请传入 prepare 回执中的隔离制品目录。');
+if (ONLY_APPLY && !RELEASE_COMMIT) die('--onlyapply 缺少 --commit', '复用制品必须绑定完整 40 位提交。');
+if (ONLY_APPLY && !/^[0-9a-f]{40}$/.test(RELEASE_COMMIT)) {
+  die('--commit 格式错误', '只接受完整 40 位小写 Git SHA。');
 }
 
 if (APPLY && IS_STAGING) {
@@ -341,25 +440,36 @@ if (onlyInDocker.length) {
 console.log(`步骤 1：打包清单 = server/image-inputs.txt（${inputs.length} 项）；与 Dockerfile 的 COPY 集合对过 ✅`);
 
 /* ── 步骤 2：归档 + .env 硬判据 ── */
-const ref = val('--ref', '');
+const ref = RELEASE_COMMIT || val('--ref', '');
 const headSha = run('git', ['rev-parse', ref || 'HEAD'], { always: true }).stdout.trim();
 if (!headSha) die('步骤 2', '解析不到 ref');
+if ((PREPARE || ONLY_APPLY) && !/^[0-9a-f]{40}$/.test(headSha)) die('步骤 2', '固定制品路径需要完整 40 位提交');
+if (PREPARE) {
+  console.log(`步骤 2：Linuxdev 预构建固定提交 ${headSha}`);
+  prepareRemoteArtifact(headSha);
+  process.exit(0);
+}
 const short = headSha.slice(0, 12);
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\..+/, '');
 const runId = `${stamp}-${short}`;
 const tar = `/tmp/heyta-deploy-${runId}.tar.gz`;
-// 先清旧的、可回收的暂存归档，再创建本趟那个（它们每份约 233 MiB，此前从未回收）。
-if (!DRY) pruneLocalStagingArchives(tar);
-const pack = run('sh', ['-c', `git archive --format=tar.gz -o ${tar} ${ref || 'HEAD'} ${inputs.map((p) => JSON.stringify(p)).join(' ')}`]);
-if (!DRY && (pack.status !== 0 || !existsSync(tar))) die('步骤 2（git archive）', pack.stderr.slice(0, 400) || '没产出归档');
-if (!DRY) {
-  const n = Number(run('sh', ['-c', `tar tzf ${tar} | grep -Ec '(^|/)\\.env$' || true`], { always: true }).stdout.trim() || '0');
-  // 🔴 这条判据的代价是实测过的：`server/.env` 一旦被带上服务器并就地覆盖，
-  //    JWT_SECRET 被换掉 ⇒ 全部已签发令牌与在途验证链接失效，且重启前一声不响。
-  if (n > 0) die('步骤 2（.env 自检）', `归档里有 ${n} 枚 .env —— 会覆盖生产配置，停。`);
-  console.log(`步骤 2：归档 size=${(statSync(tar).size / 1048576).toFixed(1)} MiB  .env 枚数=${n}（必须 0）✅`);
+const preparedArtifact = ONLY_APPLY ? verifyPreparedArtifact(ARTIFACT_DIR_ARG, headSha) : null;
+let localSha = '';
+if (ONLY_APPLY) {
+  localSha = sha256(preparedArtifact.imageTar);
+  console.log(`步骤 2：复用已验证 Linuxdev 镜像归档 sha256=${localSha.slice(0, 16)}…`);
+} else {
+  // 先清旧的、可回收的暂存归档，再创建本趟那个（它们每份约 233 MiB，此前未回收）。
+  if (!DRY) pruneLocalStagingArchives(tar);
+  const pack = run('sh', ['-c', `git archive --format=tar.gz -o ${tar} ${ref || 'HEAD'} ${inputs.map((p) => JSON.stringify(p)).join(' ')}`]);
+  if (!DRY && (pack.status !== 0 || !existsSync(tar))) die('步骤 2（git archive）', pack.stderr.slice(0, 400) || '没产出归档');
+  if (!DRY) {
+    const n = Number(run('sh', ['-c', `tar tzf ${tar} | grep -Ec '(^|/)\\.env$' || true`], { always: true }).stdout.trim() || '0');
+    if (n > 0) die('步骤 2（.env 自检）', `归档里有 ${n} 枚 .env —— 会覆盖生产配置，停。`);
+    console.log(`步骤 2：归档 size=${(statSync(tar).size / 1048576).toFixed(1)} MiB  .env 枚数=${n}（必须 0）✅`);
+  }
+  localSha = DRY ? '<dry-run>' : sha256(tar);
 }
-const localSha = DRY ? '<dry-run>' : sha256(tar);
 
 /* ── 步骤 3：SSH 送达 + 🔴 逐字对账 ── */
 const DIR = SANDBOX ? `${SBX}/runs/${runId}` : `${DEPLOY_DIR}`;
@@ -377,7 +487,8 @@ if (!DRY && SANDBOX) pruneSandboxRuns();
  * 读起来像"这批代码编译不过"，而真正的成因是**没人清过那个目录**。
  * ⇒ 先清后建；下面解包之后再补一条**树级**对账（字节对 ≠ 树对）。
  */
-ssh(`rm -rf ${DIR}/src && mkdir -p ${DIR}/src`);
+if (!ONLY_APPLY) ssh(`rm -rf ${DIR}/src && mkdir -p ${DIR}/src`);
+if (!ONLY_APPLY) {
 const sc = run('scp', ['-q', '-o', 'ConnectTimeout=20', '-o', 'ControlMaster=no', '-o', 'ControlPath=none', tar, `${HOST}:${DIR}/src.tar.gz`]);
 if (!DRY && sc.status !== 0) die('步骤 3（scp）', `rc=${sc.status}`, sc.stderr.slice(0, 300));
 const rr = ssh(`cd ${DIR} && sha256sum src.tar.gz | cut -d" " -f1`);
@@ -420,12 +531,15 @@ if (!DRY) {
   // 送达并验完就不再需要本地这份了（远端已有 src.tar.gz + 解包）。
   try { unlinkSync(tar); } catch {}
 } else console.log('   [dry-run] 未传输 ⇒ 对账这一步**没有被验证**');
+} else if (!DRY) {
+  uploadPreparedImage(preparedArtifact);
+}
 
 /* ── 步骤 4：基础镜像必须在机器上（不在就停，不许悄悄 pull） ── */
 console.log(`步骤 4：确认基础镜像已在机器上（${NODE_IMAGE}${SANDBOX ? ' / ' + PG_IMAGE : ''}）`);
-const needPull = SANDBOX ? [NODE_IMAGE, PG_IMAGE] : [NODE_IMAGE];
+const needPull = ONLY_APPLY ? [] : (SANDBOX ? [NODE_IMAGE, PG_IMAGE] : [NODE_IMAGE]);
 const baseChk = needPull.map((i) => `docker image inspect ${i} >/dev/null 2>&1 && echo "HAVE ${i}" || echo "MISSING ${i}"`).join('; ');
-const bc = ssh(baseChk);
+const bc = needPull.length ? ssh(baseChk) : { stdout: '', stderr: '', status: 0 };
 const absent = (bc.stdout || '').split('\n').filter((l) => /MISSING/.test(l));
 if (absent.length) {
   die(
@@ -442,22 +556,26 @@ console.log(`步骤 5：构建镜像 → ${IMAGE}（VCS_REF=${short}，PRISMA_EN
 const proxyArgs = ['http_proxy=', 'https_proxy=', 'HTTP_PROXY=', 'HTTPS_PROXY=', 'all_proxy=', 'ALL_PROXY=']
   .map((a) => `--build-arg ${a}`)
   .join(' ');
-const build = ssh(
-  `cd ${DIR}/src && docker build --network=host ${proxyArgs} \\
-     --build-arg NODE_IMAGE=${NODE_IMAGE} --build-arg APK_MIRROR=${APK} \\
-     --build-arg NPM_REGISTRY=${NPM} --build-arg PRISMA_ENGINES_MIRROR=${PRISMA} \\
-     --build-arg VCS_REF=${headSha} -f server/Dockerfile -t ${IMAGE} . 2>&1 | tail -12; \\
-   docker image inspect ${IMAGE} >/dev/null 2>&1 && echo BUILD=OK || echo BUILD=FAIL`
-);
-console.log((build.stdout || '').trim().split('\n').slice(-6).map((l) => '   ' + l).join('\n'));
-if (!DRY && !/BUILD=OK/.test(build.stdout)) {
-  die(
-    '步骤 5（构建）',
-    '镜像没建出来。读法：这一条**曾经两次**是"本地全绿但镜像建不出来"（AGENTS §7 第 75 条）。',
-    `   可重试命令（国内 Prisma 镜像）：PRISMA_ENGINES_MIRROR=https://registry.npmmirror.com/-/binary/prisma node scripts/deploy-ssh.mjs${A.filter((arg) => arg !== '--dry-run').length ? ` ${A.filter((arg) => arg !== '--dry-run').join(' ')}` : ''}`,
+if (ONLY_APPLY) {
+  console.log('   ✅ 只应用路径不构建，镜像来自已验证 Linuxdev 制品');
+} else {
+  const build = ssh(
+    `cd ${DIR}/src && docker build --network=host ${proxyArgs} \\
+       --build-arg NODE_IMAGE=${NODE_IMAGE} --build-arg APK_MIRROR=${APK} \\
+       --build-arg NPM_REGISTRY=${NPM} --build-arg PRISMA_ENGINES_MIRROR=${PRISMA} \\
+       --build-arg VCS_REF=${headSha} -f server/Dockerfile -t ${IMAGE} . 2>&1 | tail -12; \\
+     docker image inspect ${IMAGE} >/dev/null 2>&1 && echo BUILD=OK || echo BUILD=FAIL`
   );
+  console.log((build.stdout || '').trim().split('\n').slice(-6).map((l) => '   ' + l).join('\n'));
+  if (!DRY && !/BUILD=OK/.test(build.stdout)) {
+    die(
+      '步骤 5（构建）',
+      '镜像没建出来。读法：这一条**曾经两次**是"本地全绿但镜像建不出来"（AGENTS §7 第 75 条）。',
+      `   可重试命令（国内 Prisma 镜像）：PRISMA_ENGINES_MIRROR=https://registry.npmmirror.com/-/binary/prisma node scripts/deploy-ssh.mjs${A.filter((arg) => arg !== '--dry-run').length ? ` ${A.filter((arg) => arg !== '--dry-run').join(' ')}` : ''}`,
+    );
+  }
 }
-if (!DRY) {
+if (!DRY && !ONLY_APPLY) {
   const lbl = ssh(`docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ${IMAGE}`);
   if ((lbl.stdout || '').trim() !== headSha) {
     die('步骤 5（产物身份）', `镜像里印的 revision ≠ 我送出去的 commit：\n      image=${(lbl.stdout || '').trim()}\n      sent =${headSha}`);
