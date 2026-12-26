@@ -259,6 +259,8 @@ final class ActivationDelegate: NSObject, NSApplicationDelegate, UNUserNotificat
         }
         // hiddenTitleBar 没有可拖的标题条：背景可拖补上这一能力；同时强制最小尺寸 820×580 并开启系统级窗口几何记忆。
         let configureMainWindow: (NSWindow) -> Void = { window in
+            // Product Kit v0.5.0 snapshot: Sources/HeytaMac/ProductKitSnapshot/v0.5.0/ProductWindowChrome.swift
+            ProductWindowChrome.integrateContent(in: window)
             window.isMovableByWindowBackground = true
             window.minSize = NSSize(width: 820, height: 580)
             window.setFrameUsingName("HeytaMainWindow")
