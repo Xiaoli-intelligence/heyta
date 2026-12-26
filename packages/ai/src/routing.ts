@@ -1135,7 +1135,7 @@ async function attemptOnce(
     );
   } else {
     requestUrl = chatCompletionsUrl(candidate.endpointConfig.endpoint);
-    requestHeaders = chatRequestHeaders(apiKey);
+    requestHeaders = chatRequestHeaders(apiKey, candidate.endpointConfig.endpoint);
     // 🔴 数据面**恰好**是披露出去的那几项，没有别的字段；线格式与
     // `createProvider()` 共用同一个组装点（`wire.ts`，工单 W7）——
     // 以前两边各拼一遍、互相用注释要求一致，那是没有要求。

@@ -474,7 +474,7 @@ export function createProvider(config: AiProviderConfig, deps: ProviderDeps = {}
         requestBody = buildManagedChatRequestBody(invocation.feature, invocation);
       } else {
         requestUrl = chatCompletionsUrl(config.endpoint ?? '');
-        requestHeaders = chatRequestHeaders(config.apiKey);
+        requestHeaders = chatRequestHeaders(config.apiKey, config.endpoint);
         requestBody = buildChatRequestBody(config.model ?? 'default', invocation);
       }
 

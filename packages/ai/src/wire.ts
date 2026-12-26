@@ -1,3 +1,4 @@
+import { aiContractHeaders, aiEndpoint } from './product-kit/aiAccess';
 /**
  * OpenAI 兼容线格式的**唯一组装点**
  * ==================================
@@ -94,7 +95,7 @@ export interface WireTool {
 
 /** `/chat/completions` 的完整 URL。两条路必须拼出同一个串。 */
 export function chatCompletionsUrl(endpoint: string): string {
-  return `${endpoint}/chat/completions`;
+  return aiEndpoint(endpoint, 'chat/completions');
 }
 
 /**
@@ -104,9 +105,10 @@ export function chatCompletionsUrl(endpoint: string): string {
  * `apiKey` 字段很常见。发一个 `Bearer ` 空头会让某些端点直接 401，
  * 症状是"配了地址却连不上"，最难归因。
  */
-export function chatRequestHeaders(apiKey: string | undefined): Record<string, string> {
+export function chatRequestHeaders(apiKey: string | undefined, endpoint = ''): Record<string, string> {
   return {
     'content-type': 'application/json',
+    ...aiContractHeaders(endpoint),
     ...(apiKey !== undefined && apiKey !== '' ? { authorization: `Bearer ${apiKey}` } : {}),
   };
 }

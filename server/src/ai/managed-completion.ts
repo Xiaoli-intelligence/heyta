@@ -1,3 +1,4 @@
+import { aiContractHeaders, aiEndpoint, withAIRelay } from './product-kit/aiAccess';
 /**
  * 托管（云端）AI 的**唯一一条发送腿**：闸门顺序、境内白名单、额度、上游请求的组装都只在这里。
  * ================================================================================
@@ -195,6 +196,7 @@ export const managedAiFetchTransport = (timeoutMs?: number): ManagedAiTransport 
   const response = await fetch(request.url, {
     method: 'POST',
     headers: request.headers,
+    redirect: 'error',
     body: request.body,
     ...(timeoutMs === undefined ? {} : { signal: AbortSignal.timeout(timeoutMs) }),
   });
@@ -367,7 +369,7 @@ export async function invokeManagedAiCompletion(
     : await peekManagedAiUsage({ userId: request.userId, now: now(), limit, sql });
 
   // ── ⑥ 发送点复算（ADR-0056 §5 第 2 条）───────────────────────────
-  const url = `${upstream.baseUrl}/chat/completions`;
+  const url = aiEndpoint(upstream.baseUrl, 'chat/completions');
   const sendPoint = domesticUpstreamVerdict(upstream.baseUrl, hosts, plaintextHosts);
   if (sendPoint.ok === false) {
     recordManagedAiAttempt({ event: 'AI_PROXY_REQUEST', userId: request.userId, feature,
@@ -383,12 +385,15 @@ export async function invokeManagedAiCompletion(
     'content-type': 'application/json',
     // 🔴 密钥只在这一个地方出现，且只进**请求头**：不进 URL、不进日志、不进响应。
     // 空串在这条路上不可能出现（`config.ts` 要求三项齐全才存在）。
+    ...aiContractHeaders(upstream.baseUrl),
     authorization: `Bearer ${upstream.apiKey}`,
   };
 
   let upstreamResponse: ManagedAiUpstreamResponse;
   try {
-    upstreamResponse = await transport({ url, headers, body: outboundBody });
+    upstreamResponse = await withAIRelay(url, headers, process.env,
+      (target, auth) => transport({ url: target, headers: auth, body: outboundBody }),
+      (origin) => domesticUpstreamVerdict(origin, hosts, plaintextHosts).ok);
   } catch {
     // 🔴 **整个 catch 没有绑定 error**：上游与 undici 的报错文本会把 URL、
     // 甚至请求内容的一部分抄进来，而"顺手记一句 message"是这条路径上最自然的动作。
