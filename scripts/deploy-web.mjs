@@ -266,12 +266,13 @@ async function main() {
   const parent = DIR.replace(/\/[^/]+\/?$/, '') || '/var/www';
   const leaf = DIR.replace(/\/+$/, '').split('/').pop();
   const incomingDir = `${DIR}.incoming-${stamp}-${localIndexSha.slice(0, 12)}`;
+  const incomingUploadDir = `/tmp/heyta-app-incoming-${stamp}-${localIndexSha.slice(0, 12)}`;
   const previousDir = `${DIR}.previous-${stamp}`;
 
   if (!APPLY) {
     console.log('\n步骤 3～5（dry-run，不执行）：');
     run('ssh', [...SSH_OPTS, HOST, `tar czf ${backupPath} -C ${parent} ${leaf}`], { dry: true });
-    run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${incomingDir}/`], { dry: true });
+    run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${incomingUploadDir}/`], { dry: true });
     console.log(`   [dry-run] 线上验证：GET ${ORIGIN}${MOUNT} → 校验 index 字节 + ${localRefs.length} 条资源 2xx`);
     console.log(`\n✅ dry-run 通过（未碰线上）。真发布：\`--env ${TARGET_ENV} --apply${IS_STAGING ? '' : ' --yes-production'}\`。`);
     return;
@@ -284,18 +285,18 @@ async function main() {
 
   const restore = () => {
     console.log(`\n↩️  回滚：恢复上一套目录 → ${DIR}`);
-    const r = ssh(`set -eu; if test -d ${previousDir}; then mv ${DIR} ${DIR}.failed-${stamp}; mv ${previousDir} ${DIR}; echo RESTORED_PREVIOUS; else tar xzf ${backupPath} -C ${parent}; echo RESTORED_BACKUP; fi`);
+    const r = ssh(`set -eu; if sudo test -d ${previousDir}; then sudo mv ${DIR} ${DIR}.failed-${stamp}; sudo mv ${previousDir} ${DIR}; echo RESTORED_PREVIOUS; else tar xzf ${backupPath} -C ${parent}; echo RESTORED_BACKUP; fi`);
     console.log(r.status === 0 && /RESTORED_(PREVIOUS|BACKUP)/.test(r.stdout || '') ? '   ✅ 已回滚（保留失败目录与备份）' : `   ⚠️ 回滚命令失败，请手动：ssh ${HOST} 'tar xzf ${backupPath} -C ${parent}'`);
   };
 
   // ── 步骤 4：rsync 送达 ──
   console.log('步骤 4：rsync 送达');
-  const rs = run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${incomingDir}/`]);
+  const rs = run('rsync', ['-az', '--delete', '-e', `ssh ${SSH_OPTS.join(' ')}`, `${DIST}/`, `${HOST}:${incomingUploadDir}/`]);
   if (rs.status !== 0) {
     console.error((rs.stderr || '').slice(-1200));
     die('步骤 4（rsync）', `rsync 失败 rc=${rs.status}`);
   }
-  const switched = ssh(`set -eu; test -f ${incomingDir}/index.html; if mv ${DIR} ${previousDir} && mv ${incomingDir} ${DIR}; then echo SWITCHED; else test -d ${previousDir} && test ! -e ${DIR} && mv ${previousDir} ${DIR}; exit 1; fi`);
+  const switched = ssh(`set -eu; sudo mv ${incomingUploadDir} ${incomingDir}; sudo test -f ${incomingDir}/index.html; if sudo mv ${DIR} ${previousDir} && sudo mv ${incomingDir} ${DIR}; then echo SWITCHED; else sudo test -d ${previousDir} && sudo test ! -e ${DIR} && sudo mv ${previousDir} ${DIR}; exit 1; fi`);
   if (switched.status !== 0 || !/SWITCHED/.test(switched.stdout || '')) {
     die('步骤 4（原子切换）', 'incoming 制品已保留，现网目录未确认切换；请检查远端 incoming/previous 目录。', (switched.stderr || '').slice(-1200));
   }
