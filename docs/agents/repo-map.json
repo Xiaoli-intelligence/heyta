@@ -1,34 +1,34 @@
 {
- "generated_at": "2026-12-23 17:11:02",
+ "generated_at": "2026-12-26 13:47:32",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "8b7445fecb13532e0bb97150281e006b4d6a0245e563dd78c5d143898617fa0d",
- "file_count": 4082,
- "total_bytes": 54234797,
+ "tree_hash": "e1de7d074d3f6c8f084f0675dba2c279b037b675283f04cd9beb7ae4afe68077",
+ "file_count": 3882,
+ "total_bytes": 49326489,
  "lang_counts": {
-  "Shell": 228,
-  "TS": 2310,
+  "TS": 2292,
   "TSX": 630,
-  "JS": 528,
+  "Shell": 196,
   "C": 20,
-  "Swift": 72,
-  "Python": 196,
-  "C#": 42,
+  "Swift": 71,
+  "JS": 489,
+  "Python": 105,
+  "C#": 23,
   "Kotlin": 55,
   "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 1479,
-   "bytes": 15611708,
+   "files": 1357,
+   "bytes": 13372853,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1066,
-   "bytes": 15589183,
+   "files": 1065,
+   "bytes": 13786945,
    "can_edit": "查项目约定"
   },
   {
@@ -40,43 +40,25 @@
   {
    "dir": "scripts",
    "files": 388,
-   "bytes": 7443050,
+   "bytes": 7445243,
    "can_edit": "查项目约定"
   },
   {
    "dir": "research",
-   "files": 376,
-   "bytes": 4974887,
+   "files": 372,
+   "bytes": 4972458,
    "can_edit": "查项目约定"
   },
   {
    "dir": "e2e",
-   "files": 256,
-   "bytes": 2876331,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "品牌资料",
-   "files": 42,
-   "bytes": 483785,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "docs",
-   "files": 16,
-   "bytes": 310135,
+   "files": 241,
+   "bytes": 2825186,
    "can_edit": "查项目约定"
   },
   {
    "dir": "design-system",
    "files": 2,
    "bytes": 36810,
-   "can_edit": "查项目约定"
-  },
-  {
-   "dir": "(root)",
-   "files": 1,
-   "bytes": 22268,
    "can_edit": "查项目约定"
   },
   {
@@ -89,6 +71,12 @@
    "dir": "design-demos",
    "files": 1,
    "bytes": 832,
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "docs",
+   "files": 1,
+   "bytes": 354,
    "can_edit": "查项目约定"
   }
  ],
@@ -122,23 +110,23 @@
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 531
+   "imported_by": 513
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 522
+   "imported_by": 512
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 322
+   "imported_by": 314
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 260
+   "imported_by": 252
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 255
+   "imported_by": 243
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -146,15 +134,15 @@
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 168
+   "imported_by": 167
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 164
+   "imported_by": 162
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 153
+   "imported_by": 152
   },
   {
    "file": "packages/storage/src/index.ts",
