@@ -4,6 +4,7 @@
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
+    "tsconfig.base.json",
     "apps/web",
     "packages"
   ],
@@ -11,6 +12,7 @@
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
+    "tsconfig.base.json",
     "apps/web",
     "packages"
   ],
