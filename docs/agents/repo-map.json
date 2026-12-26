@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-12-27 17:57:54",
+ "generated_at": "2026-12-27 17:58:21",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
