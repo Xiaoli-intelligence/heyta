@@ -175,7 +175,7 @@ function prepareRemoteArtifact(commit, recipeCommit) {
     die('Linuxdev 回执无效', `${error.message}\n${result.stdout}`);
   }
   if (!receipt.artifact_dir || !/^[0-9a-f]{40}$/.test(receipt.source_commit || '')) die('Linuxdev 回执来源不一致', JSON.stringify(receipt));
-  const verified = verifyPreparedArtifact(receipt.artifact_dir, commit, RELEASE_RECIPE_COMMIT);
+  const verified = verifyPreparedArtifact(receipt.artifact_dir, commit, recipeCommit);
   console.log(`✅ Linuxdev 固定提交 ${commit} 制品已准备：${verified.directory}（cache_hit=${receipt.cache_hit}）`);
   return verified;
 }
