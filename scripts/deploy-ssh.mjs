@@ -187,7 +187,7 @@ function uploadPreparedImage(artifact) {
   const digest = sha256(artifact.imageTar);
   const destination = `/tmp/heyta-server-image-${randomUUID()}.tar`;
   const archiveBytes = statSync(artifact.imageTar).size;
-  const capacity = ssh(`df -PB1 --output=avail ${shQuote(DEPLOY_DIR)} | tail -n 1`);
+  const capacity = ssh(`df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {print $4 * 1024}'`);
   const freeBytes = Number((capacity.stdout || '').trim());
   if (!Number.isSafeInteger(freeBytes)) die('生产空间预检失败', capacity.stderr || capacity.stdout || 'df 无法读取可用空间');
   try { validateCapacity({ freeBytes, archiveBytes }); } catch (error) { die('生产空间预检失败', error.message); }
@@ -197,6 +197,10 @@ function uploadPreparedImage(artifact) {
   if (synced.status !== 0) die('服务端镜像传输失败', (synced.stderr || '').slice(-2000));
   const expectedIid = readFileSync(artifact.imageIid, 'utf8').trim();
   if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid)) die('镜像配置摘要无效', expectedIid);
+  const archiveValidator = process.env.HEYTA_DOCKER_ARCHIVE || resolve(dirname(findRemoteRunner()), 'docker_archive.py');
+  if (!existsSync(archiveValidator)) die('共享 docker_archive.py 缺失', archiveValidator);
+  const archiveCheck = run('python3', [archiveValidator, artifact.imageTar, '--label', `org.opencontainers.image.revision=${artifact.sourceCommit}`]);
+  if (archiveCheck.status !== 0) die('Docker 镜像归档校验失败', (archiveCheck.stderr || archiveCheck.stdout || '').slice(-3000));
   const loaded = ssh(`set -eu
 docker load --input ${shQuote(destination)} >/tmp/heyta-load.$$
 test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(expectedIid)}
@@ -217,7 +221,7 @@ LOCK=/var/lock/heyta-release.lock; mkdir -p /var/lock; exec 9>"$LOCK"
 flock -n 9 || { echo RELEASE_BUSY; exit 42; }
 CURRENT=$(docker inspect -f '{{.Image}}' ${shQuote(CONTAINER_NAME)} 2>/dev/null || true)
 [ "$CURRENT" = ${shQuote(EXPECTED_CURRENT_IMAGE)} ] || { echo "CURRENT_CAS_MISMATCH=$CURRENT"; exit 43; }
-FREE=$(df -PB1 --output=avail ${shQuote(DEPLOY_DIR)} | tail -n 1)
+FREE=$(df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {print $4 * 1024}')
 [ "$FREE" -ge ${MIN_PRODUCTION_FREE_BYTES + Math.ceil((artifact.archiveBytes || 0) * 2)} ] || { echo "CAPACITY_PEAK_FAIL=$FREE"; exit 44; }
 test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(artifact.expectedIid)}
 ROLLBACK_TAG=${shQuote(rollbackTag)}; docker tag "$CURRENT" "$ROLLBACK_TAG"
@@ -227,13 +231,23 @@ docker run --rm --network container:${shQuote(CONTAINER_NAME)} --env-file "$MIGR
 PROJECT=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' ${shQuote(CONTAINER_NAME)})
 FILES=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' ${shQuote(CONTAINER_NAME)})
 [ -n "$PROJECT" ] && [ -n "$FILES" ] || { echo COMPOSE_IDENTITY_MISSING; exit 45; }
-set --; OLD_IFS="$IFS"; IFS=,; for file in $FILES; do set -- "$@" -f "$file"; done; IFS="$OLD_IFS"
+COMPOSE_ARGS=(); OLD_IFS="$IFS"; IFS=,; for file in $FILES; do COMPOSE_ARGS+=("-f" "$file"); done; IFS="$OLD_IFS"
 ENV_FILE_OPT=''; [ -n ${shQuote(COMPOSE_ENV_FILE)} ] && ENV_FILE_OPT="--env-file ${COMPOSE_ENV_FILE}"
-rollback() { echo ROLLBACK_START; SUPERSYNC_IMAGE="$ROLLBACK_TAG" docker compose $ENV_FILE_OPT -p "$PROJECT" "$@" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync || true; echo ROLLBACK_DONE; }
-set +e; SUPERSYNC_IMAGE=${shQuote(artifact.imageRef)} docker compose $ENV_FILE_OPT -p "$PROJECT" "$@" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync; SWAP_RC=$?
-if [ "$SWAP_RC" -ne 0 ]; then rollback; exit "$SWAP_RC"; fi
+rollback() {
+  echo ROLLBACK_START
+  SUPERSYNC_IMAGE="$ROLLBACK_TAG" docker compose $ENV_FILE_OPT -p "$PROJECT" "${'$'}{COMPOSE_ARGS[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync
+  ROLLBACK_RC=$?
+  [ "$ROLLBACK_RC" -eq 0 ] || { echo ROLLBACK_FAILED=compose; return 47; }
+  ROLLBACK_IMAGE=$(docker inspect -f '{{.Image}}' ${shQuote(CONTAINER_NAME)} 2>/dev/null || true)
+  [ "$ROLLBACK_IMAGE" = "$CURRENT" ] || { echo ROLLBACK_FAILED=image; return 47; }
+  ROLLBACK_CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 ${shQuote(HEALTH_URL)} || true)
+  [ "$ROLLBACK_CODE" = 200 ] || { echo ROLLBACK_FAILED=health:$ROLLBACK_CODE; return 47; }
+  echo ROLLBACK_DONE
+}
+set +e; SUPERSYNC_IMAGE=${shQuote(artifact.imageRef)} docker compose $ENV_FILE_OPT -p "$PROJECT" "${'$'}{COMPOSE_ARGS[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync; SWAP_RC=$?
+if [ "$SWAP_RC" -ne 0 ]; then rollback; ROLLBACK_RC=$?; [ "$ROLLBACK_RC" -eq 0 ] || exit "$ROLLBACK_RC"; exit "$SWAP_RC"; fi
 for i in $(seq 1 20); do CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 ${shQuote(HEALTH_URL)}); [ "$CODE" = 200 ] && break; sleep 3; done
-if [ "${'$'}{CODE:-}" != 200 ]; then rollback; exit 46; fi
+if [ "${'$'}{CODE:-}" != 200 ]; then rollback; ROLLBACK_RC=$?; [ "$ROLLBACK_RC" -eq 0 ] || exit "$ROLLBACK_RC"; exit 46; fi
 set -e; docker tag ${shQuote(artifact.imageRef)} ${shQuote(IMAGE_NAME)}
 echo RELEASE_APPLIED image=${artifact.imageRef} rollback=${'$'}ROLLBACK_TAG health=200`;
   const result = ssh(command);
@@ -352,6 +366,9 @@ if (APPLY && !IS_STAGING && !has('--yes-production')) {
     `--env production --apply 会覆盖在用的镜像 tag、写生产库、重启 ${CONTAINER_NAME}。三个都不可逆或影响可用性。`,
     '   要真做，请 `--apply --yes-production --env production` 三个旗标同时给（由人拍，不由脚本顺手做）。',
   );
+}
+if (APPLY && !IS_STAGING && !ONLY_APPLY) {
+  die('生产发布必须使用固定制品', '生产 --apply 禁止落入源码上传/远端 docker build 路径；请先 --prepare，再用 --onlyapply --artifact-dir --expected-current-image 应用。');
 }
 
 if (PREPARE && APPLY) die('参数冲突', '--prepare 只生成 Linuxdev 制品，不能同时切换环境。');

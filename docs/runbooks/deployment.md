@@ -1667,7 +1667,7 @@ node scripts/deploy-ssh.mjs --onlyapply --apply --yes-production \
   --expected-current-image sha256:<current-image-digest>
 ```
 
-`--prepare` 不连接生产；`--onlyapply` 不构建、不运行 `prisma migrate deploy`，只接受共享校验通过的受管制品。
+`--prepare` 不连接生产；生产普通 `--apply` 会被拒绝，必须走 `--onlyapply`。`--onlyapply` 不构建、不运行 `prisma migrate deploy`，只接受共享校验通过的受管制品，并在加载前调用共享 `docker_archive.py` 校验归档。
 应用前按当前容器镜像做 CAS、按远端可用空间保留至少 40,000,000,000 字节并预留制品峰值，使用唯一
 fingerprint 镜像引用和跨阶段锁；迁移仍只能调用镜像内 `sh scripts/migrate-deploy.sh`。切换失败或健康检查失败时
 会用本轮回退镜像恢复，生产仍保留旧镜像与 compose 身份。
