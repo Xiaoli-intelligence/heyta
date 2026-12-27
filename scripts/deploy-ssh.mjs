@@ -181,11 +181,21 @@ function prepareRemoteArtifact(commit, recipeCommit) {
 }
 
 const shQuote = (value) => `'${String(value).replaceAll("'", "'\\''")}'`;
+// 预构建阶段的多行脚本显式交给 bash -c，避免 SSH 登录 shell 对数组和 set -e 的解释漂移。
+const sshScript = (script, options = {}) => run('ssh', [...SSH_OPTS, HOST, 'bash', '-c', shQuote(script)], options);
+
+function remoteAbsoluteDeployDir() {
+  if (DEPLOY_DIR.startsWith('/')) return DEPLOY_DIR;
+  if (DEPLOY_DIR.startsWith('~/')) return `/home/ubuntu/${DEPLOY_DIR.slice(2)}`;
+  die('远程部署目录必须是绝对路径', DEPLOY_DIR);
+}
 
 function uploadPreparedImage(artifact) {
   const shared = resolve(dirname(findRemoteRunner()), 'release_artifacts.py');
   const digest = sha256(artifact.imageTar);
-  const destination = `/tmp/heyta-server-image-${randomUUID()}.tar`;
+  const expectedIid = readFileSync(artifact.imageIid, 'utf8').trim();
+  if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid)) die('镜像配置摘要无效', expectedIid);
+  const destination = `${remoteAbsoluteDeployDir()}/.release/incoming/${artifact.fingerprint}-${digest}.tar`;
   const archiveBytes = statSync(artifact.imageTar).size;
   const archiveValidator = process.env.HEYTA_DOCKER_ARCHIVE || resolve(dirname(findRemoteRunner()), 'docker_archive.py');
   if (!existsSync(archiveValidator)) die('共享 docker_archive.py 缺失', archiveValidator);
@@ -209,7 +219,7 @@ print('REPO_TAGS_OK=' + expected)
   if (archiveTags.status !== 0) die('Docker 归档 RepoTags 校验失败', (archiveTags.stderr || archiveTags.stdout || '').slice(-3000));
   const archiveCheck = run('python3', [archiveValidator, artifact.imageTar, '--label', `org.opencontainers.image.revision=${artifact.sourceCommit}`]);
   if (archiveCheck.status !== 0) die('Docker 镜像归档校验失败', (archiveCheck.stderr || archiveCheck.stdout || '').slice(-3000));
-  const capacity = ssh(`set -eu
+  const capacity = sshScript(`set -eu
 DOCKER_ROOT=$(docker info --format '{{.DockerRootDir}}')
 test -n "$DOCKER_ROOT"
 for entry in "DOCKER_ROOT:$DOCKER_ROOT" "TMP:/tmp"; do
@@ -228,16 +238,22 @@ done`);
     try { validateCapacity({ freeBytes: available, archiveBytes }); } catch (error) { die(`生产空间预检失败（${name}）`, error.message); }
   }
   console.log(`   ✅ 空间预检 DockerRootDir=${freeBytes} bytes /tmp=${tmpFreeBytes} bytes，制品=${archiveBytes} bytes，保留 ${MIN_PRODUCTION_FREE_BYTES} bytes 门槛并预留峰值`);
+  const existing = sshScript(`set -eu
+IID=$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)} 2>/dev/null || true)
+REV=$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ${shQuote(artifact.imageRef)} 2>/dev/null || true)
+if [ "$IID" = ${shQuote(expectedIid)} ] && [ "$REV" = ${shQuote(artifact.sourceCommit)} ]; then echo IMAGE_REUSED; fi`);
+  if (existing.status === 0 && /IMAGE_REUSED/.test(existing.stdout || '')) {
+    console.log(`   ✅ 远端已有同 fingerprint/IID/revision 镜像，复用并跳过传输：${artifact.imageRef}`);
+    return { ...artifact, expectedIid, archiveBytes, reused: true };
+  }
   const synced = run('python3', [shared, 'sync', '--host', HOST, '--source', artifact.imageTar,
     '--destination', destination, '--sha256', digest]);
   if (synced.status !== 0) die('服务端镜像传输失败', (synced.stderr || '').slice(-2000));
-  const expectedIid = readFileSync(artifact.imageIid, 'utf8').trim();
-  if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid)) die('镜像配置摘要无效', expectedIid);
-  const loaded = ssh(`set -eu
+  const loaded = sshScript(`set -eu
 docker load --input ${shQuote(destination)} >/tmp/heyta-load.$$
 test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(expectedIid)}
 test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ${shQuote(artifact.imageRef)})" = ${shQuote(artifact.sourceCommit)}
-rm -f -- ${shQuote(destination)} /tmp/heyta-load.$$
+rm -f -- /tmp/heyta-load.$$
 echo IMAGE_LOADED`);
   if (loaded.status !== 0 || !/IMAGE_LOADED/.test(loaded.stdout || '')) die('服务端镜像加载或 OCI 身份校验失败', loaded.stderr || loaded.stdout);
   console.log(`   ✅ 已校验并加载 Linuxdev 镜像（sha256=${digest.slice(0, 16)}… ref=${artifact.imageRef}）`);
@@ -292,7 +308,7 @@ echo RELEASE_APPLIED image=${artifact.imageRef} rollback=${'$'}ROLLBACK_TAG heal
 function applyPreparedImage(artifact) {
   if (!/^sha256:[0-9a-f]{64}$/.test(EXPECTED_CURRENT_IMAGE || '')) die('onlyapply 缺少现网 CAS', '--expected-current-image 必须传当前 supersync 容器的完整 image digest。');
   const command = renderApplyCommand(artifact);
-  const result = ssh(command);
+  const result = sshScript(command);
   console.log((result.stdout || '').trim().split('\n').map((line) => `   ${line}`).join('\n'));
   if (result.status !== 0) die('onlyapply 发布失败', '已尝试按锁、CAS、迁移、健康检查顺序执行；若看到 ROLLBACK_DONE，旧容器已恢复。', result.stderr || result.stdout);
 }
