@@ -31,6 +31,9 @@ assert.match(source, /const sshScript = .*bash.*-c/);
 assert.match(source, /IMAGE_REUSED/);
 assert.match(source, /\$\{artifact\.fingerprint\}-\$\{digest\}\.tar/);
 assert.match(source, /HEYTA_DOCKER_ARCHIVE/);
+assert.match(source, /MAX_MANIFEST_BYTES = 16 \* 1024 \* 1024/);
+assert.match(source, /stream\.read\(MAX_MANIFEST_BYTES \+ 1\)/);
+assert.match(source, /entries = \[member for member in tf\.getmembers\(\) if member\.name == 'manifest\.json'\]/);
 assert.match(profile, /IMAGE_TAG=\\"supersync:heyta-\$\{XIAOLI_BUILD_FINGERPRINT\}\\"/);
 
 console.log('deploy-ssh-prebuilt-contract: production gate, untrusted artifact zero-SSH, rollback argv and image pin contracts passed');

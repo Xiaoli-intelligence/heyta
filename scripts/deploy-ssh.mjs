@@ -204,10 +204,21 @@ function uploadPreparedImage(artifact) {
   // docker load 顺带覆盖 supersync:local 或其它 tag。
   const archiveTags = run('python3', ['-c', `
 import json, sys, tarfile
+MAX_MANIFEST_BYTES = 16 * 1024 * 1024
 with tarfile.open(sys.argv[1], 'r:*') as tf:
-    try: raw = tf.extractfile('manifest.json').read()
-    except Exception as exc: raise SystemExit('Docker save manifest.json 缺失: %s' % exc)
-manifest = json.loads(raw)
+    entries = [member for member in tf.getmembers() if member.name == 'manifest.json']
+    if len(entries) != 1 or not entries[0].isreg() or entries[0].size < 0 or entries[0].size > MAX_MANIFEST_BYTES:
+        raise SystemExit('Docker save manifest.json 缺失、重复、类型非法或过大')
+    stream = tf.extractfile(entries[0])
+    if stream is None:
+        raise SystemExit('Docker save manifest.json 不可读取')
+    raw = stream.read(MAX_MANIFEST_BYTES + 1)
+    if len(raw) > MAX_MANIFEST_BYTES:
+        raise SystemExit('Docker save manifest.json 超过 16MiB')
+try:
+    manifest = json.loads(raw.decode('utf-8'))
+except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+    raise SystemExit('Docker save manifest.json 不是合法 JSON: %s' % exc)
 if not isinstance(manifest, list) or len(manifest) != 1 or not isinstance(manifest[0], dict):
     raise SystemExit('Docker save 必须包含单一 manifest')
 tags = manifest[0].get('RepoTags')

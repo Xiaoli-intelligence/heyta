@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-27 18:48:26",
+ "generated_at": "2026-12-27 19:08:55",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "f5064daa41114ad9af7b121a08fc1edb784f113236091795d2edad84071b9a61",
+ "tree_hash": "db6030d37df1754ff24a88ac1da3a76637438afd0bcb1c12acc93f4a9d8e7187",
  "file_count": 3886,
- "total_bytes": 49361405,
+ "total_bytes": 49362280,
  "lang_counts": {
   "TS": 2292,
   "TSX": 630,
@@ -40,7 +40,7 @@
   {
    "dir": "scripts",
    "files": 392,
-   "bytes": 7480159,
+   "bytes": 7481034,
    "can_edit": "查项目约定"
   },
   {
