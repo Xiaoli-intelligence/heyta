@@ -445,16 +445,12 @@
   /* 字体栈。CJK 回退必须显式给，否则中文会用系统默认衬线，与英文割裂。
      2026-11-21 产品负责人：「用苹方（PingFang SC），现在的字体太难看」。
      2026-11-27 产品负责人改选「鸿蒙黑体（HarmonyOS Sans SC）」并授权随包自带。
-     首项 `HarmonyOS_Sans_SC` 是 **RN Android 的资源名**（字体文件 `fonts/HarmonyOS_Sans_SC.ttf`
-     的基名，RN 用文件名当 family）；第二项 `HarmonyOS Sans SC` 是 Web 端可识别的正式家族名。
-     RN 的 `resolveFontFamily` 取首项、且只认宿主登记过的名字：Android 登记它就用它；
-     **iOS 不登记（产品口径：iOS 走系统苹方）→ 取到 undefined → 用系统字体（中文即苹方）**。 */
-  --ht-font-admin: 'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
+     Android 保留首项 HarmonyOS_Sans_SC 资源名。Web 端优先本机苹方、微软雅黑与系统字体。 */
+  --ht-font-admin: 'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   --ht-font-admin-mono: 'DM Mono', ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
   --ht-font-sans:
-    'HarmonyOS_Sans_SC', 'HarmonyOS Sans SC', 'PingFang SC', -apple-system,
-    BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', 'Hiragino Sans GB',
-    'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    'HarmonyOS_Sans_SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system,
+    BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif;
   --ht-font-mono:
     'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -503,24 +499,14 @@
 
   /* 圆角 */
   --ht-radius-none: 0;
-  --ht-radius-sm: 0.25rem;  /* 4px  — 标签 */
-  --ht-radius-md: 0.5rem;   /* 8px  — 按钮、输入框 */
-  --ht-radius-lg: 0.75rem;  /* 12px — 卡片 */
-  --ht-radius-control: 0.375rem; /* 6px — 表单控件 */
-  --ht-radius-xl: 1rem;     /* 16px — 弹窗（旧档，逐步让位给 dialog） */
-  /**
-   * **按钮**与**弹窗**两档 —— DSH 对齐新增（2026-11-02 产品负责人拍板：
-   * 「按钮和弹窗可以变圆一些。也应该变圆一些。」）。
-   *
-   * 实测 DSH：`Button.module.css` = **18px**、`Modal.module.css` = **24px**，
-   * 而 heyta 分别是 8（`radius-md`）与 16（`radius-xl`）。
-   * 🔴 不直接把 `radius-md` 改成 18：那个 token 同时管**输入框**，
-   * 而 DSH 的 `Input.module.css` 恰好是 **8px** —— 改它会把输入框一起带圆，
-   * 与 DSH 反向而行。所以按钮/弹窗各给一个**语义 token**。
-   */
-  --ht-radius-button: 1.125rem; /* 18px — 按钮（DSH Button） */
-  --ht-radius-dialog: 1.5rem;   /* 24px — 弹窗（DSH Modal） */
-  --ht-radius-full: 9999px; /* 胶囊、头像 */
+  --ht-radius-sm: 0.125rem;      /* 标签 */
+  --ht-radius-md: 0.25rem;       /* 兼容现有控件 */
+  --ht-radius-lg: 0.375rem;      /* 卡片 */
+  --ht-radius-control: 0.25rem;  /* 输入框 */
+  --ht-radius-xl: 0.5rem;       /* 兼容现有浮层 */
+  --ht-radius-button: 0.25rem;
+  --ht-radius-dialog: 0.5rem;
+  --ht-radius-full: 9999px; /* 头像、开关、圆形指示器 */
 
   /* 阴影：2026-11-21 产品负责人：「不要明显阴影，用颜色区分，更柔和」。
      布局层（卡片）不再靠投影浮起 —— surface/background 的色差 + 极淡描边负责分层；

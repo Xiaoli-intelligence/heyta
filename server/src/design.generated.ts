@@ -51,9 +51,9 @@ export const EMAIL_SIZE = {
   'font-size.lg': '18px',
   'font-size.xl': '20px',
   'font-size.2xl': '24px',
-  'radius.sm': '4px',
-  'radius.md': '8px',
-  'radius.lg': '12px',
+  'radius.sm': '2px',
+  'radius.md': '4px',
+  'radius.lg': '6px',
   'radius.full': '9999px',
   'font-weight.regular': 400,
   'font-weight.medium': 500,
@@ -62,6 +62,6 @@ export const EMAIL_SIZE = {
 
 /** 字体栈（含中文字体回退）。 */
 export const EMAIL_FONT = {
-  'font.sans': "'HarmonyOS_Sans_SC', 'HarmonyOS Sans SC', 'PingFang SC', -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif",
+  'font.sans': "'HarmonyOS_Sans_SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif",
   'font.mono': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
 } as const;

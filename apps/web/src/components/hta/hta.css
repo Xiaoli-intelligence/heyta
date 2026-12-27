@@ -25,21 +25,16 @@
   gap: var(--ht-space-1);
   min-block-size: var(--ht-size-badge-height);
   padding-inline: var(--ht-space-2);
-  border-radius: var(--ht-radius-full);
-  font-size: var(--ht-font-size-2xs);
-  font-weight: var(--ht-font-weight-medium);
-  line-height: var(--ht-line-height-tight);
+  border-radius: var(--ht-radius-sm);
   white-space: nowrap;
 }
 
-.hta-badge--neutral {
-  background: var(--ht-color-border-subtle);
-  color: var(--ht-color-foreground-muted);
-}
-
+/* 普通进度由文字表达，只有需处理的风险和错误使用提示色。 */
+.hta-badge--neutral,
+.hta-badge--info,
 .hta-badge--success {
-  background: var(--ht-color-success-subtle);
-  color: var(--ht-color-success-strong);
+  background: var(--ht-color-surface-sunken);
+  color: var(--ht-color-foreground);
 }
 
 .hta-badge--warning {
@@ -50,11 +45,6 @@
 .hta-badge--danger {
   background: var(--ht-color-danger-subtle);
   color: var(--ht-color-danger-strong);
-}
-
-.hta-badge--info {
-  background: var(--ht-color-info-subtle);
-  color: var(--ht-color-info-strong);
 }
 
 /* ── 统计卡 / 指标栅格（同行等高由 grid 的 stretch 给） ── */
@@ -89,7 +79,6 @@
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
-  box-shadow: var(--ht-shadow-sm);
 }
 
 .hta-stat-card__head {
@@ -126,10 +115,6 @@
   color: var(--ht-color-warning-strong);
 }
 
-.hta-stat-card--success .hta-stat-card__icon {
-  color: var(--ht-color-success);
-}
-
 .hta-stat-card--danger .hta-stat-card__icon,
 .hta-stat-card--danger .hta-stat-card__value {
   color: var(--ht-color-danger-strong);
@@ -156,7 +141,7 @@
   flex: 0 0 auto;
   appearance: none;
   border: 0;
-  border-radius: var(--ht-radius-full);
+  border-radius: var(--ht-radius-control);
   background: var(--ht-color-surface);
   color: var(--ht-color-foreground-muted);
   cursor: pointer;
@@ -350,11 +335,7 @@
   font-size: var(--ht-font-size-sm);
 }
 
-.hta-feedback--success {
-  background: var(--ht-color-success-subtle);
-  color: var(--ht-color-success-strong);
-}
-
+.hta-feedback--success,
 .hta-feedback--info {
   background: var(--ht-color-surface-sunken);
   color: var(--ht-color-foreground-muted);
@@ -380,11 +361,7 @@
   font-size: var(--ht-font-size-sm);
 }
 
-.hta-toast--success {
-  background: var(--ht-color-surface-raised);
-  color: var(--ht-color-success-strong);
-}
-
+.hta-toast--success,
 .hta-toast--info {
   background: var(--ht-color-surface-raised);
   color: var(--ht-color-foreground);
@@ -470,7 +447,6 @@
   background: var(--ht-color-surface);
   border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   border-radius: var(--ht-radius-lg);
-  box-shadow: var(--ht-shadow-sm);
 }
 
 .hta-table {

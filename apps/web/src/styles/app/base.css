@@ -470,7 +470,7 @@ html.heyta-shell:not(.heyta-shell--active) .ht-rail__top {
   min-block-size: var(--ht-touch-target-min);
   padding-inline: var(--ht-space-4);
   border: 0;
-  border-radius: var(--ht-radius-full);
+  border-radius: var(--ht-radius-button);
   background: transparent;
   color: var(--ht-color-foreground);
   font: inherit;
@@ -556,7 +556,7 @@ html.heyta-shell:not(.heyta-shell--active) .ht-rail__top {
   gap: var(--ht-space-2);
   min-block-size: var(--ht-touch-target-min);
   padding-inline: var(--ht-space-3);
-  border-radius: var(--ht-radius-full);
+  border-radius: var(--ht-radius-button);
   color: var(--ht-color-foreground-subtle);
   cursor: pointer;
   list-style: none;

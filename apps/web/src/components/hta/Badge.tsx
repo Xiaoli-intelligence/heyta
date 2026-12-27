@@ -16,7 +16,7 @@ export interface BadgeProps {
  * 状态徽标（可归档的状态标签）。**不是可变状态的开关**（那用 `Switch`/`Checkbox`）。
  */
 export function Badge({ tone = 'neutral', children, className, testID }: BadgeProps): React.JSX.Element {
-  const classes = ['hta-badge', `hta-badge--${tone}`, className]
+  const classes = ['hta-badge', 'ht-type-caption', `hta-badge--${tone}`, className]
     .filter((part) => part !== undefined && part !== '')
     .join(' ');
   return (
