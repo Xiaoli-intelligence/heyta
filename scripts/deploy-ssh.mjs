@@ -59,10 +59,11 @@
  *   部署机攒了 15 轮沙箱（6.9 GB）。
  */
 import { spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MIN_PRODUCTION_FREE_BYTES, validateCapacity, validateReleaseIdentity } from './heyta-prebuilt-release.mjs';
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
 const A = process.argv.slice(2);
@@ -76,6 +77,7 @@ const ONLY_APPLY = has('--onlyapply');
 const ARTIFACT_DIR_ARG = val('--artifact-dir', '');
 const RELEASE_COMMIT = val('--commit', process.env.RELEASE_COMMIT || '');
 const RELEASE_RECIPE_COMMIT = val('--recipe-commit', process.env.RELEASE_RECIPE_COMMIT || '');
+const EXPECTED_CURRENT_IMAGE = val('--expected-current-image', process.env.HEYTA_EXPECTED_CURRENT_IMAGE || '');
 const APK = process.env.APK_MIRROR || 'mirrors.aliyun.com';
 const NPM = process.env.NPM_REGISTRY || 'https://registry.npmmirror.com/';
 const PRISMA = process.env.PRISMA_ENGINES_MIRROR || 'https://binaries.prisma.sh';
@@ -102,6 +104,7 @@ const die = (step, detail, extra = '') => {
   process.exit(1);
 };
 const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+const SHARED_REMOTE_BUILD_SHA = '6ca8b3c8df62b0ccf84f9a60d506e9db586925f660f82a047a178c765792a478';
 
 function findRemoteRunner() {
   const common = run('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { always: true }).stdout.trim();
@@ -131,6 +134,7 @@ function verifyPreparedArtifact(directory, commit, recipeCommit) {
   const managed = managedArtifactDir(directory);
   if (!managed) die('制品目录不受管', `只接受 ${MANAGED_ARTIFACT_ROOT}/<64hex> 下的 remote_build.py 制品。`);
   const runner = findRemoteRunner();
+  if (sha256(runner) !== SHARED_REMOTE_BUILD_SHA) die('共享 remote_build.py 版本不受管', `expected=${SHARED_REMOTE_BUILD_SHA}`);
   const profile = resolve(REPO, 'deploy/remote-build-server.json');
   const manifest = artifactManifestPath(managed);
   const verified = run('python3', [runner, 'verify-artifact', '--root', REPO, '--commit', commit,
@@ -146,14 +150,18 @@ function verifyPreparedArtifact(directory, commit, recipeCommit) {
       die('Linuxdev 制品验证回执无效', error.message);
     }
   }
-  if (!DRY && !/^[0-9a-f]{40}$/.test(provenance.source_commit || '')) {
+  if (!DRY && (!/^[0-9a-f]{40}$/.test(provenance.source_commit || '') || !/^[0-9a-f]{64}$/.test(provenance.fingerprint || ''))) {
     die('Linuxdev 制品缺少真实 source_commit', JSON.stringify(provenance));
   }
-  return { directory: managed, imageTar, imageIid, manifest, sourceCommit: provenance.source_commit || '', fingerprint: provenance.fingerprint || '' };
+  const imageRef = `supersync:heyta-${provenance.fingerprint}`;
+  try { validateReleaseIdentity({ sourceCommit: provenance.source_commit, fingerprint: provenance.fingerprint, imageRef }); }
+  catch (error) { die('制品身份门禁', error.message); }
+  return { directory: managed, imageTar, imageIid, manifest, sourceCommit: provenance.source_commit || '', fingerprint: provenance.fingerprint || '', imageRef };
 }
 
 function prepareRemoteArtifact(commit, recipeCommit) {
   const runner = findRemoteRunner();
+  if (sha256(runner) !== SHARED_REMOTE_BUILD_SHA) die('共享 remote_build.py 版本不受管', `expected=${SHARED_REMOTE_BUILD_SHA}`);
   const profile = resolve(REPO, 'deploy/remote-build-server.json');
   if (DRY) {
     console.log(`   [dry-run] python3 ${runner} build --root ${REPO} --commit ${commit} --profile-commit ${recipeCommit} --profile ${profile} --host ${process.env.REMOTE_BUILD_HOST || 'linux-dev-oob'}`);
@@ -172,21 +180,65 @@ function prepareRemoteArtifact(commit, recipeCommit) {
   return verified;
 }
 
+const shQuote = (value) => `'${String(value).replaceAll("'", "'\\''")}'`;
+
 function uploadPreparedImage(artifact) {
   const shared = resolve(dirname(findRemoteRunner()), 'release_artifacts.py');
   const digest = sha256(artifact.imageTar);
-  const destination = `/tmp/heyta-server-image-${RELEASE_COMMIT.slice(0, 12)}-${digest.slice(0, 12)}.tar`;
+  const destination = `/tmp/heyta-server-image-${randomUUID()}.tar`;
+  const archiveBytes = statSync(artifact.imageTar).size;
+  const capacity = ssh(`df -PB1 --output=avail ${shQuote(DEPLOY_DIR)} | tail -n 1`);
+  const freeBytes = Number((capacity.stdout || '').trim());
+  if (!Number.isSafeInteger(freeBytes)) die('生产空间预检失败', capacity.stderr || capacity.stdout || 'df 无法读取可用空间');
+  try { validateCapacity({ freeBytes, archiveBytes }); } catch (error) { die('生产空间预检失败', error.message); }
+  console.log(`   ✅ 空间预检 free=${freeBytes} bytes，制品=${archiveBytes} bytes，保留 ${MIN_PRODUCTION_FREE_BYTES} bytes 门槛并预留峰值`);
   const synced = run('python3', [shared, 'sync', '--host', HOST, '--source', artifact.imageTar,
     '--destination', destination, '--sha256', digest]);
   if (synced.status !== 0) die('服务端镜像传输失败', (synced.stderr || '').slice(-2000));
   const expectedIid = readFileSync(artifact.imageIid, 'utf8').trim();
-  if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid) || !/^[0-9a-f]{40}$/.test(artifact.sourceCommit)) {
-    die('服务端镜像身份材料无效', `iid=${expectedIid} source_commit=${artifact.sourceCommit}`);
-  }
-  const tag = `supersync:${artifact.fingerprint}`;
-  const loaded = ssh(`docker load --input ${destination} >/tmp/heyta-load.$$ && test \"$(docker image inspect -f '{{.Id}}' ${tag})\" = \"${expectedIid}\" && test \"$(docker image inspect -f '{{ index .Config.Labels \"org.opencontainers.image.revision\" }}' ${tag})\" = \"${artifact.sourceCommit}\" && docker tag ${tag} supersync:local && rm -f -- ${destination} /tmp/heyta-load.$$ && echo IMAGE_LOADED`);
+  if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid)) die('镜像配置摘要无效', expectedIid);
+  const loaded = ssh(`set -eu
+docker load --input ${shQuote(destination)} >/tmp/heyta-load.$$
+test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(expectedIid)}
+test "$(docker image inspect -f '{{ index .Config.Labels "org.opencontainers.image.revision" }}' ${shQuote(artifact.imageRef)})" = ${shQuote(artifact.sourceCommit)}
+rm -f -- ${shQuote(destination)} /tmp/heyta-load.$$
+echo IMAGE_LOADED`);
   if (loaded.status !== 0 || !/IMAGE_LOADED/.test(loaded.stdout || '')) die('服务端镜像加载或 OCI 身份校验失败', loaded.stderr || loaded.stdout);
-  console.log(`   ✅ 已校验并加载 Linuxdev 镜像（sha256=${digest.slice(0, 16)}…）`);
+  console.log(`   ✅ 已校验并加载 Linuxdev 镜像（sha256=${digest.slice(0, 16)}… ref=${artifact.imageRef}）`);
+  return { ...artifact, expectedIid, archiveBytes };
+}
+
+function applyPreparedImage(artifact) {
+  if (!/^sha256:[0-9a-f]{64}$/.test(EXPECTED_CURRENT_IMAGE || '')) die('onlyapply 缺少现网 CAS', '--expected-current-image 必须传当前 supersync 容器的完整 image digest。');
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const rollbackTag = `supersync:heyta-rollback-${stamp}-${randomUUID().replaceAll('-', '').slice(0, 12)}`;
+  const command = `set -eu
+LOCK=/var/lock/heyta-release.lock; mkdir -p /var/lock; exec 9>"$LOCK"
+flock -n 9 || { echo RELEASE_BUSY; exit 42; }
+CURRENT=$(docker inspect -f '{{.Image}}' ${shQuote(CONTAINER_NAME)} 2>/dev/null || true)
+[ "$CURRENT" = ${shQuote(EXPECTED_CURRENT_IMAGE)} ] || { echo "CURRENT_CAS_MISMATCH=$CURRENT"; exit 43; }
+FREE=$(df -PB1 --output=avail ${shQuote(DEPLOY_DIR)} | tail -n 1)
+[ "$FREE" -ge ${MIN_PRODUCTION_FREE_BYTES + Math.ceil((artifact.archiveBytes || 0) * 2)} ] || { echo "CAPACITY_PEAK_FAIL=$FREE"; exit 44; }
+test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(artifact.expectedIid)}
+ROLLBACK_TAG=${shQuote(rollbackTag)}; docker tag "$CURRENT" "$ROLLBACK_TAG"
+MIGRATE_ENV=$(mktemp); trap 'rm -f "$MIGRATE_ENV"' EXIT; chmod 600 "$MIGRATE_ENV"
+docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' ${shQuote(CONTAINER_NAME)} >"$MIGRATE_ENV"
+docker run --rm --network container:${shQuote(CONTAINER_NAME)} --env-file "$MIGRATE_ENV" --entrypoint sh ${shQuote(artifact.imageRef)} -ec 'sh scripts/migrate-deploy.sh'
+PROJECT=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' ${shQuote(CONTAINER_NAME)})
+FILES=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' ${shQuote(CONTAINER_NAME)})
+[ -n "$PROJECT" ] && [ -n "$FILES" ] || { echo COMPOSE_IDENTITY_MISSING; exit 45; }
+set --; OLD_IFS="$IFS"; IFS=,; for file in $FILES; do set -- "$@" -f "$file"; done; IFS="$OLD_IFS"
+ENV_FILE_OPT=''; [ -n ${shQuote(COMPOSE_ENV_FILE)} ] && ENV_FILE_OPT="--env-file ${COMPOSE_ENV_FILE}"
+rollback() { echo ROLLBACK_START; SUPERSYNC_IMAGE="$ROLLBACK_TAG" docker compose $ENV_FILE_OPT -p "$PROJECT" "$@" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync || true; echo ROLLBACK_DONE; }
+set +e; SUPERSYNC_IMAGE=${shQuote(artifact.imageRef)} docker compose $ENV_FILE_OPT -p "$PROJECT" "$@" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync; SWAP_RC=$?
+if [ "$SWAP_RC" -ne 0 ]; then rollback; exit "$SWAP_RC"; fi
+for i in $(seq 1 20); do CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 ${shQuote(HEALTH_URL)}); [ "$CODE" = 200 ] && break; sleep 3; done
+if [ "${'$'}{CODE:-}" != 200 ]; then rollback; exit 46; fi
+set -e; docker tag ${shQuote(artifact.imageRef)} ${shQuote(IMAGE_NAME)}
+echo RELEASE_APPLIED image=${artifact.imageRef} rollback=${'$'}ROLLBACK_TAG health=200`;
+  const result = ssh(command);
+  console.log((result.stdout || '').trim().split('\n').map((line) => `   ${line}`).join('\n'));
+  if (result.status !== 0) die('onlyapply 发布失败', '已尝试按锁、CAS、迁移、健康检查顺序执行；若看到 ROLLBACK_DONE，旧容器已恢复。', result.stderr || result.stdout);
 }
 
 /* ── 目标环境：默认 production，但默认不 apply（--apply 才碰线上） ──────────
@@ -322,6 +374,27 @@ if (has('--rollback')) {
     '--rollback 当前未实现，已拒绝继续；它不能安全地把生产切回旧镜像。',
     '   请由发布负责人按 runbook 的人工回滚步骤操作，不要把此参数当作已实现的生产路径。',
   );
+}
+
+// 预构建与生产应用在入口层分离：onlyapply 不会落入旧的源码上传/本机构建路径。
+if (PREPARE || ONLY_APPLY) {
+  const requestedCommit = RELEASE_COMMIT || run('git', ['rev-parse', 'HEAD'], { always: true }).stdout.trim();
+  const recipeCommit = RELEASE_RECIPE_COMMIT || run('git', ['rev-parse', 'HEAD'], { always: true }).stdout.trim();
+  if (!/^[0-9a-f]{40}$/.test(requestedCommit) || !/^[0-9a-f]{40}$/.test(recipeCommit)) die('固定提交参数无效', 'source 与 recipe 都必须是完整 40 位小写 SHA。');
+  if (PREPARE && (APPLY || ONLY_APPLY)) die('参数冲突', '--prepare 只生成 Linuxdev 制品，不能同时切换环境。');
+  if (ONLY_APPLY && (!APPLY || !ARTIFACT_DIR_ARG)) die('onlyapply 参数不完整', '需要 --apply --artifact-dir <受管目录> --commit <40位SHA>。');
+  if (ONLY_APPLY && !RELEASE_COMMIT) die('onlyapply 缺少 --commit', '不能把当前工作树 HEAD 当作制品来源。');
+  if (PREPARE) {
+    console.log(`步骤 0：Linuxdev 预构建 source=${requestedCommit} recipe=${recipeCommit}`);
+    if (!DRY) prepareRemoteArtifact(requestedCommit, recipeCommit);
+    else console.log('   [dry-run] 不连接 Linuxdev、不写制品目录');
+    process.exit(0);
+  }
+  console.log(`步骤 0：复用已验证 Linuxdev 制品 source=${requestedCommit}`);
+  const artifact = verifyPreparedArtifact(ARTIFACT_DIR_ARG, requestedCommit, recipeCommit);
+  if (!DRY) applyPreparedImage(uploadPreparedImage(artifact));
+  else console.log(`   [dry-run] onlyapply 将校验 manifest/SHA/CAS/容量后加载 ${artifact.imageRef}，不写远端`);
+  process.exit(0);
 }
 
 /* ── 步骤 1：打包清单从 server/image-inputs.txt 读，并与 Dockerfile 的 COPY 对账 ── */
