@@ -24,6 +24,9 @@ assert.doesNotMatch(`${untrustedArtifact.stdout}\n${untrustedArtifact.stderr}`, 
 assert.match(source, /COMPOSE_ARGS=\(\)/);
 assert.match(source, /ROLLBACK_FAILED=/);
 assert.match(source, /df -Pk/);
+assert.match(source, /docker info --format '\{\{\.DockerRootDir\}\}'/);
+assert.match(source, /DOCKER_ROOT_FREE/);
+assert.match(source, /INSTALLED_IMAGE_MISMATCH/);
 assert.match(source, /HEYTA_DOCKER_ARCHIVE/);
 assert.match(profile, /IMAGE_TAG=\\"supersync:heyta-\$\{XIAOLI_BUILD_FINGERPRINT\}\\"/);
 

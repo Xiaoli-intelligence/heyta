@@ -209,11 +209,25 @@ print('REPO_TAGS_OK=' + expected)
   if (archiveTags.status !== 0) die('Docker 归档 RepoTags 校验失败', (archiveTags.stderr || archiveTags.stdout || '').slice(-3000));
   const archiveCheck = run('python3', [archiveValidator, artifact.imageTar, '--label', `org.opencontainers.image.revision=${artifact.sourceCommit}`]);
   if (archiveCheck.status !== 0) die('Docker 镜像归档校验失败', (archiveCheck.stderr || archiveCheck.stdout || '').slice(-3000));
-  const capacity = ssh(`df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {printf "%.0f\\n", $4 * 1024}'`);
-  const freeBytes = Number((capacity.stdout || '').trim());
-  if (!Number.isSafeInteger(freeBytes)) die('生产空间预检失败', capacity.stderr || capacity.stdout || 'df 无法读取可用空间');
-  try { validateCapacity({ freeBytes, archiveBytes }); } catch (error) { die('生产空间预检失败', error.message); }
-  console.log(`   ✅ 空间预检 free=${freeBytes} bytes，制品=${archiveBytes} bytes，保留 ${MIN_PRODUCTION_FREE_BYTES} bytes 门槛并预留峰值`);
+  const capacity = ssh(`set -eu
+DOCKER_ROOT=$(docker info --format '{{.DockerRootDir}}')
+test -n "$DOCKER_ROOT"
+for entry in "DOCKER_ROOT:$DOCKER_ROOT" "TMP:/tmp"; do
+  label=\${entry%%:*}; path=\${entry#*:}
+  free=$(df -Pk "$path" | awk 'NR==2 {printf "%.0f\\n", $4 * 1024}')
+  printf '%s_FREE=%s\\n' "$label" "$free"
+done`);
+  const freeByFs = Object.fromEntries((capacity.stdout || '').trim().split(/\n+/)
+    .map((line) => line.split('='))
+    .filter(([key, value]) => key && /^\d+$/.test(value))
+    .map(([key, value]) => [key, Number(value)]));
+  const freeBytes = freeByFs.DOCKER_ROOT_FREE;
+  const tmpFreeBytes = freeByFs.TMP_FREE;
+  if (!Number.isSafeInteger(freeBytes) || !Number.isSafeInteger(tmpFreeBytes)) die('生产空间预检失败', capacity.stderr || capacity.stdout || 'DockerRootDir/tmp 的 df 无法读取可用空间');
+  for (const [name, available] of [['DockerRootDir', freeBytes], ['/tmp', tmpFreeBytes]]) {
+    try { validateCapacity({ freeBytes: available, archiveBytes }); } catch (error) { die(`生产空间预检失败（${name}）`, error.message); }
+  }
+  console.log(`   ✅ 空间预检 DockerRootDir=${freeBytes} bytes /tmp=${tmpFreeBytes} bytes，制品=${archiveBytes} bytes，保留 ${MIN_PRODUCTION_FREE_BYTES} bytes 门槛并预留峰值`);
   const synced = run('python3', [shared, 'sync', '--host', HOST, '--source', artifact.imageTar,
     '--destination', destination, '--sha256', digest]);
   if (synced.status !== 0) die('服务端镜像传输失败', (synced.stderr || '').slice(-2000));
@@ -238,7 +252,9 @@ LOCK=/var/lock/heyta-release.lock; mkdir -p /var/lock; exec 9>"$LOCK"
 flock -n 9 || { echo RELEASE_BUSY; exit 42; }
 CURRENT=$(docker inspect -f '{{.Image}}' ${shQuote(CONTAINER_NAME)} 2>/dev/null || true)
 [ "$CURRENT" = ${shQuote(expectedCurrentImage)} ] || { echo "CURRENT_CAS_MISMATCH=$CURRENT"; exit 43; }
-FREE=$(df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {printf "%.0f\\n", $4 * 1024}')
+DOCKER_ROOT=$(docker info --format '{{.DockerRootDir}}')
+test -n "$DOCKER_ROOT"
+FREE=$(df -Pk "$DOCKER_ROOT" | awk 'NR==2 {printf "%.0f\\n", $4 * 1024}')
 [ "$FREE" -ge ${MIN_PRODUCTION_FREE_BYTES + Math.ceil((artifact.archiveBytes || 0) * 2)} ] || { echo "CAPACITY_PEAK_FAIL=$FREE"; exit 44; }
 test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(artifact.expectedIid)}
 ROLLBACK_TAG=${shQuote(rollbackTag)}; docker tag "$CURRENT" "$ROLLBACK_TAG"
@@ -263,6 +279,10 @@ rollback() {
 }
 set +e; SUPERSYNC_IMAGE=${shQuote(artifact.imageRef)} docker compose $ENV_FILE_OPT -p "$PROJECT" "${'$'}{COMPOSE_ARGS[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 120 supersync; SWAP_RC=$?
 if [ "$SWAP_RC" -ne 0 ]; then rollback; ROLLBACK_RC=$?; [ "$ROLLBACK_RC" -eq 0 ] || exit "$ROLLBACK_RC"; exit "$SWAP_RC"; fi
+INSTALLED_IMAGE=$(docker inspect -f '{{.Image}}' ${shQuote(CONTAINER_NAME)} 2>/dev/null || true)
+if [ "$INSTALLED_IMAGE" != ${shQuote(artifact.expectedIid)} ]; then
+  echo "INSTALLED_IMAGE_MISMATCH=$INSTALLED_IMAGE"; rollback; ROLLBACK_RC=$?; [ "$ROLLBACK_RC" -eq 0 ] || exit "$ROLLBACK_RC"; exit 48
+fi
 for i in $(seq 1 20); do CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 5 ${shQuote(HEALTH_URL)}); [ "$CODE" = 200 ] && break; sleep 3; done
 if [ "${'$'}{CODE:-}" != 200 ]; then rollback; ROLLBACK_RC=$?; [ "$ROLLBACK_RC" -eq 0 ] || exit "$ROLLBACK_RC"; exit 46; fi
 set -e; docker tag ${shQuote(artifact.imageRef)} ${shQuote(IMAGE_NAME)}
