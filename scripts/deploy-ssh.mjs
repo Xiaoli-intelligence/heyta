@@ -187,7 +187,29 @@ function uploadPreparedImage(artifact) {
   const digest = sha256(artifact.imageTar);
   const destination = `/tmp/heyta-server-image-${randomUUID()}.tar`;
   const archiveBytes = statSync(artifact.imageTar).size;
-  const capacity = ssh(`df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {print $4 * 1024}'`);
+  const archiveValidator = process.env.HEYTA_DOCKER_ARCHIVE || resolve(dirname(findRemoteRunner()), 'docker_archive.py');
+  if (!existsSync(archiveValidator)) die('共享 docker_archive.py 缺失', archiveValidator);
+  // 归档身份必须在任何 SSH/sync 前完成校验。docker_archive.py 校验 OCI 内容、layer
+  // 和 provenance；这里额外核对 Docker save 的 RepoTags 是且仅是本次受管引用，防止
+  // docker load 顺带覆盖 supersync:local 或其它 tag。
+  const archiveTags = run('python3', ['-c', `
+import json, sys, tarfile
+with tarfile.open(sys.argv[1], 'r:*') as tf:
+    try: raw = tf.extractfile('manifest.json').read()
+    except Exception as exc: raise SystemExit('Docker save manifest.json 缺失: %s' % exc)
+manifest = json.loads(raw)
+if not isinstance(manifest, list) or len(manifest) != 1 or not isinstance(manifest[0], dict):
+    raise SystemExit('Docker save 必须包含单一 manifest')
+tags = manifest[0].get('RepoTags')
+expected = sys.argv[2]
+if tags != [expected]:
+    raise SystemExit('RepoTags 不匹配: expected=%r actual=%r' % (expected, tags))
+print('REPO_TAGS_OK=' + expected)
+`, artifact.imageTar, artifact.imageRef]);
+  if (archiveTags.status !== 0) die('Docker 归档 RepoTags 校验失败', (archiveTags.stderr || archiveTags.stdout || '').slice(-3000));
+  const archiveCheck = run('python3', [archiveValidator, artifact.imageTar, '--label', `org.opencontainers.image.revision=${artifact.sourceCommit}`]);
+  if (archiveCheck.status !== 0) die('Docker 镜像归档校验失败', (archiveCheck.stderr || archiveCheck.stdout || '').slice(-3000));
+  const capacity = ssh(`df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {printf "%.0f\\n", $4 * 1024}'`);
   const freeBytes = Number((capacity.stdout || '').trim());
   if (!Number.isSafeInteger(freeBytes)) die('生产空间预检失败', capacity.stderr || capacity.stdout || 'df 无法读取可用空间');
   try { validateCapacity({ freeBytes, archiveBytes }); } catch (error) { die('生产空间预检失败', error.message); }
@@ -197,10 +219,6 @@ function uploadPreparedImage(artifact) {
   if (synced.status !== 0) die('服务端镜像传输失败', (synced.stderr || '').slice(-2000));
   const expectedIid = readFileSync(artifact.imageIid, 'utf8').trim();
   if (!/^sha256:[0-9a-f]{64}$/.test(expectedIid)) die('镜像配置摘要无效', expectedIid);
-  const archiveValidator = process.env.HEYTA_DOCKER_ARCHIVE || resolve(dirname(findRemoteRunner()), 'docker_archive.py');
-  if (!existsSync(archiveValidator)) die('共享 docker_archive.py 缺失', archiveValidator);
-  const archiveCheck = run('python3', [archiveValidator, artifact.imageTar, '--label', `org.opencontainers.image.revision=${artifact.sourceCommit}`]);
-  if (archiveCheck.status !== 0) die('Docker 镜像归档校验失败', (archiveCheck.stderr || archiveCheck.stdout || '').slice(-3000));
   const loaded = ssh(`set -eu
 docker load --input ${shQuote(destination)} >/tmp/heyta-load.$$
 test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(expectedIid)}
@@ -212,16 +230,15 @@ echo IMAGE_LOADED`);
   return { ...artifact, expectedIid, archiveBytes };
 }
 
-function applyPreparedImage(artifact) {
-  if (!/^sha256:[0-9a-f]{64}$/.test(EXPECTED_CURRENT_IMAGE || '')) die('onlyapply 缺少现网 CAS', '--expected-current-image 必须传当前 supersync 容器的完整 image digest。');
+function renderApplyCommand(artifact, expectedCurrentImage = EXPECTED_CURRENT_IMAGE) {
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
   const rollbackTag = `supersync:heyta-rollback-${stamp}-${randomUUID().replaceAll('-', '').slice(0, 12)}`;
-  const command = `set -eu
+  return `set -eu
 LOCK=/var/lock/heyta-release.lock; mkdir -p /var/lock; exec 9>"$LOCK"
 flock -n 9 || { echo RELEASE_BUSY; exit 42; }
 CURRENT=$(docker inspect -f '{{.Image}}' ${shQuote(CONTAINER_NAME)} 2>/dev/null || true)
-[ "$CURRENT" = ${shQuote(EXPECTED_CURRENT_IMAGE)} ] || { echo "CURRENT_CAS_MISMATCH=$CURRENT"; exit 43; }
-FREE=$(df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {print $4 * 1024}')
+[ "$CURRENT" = ${shQuote(expectedCurrentImage)} ] || { echo "CURRENT_CAS_MISMATCH=$CURRENT"; exit 43; }
+FREE=$(df -Pk ${shQuote(DEPLOY_DIR)} | awk 'NR==2 {printf "%.0f\\n", $4 * 1024}')
 [ "$FREE" -ge ${MIN_PRODUCTION_FREE_BYTES + Math.ceil((artifact.archiveBytes || 0) * 2)} ] || { echo "CAPACITY_PEAK_FAIL=$FREE"; exit 44; }
 test "$(docker image inspect -f '{{.Id}}' ${shQuote(artifact.imageRef)})" = ${shQuote(artifact.expectedIid)}
 ROLLBACK_TAG=${shQuote(rollbackTag)}; docker tag "$CURRENT" "$ROLLBACK_TAG"
@@ -250,6 +267,11 @@ for i in $(seq 1 20); do CODE=$(curl -sS -o /dev/null -w '%{http_code}' --max-ti
 if [ "${'$'}{CODE:-}" != 200 ]; then rollback; ROLLBACK_RC=$?; [ "$ROLLBACK_RC" -eq 0 ] || exit "$ROLLBACK_RC"; exit 46; fi
 set -e; docker tag ${shQuote(artifact.imageRef)} ${shQuote(IMAGE_NAME)}
 echo RELEASE_APPLIED image=${artifact.imageRef} rollback=${'$'}ROLLBACK_TAG health=200`;
+}
+
+function applyPreparedImage(artifact) {
+  if (!/^sha256:[0-9a-f]{64}$/.test(EXPECTED_CURRENT_IMAGE || '')) die('onlyapply 缺少现网 CAS', '--expected-current-image 必须传当前 supersync 容器的完整 image digest。');
+  const command = renderApplyCommand(artifact);
   const result = ssh(command);
   console.log((result.stdout || '').trim().split('\n').map((line) => `   ${line}`).join('\n'));
   if (result.status !== 0) die('onlyapply 发布失败', '已尝试按锁、CAS、迁移、健康检查顺序执行；若看到 ROLLBACK_DONE，旧容器已恢复。', result.stderr || result.stdout);
@@ -283,6 +305,15 @@ const IMAGE_NAME = IS_STAGING ? 'supersync:staging' : 'supersync:local';
 const ROLLBACK_REPO = IS_STAGING ? 'supersync-staging' : 'supersync';
 const COMPOSE_ENV_FILE = IS_STAGING ? '.env.staging' : '';
 const MANAGED_ARTIFACT_ROOT = resolve(REPO, '..', '.remote-build-artifacts', 'heyta-server-image');
+
+if (process.env.HEYTA_TEST_RENDER_APPLY === '1') {
+  console.log(renderApplyCommand({
+    imageRef: 'supersync:heyta-' + 'a'.repeat(64),
+    expectedIid: 'sha256:' + 'b'.repeat(64),
+    archiveBytes: 1024,
+  }, 'sha256:' + 'c'.repeat(64)));
+  process.exit(0);
+}
 
 /**
  * 沙箱轮次保留数（含本趟）。旧轮次每轮约 530 MB，此前无人清理 ⇒ 2026-10-31 实测
