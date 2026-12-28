@@ -124,6 +124,10 @@ jobs:
       - name: 门禁
         run: pnpm check
 
+      # Vitest 使用 ESM，无法发现 CommonJS 编译后先读变量再 require 的启动错误。
+      - name: 验证构建后的入站票据模块能加载
+        run: node -e "require('./server/dist/src/automation/entitlement-ticket.js')"
+
       - name: 全量测试
         run: pnpm test
 
