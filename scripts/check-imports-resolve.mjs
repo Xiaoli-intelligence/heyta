@@ -22,6 +22,8 @@
  * 默认 `--tree HEAD`。工作树上这题**没有意义**：并行会话的在飞改动本来就会让
  * "引用了还没提交的实现"到处成立，那不该红，也不是这枚尺要抓的东西。
  *
+ * CI 在安装项目依赖前检查检出的 HEAD，包含源码与测试。
+ *
  * ## 用法
  *
  *   node scripts/check-imports-resolve.mjs                    # 审 HEAD
@@ -36,10 +38,7 @@
  *   **判据字符串里的 `from '…'`（期望绿）**、真 import 但行尾注释带撇号 / 带 URL（期望仍红）。
  */
 import { execFileSync } from 'node:child_process';
-import { dirname, join, posix } from 'node:path';
-
-const git = (args, cwd) =>
-  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 1 << 28, cwd }).trim();
+import { posix } from 'node:path';
 
 /** 只扫产品与服务的源码目录；`e2e` / `research` / `docs` 不是打包输入。 */
 const SOURCE_DIRS = ['packages', 'apps', 'server'];
@@ -48,6 +47,10 @@ const SOURCE_EXT = /\.(ts|tsx|mts|cts|js|mjs|cjs)$/;
 const SKIP = /(^|\/)(node_modules|dist|build|\.build|Pods|DerivedData|generated|__snapshots__)(\/|$)/;
 /** 测试文件：不是构建输入，但"测试 import 了没入库的主体"= `pnpm -r test` 必红，是同型的第二种病。 */
 const TESTISH = /(^|\/)(tests?|__tests__)\//;
+
+const isSource = (file, sourcesOnly) =>
+  SOURCE_DIRS.some((d) => file.startsWith(d + '/')) && SOURCE_EXT.test(file) &&
+  !SKIP.test(file) && !(sourcesOnly && TESTISH.test(file));
 
 const SPEC_RE = /(?:from|import|require)\s*\(?\s*['"](\.[^'"]+)['"]/g;
 
@@ -98,7 +101,8 @@ const insideString = (linePrefix) => {
 };
 
 const resolveCandidates = (fromFile, spec) => {
-  const base = posix.join(posix.dirname(fromFile), spec);
+  // 资源查询参数选择加载方式，提交树里仍须存在对应文件。
+  const base = posix.join(posix.dirname(fromFile), spec.split(/[?#]/, 1)[0]);
   const noExt = base.replace(/\.(js|mjs|cjs)$/, '');
   const out = [
     base,
@@ -127,9 +131,7 @@ const findViolations = ({ listFiles, readFile, label, sourcesOnly = false }) => 
   const present = new Set(listFiles());
   const violations = [];
   for (const file of present) {
-    if (!SOURCE_DIRS.some((d) => file.startsWith(`${d}/`))) continue;
-    if (!SOURCE_EXT.test(file) || SKIP.test(file)) continue;
-    if (sourcesOnly && TESTISH.test(file)) continue;
+    if (!isSource(file, sourcesOnly)) continue;
     const text = readFile(file);
     if (text === undefined) continue;
     const code = stripComments(text);
@@ -150,19 +152,39 @@ const findViolations = ({ listFiles, readFile, label, sourcesOnly = false }) => 
   return violations;
 };
 
-const fromGit = (tree, sourcesOnly) =>
-  findViolations({
-    label: tree,
-    sourcesOnly,
-    listFiles: () => git(['ls-tree', '-r', '--name-only', tree]).split('\n'),
-    readFile: (p) => {
-      try {
-        return git(['show', `${tree}:${p}`]);
-      } catch {
-        return undefined;
-      }
-    },
+// 一次取目录，一次按对象 ID 批读源码。文件名可以含空格、中文、制表符或换行。
+const fromGit = (tree, sourcesOnly) => {
+  const maxBuffer = 1 << 28;
+  const listing = execFileSync('git', ['ls-tree', '-r', '-z', '--end-of-options', tree], { encoding: 'utf8', maxBuffer });
+  const files = new Map();
+  for (const entry of listing.split('\0')) {
+    if (!entry) continue;
+    const tab = entry.indexOf('\t');
+    const [, type, oid] = entry.slice(0, tab).split(' ');
+    if (type === 'blob') files.set(entry.slice(tab + 1), oid);
+  }
+  const sources = [...files.keys()].filter((file) => isSource(file, sourcesOnly));
+  const data = execFileSync('git', ['cat-file', '--batch'], {
+    input: sources.map((file) => files.get(file) + '\n').join(''), maxBuffer,
   });
+  let offset = 0;
+  const contents = new Map();
+  for (const file of sources) {
+    const end = data.indexOf(10, offset);
+    const [oid, type, size] = data.toString('ascii', offset, end).split(' ');
+    const next = end + 1 + Number(size);
+    if (oid !== files.get(file) || type !== 'blob' || data[next] !== 10) {
+      throw new Error('无法读取提交中的源码 ' + file);
+    }
+    contents.set(file, data.subarray(end + 1, next));
+    offset = next + 1;
+  }
+  return findViolations({
+    label: tree, sourcesOnly,
+    listFiles: () => files.keys(),
+    readFile: (file) => contents.get(file).toString('utf8'),
+  });
+};
 
 const report = (violations, out = console) => {
   if (violations.length === 0) {
@@ -194,6 +216,13 @@ const selfTest = () => {
     return ok;
   };
   let allOk = true;
+  allOk = arm('资源查询参数指向已提交文件', {
+    'apps/a/main.ts': "import icon from './a.svg?url'; import raw from './a.svg?raw';",
+    'apps/a/a.svg': '<svg/>',
+  }, false) && allOk;
+  allOk = arm('资源查询参数不能掩盖缺失文件', {
+    'apps/a/main.ts': "import icon from './missing.svg?url';",
+  }, true) && allOk;
   allOk = arm(
     'untracked-target（引用了树里没有的实现文件）',
     {

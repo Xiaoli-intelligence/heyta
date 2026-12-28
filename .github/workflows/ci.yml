@@ -88,6 +88,9 @@ jobs:
           node-version: '24'
           cache: pnpm
 
+      - name: 检查提交中的相对导入
+        run: node scripts/check-imports-resolve.mjs
+
       - name: 按 lockfile 严格安装
         run: pnpm install --frozen-lockfile
 
