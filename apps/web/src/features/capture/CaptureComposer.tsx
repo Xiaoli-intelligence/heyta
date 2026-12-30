@@ -107,6 +107,8 @@ import { remainingText } from '../../lib/due-display.js';
  * 留着它们等于留一条"配置了但没人读"的路 —— 那正是本仓库最忌讳的形状。
  */
 export interface CaptureComposerProps {
+  captureScope?: string | undefined;
+  capturePermission?: { scope: string; label: string; choose: (allow: boolean) => void } | undefined;
   askAssistant?: ((input: string) => Promise<string | undefined>) | undefined;
   /**
    * 这一条新任务要落进哪个**清单**。没有就是收集箱（`addTask` 不带 `projectId`）。
@@ -183,6 +185,9 @@ export function CaptureComposer(props: CaptureComposerProps): React.JSX.Element 
    */
   const labels = useMemo<CaptureComposerLabels>(
     () => ({
+      disclose: (service) => t('web.capture.disclose', { service }),
+      allow: t('web.capture.allow'),
+      local: t('web.capture.local'),
       before: (date) => t('web.capture.before', { date }),
       suggestion: (span, title) => t('common.ai.generatedLabel') + ' · ' + t('web.capture.apply', { span, title }),
       keep: t('web.capture.keep'),
@@ -375,6 +380,8 @@ export function CaptureComposer(props: CaptureComposerProps): React.JSX.Element 
         作用域属性只会让下一个读代码的人以为这里还在收图。
       */}
       <SharedCaptureComposer
+        captureScope={props.captureScope}
+        capturePermission={props.capturePermission}
         askAssistant={props.askAssistant}
         labels={labels}
         onSubmit={onSubmit}

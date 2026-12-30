@@ -2971,7 +2971,7 @@ export const zhCN = {
   'web.ai.settings.remote.lead': '远端端点能看到你的任务内容明文。这条路径',
   'web.ai.settings.remote.strong': '不受端到端加密保护',
   'web.ai.settings.remote.tail': '，与任务同步是不同的通道。每个功能需要单独授权。',
-  'web.ai.settings.supply.title': '这些请求发给谁',
+  'web.ai.settings.supply.title': 'AI 服务',
   'web.ai.settings.supply.own': '自定义服务',
   'web.ai.settings.supply.managed': 'heyta 托管（需订阅）',
   'web.ai.settings.supply.note': '托管档的地址来自你在「同步」里填的服务器 —— 换服务器，这一档跟着换，不用在这里改。⚠️ 走托管时你的任务内容会在我们的服务器上解开明文再送模型（端到端加密不覆盖这条路）；我自己的端点则完全不经过我们。',
@@ -3553,9 +3553,12 @@ export const zhCN = {
     也明示了它），而移动端那条 `mobile.capture.placeholder` 从来不写这句话 ——
     去掉之后两端口径也一致了。
   */
-  'web.capture.auto': '复杂任务自动识别（本次会话）',
-  'web.capture.disclose': '停顿后将复杂草稿和当天日期发送给 {service}，包括尚未提交的文字。可能消耗模型额度。',
-  'web.capture.unavailable': '先登录并授权云端助手，再开启自动识别。',
+  'web.capture.auto': '复杂任务用云端识别时间',
+  'web.capture.disclose': '允许 {service} 识别复杂任务的时间？会发送未提交的标题和当天日期，可能消耗 AI 额度。',
+  'web.capture.unavailable': '离线时在本机识别。登录后，首次使用云端识别时会询问你。',
+  'web.capture.allow': '允许并记住',
+  'web.capture.local': '仅在本机识别',
+  'web.capture.hosted': '登录后即可使用托管服务，无需配置密钥。',
   'web.capture.before': '{date}前',
   'web.capture.apply': '采用 {span} · {title}',
   'web.capture.keep': '保留原文',

@@ -85,6 +85,10 @@ import {
   type ProjectActions,
   type TaskActions,
 } from '@heyta/app-host';
+import { privacyConsent, subscribePrivacyConsent } from '../privacy/consent-gate';
+import { captureBinding, createAssistantHistoryAccountResolver, createManagedTransport } from '@heyta/app-host';
+import { withManagedEndpoint } from '@heyta/ai';
+import { aiSecrets, getAiSettings, saveAiSettings, useAiSettings } from '../ai/settings-store';
 import { readSyncConfig } from '../sync/config';
 import { useToday } from '../lib/use-today';
 // 🔴 日期措辞已上移到共享层（见 `lib/date.ts` 文件头）：日历要在四端共用。
@@ -180,6 +184,12 @@ const staticStyles = StyleSheet.create({
   flexEnd: { flex: 1, justifyContent: 'flex-end' },
 });
 
+const resolveCaptureAccount = createAssistantHistoryAccountResolver();
+const captureTransport = createManagedTransport({
+  getServerUrl: () => readSyncConfig()?.serverUrl,
+  getToken: async () => readSyncConfig()?.token,
+});
+
 function Composer({
   visible,
   onClose,
@@ -197,6 +207,18 @@ function Composer({
   const tokens = useTokens();
   const { t } = useI18n();
   const labels = useCaptureLabels();
+  const ai = useAiSettings();
+  useMobileSync();
+  const config = readSyncConfig();
+  const networkAllowed = React.useSyncExternalStore(subscribePrivacyConsent, () => privacyConsent.networkAllowed());
+  const account = networkAllowed ? resolveCaptureAccount(config) : null;
+  const serverUrl = config?.serverUrl;
+  const captureProps = useMemo(() => captureBinding({
+    account, routing: withManagedEndpoint(ai.routing, serverUrl), consents: ai.consents, capture: ai.capture,
+  }, { secretStore: aiSecrets, managedTransport: captureTransport },
+  () => privacyConsent.networkAllowed() && resolveCaptureAccount(readSyncConfig()) === account && getAiSettings() === ai,
+  capture => { saveAiSettings({ ...getAiSettings(), capture }); }),
+  [account, serverUrl, ai]);
   const projectLabels = useCaptureProjectLabels();
   /**
    * 底部面板的标题要说**正在给哪句话**选截止日期（这一层是模态，起来之后收集框那一行
@@ -332,6 +354,7 @@ function Composer({
                 shown. Otherwise its keyboard can appear before the parent
                 KeyboardAvoidingView has subscribed or measured its frame. */}
             {presented ? <CaptureComposer
+              {...captureProps}
               labels={labels}
               onSubmit={submit}
               autoFocus

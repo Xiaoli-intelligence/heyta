@@ -124,6 +124,9 @@ import {
  * 空输入框上挂一句"还没有识别结果"是在制造视觉噪音。
  */
 export interface CaptureComposerLabels {
+  readonly disclose?: (service: string) => string;
+  readonly allow?: string;
+  readonly local?: string;
   readonly before?: (date: string) => string;
   readonly suggestion?: (span: string, title: string) => string;
   readonly keep?: string;
@@ -217,6 +220,8 @@ export interface CaptureTagOption {
 const REMINDER_OFFSET_OPTIONS = [0, 5 * 60_000, 30 * 60_000, 60 * 60_000, 24 * 60 * 60_000] as const;
 
 export interface CaptureComposerProps {
+  readonly captureScope?: string | undefined;
+  readonly capturePermission?: { scope: string; label: string; choose: (allow: boolean) => void } | undefined;
   readonly askAssistant?: ((input: string) => Promise<string | undefined>) | undefined;
   readonly labels: CaptureComposerLabels;
   /** 提交。字段已换算成 `Task` 约定（`dueDate` = epoch ms）。 */
@@ -521,6 +526,8 @@ function makeStyles(tokens: HeytaNativeTokens) {
 
 export function CaptureComposer({
   askAssistant,
+  captureScope,
+  capturePermission,
   labels,
   onSubmit,
   anchorDate,
@@ -545,7 +552,8 @@ export function CaptureComposer({
 
   const [draft, setDraft] = useState('');
   // 只处理本次授权后新输入的草稿。切换账号、服务或撤销授权不会重发旧文字。
-  const draftService = useRef<typeof askAssistant>(undefined);
+  const serviceKey = capturePermission?.scope ?? captureScope ?? askAssistant;
+  const draftService = useRef<typeof serviceKey>(undefined);
   const [focused, setFocused] = useState(false);
   /** 第二行。只在 `descriptionInput` 时被渲染与提交，否则恒为空串。 */
   const [descriptionDraft, setDescriptionDraft] = useState('');
@@ -623,8 +631,13 @@ export function CaptureComposer({
     parsed: typeof local.parsed;
     accepted: boolean;
   }>();
+  const [prompt, setPrompt] = useState<typeof local>();
   useEffect(() => {
-    if (!local.ask || !askAssistant || override || draftService.current !== askAssistant) return;
+    if (!local.ask || !serviceKey || override || draftService.current !== serviceKey) return;
+    if (!askAssistant) {
+      const delay = setTimeout(() => setPrompt(local), 900);
+      return () => clearTimeout(delay);
+    }
     let current = true;
     const timer = setTimeout(() => {
       void askAssistant(draft).then(response => {
@@ -639,7 +652,7 @@ export function CaptureComposer({
       current = false;
       clearTimeout(timer);
     };
-  }, [askAssistant, draft, local, now, override]);
+  }, [askAssistant, draft, local, now, override, serviceKey]);
   const active = proposal?.source === local && proposal.service === askAssistant ? proposal : undefined;
   const proposed = active?.parsed;
   const suggestionText = proposed && labels.suggestion ? labels.suggestion([
@@ -743,7 +756,7 @@ export function CaptureComposer({
 
   /** 输入变了，旧的忽略清单可能已经指向不存在的文字 —— 清掉以免残留状态。 */
   function onDraftChange(value: string): void {
-    if (!draft || !value) draftService.current = askAssistant;
+    if (!draft || !value) draftService.current = serviceKey;
     setDraft(value);
     if (shouldResetCaptureIgnore(ignored)) setIgnored([]);
     setProposal(undefined);
@@ -927,6 +940,22 @@ export function CaptureComposer({
         </Pressable>
       </View>
 
+      {capturePermission && prompt === local && draftService.current === serviceKey && !override &&
+        labels.disclose && labels.allow && labels.local ? (
+          <View testID="capture-permission">
+            <Text style={[text.caption, styles.projectChipText]}>{labels.disclose(capturePermission.label)}</Text>
+            <View style={styles.chips}>
+              <Pressable style={styles.suggestion} accessibilityRole="button" testID="capture-allow"
+                onPress={() => capturePermission.choose(true)}>
+                <Text style={[text['body-sm'], styles.capsuleText]}>{labels.allow}</Text>
+              </Pressable>
+              <Pressable style={styles.suggestion} accessibilityRole="button" testID="capture-local"
+                onPress={() => capturePermission.choose(false)}>
+                <Text style={[text['body-sm'], styles.projectChipText]}>{labels.local}</Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : null}
       {active && !override && suggestionText && labels.keep ? (
         <View style={styles.chips} testID="capture-proposal">
           {!active.accepted && (

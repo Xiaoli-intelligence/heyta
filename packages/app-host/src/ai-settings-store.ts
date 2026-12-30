@@ -51,6 +51,8 @@ import { DEFAULT_LOCAL_API_CONFIG, type LocalApiConfig } from '@heyta/local-api'
 
 /** 一份 AI 设置。⚠️ 这里**没有**任何密钥字段（见文件头）。 */
 export interface AiSettingsState {
+  /** 缺省开启。授权单独绑定账号与服务，不继承助手的工具权限。 */
+  capture?: { enabled: boolean; approvedScope?: string };
   routing: AiRoutingConfig;
   localApi: LocalApiConfig;
   consents: readonly EgressConsent[];
@@ -202,6 +204,13 @@ export function parseAiSettingsState(raw: string | undefined): AiSettingsState {
 
   return {
     routing: sanitizeRouting(candidate.routing, fallback.routing),
+    ...(candidate.capture === undefined ? {} : {
+      capture: {
+        enabled: candidate.capture?.enabled === true,
+        ...(candidate.capture?.enabled === true && typeof candidate.capture.approvedScope === 'string'
+          ? { approvedScope: candidate.capture.approvedScope } : {}),
+      },
+    }),
     localApi: sanitizeLocalApi(candidate.localApi, fallback.localApi),
     consents: Array.isArray(candidate.consents) ? candidate.consents : [],
     memoryEnabled: candidate.memoryEnabled === true,

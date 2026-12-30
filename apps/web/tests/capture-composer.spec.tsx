@@ -1143,3 +1143,26 @@ it('新开授权不发送旧草稿，切换服务不继承旧授权', async () =
   expect(ask).not.toHaveBeenCalled();
   expect(other).not.toHaveBeenCalled();
 });
+
+it('第一次复杂输入就地授权，无需重新输入，后续草稿自动识别', async () => {
+  const el = render();
+  const ask = vi.fn(async () => '{}');
+  const permission = { label: 'heyta', scope: 'one', choose: vi.fn() };
+  act(() => root!.render(<CaptureComposer capturePermission={permission} />));
+  type(el, '今天寄样');
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(el.querySelector('[data-testid="capture-permission"]')).toBeNull();
+  type(el, '核对明天的寄样清单');
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(el.querySelector('[data-testid="capture-permission"]')?.textContent).toContain('heyta');
+  act(() => el.querySelector<HTMLElement>('[data-testid="capture-allow"]')!.click());
+  expect(permission.choose).toHaveBeenCalledWith(true);
+  act(() => root!.render(<CaptureComposer captureScope="one" askAssistant={ask} />));
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(ask).toHaveBeenCalledExactlyOnceWith('核对明天的寄样清单');
+  act(() => pressEnter(el));
+  type(el, '请阿宁后天确认数量');
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(ask).toHaveBeenCalledTimes(2);
+  expect(el.querySelector('[data-testid="capture-permission"]')).toBeNull();
+});

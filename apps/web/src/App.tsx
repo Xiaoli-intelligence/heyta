@@ -164,6 +164,7 @@ import { loadSavedFilters, savedFilterNameOf } from './features/tasks/saved-filt
 import { CaptureComposer } from './features/capture/CaptureComposer.js';
 import { useProjectStore } from './features/projects/store.js';
 import { ConflictDialog } from './features/sync/ConflictDialog.js';
+import { useNetworkAllowed } from './features/privacy/use-network-allowed.js';
 import { PrivacyConsentSheet } from './features/privacy/PrivacyConsentSheet.js';
 import { LegalReconfirmSheet } from './features/legal-recheck/LegalReconfirmSheet.js';
 import { WelcomeTour, type TourView } from './features/onboarding/WelcomeTour.js';
@@ -253,7 +254,7 @@ import { ReminderBadge } from './features/reminders/ReminderPanel.js';
 import { TimelinePanel } from './features/timeline/TimelinePanel.js';
 import { AssistantPanel } from './features/ai/AssistantPanel.js';
 import { AiSettingsNavigationContext } from './features/ai/ai-settings-navigation.js';
-import { captureService, askCaptureAssistant } from '@heyta/app-host';
+import { captureBinding } from '@heyta/app-host';
 import { webManagedTransport } from './features/ai/managed-transport.js';
 import { currentAccount, PanelEphemeralProvider } from './features/ai/panel-ephemeral.js';
 import type { SettingsTarget } from './features/ai/route-explanation.js';
@@ -1613,24 +1614,26 @@ export function App(): React.JSX.Element {
 
   // 🔴 密钥只在内存里，只活在这个标签页（Web 没有系统钥匙串）
   const [aiSecrets] = useState(createSessionSecretStore);
-  const captureAccount = useSyncStore(() => currentAccount());
+  const networkAllowed = useNetworkAllowed();
+  const currentCaptureAccount = useSyncStore(() => currentAccount());
+  const captureAccount = networkAllowed && !locked ? currentCaptureAccount : null;
   const captureAccess = useMemo(() => ({
-    account: captureAccount, routing: aiRouting, consents: aiSettings.consents,
-  }), [captureAccount, aiRouting, aiSettings.consents]);
-  const service = useMemo(() => captureService(captureAccess), [captureAccess]);
-  const [approval, setApproval] = useState<string>();
-  const enabledScope = service?.scope === approval ? approval : undefined;
-  const liveScope = useRef<string | undefined>(undefined);
+    account: captureAccount, routing: aiRouting, consents: aiSettings.consents, capture: aiSettings.capture,
+  }), [captureAccount, aiRouting, aiSettings.consents, aiSettings.capture]);
+  const liveCapture = useRef<typeof captureAccess | undefined>(undefined);
   useLayoutEffect(() => {
-    liveScope.current = enabledScope;
-    if (!enabledScope) setApproval(undefined);
-    return () => { liveScope.current = undefined; };
-  }, [enabledScope]);
-  const askAssistant = useMemo(() => !enabledScope ? undefined : (value: string) =>
-    askCaptureAssistant(captureAccess, enabledScope, value, {
-      secretStore: aiSecrets, managedTransport: webManagedTransport,
-    }, () => currentAccount() === captureAccount && liveScope.current === enabledScope),
-  [enabledScope, captureAccess, captureAccount, aiSecrets]);
+    liveCapture.current = captureAccess;
+    return () => { liveCapture.current = undefined; };
+  }, [captureAccess]);
+  const captureProps = useMemo(() => captureBinding(captureAccess, {
+    secretStore: aiSecrets, managedTransport: webManagedTransport,
+  }, () => currentAccount() === captureAccount && liveCapture.current === captureAccess, capture => {
+    setAiSettings(previous => {
+      const next = { ...previous, capture };
+      saveAiSettings(next);
+      return next;
+    });
+  }), [captureAccess, captureAccount, aiSecrets]);
 
   /**
    * 自动收集那条 worker 循环挂在**应用级**，不挂在设置面板上。
@@ -4046,9 +4049,9 @@ export function App(): React.JSX.Element {
             （切回来正要重新想的那句话，值不上一个跨视图的全局状态）。
           */}
           {contentView === 'tasks' && !showBoard && (
-            /* 收集框本地解析优先。只有本次会话明确开启后才注入只读的消歧请求。 */
+            /* 收集框本地解析优先。首次发送时就地确认，按账号与服务记住选择。 */
             <CaptureComposer
-              askAssistant={askAssistant}
+              {...captureProps}
               destination={captureDestination}
               anchorDate={captureDateForFilter(store.filter, store.now)}
             />
@@ -4914,11 +4917,6 @@ export function App(): React.JSX.Element {
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-ai'} id="settings-group-ai" aria-label={t('mobile.settings.section.aiOnly')}>
               <AiSettings
                 section="ai"
-                capturePreference={{
-                  service: service?.label,
-                  enabled: !!enabledScope,
-                  change: enabled => setApproval(enabled ? service?.scope : undefined),
-                }}
                 active={activeSettingsSection === 'settings-group-ai'}
                 initial={aiSettings}
                 secrets={aiSecrets}

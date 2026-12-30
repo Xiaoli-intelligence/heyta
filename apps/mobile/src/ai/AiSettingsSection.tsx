@@ -307,6 +307,18 @@ export function AiSettingsSection(): React.JSX.Element {
           }}
         />
         </>}
+        {routing.enabled && <>
+          <Divider />
+          <GateRow
+            label={t('web.capture.auto')}
+            on={settings.capture?.enabled !== false}
+            testID="ai-auto-capture"
+            onToggle={() => {
+              const wrote = saveAiSettings({ ...settings, capture: { enabled: settings.capture?.enabled === false } });
+              setSavedWithoutKey(!wrote);
+            }}
+          />
+        </>}
         <Divider />
         <GateRow
           label={t('web.ai.settings.memory.label')}
@@ -329,8 +341,8 @@ export function AiSettingsSection(): React.JSX.Element {
           }}
         />
         {routing.mode === 'managed' && !managedReady ? (
-          <Text variant="caption" tone="warning">
-            {t('web.ai.settings.supply.managedPending')}
+          <Text variant="caption" tone="subtle">
+            {t('web.capture.hosted')}
           </Text>
         ) : null}
         {usageCopy !== undefined ? (

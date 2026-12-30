@@ -324,7 +324,6 @@ function presetText(
 }
 
 export interface AiSettingsProps {
-  capturePreference?: { service: string | undefined; enabled: boolean; change: (value: boolean) => void };
   /**
    * 本节点当前是否真的显示给用户（设置面板是"全部挂载 + hidden 切换"，不是按需挂载）。
    *
@@ -382,7 +381,6 @@ export interface AiSettingsProps {
 }
 
 export function AiSettings({
-  capturePreference,
   active = true,
   initial,
   secrets,
@@ -397,6 +395,8 @@ export function AiSettings({
   const showLocalApi = section !== 'ai';
   const showInbound = section === 'all';
   const [settings, setSettings] = useState<PersistedAiSettings>(initial);
+  // 快速添加也可写入本机选择。已挂载的设置页必须读到同一份授权。
+  useEffect(() => { setSettings(initial); }, [initial]);
   /**
    * 托管档的用量读数（法务 §5.3 那句承诺）。
    *
@@ -724,22 +724,14 @@ export function AiSettings({
           而不是先打开 AI 才看见它。
           但它与总开关是**两件事** —— 总开关是"要不要用 AI"，
           这个是"用 AI 但要不要让它认识你"。 */}
-      {capturePreference && (
-        <div className="ht-settings__toggle">
-          <div className="ht-settings__row-label">
-            <label className="ht-settings__toggle-label" htmlFor="ai-auto-capture">{t('web.capture.auto')}</label>
-          </div>
-          <span className="ht-settings__switch-cell">
-            <input id="ai-auto-capture" type="checkbox" role="switch" aria-describedby="capture-disclosure"
-              disabled={!capturePreference.service} checked={capturePreference.enabled}
-              onChange={event => capturePreference.change(event.target.checked)} />
-          </span>
-        </div>
-      )}
-      {capturePreference && (
-        <p className="ht-settings__hint" id="capture-disclosure">
-          {capturePreference.service ? t('web.capture.disclose', { service: capturePreference.service }) : t('web.capture.unavailable')}
-        </p>
+      {routing.enabled && (
+        <Toggle
+          id="ai-auto-capture"
+          label={t('web.capture.auto')}
+          tip={t('web.capture.unavailable')}
+          checked={settings.capture?.enabled !== false}
+          onChange={enabled => update({ ...settings, capture: { enabled } })}
+        />
       )}
       <Toggle
         id="ai-memory-enabled"
@@ -803,9 +795,8 @@ export function AiSettings({
             {routing.mode === 'managed' && !managedServerReady && (
               /* 选了托管但**没有可打的服务器** —— 与其让用户按下 AI 再拿一句
                  "AI 不可用"，不如在这里就说清下一步该去哪（「同步」）。 */
-              <p className="ht-settings__danger" role="note" data-testid="ai-supply-managed-pending">
-                <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" />
-                <span>{t('web.ai.settings.supply.managedPending')}</span>
+              <p className="ht-settings__hint" role="note" data-testid="ai-supply-managed-pending">
+                <span>{t('web.capture.hosted')}</span>
               </p>
             )}
 

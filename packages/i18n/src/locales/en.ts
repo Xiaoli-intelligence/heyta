@@ -2772,7 +2772,7 @@ export const en = {
   'web.ai.settings.remote.lead': 'Remote endpoints can see your task content in plaintext. This path is ',
   'web.ai.settings.remote.strong': 'not protected by end-to-end encryption',
   'web.ai.settings.remote.tail': ', and it is a different channel from task sync. Each feature needs separate consent.',
-  'web.ai.settings.supply.title': 'Where these requests go',
+  'web.ai.settings.supply.title': 'AI service',
   'web.ai.settings.supply.own': 'Custom service',
   'web.ai.settings.supply.managed': 'heyta cloud (subscription required)',
   'web.ai.settings.supply.note': 'The hosted option uses the server address you entered under Sync — change the server and this follows, no need to edit it here. ⚠️ On the hosted path your task content is decrypted on our server before it reaches the model (end-to-end encryption does not cover that path); my own endpoint never goes through us.',
@@ -3279,9 +3279,12 @@ export const en = {
   // ── Web · capture composer ────────────────────────────────
   // ✅ The embedded `formatRemainingUntil()` Chinese is gone: the remaining
   // days are now spoken by the shell in the current language (`web.due.*`).
-  'web.capture.auto': 'Interpret complex tasks for this session',
-  'web.capture.disclose': 'After a pause, complex drafts, including unsaved text, and today’s date go to {service}. Model usage may count against your quota.',
-  'web.capture.unavailable': 'Sign in and authorize the cloud assistant first.',
+  'web.capture.auto': 'Use cloud recognition for complex dates',
+  'web.capture.disclose': 'Allow {service} to interpret complex drafts using the unsaved title and today’s date? AI quota may apply.',
+  'web.capture.unavailable': 'Works locally offline. After sign-in, you’ll be asked before cloud recognition first runs.',
+  'web.capture.allow': 'Allow and remember',
+  'web.capture.local': 'Use local only',
+  'web.capture.hosted': 'Sign in to use heyta cloud without an API key.',
   'web.capture.before': 'Before {date}',
   'web.capture.apply': 'Use {span} · {title}',
   'web.capture.keep': 'Keep original',

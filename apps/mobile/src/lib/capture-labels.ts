@@ -52,6 +52,12 @@ import { remainingText } from './due-display';
  */
 export function captureLabels(t: Translate): CaptureComposerLabels {
   return {
+    disclose: (service) => t('web.capture.disclose', { service }),
+    allow: t('web.capture.allow'),
+    local: t('web.capture.local'),
+    before: (date) => t('web.capture.before', { date }),
+    suggestion: (span, title) => t('common.ai.generatedLabel') + ' · ' + t('web.capture.apply', { span, title }),
+    keep: t('web.capture.keep'),
     placeholder: t('mobile.capture.placeholder'),
     descriptionPlaceholder: t('mobile.capture.descriptionPlaceholder'),
     addLabel: t('mobile.capture.addLabel'),
