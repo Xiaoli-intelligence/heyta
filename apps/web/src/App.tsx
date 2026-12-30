@@ -124,6 +124,7 @@ import {
 } from './lib/settings-deep-link.js';
 import { type DueDisplayMode } from './lib/due-display.js';
 import { SavedViews } from './features/tasks/RecordSurface.js';
+import { TaskBoard } from './features/tasks/TaskBoard.js';
 import { TaskPriorityRule } from './features/tasks/TaskPriorityRule.js';
 import { taskFields, visibleTaskFields } from '@heyta/app-host';
 import { TaskRowMeta } from './features/tasks/row-meta.js';
@@ -819,6 +820,7 @@ export function App(): React.JSX.Element {
    * 任务批量选择是一个短暂的视图态：不进 op-log、不跨设备同步。
    * 真正的批量写入由 app-host 生成一条 BATCH op，列表这里只负责选择与反馈。
    */
+  const [boardOpen,setBoardOpen]=useState(false);
   const [viewsOpen, setViewsOpen] = useState(false);
   const [hiddenFields, setHiddenFields] = useState<string[]>(() => {
     try {
@@ -3819,9 +3821,12 @@ export function App(): React.JSX.Element {
                     </MenuItem>
                   ))}
                   <MenuSeparator />
-                  <MenuItem testID="task-views" onSelect={() => setViewsOpen(true)}>
+                  <MenuItem testID="task-views" onSelect={() => {setBoardOpen(false);setViewsOpen(true)}}>
                     {t('web.records.views')}
                   </MenuItem>
+                  {(currentProject || isInboxFilter(store.filter)) && <MenuItem testID="task-board" onSelect={() => {setViewsOpen(false);setBoardOpen(true)}}>
+                    {t('web.records.workspace')}
+                  </MenuItem>}
                   <MenuSection>{t('web.records.fields')}</MenuSection>
                   {taskFields.map(key => (
                     <MenuItem multiple key={key} testID={`task-field-${key}`} checked={shownFields.includes(key)}
@@ -3942,6 +3947,18 @@ export function App(): React.JSX.Element {
           onContextMenu={handleTaskContextMenu}
           onKeyDown={handleTaskRowKeyDown}
         >
+          {contentView === 'tasks' && !bulkSelecting && boardOpen && (currentProject || isInboxFilter(store.filter)) && (
+            <section className="pk-record-tools" aria-label={t('web.records.workspace')}>
+              <div className="pk-record-actions">
+                <strong>{t('web.records.workspace')}</strong>
+                <Button tone="ghost" aria-label={t('web.records.close')} onClick={() => setBoardOpen(false)}
+                  leadingIcon={<X size={ICON_SIZE.sm} aria-hidden="true" />} />
+              </div>
+              <TaskBoard key={JSON.stringify([syncAccountId,projectSortId])} projectId={projectSortId}
+                tasks={visible} sort={effectiveTaskSort} hidden={hiddenFields}
+                apply={(hidden,sort)=>{setTaskFields(hidden);if(sort!==effectiveTaskSort) changeTaskSort(sort)}}/>
+            </section>
+          )}
           {contentView === 'tasks' && !bulkSelecting && viewsOpen && (
             <section className="pk-record-tools" aria-label={t('web.records.views')}>
               <div className="pk-record-actions">
