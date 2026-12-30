@@ -44,9 +44,11 @@ export function TaskRowMeta({
   mode,
   now,
   groupedBy,
+  fields,
   filter,
   day,
 }: {
+  fields?: readonly string[];
   filter?: TaskFilter;
   day?: string;
   groupedBy?: 'priority' | 'project';
@@ -64,14 +66,14 @@ export function TaskRowMeta({
 
   const due = mode === 'countdown' ? dueText(task, mode, now, t) : rowScheduleText(task, now, day);
   const { overdue, urgency } = computeCountdown(task, { now });
-  const priority = groupedBy === 'priority' ? null : priorityBadgeText(task.priority, t);
+  const priority = groupedBy === 'priority' || (fields && !fields.includes('priority')) ? null : priorityBadgeText(task.priority, t);
 
   return (
     <TaskBadges
       testID="task-meta"
-      list={rowShowsProject(task, { filter, column: groupedBy }) ? listNameFor(projects, task.projectId, t('web.organize.inbox')) : null}
+      list={(!fields || fields.includes('projectId')) && rowShowsProject(task, { filter, column: groupedBy }) ? listNameFor(projects, task.projectId, t('web.organize.inbox')) : null}
       due={
-        due === null && !overdue ? null : { text: due ?? '', today: urgency === 'today', overdue }
+        (due === null || (fields && !fields.includes('dueDate'))) && !overdue ? null : { text: due ?? '', today: urgency === 'today', overdue }
       }
       overdueLabel={overdue && mode === 'date' ? t('web.tasks.group.overdue') : undefined}
       priority={

@@ -1,3 +1,4 @@
+import './styles/app/recordLayout.css';
 import { importedAgenda, placeAgenda } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
 /**
@@ -122,6 +123,8 @@ import {
   settingsStandaloneOnLoad,
 } from './lib/settings-deep-link.js';
 import { type DueDisplayMode } from './lib/due-display.js';
+import { TaskPriorityRule } from './features/tasks/TaskPriorityRule.js';
+import { taskFields, visibleTaskFields } from '@heyta/app-host';
 import { TaskRowMeta } from './features/tasks/row-meta.js';
 import { loadDueDisplay, saveDueDisplay } from './features/tasks/due-display-pref.js';
 import { loadTaskSort, saveTaskSort } from './features/tasks/sort-pref.js';
@@ -815,6 +818,13 @@ export function App(): React.JSX.Element {
    * 任务批量选择是一个短暂的视图态：不进 op-log、不跨设备同步。
    * 真正的批量写入由 app-host 生成一条 BATCH op，列表这里只负责选择与反馈。
    */
+  const [hiddenFields, setHiddenFields] = useState<string[]>(() => {
+    try {
+      const value = JSON.parse(localStorage.getItem('heyta.task.hidden') ?? '[]');
+      return Array.isArray(value) ? value.filter((key) => typeof key === 'string') : [];
+    } catch { return []; }
+  });
+  const shownFields = useMemo(() => visibleTaskFields(hiddenFields), [hiddenFields]);
   const [bulkSelecting, setBulkSelecting] = useState(false);
   /**
    * 页头那枚 `⋯`（2026-11-02）。
@@ -837,6 +847,7 @@ export function App(): React.JSX.Element {
   const [selectedTaskIds, setSelectedTaskIds] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const selectedRows = bulkSelecting ? visible.filter(task => selectedTaskIds.has(task.id)) : [];
   const selectedHasRepeat = useMemo(
     () => [...selectedTaskIds].some((id) => store.entities.tasks[id]?.repeatRule !== undefined),
     [selectedTaskIds, store.entities.tasks],
@@ -2175,10 +2186,10 @@ export function App(): React.JSX.Element {
    */
   const renderTaskMeta = useCallback(
     (row: SharedTaskRow): React.ReactNode => (
-      <TaskRowMeta row={row} mode={dueDisplay} now={store.now}
+      <TaskRowMeta row={row} mode={dueDisplay} now={store.now} fields={contentView === 'tasks' ? shownFields : undefined}
         filter={contentView === 'tasks' ? store.filter : undefined} />
     ),
-    [dueDisplay, store.now, contentView, store.filter],
+    [dueDisplay, store.now, contentView, store.filter, shownFields],
   );
 
   /**
@@ -3626,19 +3637,72 @@ export function App(): React.JSX.Element {
               现在非模式态这里什么都没有；进入模式的动作在 `⋯` 里（`task-select-open`）。
             */}
             {contentView === 'tasks' && bulkSelecting ? (
-              <div className="ht-header__bulk" data-testid="bulk-toolbar" role="group" aria-label={t('web.shell.bulk.select')}>
-                <span className="ht-type-caption" role="status">
-                  {t('web.shell.bulk.selected', { count: selectedTaskIds.size })}
-                </span>
-                <Button
-                  tone="ghost"
-                  disabled={selectedTaskIds.size === 0 || selectedHasRepeat}
-                  data-testid="bulk-complete"
-                  aria-describedby={selectedHasRepeat ? 'bulk-repeat-warning' : undefined}
-                  onClick={() => void runBulkAction('complete')}
-                >
-                  {t('web.shell.bulk.complete')}
-                </Button>
+              <div className="pk-record-tools" data-testid="bulk-toolbar" role="group" aria-label={t('web.shell.bulk.select')}>
+                <TaskPriorityRule
+                  rows={selectedRows.length === selectedTaskIds.size ? selectedRows : []}
+                  current={() => selectVisibleTasks(useTaskStore.getState(), syncAccountId).filter(task => selectedTaskIds.has(task.id))}
+                  write={entries => useTaskStore.getState().bulkSetPriorities(entries)}
+                  done={clearBulkSelection} fail={setBulkError}>
+                  {toggle => (
+                    <div className="pk-record-bar">
+                      <span className="ht-type-caption" role="status">
+                        {t('web.shell.bulk.selected', { count: selectedTaskIds.size })}
+                      </span>
+                      <div className="pk-record-actions">
+                        <Button
+                          tone="ghost"
+                          disabled={selectedTaskIds.size === 0 || selectedHasRepeat}
+                          data-testid="bulk-complete" aria-label={t('web.shell.bulk.complete')}
+                          aria-describedby={selectedHasRepeat ? 'bulk-repeat-warning' : undefined}
+                          onClick={() => void runBulkAction('complete')}
+                        >
+                          {t('web.records.complete')}
+                        </Button>
+                        {toggle}
+                        <Select
+                          hideLabel
+                          label={t('web.shell.bulk.move')}
+                          placeholder={t('web.records.move')}
+                          testID="bulk-move"
+                          disabled={selectedTaskIds.size === 0 || bulkMoveNowhere}
+                          value=""
+                          onChange={value => {
+                            if (value) void runBulkAction('move', value === '__inbox__' ? undefined : value);
+                          }}
+                          options={[
+                            { value: '__inbox__', label: t('web.shell.bulk.moveInbox'), disabled: bulkMoveBlocked(undefined) },
+                            ...projects.projects.map(project => {
+                              const disabled = bulkMoveBlocked(project.id);
+                              return {
+                                value: project.id,
+                                label: disabled ? project.name + ' · ' + t('web.organize.moveBlockedShared') : project.name,
+                                disabled,
+                              };
+                            }),
+                          ]}
+                        />
+                        <Button
+                          tone="danger"
+                          disabled={selectedTaskIds.size === 0}
+                          data-testid="bulk-delete" aria-label={t('web.shell.bulk.delete')}
+                          onClick={() => void runBulkAction('delete')}
+                        >
+                          {t('web.records.delete')}
+                        </Button>
+                      </div>
+                      {/* 退出模式：图标而不是又一句文字。模式栏里已经有三个文字按钮了。 */}
+                      <Button
+                        tone="ghost"
+                        data-testid="bulk-exit"
+                        aria-label={t('web.shell.bulk.cancel')}
+                        onClick={() => {
+                          clearBulkSelection();
+                        }}
+                        leadingIcon={<X size={ICON_SIZE.sm} aria-hidden="true" />}
+                      />
+                    </div>
+                  )}
+                </TaskPriorityRule>
                 {selectedHasRepeat ? (
                   <span
                     id="bulk-repeat-warning"
@@ -3649,46 +3713,6 @@ export function App(): React.JSX.Element {
                     {t('web.shell.bulk.repeatNotice')}
                   </span>
                 ) : null}
-                <Select
-                  hideLabel
-                  label={t('web.shell.bulk.move')}
-                  placeholder={t('web.shell.bulk.move')}
-                  testID="bulk-move"
-                  disabled={selectedTaskIds.size === 0 || bulkMoveNowhere}
-                  value=""
-                  onChange={value => {
-                    if (value) void runBulkAction('move', value === '__inbox__' ? undefined : value);
-                  }}
-                  options={[
-                    { value: '__inbox__', label: t('web.shell.bulk.moveInbox'), disabled: bulkMoveBlocked(undefined) },
-                    ...projects.projects.map(project => {
-                      const disabled = bulkMoveBlocked(project.id);
-                      return {
-                        value: project.id,
-                        label: disabled ? project.name + ' · ' + t('web.organize.moveBlockedShared') : project.name,
-                        disabled,
-                      };
-                    }),
-                  ]}
-                />
-                <Button
-                  tone="danger"
-                  disabled={selectedTaskIds.size === 0}
-                  data-testid="bulk-delete"
-                  onClick={() => void runBulkAction('delete')}
-                >
-                  {t('web.shell.bulk.delete')}
-                </Button>
-                {/* 退出模式：图标而不是又一句文字。模式栏里已经有三个文字按钮了。 */}
-                <Button
-                  tone="ghost"
-                  data-testid="bulk-exit"
-                  aria-label={t('web.shell.bulk.cancel')}
-                  onClick={() => {
-                    clearBulkSelection();
-                  }}
-                  leadingIcon={<X size={ICON_SIZE.sm} aria-hidden="true" />}
-                />
               </div>
             ) : null}
             {bulkError === undefined ? null : (
@@ -3786,6 +3810,18 @@ export function App(): React.JSX.Element {
                       onSelect={() => { changeTaskSort(key as TaskSortKey); }}
                     >
                       {t(SORT_LABEL[key])}
+                    </MenuItem>
+                  ))}
+                  <MenuSeparator />
+                  <MenuSection>{t('web.records.fields')}</MenuSection>
+                  {taskFields.map(key => (
+                    <MenuItem multiple key={key} testID={`task-field-${key}`} checked={shownFields.includes(key)}
+                      onSelect={() => {
+                        const next = shownFields.includes(key) ? [...hiddenFields,key] : hiddenFields.filter(k => k !== key);
+                        setHiddenFields(next);
+                        try { localStorage.setItem('heyta.task.hidden', JSON.stringify(next)); } catch { /* session only */ }
+                      }}>
+                      {t(`web.records.${key}`)}
                     </MenuItem>
                   ))}
                   <MenuSeparator />

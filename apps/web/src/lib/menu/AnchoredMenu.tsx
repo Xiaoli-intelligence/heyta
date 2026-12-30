@@ -102,7 +102,7 @@ export function AnchoredMenu({
     triggerRef,
     onClose: () => onClose(),
     focusTrigger: (trigger) => (trigger as HTMLElement | null)?.focus({ preventScroll: true }),
-    itemSelector: '[role="menuitem"],[role="menuitemradio"]',
+    itemSelector: '[role="menuitem"],[role="menuitemradio"],[role="menuitemcheckbox"]',
   });
 
   // 定位：量触发者 → 夹进视口 → 放不下就翻上去。窗口尺寸/滚动变化时重量一次。
@@ -178,6 +178,7 @@ export interface MenuItemProps {
   readonly testID?: string;
   /** 单选型菜单项（排序档位那种）。传了就是 `menuitemradio`。 */
   readonly checked?: boolean;
+  readonly multiple?: boolean;
   readonly danger?: boolean;
   readonly icon?: ReactNode;
   readonly children: ReactNode;
@@ -195,29 +196,30 @@ export function MenuItem({
   disabled = false,
   testID,
   checked,
+  multiple = false,
   danger = false,
   icon,
   children,
 }: MenuItemProps): React.JSX.Element {
   const close = useContext(MenuCloseContext);
-  const isRadio = checked !== undefined;
+  const checkable = checked !== undefined;
   return (
     <button
       type="button"
-      role={isRadio ? 'menuitemradio' : 'menuitem'}
-      aria-checked={isRadio ? checked : undefined}
+      role={checkable ? (multiple ? 'menuitemcheckbox' : 'menuitemradio') : 'menuitem'}
+      aria-checked={checkable ? checked : undefined}
       tabIndex={-1}
       disabled={disabled}
       data-testid={testID}
-      className={`ht-header__menu-item${danger ? ' ht-header__menu-item--danger' : ''}${isRadio ? ' ht-header__menu-item--radio' : ''}`}
+      className={`ht-header__menu-item${danger ? ' ht-header__menu-item--danger' : ''}${checkable ? ' ht-header__menu-item--radio' : ''}`}
       onClick={() => {
         onSelect();
-        close();
+        if (!multiple) close();
       }}
     >
       {icon !== undefined ? <span className="ht-header__menu-icon" aria-hidden="true">{icon}</span> : null}
       <span className="ht-header__menu-label">{children}</span>
-      {isRadio ? (
+      {checkable ? (
         <span className="ht-header__menu-check" aria-hidden="true">
           {checked ? <CheckMark /> : null}
         </span>

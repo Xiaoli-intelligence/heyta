@@ -1553,3 +1553,4 @@ export * from './task-row-context.js';
 
 export * from './task-planning.js';
 export { taskCopyDraft, taskFocusCandidates, taskFocusDecision } from './task-context-commands.js';
+export { taskFields, visibleTaskFields, priorityRule, prepareTaskRule, priorityChoices } from './task-records.js';

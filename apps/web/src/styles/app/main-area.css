@@ -105,21 +105,10 @@
  * 和排序下拉、分享按钮一起把页头塞满，用户在任何时刻都在看一组自己没在用的控件。
  *
  * 为什么是类而不是内联：`check:l4` 的内联棘轮只许降不许升。 */
-.ht-header__bulk {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--ht-space-2);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-/* 批量工具栏是页头动作中的一个可换行单元。让它能收缩到当前主列，
-   内层按钮随后才有机会按触控尺寸换行，而不是把页头撑出视口。 */
-.ht-header__actions > [data-testid="bulk-toolbar"] {
-  min-inline-size: 0;
-  max-inline-size: 100%;
+.ht-header__actions:has(> .pk-record-tools) {
+  flex: 1 0 100%;
+  inline-size: 100%;
+  justify-content: flex-start;
 }
 
 .ht-header__actions > [data-testid="bulk-toolbar"] .hta-select__trigger {

@@ -1,3 +1,4 @@
+import { priorityChoices, priorityRule } from './task-records.js';
 /**
  * AI 优先级排序（功能 ②）
  * ==========================
@@ -89,12 +90,7 @@ export const MAX_REASON_LENGTH = 200;
  * 不另造一套字符串枚举：那会立刻产生"两套优先级、需要一张映射表"的问题，
  * 而映射表一定会漂移。
  */
-export const PRIORITIZE_PRIORITY_VALUES: readonly Priority[] = [
-  Priority.High,
-  Priority.Medium,
-  Priority.Low,
-  Priority.None,
-];
+export const PRIORITIZE_PRIORITY_VALUES = priorityChoices;
 
 /** 一条输入任务。**刻意没有 `note` / `tagIds` / `projectId`。** */
 export interface PrioritizeTaskInput {
@@ -358,6 +354,8 @@ export function parsePrioritizeResult(
 
 /** 声称是优先级建议，但没人确认过。**命名刻意区分于 `AiSuggestion`。** */
 export interface PrioritizeProposal {
+  /** 仅为提议，使用方须按可见编号取回当前任务再预览和确认。 */
+  recordRules?: readonly { id: string; rule: ReturnType<typeof priorityRule> }[];
   suggestions: readonly PrioritizeSuggestion[];
   /** 这份提议来自哪 —— UI 必须标出来（云端 vs 本机）。 */
   destination: string;
@@ -498,6 +496,7 @@ export async function requestPrioritize(
     ok: true,
     proposal: {
       suggestions,
+      recordRules: suggestions.map(({id, priority}) => ({id, rule: priorityRule(priority)})),
       destination: result.suggestion.destination,
       // 如实标记：截断的是**输入**（超过上限的任务根本没发出去）。
       truncated: source.tasks.length > MAX_PRIORITIZE_TASKS,

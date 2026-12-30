@@ -341,8 +341,17 @@ describe('任务列表的排序控件', () => {
       getComputedStyle(row as HTMLElement).backgroundColor,
       '选中的任务行必须有共享层的高亮',
     ).not.toBe('rgba(0, 0, 0, 0)');
-    const complete = [...el.querySelectorAll('button')].find((button) => button.textContent?.includes('批量完成'));
-    expect(complete).toBeDefined();
+    const bar = el.querySelector('.pk-record-bar')!;
+    const toggle = bar.querySelector<HTMLButtonElement>('[data-testid="task-rule"]')!;
+    await act(async () => { toggle.click(); });
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(bar.querySelector('[data-testid="task-rule-editor"]')).toBeNull();
+    expect(el.querySelector('[data-testid="task-rule-editor"]')).not.toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('[data-testid="task-rule-apply"]')!.disabled).toBe(true);
+    expect(bar.querySelector('[data-testid="bulk-exit"]')).not.toBeNull();
+    const complete = bar.querySelector<HTMLButtonElement>('[data-testid="bulk-complete"]');
+    expect(complete?.getAttribute('aria-label')).toBe('批量完成');
+    expect(complete?.textContent).toBe('完成');
     await act(async () => {
       complete?.click();
     });

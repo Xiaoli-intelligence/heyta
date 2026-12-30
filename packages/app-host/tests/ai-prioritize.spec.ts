@@ -590,6 +590,9 @@ describe('🔴🔴 requestPrioritize —— 出境闸门', () => {
     expect(outcome.ok).toBe(true);
     if (outcome.ok) {
       expect(outcome.proposal.suggestions.map((s) => s.id)).toEqual(['t1']);
+      expect(outcome.proposal.recordRules).toEqual([
+        { id: 't1', rule: { v: 1, object: 'task', when: [], set: { priority: Priority.High } } },
+      ]);
     }
   });
 
