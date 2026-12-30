@@ -17,7 +17,7 @@
 
 import { describe, expect, it } from 'vitest';
 
-import { parseCapture, dueDateToEpoch } from '../src/capture.js';
+import { captureProposal, interpretCapture, parseCapture, dueDateToEpoch } from '../src/capture.js';
 import { isAllDayDueMs, localTimeOf, parseLocalTime, timeOfDayMs } from '../src/date.js';
 import {
   SOON_THRESHOLD_DAYS,
@@ -186,8 +186,8 @@ describe('parseCapture —— 裸「N 号」（月内日）', () => {
     const r = parseCapture('5 号之前交', { now: FRIDAY });
     expect(r.dueDate).toBe('2026-10-05');
     expect(r.matches).toHaveLength(1);
-    expect(r.matches[0]!.raw).toBe('5 号');
-    expect(r.title).toBe('之前交');
+    expect(r.matches[0]!.raw).toBe('5 号之前');
+    expect(r.title).toBe('交');
   });
 
   it('🔴 这个日子在本月**不存在**时往后找，而不是夹到月末', () => {
@@ -897,5 +897,38 @@ describe('parseCapture —— 认出来的短语后面紧跟的「的」一起�
     const r = parseCapture('这个不着急', { now: FRIDAY });
     expect(r.priority).toBe(Priority.Low);
     expect(r.title).toBe('这个');
+  });
+});
+
+describe('快速添加按时间归属消歧', () => {
+  it('边界词不截断对象，组合时刻保留日期', () => {
+    const local = (v: string) => interpretCapture(v, [], FRIDAY);
+    expect(local('明天前台交接').parsed.title).toBe('前台交接');
+    expect(local('明天下午三点前寄样。')).toMatchObject({
+      ask: false, parsed: { title: '寄样', deadlineText: '明天下午三点前', dueTime: '15:00' },
+    });
+    expect(local('收好1月3号之前的展品').parsed.dueDate).toBeUndefined();
+    expect(local('1月3号之后才可入场').parsed.dueDate).toBeUndefined();
+    expect(local('核对1月3号的气象记录')).toMatchObject({ ask: true, parsed: { title: '核对1月3号的气象记录' } });
+  });
+  it('开始时间整段撤销', () => {
+    const input = '明天下午三点开始整理样本';
+    const result = interpretCapture(input, [], FRIDAY);
+    expect(result.parsed.starts?.time).toBe('15:00');
+    const reset = interpretCapture(input, result.parsed.matches, FRIDAY);
+    expect(reset.parsed.title).toBe(input);
+    expect(reset.parsed.starts).toBeUndefined();
+    expect(reset.parsed.dueDate).toBeUndefined();
+  });
+  it('未知表达可交由模型提取，不能改标题、伪造片段、覆盖明确日期或写入非法日期', () => {
+    const input = '展会资料等供应商确认后寄出，赶在本季度结束前送达';
+    expect(interpretCapture(input, [], FRIDAY).ask).toBe(true);
+    const data = { span: '赶在本季度结束前', date: '2026-09-30', role: 'before', title: '不要采用' };
+    const proposal = (extra: object) => captureProposal(input, JSON.stringify({ ...data, ...extra }), FRIDAY);
+    expect(proposal({})).toMatchObject({ dueDate: '2026-09-30', title: '展会资料等供应商确认后寄出，送达' });
+    expect(proposal({ span: '月底' })).toBeUndefined();
+    expect(proposal({ date: '2026-09-31' })).toBeUndefined();
+    expect(captureProposal('今天取样', '{"span":"今天","role":"due","date":"2026-10-01"}', FRIDAY)).toBeUndefined();
+    expect(captureProposal('明天确认明天的预约', '{"span":"明天","role":"due"}', FRIDAY)).toBeUndefined();
   });
 });

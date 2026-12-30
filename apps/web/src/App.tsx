@@ -253,7 +253,9 @@ import { ReminderBadge } from './features/reminders/ReminderPanel.js';
 import { TimelinePanel } from './features/timeline/TimelinePanel.js';
 import { AssistantPanel } from './features/ai/AssistantPanel.js';
 import { AiSettingsNavigationContext } from './features/ai/ai-settings-navigation.js';
-import { PanelEphemeralProvider } from './features/ai/panel-ephemeral.js';
+import { captureService, askCaptureAssistant } from '@heyta/app-host';
+import { webManagedTransport } from './features/ai/managed-transport.js';
+import { currentAccount, PanelEphemeralProvider } from './features/ai/panel-ephemeral.js';
 import type { SettingsTarget } from './features/ai/route-explanation.js';
 import { AiSettings } from './features/settings/AiSettings.js';
 import { HelpPanel } from './features/settings/HelpPanel.js';
@@ -1611,6 +1613,24 @@ export function App(): React.JSX.Element {
 
   // 🔴 密钥只在内存里，只活在这个标签页（Web 没有系统钥匙串）
   const [aiSecrets] = useState(createSessionSecretStore);
+  const captureAccount = useSyncStore(() => currentAccount());
+  const captureAccess = useMemo(() => ({
+    account: captureAccount, routing: aiRouting, consents: aiSettings.consents,
+  }), [captureAccount, aiRouting, aiSettings.consents]);
+  const service = useMemo(() => captureService(captureAccess), [captureAccess]);
+  const [approval, setApproval] = useState<string>();
+  const enabledScope = service?.scope === approval ? approval : undefined;
+  const liveScope = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    liveScope.current = enabledScope;
+    if (!enabledScope) setApproval(undefined);
+    return () => { liveScope.current = undefined; };
+  }, [enabledScope]);
+  const askAssistant = useMemo(() => !enabledScope ? undefined : (value: string) =>
+    askCaptureAssistant(captureAccess, enabledScope, value, {
+      secretStore: aiSecrets, managedTransport: webManagedTransport,
+    }, () => currentAccount() === captureAccount && liveScope.current === enabledScope),
+  [enabledScope, captureAccess, captureAccount, aiSecrets]);
 
   /**
    * 自动收集那条 worker 循环挂在**应用级**，不挂在设置面板上。
@@ -4026,19 +4046,9 @@ export function App(): React.JSX.Element {
             （切回来正要重新想的那句话，值不上一个跨视图的全局状态）。
           */}
           {contentView === 'tasks' && !showBoard && (
-            /*
-              🔴 **这里不再有任何 AI 配置**（2026-11 产品裁决）。
-
-              「一句话解析」（AI 捕获）连同它的图片附件一起搬进了右侧助手
-              （`AssistantPanel` 的 `captureTarget` 那段写了理由与判据）。
-              留在这个调用点上的那几个 prop —— routing / consents / secrets /
-              healthSnapshot / preferenceSet / onFeedback / onHealth ——
-              全部随它一起移除：留着它们就是留一条"配置了但没人读"的路。
-
-              于是这个输入框回到滴答那种形状：**你写什么，规则就当场读什么**，
-              底下不再挂任何 AI 按钮。
-            */
+            /* 收集框本地解析优先。只有本次会话明确开启后才注入只读的消歧请求。 */
             <CaptureComposer
+              askAssistant={askAssistant}
               destination={captureDestination}
               anchorDate={captureDateForFilter(store.filter, store.now)}
             />
@@ -4904,6 +4914,11 @@ export function App(): React.JSX.Element {
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-ai'} id="settings-group-ai" aria-label={t('mobile.settings.section.aiOnly')}>
               <AiSettings
                 section="ai"
+                capturePreference={{
+                  service: service?.label,
+                  enabled: !!enabledScope,
+                  change: enabled => setApproval(enabled ? service?.scope : undefined),
+                }}
                 active={activeSettingsSection === 'settings-group-ai'}
                 initial={aiSettings}
                 secrets={aiSecrets}

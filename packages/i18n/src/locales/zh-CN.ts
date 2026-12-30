@@ -3553,6 +3553,12 @@ export const zhCN = {
     也明示了它），而移动端那条 `mobile.capture.placeholder` 从来不写这句话 ——
     去掉之后两端口径也一致了。
   */
+  'web.capture.auto': '复杂任务自动识别（本次会话）',
+  'web.capture.disclose': '停顿后将复杂草稿和当天日期发送给 {service}，包括尚未提交的文字。可能消耗模型额度。',
+  'web.capture.unavailable': '先登录并授权云端助手，再开启自动识别。',
+  'web.capture.before': '{date}前',
+  'web.capture.apply': '采用 {span} · {title}',
+  'web.capture.keep': '保留原文',
   'web.capture.placeholder': '添加任务',
   'web.capture.placeholderTo': '添加任务到「{list}」',
   'web.capture.placeholderToDay': '添加到 {day}',

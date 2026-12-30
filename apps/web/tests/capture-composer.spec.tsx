@@ -537,35 +537,27 @@ describe('CaptureComposer —— 不给外壳那一档：就地展开（移动�
 });
 
 describe('CaptureComposer —— 未被采纳的匹配必须显式标出', () => {
-  it('🔴 两个日期：第二条标成"未采用"，并说明它仍在标题中', () => {
+  it('两个竞争日期都显示未采用，保存完整原句', () => {
     const el = render();
     type(el, '今天 明天 交周报');
-
-    // 生效中的那条由胶囊说；**未采用的那条必须还看得见**，否则用户以为两条都算。
-    const cs = chips(el);
-    expect(cs).toHaveLength(1);
-    const hint = cs[0]!.querySelector('[data-testid="capture-chip-hint"]');
-    expect(hint?.textContent).toContain('未采用');
-    // 而且它没有取消按钮（因为没被采纳，没什么可取消的）
-    expect(cs[0]!.querySelector('[data-testid="capture-chip-toggle"]')).toBeNull();
-    expect(capsuleText(el), '胶囊说的是第一条').toContain('今天');
-
-    // 关键：它确实还在标题里 —— 预览行已被产品负责人否掉，而"这段文字没被吞掉"
-    // 这件事必须继续可验，所以判据落在提交出去的标题上。
-    act(() => {
-      pressEnter(el);
-    });
-    expect(addTask).toHaveBeenCalledWith(expect.stringContaining('明天'), expect.anything());
+    expect(chips(el)).toHaveLength(2);
+    for (const chip of chips(el)) {
+      expect(chip.querySelector('[data-testid="capture-chip-hint"]')?.textContent).toContain('未采用');
+      expect(chip.querySelector('[data-testid="capture-chip-toggle"]')).toBeNull();
+    }
+    expect(capsuleText(el)).toBe('');
+    act(() => pressEnter(el));
+    expect(addTask).toHaveBeenCalledWith('今天 明天 交周报', {});
   });
 
-  it('面板里两条都列出来，生效中的那条才有撤销出口', () => {
+  it('两个竞争日期都供查看，不提供撤销未采纳项的入口', () => {
     const el = render();
     type(el, '今天 明天 交周报');
     const panel = openPanel(el);
     const texts = dueItemTexts(panel).join(' ');
     expect(texts).toContain('今天');
     expect(texts).toContain('明天');
-    expect(dueItemToggles(panel)).toHaveLength(1);
+    expect(dueItemToggles(panel)).toHaveLength(0);
   });
 });
 
@@ -1078,4 +1070,76 @@ describe('🔴 捕获框里没有任何 AI 入口', () => {
     expect(host).not.toMatch(/\brouting\?/u);
     expect(host).not.toMatch(/\bconsents\?/u);
   });
+});
+
+describe('时间边界和可选消歧', () => {
+  it('跨年期限独立于标题，原文保留在备注', () => {
+    const el = render();
+    type(el, '1月3号之前提交软著备案。');
+    expect(capsuleText(el)).toBe('1月3日前');
+    act(() => pressEnter(el));
+    expect(addTask).toHaveBeenCalledWith('提交软著备案', { dueDate: new Date(2027, 0, 3).getTime(), note: '1月3号之前' });
+  });
+  it('撤销完整期限，恢复原句', () => {
+    const el = render();
+    type(el, '1月3号之前提交软著备案。');
+    const panel = openPanel(el);
+    expect(dueItemTexts(panel).join('')).toContain('1月3号之前');
+    act(() => dueItemToggles(panel)[0]!.click());
+    act(() => pressEnter(el));
+    expect(addTask).toHaveBeenCalledWith('1月3号之前提交软著备案。', {});
+  });
+  it('开始时间不产生截止日期', () => {
+    const el = render();
+    type(el, '明天开始编制年报');
+    act(() => pressEnter(el));
+    expect(addTask).toHaveBeenCalledWith('编制年报', { startDate: new Date(2026, 8, 29).getTime() });
+  });
+  it('简单输入不发，复杂输入停顿后只问一次，点选再保存', async () => {
+    const el = render();
+    const ask = vi.fn(async () => '{"role":"due","span":"明天"}');
+    act(() => root!.render(<CaptureComposer askAssistant={ask} />));
+    type(el, '明天取样');
+    await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
+    expect(ask).not.toHaveBeenCalled();
+    type(el, '请小林明天取样');
+    type(el, '请小林明天取样送检');
+    await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(capsuleText(el)).toBe('');
+    const apply = el.querySelector<HTMLElement>('[data-testid="capture-proposal"] [role="button"]')!;
+    act(() => apply.click());
+    expect(capsuleText(el)).toContain('明天');
+    act(() => pressEnter(el));
+    expect(addTask).toHaveBeenCalledWith('请小林取样送检', { dueDate: new Date(2026, 8, 29).getTime() });
+  });
+  it('回车不等云端，旧建议不能修改新任务', async () => {
+    const el = render();
+    let done!: (value: string) => void;
+    const ask = () => new Promise<string>(resolve => { done = resolve; });
+    act(() => root!.render(<CaptureComposer askAssistant={ask} />));
+    type(el, '整理明天的评审材料');
+    await act(async () => { await vi.advanceTimersByTimeAsync(1100); });
+    act(() => pressEnter(el));
+    type(el, '校对摘要');
+    await act(async () => done('{"role":"due","span":"明天"}'));
+    expect(el.querySelector('[data-testid="capture-proposal"]')).toBeNull();
+    expect(addTask).toHaveBeenCalledExactlyOnceWith('整理明天的评审材料', {});
+  });
+});
+
+it('新开授权不发送旧草稿，切换服务不继承旧授权', async () => {
+  const el = render();
+  type(el, '整理明天的评审材料');
+  const ask = vi.fn(async () => undefined);
+  act(() => root!.render(<CaptureComposer askAssistant={ask} />));
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(ask).not.toHaveBeenCalled();
+  type(el, '');
+  type(el, '请小林明天取样');
+  const other = vi.fn(async () => undefined);
+  act(() => root!.render(<CaptureComposer askAssistant={other} />));
+  await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+  expect(ask).not.toHaveBeenCalled();
+  expect(other).not.toHaveBeenCalled();
 });

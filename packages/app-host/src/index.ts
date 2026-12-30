@@ -1556,3 +1556,4 @@ export { taskCopyDraft, taskFocusCandidates, taskFocusDecision } from './task-co
 export { taskFields, visibleTaskFields, priorityRule, prepareTaskRule, priorityChoices } from './task-records.js';
 export * from './product-kit/recordBoard.js';
 export { taskBoard, taskBoardRow, boardIntent, cellsIntent } from './task-board.js';
+export * from './capture-assistant.js';

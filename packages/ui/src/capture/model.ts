@@ -67,7 +67,7 @@ import {
   diffDays,
   dueDateToEpoch,
   localDateTimeToEpoch,
-  parseCapture,
+  interpretCapture,
   today,
   type CaptureExclusion,
   type CaptureField,
@@ -176,7 +176,7 @@ export function parseCaptureDraft(
   exclude: readonly CaptureExclusion[],
   now?: number,
 ): CaptureParse {
-  return parseCapture(input, now === undefined ? { exclude } : { exclude, now });
+  return interpretCapture(input, exclude, now).parsed;
 }
 
 /**
@@ -302,6 +302,7 @@ export function captureDue(
   if (captureOverrideValid(override, signature)) {
     return { date: override.date, time: override.time, source: 'override' };
   }
+  if (parsed.starts) return { date: undefined, time: undefined, source: 'none' };
   if (parsed.dueDate !== undefined) {
     return { date: parsed.dueDate, time: parsed.dueTime, source: 'parsed' };
   }
@@ -396,7 +397,7 @@ export interface CaptureSubmitPlan {
   /**
    * 补充说明（可选）。
    *
-   * 🔴 只在宿主传了 `descriptionInput` 时才会非空 —— 这一行是**挑着给的**：
+   * 🔴 原始期限和用户补充说明共用备注，只有用户补充说明需要 `descriptionInput` —— 这一行是**挑着给的**：
    * 移动端的新建面板是"一屏只干一件事"的弹层，多一行不挤；
    * web 的捕获条内联在列表顶部，多一行会把整个列表往下推。
    * 两端形状不同是**载体的差别**，不是两个产品。
@@ -415,12 +416,8 @@ export interface CaptureSubmitPlan {
   /**
    * 「时间段」的起点（epoch ms，本地零点 + 起点时刻）。
    *
-   * 🔴 与 `Task.startDate` 同约定（ADR-0043）。它和 `durationMinutes` **成对**出现：
-   * 有起点没时长 = 一个点；有时长没起点 = 说不清从哪儿开始。所以二者由
-   * {@link withCaptureRange} 一次性写入，不各自单独拼。
-   *
-   * ⚠️ 这是**可选新增字段**，与 `dueDate` 并列：捕获默认只给 `dueDate`（一个截止时刻），
-   * 只有用户在面板里显式选了「时间段」才会带上这一对。不选时逐字节等价于改动前。
+   * 明确开始时间可独立写入。面板选择时间段时，{@link withCaptureRange}
+   * 同时写入起点和时长，覆盖输入框推导的起点。见 ADR-0043。
    */
   readonly startDate?: number;
   /**
@@ -621,6 +618,9 @@ export function toCaptureSubmitPlan(
   const due = captureDue(parsed, override, anchor, anchorTime);
   return {
     title: parsed.title,
+    ...(parsed.starts && due.source !== 'override'
+      ? { startDate: dueDateToEpoch(parsed.starts.date, parsed.starts.time) } : {}),
+    ...(due.source === 'parsed' && parsed.deadlineText ? { description: parsed.deadlineText } : {}),
     /*
      * 时刻与日期**成对**来自同一次 {@link captureDue} 解析，所以这里不需要
      * 再判"锚点补的日期能不能配解析出的时刻"——`captureDue` 在 `source === 'anchor'`

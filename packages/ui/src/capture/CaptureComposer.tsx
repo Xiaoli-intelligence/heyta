@@ -77,7 +77,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View, type ViewProps } from 'react-native';
 import type { HeytaNativeTokens } from '@heyta/design-system';
-import { dueDateToEpoch, today } from '@heyta/domain';
+import { captureProposal, interpretCapture, dueDateToEpoch, today } from '@heyta/domain';
 import type { CaptureExclusion, LocalDate, LocalTime } from '@heyta/domain';
 import { Calendar, ChevronDown, Plus, RotateCcw, X } from 'lucide';
 import { HeytaIcon } from '../icon/Icon.js';
@@ -99,7 +99,6 @@ import {
   captureSelectedProject,
   clearCaptureDue,
   makeCaptureOverride,
-  parseCaptureDraft,
   shouldResetCaptureIgnore,
   toCaptureChips,
   toCaptureSubmitPlan,
@@ -125,6 +124,9 @@ import {
  * 空输入框上挂一句"还没有识别结果"是在制造视觉噪音。
  */
 export interface CaptureComposerLabels {
+  readonly before?: (date: string) => string;
+  readonly suggestion?: (span: string, title: string) => string;
+  readonly keep?: string;
   readonly placeholder: string;
   /**
    * 第二行的占位（只在 `descriptionInput` 时用）。不给就画空串 ——
@@ -215,6 +217,7 @@ export interface CaptureTagOption {
 const REMINDER_OFFSET_OPTIONS = [0, 5 * 60_000, 30 * 60_000, 60 * 60_000, 24 * 60 * 60_000] as const;
 
 export interface CaptureComposerProps {
+  readonly askAssistant?: ((input: string) => Promise<string | undefined>) | undefined;
   readonly labels: CaptureComposerLabels;
   /** 提交。字段已换算成 `Task` 约定（`dueDate` = epoch ms）。 */
   readonly onSubmit: (plan: CaptureSubmitPlan) => void | Promise<void>;
@@ -396,7 +399,7 @@ function makeStyles(tokens: HeytaNativeTokens) {
       backgroundColor: 'transparent',
     },
     capsuleText: {
-      color: tokens['color.primary'],
+      color: tokens['color.primary-hover'],
     },
     /** 芯片行：可换行，与 web 迁移前的 `flex-wrap` 一致。 */
     chips: {
@@ -425,6 +428,11 @@ function makeStyles(tokens: HeytaNativeTokens) {
       backgroundColor: tokens['color.primary-subtle'],
     },
     /** 标题独占一行，芯片在它下面成组 —— 芯片是换行排的，标题混进去会像第一枚芯片。 */
+    suggestion: {
+      maxWidth: '100%',
+      minHeight: tokens['touch-target.min'],
+      justifyContent: 'center',
+    },
     projectWrap: {
       /** 标签**属于**它下面那一排胶囊 ⇒ 比段落间距更近（§6b 第三条）。 */
       gap: tokens['space.1'],
@@ -512,6 +520,7 @@ function makeStyles(tokens: HeytaNativeTokens) {
 }
 
 export function CaptureComposer({
+  askAssistant,
   labels,
   onSubmit,
   anchorDate,
@@ -535,6 +544,8 @@ export function CaptureComposer({
   const styles = useMemo(() => makeStyles(tokens), [tokens]);
 
   const [draft, setDraft] = useState('');
+  // 只处理本次授权后新输入的草稿。切换账号、服务或撤销授权不会重发旧文字。
+  const draftService = useRef<typeof askAssistant>(undefined);
   const [focused, setFocused] = useState(false);
   /** 第二行。只在 `descriptionInput` 时被渲染与提交，否则恒为空串。 */
   const [descriptionDraft, setDescriptionDraft] = useState('');
@@ -589,6 +600,7 @@ export function CaptureComposer({
   const fillNonce = fillRequest?.nonce;
   useEffect(() => {
     if (fillNonce === undefined || fillRequest === undefined) return;
+    draftService.current = undefined;
     setDraft(fillRequest.text);
     setIgnored([]);
     setOverride(undefined);
@@ -604,7 +616,38 @@ export function CaptureComposer({
    * `now` 不传时每次渲染取一次 —— 与迁移前 `previewNow = Date.now()` 同一行为。
    */
   const renderNow = now ?? Date.now();
-  const parsed = useMemo(() => parseCaptureDraft(draft, ignored, now), [draft, ignored, now]);
+  const local = useMemo(() => interpretCapture(draft, ignored, now), [draft, ignored, now]);
+  const [proposal, setProposal] = useState<{
+    source: typeof local;
+    service: typeof askAssistant;
+    parsed: typeof local.parsed;
+    accepted: boolean;
+  }>();
+  useEffect(() => {
+    if (!local.ask || !askAssistant || override || draftService.current !== askAssistant) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      void askAssistant(draft).then(response => {
+        if (!current || !response) return;
+        const parsed = captureProposal(draft, response, now ?? Date.now());
+        if (parsed && parsed.title !== local.parsed.title) {
+          setProposal({ source: local, service: askAssistant, parsed, accepted: false });
+        }
+      }).catch(() => { /* Optional advice never blocks local capture. */ });
+    }, 900);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [askAssistant, draft, local, now, override]);
+  const active = proposal?.source === local && proposal.service === askAssistant ? proposal : undefined;
+  const proposed = active?.parsed;
+  const suggestionText = proposed && labels.suggestion ? labels.suggestion([
+    proposed.matches.find(m => m.field === 'dueDate')?.raw,
+    proposed.starts?.date ?? proposed.dueDate,
+    proposed.starts?.time ?? proposed.dueTime,
+  ].filter(Boolean).join(' · '), proposed.title) : undefined;
+  const parsed = active?.accepted ? active.parsed : local.parsed;
   const chips = useMemo(() => toCaptureChips(parsed), [parsed]);
   /** 框下方那一行：胶囊已经说出来的那条不在这里说第二遍。 */
   const rowChips = useMemo(() => captureRowChips(parsed), [parsed]);
@@ -616,7 +659,10 @@ export function CaptureComposer({
   const signature = useMemo(() => captureFragmentSignature(parsed), [parsed]);
   const due = useMemo(() => captureDue(parsed, override, anchorDate, anchorTime), [parsed, override, anchorDate, anchorTime]);
   const capsuleKind = captureCapsuleKind(due);
-  const capsuleText = labels.capsule(due, capsuleKind, renderNow);
+  const dateText = labels.capsule(due, capsuleKind, renderNow);
+  const capsuleText = parsed.starts && due.source === 'none' ? parsed.starts.raw
+    : due.source === 'parsed' && parsed.deadlineText
+    ? labels.before?.(dateText) ?? parsed.deadlineText : dateText;
   const canSubmit = captureCanSubmit(parsed);
 
   function submit(): void {
@@ -630,7 +676,7 @@ export function CaptureComposer({
      * 所以它最后拼进 plan，不并进 `draft`。
      * 空串不写（省略与显式空在动作层同一条约定，见 `CaptureSubmitPlan.projectId`）。
      */
-    const trimmedDescription = descriptionDraft.trim();
+    const trimmedDescription = [plan.description, descriptionDraft.trim()].filter(Boolean).join('\n');
     const withDescription =
       trimmedDescription === '' ? plan : { ...plan, description: trimmedDescription };
     const range =
@@ -651,6 +697,7 @@ export function CaptureComposer({
       ),
     );
     setDraft('');
+    setProposal(undefined);
     setDescriptionDraft('');
     setIgnored([]);
     setOverride(undefined);
@@ -675,6 +722,11 @@ export function CaptureComposer({
    * 走的是既有的忽略清单，不是第二套状态。
    */
   function clearDue(): void {
+    if (active?.accepted) {
+      setProposal(undefined);
+      setOverride(undefined);
+      return;
+    }
     const next = clearCaptureDue(parsed, ignored);
     setOverride(next.override);
     setIgnored(next.exclusions);
@@ -682,13 +734,19 @@ export function CaptureComposer({
 
   /** 忽略 / 恢复一条识别。只动"忽略清单"，**绝不动输入框里的字**。 */
   function toggleIgnore(chip: CaptureChip): void {
+    if (active?.accepted && chip.field !== 'priority') {
+      setProposal(undefined);
+      return;
+    }
     setIgnored((list) => toggleCaptureIgnore(list, chip));
   }
 
   /** 输入变了，旧的忽略清单可能已经指向不存在的文字 —— 清掉以免残留状态。 */
   function onDraftChange(value: string): void {
+    if (!draft || !value) draftService.current = askAssistant;
     setDraft(value);
     if (shouldResetCaptureIgnore(ignored)) setIgnored([]);
+    setProposal(undefined);
     // ⚠️ 这里**不**清 `override`：它绑在片段签名上，签名一 mismatch 就自己失效
     //（`captureDue` 里那一处判定）。在这里再清一次就是给同一条规则写第二个出口。
   }
@@ -868,6 +926,21 @@ export function CaptureComposer({
           />
         </Pressable>
       </View>
+
+      {active && !override && suggestionText && labels.keep ? (
+        <View style={styles.chips} testID="capture-proposal">
+          {!active.accepted && (
+            <Pressable style={styles.suggestion} accessibilityRole="button" onPress={() => setProposal({ ...active, accepted: true })}>
+              <Text style={[text.caption, styles.chipValue]}>
+                {suggestionText}
+              </Text>
+            </Pressable>
+          )}
+          <Pressable style={styles.suggestion} accessibilityRole="button" onPress={() => setProposal(undefined)}>
+            <Text style={[text.caption, styles.projectChipText]}>{labels.keep}</Text>
+          </Pressable>
+        </View>
+      ) : null}
 
       {descriptionInput ? (
         <TextInput

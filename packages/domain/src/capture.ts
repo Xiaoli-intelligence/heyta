@@ -98,6 +98,10 @@ export interface CaptureExclusion {
 }
 
 export interface CaptureParse {
+  /** Original temporal boundary, including its operator. */
+  deadlineText?: string;
+  /** An explicit start is independent of the due date. */
+  starts?: { date: LocalDate; time?: LocalTime; raw: string };
   /** 原始输入，**未经任何修改**。 */
   input: string;
   /**
@@ -918,6 +922,19 @@ export function parseCapture(input: string, options: CaptureOptions = {}): Captu
     nonOverlapping.push(c);
   }
 
+  // 方向词只结合紧邻的时间量。按词界区分「前」和「前台」。
+  const deadlines = new Set<Candidate>();
+  for (const c of nonOverlapping) {
+    if (c.field === 'priority') continue;
+    const suffix = input.slice(c.end);
+    const boundary = /^\s*(?:[之以]?前)/u.exec(suffix)?.[0];
+    if (!boundary || !isBoundaryWord(suffix.trimStart(), boundary.trim())) continue;
+    if (nonOverlapping.some(other => other.start >= c.end && other.start < c.end + boundary.length)) continue;
+    c.end += boundary.length;
+    c.raw = input.slice(c.start, c.end);
+    deadlines.add(c);
+  }
+
   // 每个字段只采纳**第一条未被忽略的**匹配。
   // 被忽略（rejected）与"同字段已有更早者"是两件事，必须分开表达：
   //   - rejected  = 用户说"这段字是标题的一部分" → 不采纳，**也不移除**
@@ -984,6 +1001,7 @@ export function parseCapture(input: string, options: CaptureOptions = {}): Captu
   }
   // 合并因移除产生的空白（`明天 开会` → ` 开会` → `开会`）。
   title = title.replace(/\s+/g, ' ').trim();
+  if (matches.some(m => m.applied)) title = title.replace(/。$/u, '').trimEnd();
 
   /**
    * 🔴 日期现在有两个来源，顺序是**显式日期优先**：
@@ -1001,8 +1019,12 @@ export function parseCapture(input: string, options: CaptureOptions = {}): Captu
   const dueTime = firstOfField.get('dueTime')?.dueTime;
   const priority = firstOfField.get('priority')?.priority;
 
+  const bound = [...deadlines].find(c => firstOfField.get(c.field) === c);
+  const day = firstOfField.get('dueDate');
+  const fromDay = day && bound && day.end <= bound.start && !input.slice(day.end, bound.start).trim();
   return {
     input,
+    ...(bound ? { deadlineText: input.slice(fromDay && day ? day.start : bound.start, bound.end) } : {}),
     title,
     ...(dueDate !== undefined ? { dueDate } : {}),
     ...(dueTime !== undefined ? { dueTime } : {}),
@@ -1026,4 +1048,110 @@ export function parseCapture(input: string, options: CaptureOptions = {}): Captu
  */
 export function dueDateToEpoch(date: LocalDate, time?: LocalTime): number {
   return parseLocalDate(date).getTime() + (time === undefined ? 0 : timeOfDayMs(time));
+}
+
+function isBoundaryWord(source: string, word: string): boolean {
+  if (typeof Intl.Segmenter !== 'function') return word.length > 1;
+  return new Intl.Segmenter('zh', { granularity: 'word' }).segment(source).containing(0)?.segment === word;
+}
+
+/** Decide from competing assignments and the location of the temporal phrase.
+ * Keep the low-level parser's candidate list available to the date picker. */
+export function interpretCapture(input: string, exclude: readonly CaptureExclusion[], now?: number): { parsed: CaptureParse; ask: boolean } {
+  const clock = { now: now ?? Date.now() };
+  const parsed = parseCapture(input, { exclude, ...clock });
+  const times = parsed.matches.filter(m => m.field !== 'priority' && !m.rejected);
+  const first = times[0];
+  const last = times[times.length - 1];
+  const competing = new Set(times.map(m => m.field)).size < times.length;
+  const disjoint = times.some((m, i) => i > 0 && input.slice(times[i - 1]!.end, m.start).trim() !== '');
+  const clauses = /[\p{L}\p{N}]\p{P}+\s*\p{L}/u.test(parsed.title);
+  // Even without a local date token, unparsed multi-clause text may contain a constraint.
+  if (!first || !last) {
+    return { parsed, ask: !exclude.length && (clauses || exceedsLocalBudget(parsed.title)) };
+  }
+  const left = input.slice(0, first.start).trim();
+  const right = input.slice(last.end).trim();
+  const embedded = !!left && !!right && !parsed.deadlineText;
+  const lower = /^(?:[之以]?后|开始)/u.exec(right)?.[0];
+  const lowerBound = lower && isBoundaryWord(right, lower);
+  const uncertain = competing || disjoint || embedded || clauses ||
+    (!!parsed.deadlineText && right.startsWith('的'));
+  if (!uncertain && !lowerBound) return { parsed, ask: false };
+  if (!uncertain && lowerBound && lower === '开始' && parsed.dueDate && !left) {
+    const end = input.length - right.length + lower.length;
+    const raw = input.slice(first.start, end);
+    const title = parsed.title.slice(lower.length).trimStart();
+    if (title) {
+      const { dueDate, dueTime, ...base } = parsed;
+      const rejected = exclude.some(e => e.field === first.field && e.raw === raw);
+      const match = { ...first, raw, end, applied: !rejected, rejected };
+      const matches = [match, ...base.matches.filter(m => m.field === 'priority')];
+      if (rejected) return { ask: false, parsed: { ...base, title: input.trim(), matches } };
+      return { ask: false, parsed: { ...base, title, matches,
+        starts: { date: dueDate, ...(dueTime ? { time: dueTime } : {}), raw },
+      } };
+    }
+  }
+  // 无法确定归属时保留原文。竞争的候选仍可查看，但都标为未采用。
+  const safe = parseCapture(input, {
+    exclude: [...exclude, ...times.map(({ raw, field }) => ({ raw, field }))], ...clock,
+  });
+  return { parsed: { ...safe, matches: safe.matches.filter(m => competing || m.field === 'priority')
+    .map(m => m.field === 'priority' ? m : { ...m, rejected: false }) }, ask: !exclude.length && !!parsed.title };
+}
+
+/** Initial fallback threshold for unstructured drafts. Counts word segments, not characters.
+ * It only requests advice and never determines a task field. */
+function exceedsLocalBudget(text: string): boolean {
+  if (typeof Intl.Segmenter !== 'function') return false;
+  let words = 0;
+  for (const part of new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)) {
+    if (part.isWordLike && ++words >= 10) return true;
+  }
+  return false;
+}
+
+/** Only a unique literal span can be proposed. Never accept generated titles or actions. */
+export function captureProposal(input: string, response: string, now: number): CaptureParse | undefined {
+  try {
+    const value: unknown = JSON.parse(response);
+    if (!value || typeof value !== 'object' || !('span' in value) || !('role' in value)) return;
+    const { span, role } = value;
+    if (typeof span !== 'string' || !span.trim() || (role !== 'due' && role !== 'before' && role !== 'start')) return;
+    const start = input.indexOf(span);
+    if (start < 0 || input.lastIndexOf(span) !== start) return;
+    const end = start + span.length;
+    const selected = parseCapture(span, { now });
+    if (selected.matches.some(m => !m.applied || m.field === 'priority')) return;
+    const date = 'date' in value ? value.date : selected.dueDate;
+    if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/u.test(date)) return;
+    parseLocalDate(date);
+    if (selected.dueDate && selected.dueDate !== date) return;
+    if (selected.deadlineText && role !== 'before') return;
+    const time = 'time' in value ? value.time : selected.dueTime;
+    if (time !== undefined && (typeof time !== 'string' || parseLocalTime(time) !== time)) return;
+    if (selected.dueTime && selected.dueTime !== time) return;
+    const original = parseCapture(input, { now });
+    const priority = original.matches.find(m => m.field === 'priority' && m.applied);
+    if (priority && priority.start < end && priority.end > start) return;
+    const temporal: CaptureMatch = {
+      raw: span, start, end, field: 'dueDate', display: date, applied: true, rejected: false,
+      dueDate: date, ...(time ? { dueTime: time } : {}),
+    };
+    const matches = priority ? [priority, temporal].sort((a, b) => a.start - b.start) : [temporal];
+    let title = input;
+    for (const m of matches.slice().reverse()) title = title.slice(0, m.start) + title.slice(m.end);
+    title = title.trim().replace(/。$/u, '').trim();
+    if (!title) return;
+    return { input, title, matches,
+      ...(original.priority === undefined ? {} : { priority: original.priority }),
+      ...(role === 'before' ? { deadlineText: span } : {}),
+      ...(role === 'start'
+        ? { starts: { date, raw: span, ...(time ? { time } : {}) } }
+        : { dueDate: date, ...(time ? { dueTime: time } : {}) }),
+    };
+  } catch {
+    return;
+  }
 }

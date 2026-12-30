@@ -324,6 +324,7 @@ function presetText(
 }
 
 export interface AiSettingsProps {
+  capturePreference?: { service: string | undefined; enabled: boolean; change: (value: boolean) => void };
   /**
    * 本节点当前是否真的显示给用户（设置面板是"全部挂载 + hidden 切换"，不是按需挂载）。
    *
@@ -381,6 +382,7 @@ export interface AiSettingsProps {
 }
 
 export function AiSettings({
+  capturePreference,
   active = true,
   initial,
   secrets,
@@ -722,6 +724,23 @@ export function AiSettings({
           而不是先打开 AI 才看见它。
           但它与总开关是**两件事** —— 总开关是"要不要用 AI"，
           这个是"用 AI 但要不要让它认识你"。 */}
+      {capturePreference && (
+        <div className="ht-settings__toggle">
+          <div className="ht-settings__row-label">
+            <label className="ht-settings__toggle-label" htmlFor="ai-auto-capture">{t('web.capture.auto')}</label>
+          </div>
+          <span className="ht-settings__switch-cell">
+            <input id="ai-auto-capture" type="checkbox" role="switch" aria-describedby="capture-disclosure"
+              disabled={!capturePreference.service} checked={capturePreference.enabled}
+              onChange={event => capturePreference.change(event.target.checked)} />
+          </span>
+        </div>
+      )}
+      {capturePreference && (
+        <p className="ht-settings__hint" id="capture-disclosure">
+          {capturePreference.service ? t('web.capture.disclose', { service: capturePreference.service }) : t('web.capture.unavailable')}
+        </p>
+      )}
       <Toggle
         id="ai-memory-enabled"
         label={t('web.ai.settings.memory.label')}

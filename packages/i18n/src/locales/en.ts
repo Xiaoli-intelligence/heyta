@@ -3279,6 +3279,12 @@ export const en = {
   // ── Web · capture composer ────────────────────────────────
   // ✅ The embedded `formatRemainingUntil()` Chinese is gone: the remaining
   // days are now spoken by the shell in the current language (`web.due.*`).
+  'web.capture.auto': 'Interpret complex tasks for this session',
+  'web.capture.disclose': 'After a pause, complex drafts, including unsaved text, and today’s date go to {service}. Model usage may count against your quota.',
+  'web.capture.unavailable': 'Sign in and authorize the cloud assistant first.',
+  'web.capture.before': 'Before {date}',
+  'web.capture.apply': 'Use {span} · {title}',
+  'web.capture.keep': 'Keep original',
   'web.capture.placeholder': 'Add a task',
   'web.capture.placeholderTo': 'Add a task to “{list}”',
   'web.capture.placeholderToDay': 'Add to {day}',
