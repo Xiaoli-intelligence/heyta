@@ -17,11 +17,7 @@
  *   │ rail = 底部导航（单行横滑）     │ row 3  ← order 3
  *   └──────────────────────────────┘
  *
- * · **底栏放什么**：只有 rail 的**目的地 tab**（视图 + 回收站/设置）与 rail
- *   的常驻动作（头像 / 铃铛 / 帮助 / 同步 —— 它们是 `nav.ht-rail` 的直接
- *   子元素，DOM 不动就只能在栏内，属于本方案的已知边界）。目的地超过 5 个时
- *   整条横滑，不折叠、不省略。sidebar 的范围筛选**整体搬出底栏**
- *   （审计 `product-level-ia-ux-audit.md` §4-1："不再合并整条 sidebar"）。
+ * · 底栏只放主要目的地与更多。账号、通知、同步与帮助从更多进入。
  * · **筛选区放什么**：sidebar 变成底栏上方的"范围筛选区"。能变成 chip 的
  *   （今天/最近 7 天/已完成、四象限色点）是两条**单行 nowrap 横滑行**；
  *   清单/标签分组（含"新清单/新标签"输入与空态文案）在 chip 行下方，
@@ -48,43 +44,27 @@
     contain: none;
   }
 
-  .ht-compact-rail > .ht-rail__top,
-  .ht-compact-rail > .ht-rail__tab,
-  .ht-compact-rail > .ht-rail__sync {
-    flex: 1 1 0;
-    min-inline-size: 0;
-  }
-
-  .ht-compact-rail > .ht-rail__sync {
+  .ht-compact-rail__more-icon {
     display: flex;
-    justify-content: center;
+    position: relative;
   }
 
-  /* 🔴 上面那行收缩只落在**外层那一格**上。里面的按钮带着 `ht-rail__tab`，而下面那条
-     `.ht-rail__tab { flex: 0 0 auto }` 对非直接子元素仍然生效，加上它在 column 容器里
-     按 max-content 定宽并居中 —— 于是它整枚盒子顶出格子。实测四档同形（375/390 × 明暗）：
-     同步钮自己的盒子 302→388（86px），压住通知那一格 21px、越出视口 13px，
-     而 `document.documentElement.scrollWidth` 仍等于视口宽 ⇒ 是画到屏外，不是能横滚。
-     这条文件头的意图（"不许把恢复类动作推到屏外"）要兑现，收缩必须落到按钮本身。
-     直接子元素那套（窄 padding/gap + column）在这里逐条重申，因为它选不中这枚按钮。 */
-  .ht-compact-rail .ht-rail__sync__action {
-    flex-direction: column;
-    gap: var(--ht-space-1);
-    padding: var(--ht-space-1);
-    min-inline-size: 0;
-    /* 🔴 是 `inline-size: 100%` 而不是只写 max：只封顶的话这枚按钮按内容定宽，
-       换成两字短词之后命中区掉到 34px（低于 44 的下限，实测 under44=1）。 */
-    inline-size: 100%;
-    max-inline-size: 100%;
-  }
-
-  /* 标签在 `.ht-compact-rail .ht-rail__label` 已经有 ellipsis，缺的是"能被压窄"：
-     flex item 默认 `min-inline-size: auto`，不写这条它永远顶到 max-content。 */
-  .ht-compact-rail .ht-rail__sync__action .ht-rail__label {
-    min-inline-size: 0;
+  .ht-compact-rail__more-icon[data-unread]::after,
+  body:has(.ht-compact-rail__panel > [data-severity]:is([data-severity="failure"], [data-severity="attention"])) .ht-compact-rail__more-icon::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: calc(-1 * var(--ht-space-1));
+    inline-size: var(--ht-space-2);
+    block-size: var(--ht-space-2);
+    border-radius: var(--ht-radius-full);
+    background: var(--ht-color-danger);
+    pointer-events: none;
   }
 
   .ht-compact-rail > .ht-rail__tab {
+    flex: 1 1 0;
+    min-inline-size: 0;
     flex-direction: column;
     gap: var(--ht-space-1);
     padding: var(--ht-space-1);
@@ -97,9 +77,10 @@
     text-overflow: ellipsis;
   }
 
-  .ht-compact-rail [aria-current="page"],
-  .ht-compact-rail__panel [aria-current="page"] {
-    color: var(--ht-color-primary);
+  .ht-compact-rail [aria-current="page"] {
+    background: var(--ht-color-surface);
+    font-weight: var(--ht-font-weight-semibold);
+    color: var(--ht-color-primary-hover);
   }
 
   /* 强制配色会把透明按钮边框改为实线。只在整条导航上方分隔，保留控件焦点。 */
@@ -123,6 +104,8 @@
 
   .ht-compact-rail__panel--open {
     display: grid;
+    font-size: var(--ht-font-size-sm);
+    line-height: var(--ht-line-height-normal);
     position: fixed;
     inset-inline: var(--ht-space-2);
     margin-block-end: var(--ht-space-2);
@@ -132,17 +115,48 @@
     padding: var(--ht-space-2);
     border-radius: var(--ht-radius-lg);
     background: var(--ht-color-surface);
-    box-shadow: var(--ht-shadow-sm);
+    box-shadow: var(--ht-shadow-lg);
+    border: var(--ht-border-width-thin) solid var(--ht-color-border);
   }
 
+  .ht-compact-rail__utilities:not([hidden]),
   .ht-compact-rail__destinations:not([hidden]) {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--ht-space-1);
   }
 
+  .ht-compact-rail__utilities {
+    border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border);
+    padding-block-start: var(--ht-space-2);
+    margin-block-start: var(--ht-space-2);
+  }
+
+  .ht-compact-rail__panel > .ht-rail__sync {
+    inline-size: 100%;
+    padding: 0;
+  }
+
+  .ht-compact-rail__panel:not(.ht-compact-rail__panel--open) > .ht-rail__sync {
+    display: contents;
+  }
+
+  .ht-compact-rail__panel .ht-rail__sync__action[hidden] { display: none; }
+
+  .ht-compact-rail__utilities .ht-inbox__badge {
+    position: static;
+    margin-inline-start: auto;
+    pointer-events: none;
+  }
+
+  .ht-compact-rail__utilities > button,
   .ht-compact-rail__destinations button,
   .ht-compact-rail__panel .ht-rail__tab {
+    inline-size: 100%;
+    min-inline-size: 0;
+    border-radius: var(--ht-radius-button);
+    white-space: normal;
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     justify-content: flex-start;
@@ -157,11 +171,31 @@
     cursor: pointer;
   }
 
+  .ht-compact-rail__panel--open:has(.ht-inbox__panel) {
+    display: contents;
+  }
+
+  .ht-compact-rail__panel:has(.ht-inbox__panel) > :not(.ht-compact-rail__utilities),
+  .ht-compact-rail__utilities:has(.ht-inbox__panel) > button {
+    display: none;
+  }
+
+  .ht-compact-rail__utilities:has(.ht-inbox__panel) {
+    display: contents;
+  }
+
+  .ht-compact-rail__panel button[aria-current="page"] {
+    color: var(--ht-color-primary-hover);
+    font-weight: var(--ht-font-weight-semibold);
+    background: var(--ht-color-primary-subtle);
+  }
+
   .ht-compact-rail__panel button:hover {
     background: var(--ht-color-surface-sunken);
   }
 
   .ht-compact-rail__panel .ht-rail__label {
+    font-weight: inherit;
     position: static;
     color: inherit;
     opacity: 1;

@@ -76,7 +76,7 @@
   max-width: var(--ht-layout-content-max);
   display: flex;
   flex-direction: column;
-  gap: var(--ht-space-5);
+  gap: var(--ht-space-4);
   background: var(--ht-color-surface-raised);
   border-radius: var(--ht-radius-lg);
   box-shadow: var(--ht-shadow-lg);

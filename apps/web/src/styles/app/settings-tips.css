@@ -444,7 +444,7 @@
 .ht-settings__widget-guide ol {
   list-style: decimal;
   margin: 0;
-  padding-inline-start: var(--ht-space-5);
+  padding-inline-start: var(--ht-space-4);
 }
 
 .ht-settings__widget-guide li + li {

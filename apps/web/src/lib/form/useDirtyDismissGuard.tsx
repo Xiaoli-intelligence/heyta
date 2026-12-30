@@ -72,7 +72,7 @@ const dialogStyle = {
   gap: cssVar('space.3'),
   boxSizing: 'border-box',
   inlineSize: 'min(28rem, 100%)',
-  padding: cssVar('space.5'),
+  padding: cssVar('space.4'),
   borderRadius: cssVar('radius.lg'),
   background: cssVar('color.surface'),
   boxShadow: cssVar('shadow.lg'),

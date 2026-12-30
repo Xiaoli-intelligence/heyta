@@ -413,15 +413,19 @@ export async function openApp(
 
 /** 切换顶部视图 tab。 */
 /**
- * 🔴 「设置」**不是** rail 上的 tab —— 它收在**头像菜单**里（2026-09-29）。
- * 所以它必须单独一条路：点头像 → 点菜单里的「设置」。
+ * 「设置」在宽屏头像菜单和窄屏「更多」中使用同一入口标识。
  *
  * 这一条**语言中立**（只按 testID 走，不断言任何一句界面文字）：
  * 语言与主题搬进 设置 → 显示 之后（H9 第三刀），英文界面的用例也要走得到那一层，
  * 而那里没有「设置」这两个字。
  */
 export async function openSettingsSheet(page: Page): Promise<void> {
-  await page.getByTestId('account-menu-avatar').click();
+  const more = page.getByTestId('compact-rail-more');
+  if (await more.isVisible()) {
+    if (await more.getAttribute('aria-expanded') !== 'true') await more.click();
+  } else {
+    await page.getByTestId('account-menu-avatar').click();
+  }
   await page.getByTestId('account-menu-settings').click();
   await waitForOverlaySettled(page, 'settings-sheet');
 }

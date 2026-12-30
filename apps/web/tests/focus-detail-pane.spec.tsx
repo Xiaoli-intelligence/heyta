@@ -341,6 +341,7 @@ describe('C 详情列按视图交给对应面板；任务面默认显示单一 A
     const el = await mountApp(false);
     const column = el.querySelector<HTMLElement>('[data-testid="detail-column"]');
     expect(column, '详情列没渲染出来（W2 那格被弄坏了？）').not.toBeNull();
+    expect(column?.closest('.ht-app')?.hasAttribute('data-detail-empty')).toBe(true);
     expect(column?.querySelector('[data-testid="ai-agent-surface"]')).toBeNull();
     expect(column?.querySelector('[data-testid="ai-assistant"]')).toBeNull();
   });

@@ -65,8 +65,8 @@ export interface TextStyleSpec {
 export const TEXT_STYLES = {
   /** 屏幕大标题。一屏只应有一个 —— 两个大标题等于没有大标题。 */
   'screen-title': {
-    size: 'font-size.3xl',
-    weight: 'font-weight.bold',
+    size: 'font-size.2xl',
+    weight: 'font-weight.semibold',
     leading: 'line-height.tight',
     tracking: 'tracking.display',
   },

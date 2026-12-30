@@ -5,8 +5,8 @@
  */
 
 .ht-type-screen-title {
-  font-size: var(--ht-font-size-3xl);
-  font-weight: var(--ht-font-weight-bold);
+  font-size: var(--ht-font-size-2xl);
+  font-weight: var(--ht-font-weight-semibold);
   line-height: var(--ht-line-height-tight);
   letter-spacing: var(--ht-tracking-display);
 }

@@ -75,7 +75,7 @@
   text-align: start;
   gap: var(--ht-space-2);
   min-inline-size: 0;
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
@@ -415,7 +415,7 @@
   flex-direction: column;
   gap: var(--ht-space-3);
   min-block-size: 0;
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
 }
 
 .hta-sheet__title {
@@ -599,7 +599,7 @@
   display: flex;
   align-items: center;
   min-block-size: var(--ht-space-12);
-  padding: 0 var(--ht-space-5);
+  padding: 0 var(--ht-space-4);
   border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   font-weight: var(--ht-font-weight-semibold);
   color: var(--ht-color-foreground);

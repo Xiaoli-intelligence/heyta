@@ -231,7 +231,7 @@ export function ConflictDialog(): React.JSX.Element | null {
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: cssVar('space.5'),
+          gap: cssVar('space.4'),
           background: cssVar('color.surface-raised'),
           borderRadius: cssVar('radius.dialog'),
           boxShadow: cssVar('shadow.lg'),

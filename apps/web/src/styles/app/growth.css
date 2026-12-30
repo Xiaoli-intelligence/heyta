@@ -124,7 +124,7 @@
 @media (max-width: 48rem) {
   [data-testid='growth-milestones'] { grid-template-columns: minmax(0, 1fr); }
   [data-testid='growth-board'] {
-    gap: var(--ht-space-5);
+    gap: var(--ht-space-4);
     padding-block-end: var(--ht-space-12);
   }
 

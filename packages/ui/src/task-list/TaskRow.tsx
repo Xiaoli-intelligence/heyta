@@ -41,7 +41,7 @@
  */
 
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, View, type DimensionValue } from 'react-native';
 import { TASK_ROW_SHAPE, TASK_ROW_TEXT } from '@heyta/design-system';
 import { CheckCircle2 } from 'lucide';
 import { HeytaIcon } from '../icon/Icon.js';
@@ -261,9 +261,7 @@ export function TaskRow({
     }).start();
   }, [checked, reducedMotion, spring, tokens, boxScale, tickScale, tickOpacity]);
 
-  // 桌面单行收紧，原生端保留完整触控区域。字号放大时由内容撑开。
-  const hitHeight = Platform.OS === 'web' && spec.minHeight === TASK_ROW_SHAPE.touchTarget
-    ? tokens['space.10'] : tokens[TASK_ROW_SHAPE.touchTarget];
+  const hitHeight = tokens[TASK_ROW_SHAPE.touchTarget];
   const minHeight = spec.minHeight === null ? undefined
     : spec.minHeight === TASK_ROW_SHAPE.touchTarget ? hitHeight : tokens[spec.minHeight] as DimensionValue;
   const styles = useMemo(
@@ -277,7 +275,7 @@ export function TaskRow({
         rule: {
           position: 'absolute',
           bottom: 0,
-          left: tokens[TASK_ROW_SHAPE.touchTarget],
+          left: tokens[TASK_ROW_SHAPE.touchTarget] + tokens[TASK_ROW_SHAPE.metaGap],
           right: 0,
           height: tokens['border-width.hairline'],
           backgroundColor: tokens['color.border-subtle'],
@@ -418,7 +416,7 @@ export function TaskRow({
       <Text
         style={[text[spec.title], row.done ? styles.titleDone : null]}
         testID={`task-title-${row.id}`}
-        numberOfLines={1}
+        numberOfLines={spec.showMeta ? 2 : 1}
       >
         {row.title}
       </Text>

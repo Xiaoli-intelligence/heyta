@@ -442,7 +442,7 @@
   flex-direction: column;
   align-items: center;
   gap: var(--ht-space-3);
-  padding: var(--ht-space-16) var(--ht-space-6);
+  padding: var(--ht-space-12) var(--ht-space-6);
   text-align: center;
   color: var(--ht-color-foreground-subtle);
 }

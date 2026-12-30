@@ -161,7 +161,7 @@ export function LegalDocumentSheet({
           alignItems: 'flex-start',
           justifyContent: 'space-between',
           gap: tokens['space.3'],
-          padding: tokens['space.5'],
+          padding: tokens['space.4'],
           paddingBottom: tokens['space.3'],
         },
         headingBlock: { flex: 1, gap: tokens['space.1'] },
@@ -181,7 +181,7 @@ export function LegalDocumentSheet({
           paddingBottom: tokens['space.4'],
         },
         body: {
-          paddingHorizontal: tokens['space.5'],
+          paddingHorizontal: tokens['space.4'],
           paddingTop: tokens['space.4'],
           paddingBottom: tokens['space.6'],
         },

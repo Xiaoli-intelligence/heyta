@@ -538,18 +538,22 @@
 }
 
 .ht-rail__tab:hover {
+  background: var(--ht-color-surface);
   color: var(--ht-color-foreground);
 }
 
 .ht-rail__tab--active {
-  background: transparent;
+  background: var(--ht-color-primary);
+  border-radius: var(--ht-radius-button);
   border-color: transparent;
 }
 
-/* Selection is carried by the icon alone. The hit box stays quiet so a rail
-   with several destinations reads as one centered icon column. */
+.ht-rail__tab--active:hover {
+  background: var(--ht-color-primary-hover);
+}
+
 .ht-rail__tab--active > svg {
-  color: var(--ht-color-primary);
+  color: var(--ht-color-on-primary);
 }
 
 /* 低频目的地的唯一入口。菜单脱离 rail 的裁剪层，避免窄 rail 把选项切掉。 */

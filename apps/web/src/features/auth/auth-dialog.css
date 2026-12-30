@@ -185,9 +185,9 @@ body:has(.ht-sheet__auth) .ht-compact-rail {
 /* 一次性的计划进展示意：不循环漂浮，不把装饰误当成真实账号数据。 */
 .ht-sheet__auth-preview {
   display: grid;
-  gap: var(--ht-space-5);
+  gap: var(--ht-space-4);
   margin-block: auto;
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   border-radius: var(--ht-radius-dialog);
   background: var(--ht-color-surface);
   position: relative;
@@ -253,7 +253,7 @@ body:has(.ht-sheet__auth) .ht-compact-rail {
   grid-column: 2;
   display: grid;
   gap: var(--ht-space-1);
-  padding: 0 var(--ht-space-6) var(--ht-space-5);
+  padding: 0 var(--ht-space-6) var(--ht-space-4);
 }
 
 .ht-sheet__auth-notes p {

@@ -203,7 +203,7 @@
 .ht-settings__module-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ht-space-6) var(--ht-space-5);
+  gap: var(--ht-space-6) var(--ht-space-4);
 }
 
 .ht-settings__module-card {
@@ -285,7 +285,7 @@
 @media (max-width: 48rem) {
   .ht-settings__module-grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ht-space-5);
+    gap: var(--ht-space-4);
   }
 }
 

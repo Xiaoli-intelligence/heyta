@@ -4,7 +4,7 @@
   z-index: var(--ht-z-modal-commitment);
   display: grid;
   place-items: center;
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   background: var(--ht-color-overlay);
 }
 

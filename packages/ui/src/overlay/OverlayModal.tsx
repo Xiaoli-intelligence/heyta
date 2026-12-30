@@ -168,7 +168,7 @@ export function OverlayModal({
           maxWidth: tokens['layout.modal-max'],
           maxHeight: '88%',
           gap: tokens['space.4'],
-          padding: tokens['space.5'],
+          padding: tokens['space.4'],
           borderRadius: tokens['radius.xl'],
           backgroundColor: tokens['color.surface-raised'],
           ...theme.native.shadow('shadow.md'),

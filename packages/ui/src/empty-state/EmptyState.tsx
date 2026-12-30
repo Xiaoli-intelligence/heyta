@@ -110,7 +110,7 @@ export function EmptyState(props: EmptyStateProps): React.JSX.Element {
           alignItems: 'center',
           justifyContent: 'center',
           gap: tokens['space.3'],
-          paddingVertical: tokens['space.16'],
+          paddingVertical: tokens['space.12'],
           paddingHorizontal: tokens['space.6'],
         },
         // RN 的 Text **不继承**父级对齐，所以每一行都要自己写。

@@ -262,7 +262,7 @@
 .ht-settings__console-body {
   display: flex;
   flex-direction: column;
-  gap: var(--ht-space-5);
+  gap: var(--ht-space-4);
 }
 
 .ht-settings__console-status {
@@ -396,7 +396,7 @@
 .hta-overview-split {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--ht-space-5);
+  gap: var(--ht-space-4);
   align-items: start;
 }
 
@@ -415,7 +415,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--ht-space-3);
-  padding: var(--ht-space-4) var(--ht-space-5);
+  padding: var(--ht-space-4) var(--ht-space-4);
   border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
 }
 
@@ -462,7 +462,7 @@
 }
 
 .hta-panel-card__body {
-  padding: var(--ht-space-4) var(--ht-space-5);
+  padding: var(--ht-space-4) var(--ht-space-4);
   display: flex;
   flex-direction: column;
   gap: var(--ht-space-3);
@@ -543,7 +543,7 @@
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
   border-radius: var(--ht-radius-lg);
   box-shadow: var(--ht-shadow-sm);
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   margin-block-end: var(--ht-space-4);
 }
 
@@ -802,7 +802,7 @@
   align-items: center;
   gap: var(--ht-space-3);
   inline-size: 100%;
-  padding: var(--ht-space-3) var(--ht-space-5);
+  padding: var(--ht-space-3) var(--ht-space-4);
   border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
   background: var(--ht-color-surface);
   font-size: var(--ht-font-size-sm);
@@ -860,7 +860,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ht-space-3);
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);
@@ -925,7 +925,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ht-space-3);
-  margin-block-start: var(--ht-space-5);
+  margin-block-start: var(--ht-space-4);
 }
 
 .ht-settings__admin-revenueChart {
@@ -1078,7 +1078,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--ht-space-2);
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   border: var(--ht-border-width-thin) solid var(--ht-color-border);
   border-radius: var(--ht-radius-lg);
   background: var(--ht-color-surface);

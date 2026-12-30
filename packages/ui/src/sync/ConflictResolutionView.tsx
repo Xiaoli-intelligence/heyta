@@ -179,7 +179,7 @@ export interface ConflictResolutionViewProps<T extends ConflictLike> {
 function makeStyles(tokens: ReturnType<typeof useHeytaTokens>) {
   return StyleSheet.create({
     root: {
-      gap: tokens['space.5'],
+      gap: tokens['space.4'],
     },
     entry: {
       gap: tokens['space.2'],

@@ -227,7 +227,7 @@ export function FocusPanel({
           justifyContent: 'center',
           gap: tokens['space.2'],
           minHeight: tokens['touch-target.min'],
-          paddingHorizontal: tokens['space.5'],
+          paddingHorizontal: tokens['space.4'],
           borderRadius: tokens['radius.full'],
         },
         tabular: {

@@ -42,10 +42,10 @@
   gap: var(--ht-space-2);
 }
 
-.ht-create__header { min-block-size: calc(var(--ht-touch-target-min) + var(--ht-space-3)); padding: var(--ht-space-2) var(--ht-space-2) var(--ht-space-1) var(--ht-space-5); }
+.ht-create__header { min-block-size: calc(var(--ht-touch-target-min) + var(--ht-space-3)); padding: var(--ht-space-2) var(--ht-space-2) var(--ht-space-1) var(--ht-space-4); }
 .ht-create__header h2 { margin: 0; overflow-wrap: anywhere; font-weight: var(--ht-font-weight-medium); }
 .ht-create__body {
-  padding: var(--ht-space-2) var(--ht-space-5) var(--ht-space-4);
+  padding: var(--ht-space-2) var(--ht-space-4) var(--ht-space-4);
   overflow: auto;
   overscroll-behavior: contain;
   gap: var(--ht-space-4);
@@ -78,7 +78,7 @@
 
 .ht-create__footer {
   flex-wrap: wrap;
-  padding: var(--ht-space-2) var(--ht-space-5) var(--ht-space-4);
+  padding: var(--ht-space-2) var(--ht-space-4) var(--ht-space-4);
   color: var(--ht-color-foreground-muted);
   font-size: var(--ht-font-size-sm);
 }

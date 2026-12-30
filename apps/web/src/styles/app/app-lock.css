@@ -25,7 +25,7 @@
 .ht-app__lock-dialog {
   display: flex;
   flex-direction: column;
-  gap: var(--ht-space-5);
+  gap: var(--ht-space-4);
   width: 100%;
   max-width: var(--ht-layout-modal-max);
   padding: var(--ht-space-6);

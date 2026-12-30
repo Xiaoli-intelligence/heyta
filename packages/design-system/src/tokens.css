@@ -371,7 +371,7 @@
   --ht-color-priority-high: var(--ht-red-600);
   --ht-color-priority-medium: var(--ht-amber-700); /* 同上：文字用途需 ≥4.5:1 */
   --ht-color-priority-low: var(--ht-sky-600);
-  --ht-color-priority-none: var(--ht-slate-400);
+  --ht-color-priority-none: var(--ht-slate-500);
 
   /* 习惯热力图：蓝色单色阶（深浅即数值，不靠色相区分） */
   /*
@@ -1114,7 +1114,7 @@
   --ht-color-priority-high: var(--ht-color-danger);
   --ht-color-priority-medium: var(--ht-amber-400);
   --ht-color-priority-low: var(--ht-color-info);
-  --ht-color-priority-none: var(--ht-slate-500);
+  --ht-color-priority-none: var(--ht-slate-400);
 
   /* 热力图 0 档与 border-subtle / disabled-bg 同值**是巧合不是同一件事**：
      一个是"没有记录"、一个是"分隔线"、一个是"禁用底"，所以三枚各自回指

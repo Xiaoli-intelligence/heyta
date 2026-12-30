@@ -3349,8 +3349,8 @@ export function App(): React.JSX.Element {
         data-settings-standalone={settingsStandalone ? '' : undefined}
         data-assistant-workspace={assistantWorkspace ? '' : undefined}
         data-detail-agent={assistantPanel ? '' : undefined}
-        // 列表保留详情列，切换任务不改变阅读宽度。看板、时间线等在空闲时铺满。
-        data-detail-empty={detailHasContent || (contentView === 'tasks' && !showBoard && detailColumnShown) ? undefined : ''}
+        // 详情挂载点保留，只有实际内容占据轨道。
+        data-detail-empty={detailHasContent ? undefined : ''}
         // 🔴 W2（审计 §4.2）：设置浮层是独占注意力的主表面，不能跟详情列同屏抢空间
         // （`evidence/detail-pane-overlay/settings-sheet.png` 那张"设置 ~60% + 任务面单
         // ~30% 并排、无遮罩无主次"的实测图）。浮层开着 ⇒ 这一栏整根退场

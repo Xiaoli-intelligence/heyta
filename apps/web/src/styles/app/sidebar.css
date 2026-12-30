@@ -201,8 +201,8 @@
 
 .ht-sidebar__body {
   flex: 1 1 auto;
-  --ht-sidebar-inset: var(--ht-space-5);
-  --ht-sidebar-end: var(--ht-space-5);
+  --ht-sidebar-inset: var(--ht-space-4);
+  --ht-sidebar-end: var(--ht-space-4);
   --ht-sidebar-row: var(--ht-touch-target-min);
   --ht-sidebar-action: var(--ht-touch-target-min);
 }
@@ -430,8 +430,9 @@
 }
 
 .ht-sidebar__body .ht-nav__item[aria-current='true'] {
-  background: var(--ht-color-primary-subtle);
-  color: var(--ht-color-primary);
+  background: var(--ht-color-surface);
+  color: var(--ht-color-primary-hover);
+  font-weight: var(--ht-font-weight-semibold);
 }
 
 /* 导航行左侧的**统一图元槽**：图标(16)与色块(8)都放进同一个 16px 盒子里，
@@ -779,7 +780,7 @@
 
 /* 子清单比父级缩一格 —— 层级是**看着**出来的，不是靠名字猜。 */
 .ht-sidebar__scope-row--child {
-  padding-inline-start: var(--ht-space-5);
+  padding-inline-start: var(--ht-space-4);
 }
 
 .ht-sidebar__scope-name {

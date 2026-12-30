@@ -20,7 +20,7 @@
   inline-size: min(22rem, calc(100vw - var(--ht-space-10)));
   max-block-size: calc(100dvh - var(--ht-space-8));
   overflow: auto;
-  padding: var(--ht-space-5);
+  padding: var(--ht-space-4);
   background: var(--ht-color-surface-raised);
   border-radius: var(--ht-radius-dialog);
   box-shadow: var(--ht-shadow-lg);

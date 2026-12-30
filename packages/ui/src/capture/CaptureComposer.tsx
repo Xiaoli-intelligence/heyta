@@ -343,13 +343,13 @@ function makeStyles(tokens: HeytaNativeTokens) {
       minHeight: tokens['touch-target.min'],
       paddingHorizontal: tokens['size.field-padding-x'],
       borderWidth: 0,
-      borderRadius: tokens['radius.lg'],
+      borderRadius: tokens['radius.control'],
       backgroundColor: tokens['color.hover'],
       color: tokens['color.foreground-muted'],
       textAlignVertical: 'center',
     },
     descriptionFocused: {
-      backgroundColor: tokens['color.border-subtle'],
+      backgroundColor: tokens['color.primary-subtle'],
     },
     wrap: {
       gap: tokens['space.3'],
@@ -360,14 +360,14 @@ function makeStyles(tokens: HeytaNativeTokens) {
       alignItems: 'center',
       gap: tokens['space.2'],
       minHeight: tokens['touch-target.min'],
-      paddingLeft: tokens['space.3'],
+      paddingLeft: tokens['space.6'],
       paddingRight: tokens['space.2'],
       borderWidth: 0,
-      borderRadius: tokens['radius.lg'],
+      borderRadius: tokens['radius.control'],
       backgroundColor: tokens['color.hover'],
     },
     composeFocused: {
-      backgroundColor: tokens['color.border-subtle'],
+      backgroundColor: tokens['color.primary-subtle'],
     },
     leadingIcon: {
       alignItems: 'center',
@@ -821,13 +821,13 @@ export function CaptureComposer({
         <View style={styles.leadingIcon} aria-hidden>
           <HeytaIcon
             data={Plus}
-            size={tokens['icon.sm']}
-            color={tokens['color.foreground-subtle']}
+            size={tokens['icon.md']}
+            color={tokens['color.primary']}
           />
         </View>
         <TextInput
           ref={inputRef}
-          style={[text['row-meta'], styles.input]}
+          style={[text['body-sm'], styles.input]}
           value={draft}
           placeholder={labels.placeholder}
           placeholderTextColor={tokens['color.foreground-subtle']}

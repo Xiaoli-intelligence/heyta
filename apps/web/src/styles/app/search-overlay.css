@@ -36,7 +36,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: calc(var(--ht-space-16) * 2) var(--ht-space-4) var(--ht-space-4);
+  padding: var(--ht-space-12) var(--ht-space-4) var(--ht-space-4);
   background: var(--ht-material-scrim);
   animation: ht-sheet-in var(--ht-duration-normal) var(--ht-ease-enter);
 }

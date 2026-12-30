@@ -272,7 +272,7 @@ function makeStyles(tokens: HeytaNativeTokens, navigation: boolean) {
     },
     /** 子级缩进：一层，与迁移前 web 的 `paddingLeft: space.4` 同值。 */
     children: {
-      paddingLeft: navigation ? tokens['space.5'] : tokens['space.4'],
+      paddingLeft: tokens['space.4'],
     },
     row: {
       flexDirection: 'row',
