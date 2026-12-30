@@ -123,6 +123,7 @@ import {
   settingsStandaloneOnLoad,
 } from './lib/settings-deep-link.js';
 import { type DueDisplayMode } from './lib/due-display.js';
+import { SavedViews } from './features/tasks/RecordSurface.js';
 import { TaskPriorityRule } from './features/tasks/TaskPriorityRule.js';
 import { taskFields, visibleTaskFields } from '@heyta/app-host';
 import { TaskRowMeta } from './features/tasks/row-meta.js';
@@ -818,12 +819,17 @@ export function App(): React.JSX.Element {
    * 任务批量选择是一个短暂的视图态：不进 op-log、不跨设备同步。
    * 真正的批量写入由 app-host 生成一条 BATCH op，列表这里只负责选择与反馈。
    */
+  const [viewsOpen, setViewsOpen] = useState(false);
   const [hiddenFields, setHiddenFields] = useState<string[]>(() => {
     try {
       const value = JSON.parse(localStorage.getItem('heyta.task.hidden') ?? '[]');
       return Array.isArray(value) ? value.filter((key) => typeof key === 'string') : [];
     } catch { return []; }
   });
+  function setTaskFields(next: string[]) {
+    setHiddenFields(next);
+    try { localStorage.setItem('heyta.task.hidden', JSON.stringify(next)); } catch { /* session only */ }
+  }
   const shownFields = useMemo(() => visibleTaskFields(hiddenFields), [hiddenFields]);
   const [bulkSelecting, setBulkSelecting] = useState(false);
   /**
@@ -3813,13 +3819,15 @@ export function App(): React.JSX.Element {
                     </MenuItem>
                   ))}
                   <MenuSeparator />
+                  <MenuItem testID="task-views" onSelect={() => setViewsOpen(true)}>
+                    {t('web.records.views')}
+                  </MenuItem>
                   <MenuSection>{t('web.records.fields')}</MenuSection>
                   {taskFields.map(key => (
                     <MenuItem multiple key={key} testID={`task-field-${key}`} checked={shownFields.includes(key)}
                       onSelect={() => {
                         const next = shownFields.includes(key) ? [...hiddenFields,key] : hiddenFields.filter(k => k !== key);
-                        setHiddenFields(next);
-                        try { localStorage.setItem('heyta.task.hidden', JSON.stringify(next)); } catch { /* session only */ }
+                        setTaskFields(next);
                       }}>
                       {t(`web.records.${key}`)}
                     </MenuItem>
@@ -3934,6 +3942,27 @@ export function App(): React.JSX.Element {
           onContextMenu={handleTaskContextMenu}
           onKeyDown={handleTaskRowKeyDown}
         >
+          {contentView === 'tasks' && !bulkSelecting && viewsOpen && (
+            <section className="pk-record-tools" aria-label={t('web.records.views')}>
+              <div className="pk-record-actions">
+                <strong>{t('web.records.views')}</strong>
+                <Button tone="ghost" aria-label={t('web.records.close')} onClick={() => setViewsOpen(false)}
+                  leadingIcon={<X size={ICON_SIZE.sm} aria-hidden="true" />} />
+              </div>
+              <SavedViews object="task" scope={JSON.stringify([syncAccountId, projectSortId])}
+                current={{layout:'list', hidden:hiddenFields, option:effectiveTaskSort}}
+                columns={taskFields} options={TASK_SORT_KEYS}
+                labels={{
+                  name:t('web.records.name'), save:t('web.records.save'), remove:t('web.records.remove'),
+                  failed:t('web.records.failed'), duplicate:t('web.records.duplicate'),
+                }}
+                apply={view => {
+                  setTaskFields(view.hidden);
+                  changeTaskSort(view.option as TaskSortKey);
+                  setViewsOpen(false);
+                }} />
+            </section>
+          )}
           {/**
            * 这里**曾经**是「今日进度」卡（`0/0 今天还没有安排`）。
            * 🔴 2026-10-01 产品负责人看图后拍板彻底删除，不是"再挪一次位置"——

@@ -2,17 +2,17 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-30 19:11:09` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`480ea0902a4fa32c2da27723e9b9fcbd99a207e487ba12ecd5c95f5b76da451d`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-30 19:27:12` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`3dbf6fcfb55d40995d4d3b28e35835b92827eb4b1d1f068d95cfa58e005f7c14`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4106** 个 · 约 **51.8 MB**
-- 语言分布：TS 2327、TSX 631、JS 533、Shell 228、Python 196、Swift 73、Kotlin 55、C# 42、C 20、Ruby 1
+- 源码文件：**4108** 个 · 约 **51.9 MB**
+- 语言分布：TS 2328、TSX 632、JS 533、Shell 228、Python 196、Swift 73、Kotlin 55、C# 42、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1493 | 15318 KB | 查项目约定 |
+| `apps/` | 1495 | 15330 KB | 查项目约定 |
 | `packages/` | 1072 | 15261 KB | 查项目约定 |
 | `server/` | 458 | 6730 KB | 查项目约定 |
 | `scripts/` | 388 | 7276 KB | 查项目约定 |
@@ -100,7 +100,7 @@
 - `apps/mobile/index.js` → （无顶层定义 / 未抽出）
 - `apps/mobile/src/App.tsx` → `GlobalErrorUtils`, `installMobileGlobalErrorHandler`, `handleMobileBoundaryError`, `Shell`, `flush`, `App`, `LocaleHost`, `Root`
 - `apps/node-host/src/index.ts` → （无顶层定义 / 未抽出）
-- `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `toggleTask`, `onKey`, `onKey` …(+4)
+- `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `setTaskFields`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `toggleTask`, `onKey` …(+5)
 - `packages/ai/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/connectors/index.ts` → （无顶层定义 / 未抽出）
 - `packages/inbound-core/src/index.ts` → （无顶层定义 / 未抽出）

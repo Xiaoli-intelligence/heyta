@@ -1,15 +1,15 @@
 {
- "generated_at": "2026-12-30 19:11:09",
+ "generated_at": "2026-12-30 19:27:12",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "480ea0902a4fa32c2da27723e9b9fcbd99a207e487ba12ecd5c95f5b76da451d",
- "file_count": 4106,
- "total_bytes": 54363654,
+ "tree_hash": "3dbf6fcfb55d40995d4d3b28e35835b92827eb4b1d1f068d95cfa58e005f7c14",
+ "file_count": 4108,
+ "total_bytes": 54377010,
  "lang_counts": {
   "Shell": 228,
-  "TS": 2327,
-  "TSX": 631,
+  "TS": 2328,
+  "TSX": 632,
   "JS": 533,
   "C": 20,
   "Swift": 73,
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1493,
-   "bytes": 15685582,
+   "files": 1495,
+   "bytes": 15698174,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1072,
-   "bytes": 15626755,
+   "bytes": 15627519,
    "can_edit": "查项目约定"
   },
   {
@@ -310,6 +310,7 @@
    "resolveSettingsSection",
    "SettingsSectionNav",
    "App",
+   "setTaskFields",
    "onKeyDown",
    "onKeyDown",
    "focusable",

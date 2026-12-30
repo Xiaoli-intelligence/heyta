@@ -146,6 +146,18 @@ async function pickSort(el: HTMLElement, value: string): Promise<void> {
 }
 
 describe('任务列表的排序控件', () => {
+  it('视图从列表菜单进入，只记录展示偏好', async () => {
+    await seedThree();
+    const el = await mountApp();
+    const menu = await openMenu(el);
+    await act(async () => { menu.querySelector<HTMLButtonElement>('[data-testid="task-views"]')!.click(); });
+    const panel = el.querySelector<HTMLElement>('section[aria-label="我的视图"]')!;
+    expect(panel.querySelector('input[aria-label="视图名称"]')).not.toBeNull();
+    expect(panel.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true);
+    await act(async () => { panel.querySelector<HTMLButtonElement>('button[aria-label="关闭视图设置"]')!.click(); });
+    expect(panel.isConnected).toBe(false);
+  });
+
   /**
    * 🔴 判据在 2026-11-02 换了形状，**不是放宽**。
    *
