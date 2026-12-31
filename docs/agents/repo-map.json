@@ -1,18 +1,18 @@
 {
- "generated_at": "2026-12-30 22:09:15",
+ "generated_at": "2026-12-31 11:46:34",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "250b8ccd8ba470f833af9978c5e30142389d26ba9cd2758e59f470727470fd74",
- "file_count": 3907,
- "total_bytes": 49481427,
+ "tree_hash": "8f5a0cbd11769258fe479077f081f01dc8821de8f94e67f4d6172d49975f9821",
+ "file_count": 4737,
+ "total_bytes": 55565958,
  "lang_counts": {
-  "TS": 2312,
+  "TS": 2726,
   "TSX": 634,
   "Shell": 196,
   "C": 20,
-  "Swift": 72,
-  "JS": 489,
+  "Swift": 73,
+  "JS": 904,
   "Python": 105,
   "C#": 23,
   "Kotlin": 55,
@@ -21,14 +21,14 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1366,
-   "bytes": 13436114,
+   "files": 2195,
+   "bytes": 17717536,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1076,
-   "bytes": 13862025,
+   "files": 1077,
+   "bytes": 15667007,
    "can_edit": "查项目约定"
   },
   {
@@ -40,7 +40,7 @@
   {
    "dir": "scripts",
    "files": 388,
-   "bytes": 7450279,
+   "bytes": 7448406,
    "can_edit": "查项目约定"
   },
   {
@@ -87,6 +87,8 @@
   "apps/mobile/index.js",
   "apps/mobile/src/App.tsx",
   "apps/node-host/src/index.ts",
+  "apps/web/dist-types/components/hta/index.js",
+  "apps/web/dist-types/main.js",
   "apps/web/src/App.tsx",
   "apps/web/src/components/hta/index.ts",
   "packages/ai/src/index.ts",
@@ -103,38 +105,36 @@
   "packages/shared-schema/src/index.ts",
   "packages/shared-schema/src/migrations/index.ts",
   "packages/storage/src/index.ts",
-  "packages/storage/src/indexeddb/index.ts",
-  "packages/storage/src/sqlite/index.ts",
-  "packages/sync-client/src/index.ts"
+  "packages/storage/src/indexeddb/index.ts"
  ],
  "hubs": [
   {
-   "file": "packages/domain/src/index.ts",
-   "imported_by": 518
+   "file": "packages/i18n/src/index.ts",
+   "imported_by": 737
   },
   {
-   "file": "packages/i18n/src/index.ts",
-   "imported_by": 515
+   "file": "packages/domain/src/index.ts",
+   "imported_by": 696
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 317
+   "imported_by": 467
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 252
+   "imported_by": 389
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 243
+   "imported_by": 373
   },
   {
    "file": "packages/sync-core/src/index.ts",
-   "imported_by": 206
+   "imported_by": 210
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 168
+   "imported_by": 181
   },
   {
    "file": "e2e/tests/helpers.ts",
@@ -142,11 +142,15 @@
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 154
+   "imported_by": 162
   },
   {
    "file": "packages/storage/src/index.ts",
-   "imported_by": 141
+   "imported_by": 155
+  },
+  {
+   "file": "packages/ai/src/index.ts",
+   "imported_by": 111
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
@@ -157,21 +161,17 @@
    "imported_by": 103
   },
   {
+   "file": "apps/web/dist-types/components/hta/index.js",
+   "imported_by": 100
+  },
+  {
    "file": "apps/web/src/components/hta/index.ts",
    "imported_by": 100
-  },
-  {
-   "file": "apps/web/src/features/tasks/store.ts",
-   "imported_by": 100
-  },
-  {
-   "file": "apps/web/src/lib/oplog.ts",
-   "imported_by": 95
   }
  ],
  "key_file_symbols": {
-  "packages/domain/src/index.ts": [],
   "packages/i18n/src/index.ts": [],
+  "packages/domain/src/index.ts": [],
   "packages/app-host/src/index.ts": [],
   "packages/ui/src/index.ts": [],
   "packages/design-system/src/index.ts": [],
@@ -180,6 +180,7 @@
   "e2e/tests/helpers.ts": [],
   "packages/op-log/src/index.ts": [],
   "packages/storage/src/index.ts": [],
+  "packages/ai/src/index.ts": [],
   "apps/web/src/features/sync/store.ts": [
    "SyncStoreState",
    "writeEncryptionModeFor",
@@ -201,58 +202,8 @@
    "prisma",
    "disconnectDb"
   ],
+  "apps/web/dist-types/components/hta/index.js": [],
   "apps/web/src/components/hta/index.ts": [],
-  "apps/web/src/features/tasks/store.ts": [
-   "TaskState",
-   "initOpLog",
-   "__resetOpLogForTests",
-   "TaskActionFailureCode",
-   "withActionFailure",
-   "createTaskWithId",
-   "widgetDrainTasks",
-   "createAiToolHost",
-   "initialTaskScope",
-   "useTaskStore",
-   "selectVisibleTasks",
-   "selectQuadrantCounts",
-   "selectTrashedTasks"
-  ],
-  "apps/web/src/lib/oplog.ts": [
-   "StorageBackend",
-   "hostWindow",
-   "resolveStorageBackend",
-   "onEngineChange",
-   "notify",
-   "openStorage",
-   "releaseStorageWorker",
-   "destroyLiveStorage",
-   "migrateLegacyIndexedDb",
-   "migrateLegacyOpfsSqlite",
-   "importIntoEmptyTarget",
-   "awaitWorkerReady",
-   "initOpLog",
-   "hasEngine",
-   "requireEngine",
-   "requireStore",
-   "currentState",
-   "emitEngineChange",
-   "ShareWiring",
-   "attachShareWiring",
-   "MEMORY_OP_WINDOW",
-   "readRecentOps",
-   "dispatchIntent",
-   "dispatchChecked",
-   "applyRemoteOps",
-   "readSnapshot",
-   "persistHistory",
-   "restoreHistoryFromSession",
-   "clearPersistedHistory",
-   "undoLast",
-   "redoLast",
-   "currentHistoryState",
-   "restoreFromExport",
-   "__resetOpLogForTests"
-  ],
   "apps/desktop/src/index.ts": [],
   "apps/desktop/src/main.ts": [
    "reportFatal",
@@ -293,6 +244,10 @@
    "Root"
   ],
   "apps/node-host/src/index.ts": [],
+  "apps/web/dist-types/main.js": [
+   "reportWebErrorBoundary",
+   "renderFatal"
+  ],
   "apps/web/src/App.tsx": [
    "isSettingsSectionId",
    "resolveSettingsSection",
@@ -312,7 +267,6 @@
    "onKey",
    "clock"
   ],
-  "packages/ai/src/index.ts": [],
   "packages/app-host/src/connectors/index.ts": [],
   "packages/inbound-core/src/index.ts": []
  }

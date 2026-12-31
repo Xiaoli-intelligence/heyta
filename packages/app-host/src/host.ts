@@ -780,7 +780,7 @@ export async function openAppHost(options: AppHostOptions): Promise<AppHost> {
    * 任何"上次读到的值"都会在读取前被覆盖 —— 那种缓存是死代码，而它看起来
    * 像是安全措施，比没有更糟（这一段是实测发现的：摘掉赋值，测试照样绿）。
    */
-  const refreshPayloadMode = async (): Promise<HostPayloadMode> => {
+  const refreshPayloadMode = async (onUnavailable?: (status?: number) => void): Promise<HostPayloadMode> => {
     const config = readSyncConfig();
     /**
      * 🔴 只要求**令牌**（问"我是哪种账号"是一次带鉴权的请求），**不要求 `accountId`**。
@@ -798,6 +798,7 @@ export async function openAppHost(options: AppHostOptions): Promise<AppHost> {
       return 'e2ee';
     }
     return readRemotePayloadMode({
+      ...(onUnavailable ? { onUnavailable } : {}),
       baseUrl: config.serverUrl,
       token: config.token,
       ...(options.fetchImpl !== undefined ? { fetchImpl: options.fetchImpl } : {}),
@@ -917,6 +918,25 @@ export async function openAppHost(options: AppHostOptions): Promise<AppHost> {
     reason: 'not-configured',
     retryable: false,
   });
+
+  // 保守回退值不能证明账号已加密。只有服务端确认模式后才能构造同步客户端。
+  const runWithConfirmedMode = async (run: (client: SyncClient) => Promise<SyncStatus>): Promise<SyncStatus> => {
+    const before = readSyncConfig();
+    if (!before.token || !before.serverUrl) return notConfigured();
+    let failure: SyncStatus | undefined;
+    const mode = await refreshPayloadMode((status) => {
+      failure = status === 401 || status === 403
+        ? { kind: 'error', reason: 'unauthorized', retryable: false }
+        : { kind: 'offline', since: Date.now() };
+    });
+    const current = readSyncConfig();
+    if (current.serverUrl !== before.serverUrl || current.accountId !== before.accountId || current.token !== before.token) {
+      return notConfigured();
+    }
+    if (failure) return failure;
+    const client = buildSyncClient(mode);
+    return client ? run(client) : notConfigured();
+  };
 
   return {
     dbPath: options.dbPath,
@@ -1171,9 +1191,7 @@ export async function openAppHost(options: AppHostOptions): Promise<AppHost> {
           }
           throw error;
         }
-        const client = buildSyncClient(await refreshPayloadMode());
-        if (client === undefined) return notConfigured();
-        return client.sync();
+        return runWithConfirmedMode((client) => client.sync());
       });
     },
 
@@ -1183,9 +1201,7 @@ export async function openAppHost(options: AppHostOptions): Promise<AppHost> {
     ): Promise<SyncStatus> {
       return withVaultExclusive(async () => {
         await requireLibraryOwner();
-        const client = buildSyncClient(await refreshPayloadMode());
-        if (client === undefined) return notConfigured();
-        return client.resolveConflict(conflict, choice);
+        return runWithConfirmedMode((client) => client.resolveConflict(conflict, choice));
       });
     },
 

@@ -1556,7 +1556,7 @@ export const zhCN = {
   'web.auth.sent.mailNotSent': '这台服务器没能把验证邮件发出去（多半是没配邮件服务）。账号已经建好，但还没有激活：请让服务器管理员配好 SMTP 后重新提交一次注册；这台服务器只给自己人用时，也可以设 REQUIRE_EMAIL_VERIFICATION=false 跳过这一步。',
   'web.auth.sent.recovery': '如果这个邮箱有账号，找回通行密钥的链接已经发出。点开邮件里的链接即可为这个账号注册一个新通行密钥（会替换掉旧的）。',
   'web.auth.signedIn.title': '已登录',
-  'web.auth.signedIn.body': '令牌已写入同步设置（{email}）。填好端到端加密口令后即可同步。',
+  'web.auth.signedIn.body': '已登录 {email}。',
   'common.auth.error.unconfigured': '先在上面填好服务端地址。',
   'common.auth.error.invalidInput': '这个邮箱地址或令牌看起来不对，检查后重试。',
   'common.auth.error.notAllowed': '这个服务端不允许用该邮箱注册。',
@@ -4710,9 +4710,6 @@ export const zhCN = {
   // 验证令牌**不产出会话**（规范 §2-A1），所以验证成功后还要再走一次登录。
   // 这句话要说得像"下一步做什么"，而不是像"失败了"。
   'mobile.auth.emailVerified': '邮箱已验证，但这一步还不发令牌。请再点一次「用邮件链接登录」，把新邮件里的登录链接粘回上面的输入框。',
-  'mobile.auth.signedIn.title': '已登录',
-  'mobile.auth.signedIn.body': '当前账号：{email}',
-  'mobile.auth.passwordNeeded': '还差端到端加密口令。它只存在本机内存里、服务端看不到明文；不填的话同步会在加密那一步明确失败，不会降级成明文。',
   'mobile.auth.registrationCode.title': '验证邮箱',
   'mobile.auth.registrationCode.sent': '验证码已发送到 {email}，输入邮件中的 6 位数字完成注册。',
   'mobile.auth.registrationCode.label': '邮箱验证码',
@@ -4723,7 +4720,6 @@ export const zhCN = {
   'mobile.auth.registrationCode.changeEmail': '更改邮箱',
   'mobile.auth.registrationCode.expired': '验证码已过期，请重新发送。',
   'mobile.auth.registrationCode.invalid': '请输入 6 位验证码。',
-  'mobile.auth.enableSync': '保存并启用同步',
   'mobile.auth.saveFailed': '口令没能写进本机的同步配置，请重试。',
   'mobile.auth.back': '返回',
   // 本地输入问题，不是协议失败 —— 见 `AuthScreen.failWithKey` 的注释。

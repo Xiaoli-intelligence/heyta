@@ -25,11 +25,7 @@
  *
  * ## 共享表单不管、只能留在壳里的三件事
  *
- *   1. **端到端加密口令**（规范 §3.2 第 ④ 步）。它与「登录密码」是**两个秘密**：
- *      登录密码要发给服务端验 Argon2id，加密口令永远不出设备。
- *      ⚠️ 这条现在有了**结构上的**保证，而不是"两处 state 各自接对"：
- *      登录密码在 `AuthForm` 内部，**根本不进这个文件**；本文件里只有一个
- *      `passphrase`，它不进任何网络请求，只进 `saveAuthSession`。
+ *   1. 登录后绑定当前会话并同步。加密账号由同步层检查设备密钥，必要时在加密设置中解锁。
  *   2. **统一身份（中央 OIDC）的设备配对**：浏览器里完成登录、本机轮询领取令牌。
  *      Web 那一侧走的是同源 POST，壳内宿主的 origin 不同 ⇒ 只能走 device handoff。
  *   3. **条款正文的读取**：官方文本在应用内可读（`LegalDocumentSheet`），
@@ -45,8 +41,7 @@
  *   3. **通行密钥不支持时要说出来**（规范 §3.2 ②a）：这台设备今天没有 WebAuthn
  *      实现（见 `src/auth/passkey-host.ts`），但按钮**不禁用** —— 禁用了却不说，
  *      用户只会以为界面坏了。
- *   4. **拿到令牌不等于完成**：登录成功后停在 `session` 那一档等加密口令，
- *      而不是当成"已经登录好了"（那会让同步带着空口令失败）。
+ *   4. 登录密码仅供认证，绝不写入同步配置。
  */
 
 import React, { useEffect, useRef, useState } from 'react';
@@ -86,14 +81,12 @@ import {
 import { legalDocumentById, legalDocumentPresentation } from '@heyta/legal';
 import { useI18n, type MessageKey, type MessageVars } from '@heyta/i18n';
 
-import { Button, Card, Checkbox, Text, TextField } from '../ui/kit';
 import { Icon } from '../ui/icons';
 import { useTheme, useTokens } from '../theme';
 import { syncNow } from '../sync/store';
 import {
   AuthForm,
   AUTH_TERMS_REQUIRED_KEY,
-  E2EE_PASSPHRASE_LABEL_KEY,
   SIGN_IN_PASSWORD_LABEL_KEY,
   authFailureMessage,
   LegalDocumentSheet,
@@ -116,17 +109,7 @@ type AuthAction =
   | 'recovery'
   | 'passkey-login'
   | 'passkey-register'
-  | 'verify'
-  | 'save';
-
-/**
- * 面板的状态机。
- *
- * 🔴 `session` 是**独立的一档**，不是 `idle` 加一个 token 字段：
- * "已经拿到令牌但还没填口令"在规范 §3.2 里是**第 ④ 步**，
- * 界面必须停在那里等用户，而不是悄悄当成"还没登录"（那会让用户
- * 再走一遍注册/登录）或当成"已完成"（那会让同步带着空口令失败）。
- */
+  | 'verify';
 type Phase =
   | { kind: 'idle' }
   | { kind: 'busy'; action: AuthAction }
@@ -143,8 +126,7 @@ type Phase =
       email: string;
       expiresAt: number;
       resendAvailableAt: number;
-    }
-  | { kind: 'session'; session: HostedAuthSession };
+    };
 
 /**
  * 每个动作各有一句"正在…"。
@@ -164,7 +146,6 @@ const BUSY_MESSAGE_KEY: Record<AuthAction, MessageKey> = {
   'passkey-login': 'web.auth.passkey.waiting',
   'passkey-register': 'web.auth.passkey.waiting',
   verify: 'common.auth.busy.verify',
-  save: 'common.auth.busy.verify',
 };
 
 /**
@@ -200,8 +181,6 @@ export interface AuthScreenProps {
   initialServerUrl: string;
   /** 只有从设置 → 同步显式打开自托管路径时才允许编辑服务端地址与粘贴令牌。 */
   allowServerSelection?: boolean;
-  /** 已经填过的 E2EE 口令（有的话不必让用户再输一遍）。 */
-  initialPassword: string;
   /** 会话已经写进活配置、同步已经触发。宿主据此离开本屏。 */
   onSignedIn: (saved: SavedAuthSession) => void;
   /**
@@ -209,7 +188,7 @@ export interface AuthScreenProps {
    *
    * 🔴 产品负责人的原话：**「为什么我们现在的注册、登录竟然分为好几个页面？这太离谱了」**。
    *    原来点「注册 / 登录」是**整屏替换**成另一个页面 —— 一次登录被拆成
-   *    「欢迎页 → 认证页 → 验证码 → 口令」四屏。现在欢迎页把这一块**原地展开**：
+   *    「欢迎页 → 认证页 → 验证码」三屏。现在欢迎页把这一块**原地展开**：
    *    主视觉留在上面，表单在它下面长出来，退出去也只是收起来。
    *
    * ⚠️ 这一档不自己滚动、不吃安全区、不占满屏 —— 那三件事归宿主。
@@ -222,7 +201,6 @@ export function AuthScreen({
   onBack,
   initialServerUrl,
   allowServerSelection = false,
-  initialPassword,
   onSignedIn,
   embedded = false,
 }: AuthScreenProps): React.JSX.Element {
@@ -248,19 +226,11 @@ export function AuthScreen({
       alignItems: 'center' as const,
       justifyContent: 'center' as const,
     },
-    stack1: { gap: tokens['space.1'] },
-    stack3: { gap: tokens['space.3'] },
     rowCenter: { flexDirection: 'row' as const, alignItems: 'center' as const, gap: tokens['space.2'] },
     rowLegal: { flexDirection: 'row' as const, gap: tokens['space.4'] },
   };
   const [serverUrl, setServerUrl] = useState(initialServerUrl);
-  /**
-   * 🔴 **端到端加密口令**。它只存在本机内存里、只进 `saveAuthSession`。
-   * 「登录密码」在 `AuthForm` 内部，**不进这个文件** —— 两个秘密在结构上就分开了。
-   */
-  const [passphrase, setPassphrase] = useState(initialPassword);
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
-  const [sessionServerUrl, setSessionServerUrl] = useState<string | undefined>(undefined);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [openLegalDocument, setOpenLegalDocument] = useState<string | null>(null);
   const authGeneration = useRef(0);
@@ -268,7 +238,6 @@ export function AuthScreen({
 
   const busy = phase.kind === 'busy';
   const action = phase.kind === 'busy' ? phase.action : undefined;
-  const session = phase.kind === 'session' ? phase.session : undefined;
   const termsLabel = t('mobile.auth.terms.label');
 
   /** 这台设备有没有通行密钥实现。没有时**如实说**，而不是把按钮藏起来。 */
@@ -350,8 +319,6 @@ export function AuthScreen({
     if (serverUrl.trim() !== next.trim()) {
       authGeneration.current += 1;
       setPhase({ kind: 'idle' });
-      setSessionServerUrl(undefined);
-      setPassphrase('');
       setTermsAccepted(false);
     }
     setServerUrl(next);
@@ -368,9 +335,17 @@ export function AuthScreen({
 
   const isCurrentAuthAction = (generation: number): boolean => generation === authGeneration.current;
 
-  const enterSession = (next: HostedAuthSession): void => {
-    setSessionServerUrl(serverUrl.trim());
-    setPhase({ kind: 'session', session: next });
+  const enterSession = (session: HostedAuthSession): void => {
+    // 不沿用旧账号或自托管配置中的口令。已加密账号由宿主按账号和服务端查找设备密钥。
+    const saved = saveAuthSession({
+      serverUrl: serverUrl.trim(),
+      token: session.token,
+      password: '',
+      email: session.user.email,
+      accountId: String(session.user.id),
+    });
+    void syncNow();
+    onSignedIn({ ...saved, email: session.user.email, accountId: String(session.user.id) });
   };
 
   const fail = (reason: HostedAuthFailureReason): void => {
@@ -417,7 +392,6 @@ export function AuthScreen({
    *
    * 🔴 口令**原样**交出去：不 trim / 不改大小写 / 不提前按长度拒绝。
    * 归一化只在服务端一处发生，客户端多算一次就是第二套规则（NIST 禁止组成规则）。
-   * 拿到会话之后仍然**停在** `session` 那一档等加密口令：登录成功不等于同步可用。
    */
   const login = async (email: string, password: string): Promise<void> => {
     const generation = beginAuthAction();
@@ -611,27 +585,6 @@ export function AuthScreen({
     }
   };
 
-  const saveAndSync = (): void => {
-    if (session === undefined || sessionServerUrl !== serverUrl.trim()) {
-      setPhase({ kind: 'idle' });
-      setSessionServerUrl(undefined);
-      setPassphrase('');
-      return;
-    }
-    setPhase({ kind: 'busy', action: 'save' });
-    const saved = saveAuthSession({
-      serverUrl,
-      token: session.token,
-      password: passphrase,
-      email: session.user.email,
-      accountId: String(session.user.id),
-    });
-    // 🔴 顺序：**先写活配置，再触发同步**。反过来第一次同步用的还是上一次的凭据，
-    //    用户会看到"第一次点没反应、第二次才成功"。
-    void syncNow();
-    onSignedIn({ ...saved, email: session.user.email, accountId: String(session.user.id) });
-  };
-
   /**
    * 状态机 → 一句人话。
    *
@@ -766,9 +719,6 @@ export function AuthScreen({
 
   const waitingForPasskey = busy && (action === 'passkey-login' || action === 'passkey-register');
 
-  /** 已经拿到令牌：停在第 ④ 步，等加密口令。 */
-  const passphraseStep = session !== undefined || action === 'save';
-
   /**
    * 🔴 键盘避让只在**整屏档**（`embedded === false`，例如从「设置 → 账号」进入）由本文件负责。
    *
@@ -817,84 +767,48 @@ export function AuthScreen({
         keyboardShouldPersistTaps="handled"
       >
         <Animated.View style={[{ gap: tokens['space.4'] }, entryStyle]}>
-          {passphraseStep && session !== undefined ? (
-            <Card outlined>
-              <View style={layout.stack3}>
-                <View style={layout.stack1}>
-                  <Text variant="row-title" tone="success">
-                    {t('mobile.auth.signedIn.title')}
-                  </Text>
-                  <Text variant="caption" tone="muted">
-                    {t('mobile.auth.signedIn.body', { email: session.user.email })}
-                  </Text>
-                </View>
-                {/*
-                  🔴 **加密口令**那一栏。它与 AuthForm 里的「登录密码」是两个秘密，
-                  而这个文件里只有这一个 state —— 它不进任何网络请求。
-                */}
-                <TextField
-                  label={t(E2EE_PASSPHRASE_LABEL_KEY)}
-                  value={passphrase}
-                  onChangeText={setPassphrase}
-                  secure
-                />
-                <Button
-                  label={t('mobile.auth.enableSync')}
-                  onPress={saveAndSync}
-                  tone="primary"
-                  icon="action.sync"
-                  disabled={busy}
-                  loading={action === 'save'}
-                />
-              </View>
-            </Card>
-          ) : (
-            <AuthForm
-              labels={labels}
-              onClose={onBack}
-              platform="mobile"
-              hideHeader={!embedded}
-              status={formStatus()}
-              busy={busy}
-              passkeyAvailable={passkeyProvider !== undefined}
-              waitingForPasskey={waitingForPasskey}
-              /* 🔴 **不给 `initialPassword`**：那个 prop 是「登录密码」的预填，
-                 而本壳手里只有加密口令 —— 接错这一根线就是把
-                 设计上不该出设备的秘密预填进要发出去的框里。 */
-              onSignIn={({ email, password }) => { void login(email, password); }}
-              onRegister={({ email, password, termsAccepted: accepted }) => {
-                void register(email, password, accepted);
-              }}
-              {...(phase.kind === 'registration-code'
-                ? {
-                    registrationChallenge: {
-                      email: phase.email,
-                      expiresAt: phase.expiresAt,
-                      resendAvailableAt: phase.resendAvailableAt,
-                      onVerify: (code: string) => { void verifyRegistrationCode(code); },
-                      onResend: () => { void resendRegistrationCode(); },
-                      onChangeEmail: cancelRegistrationCode,
-                    },
-                  }
-                : {})}
-              onMagicLink={(email) => { void sendLoginLink(email); }}
-              onPasskey={({ kind, email, termsAccepted: accepted }) => {
-                if (kind === 'register') {
-                  void passkeyRegister(email, accepted);
-                  return;
+          <AuthForm
+            labels={labels}
+            onClose={onBack}
+            platform="mobile"
+            hideHeader={!embedded}
+            status={formStatus()}
+            busy={busy}
+            passkeyAvailable={passkeyProvider !== undefined}
+            waitingForPasskey={waitingForPasskey}
+            onSignIn={({ email, password }) => { void login(email, password); }}
+            onRegister={({ email, password, termsAccepted: accepted }) => {
+              void register(email, password, accepted);
+            }}
+            {...(phase.kind === 'registration-code'
+              ? {
+                  registrationChallenge: {
+                    email: phase.email,
+                    expiresAt: phase.expiresAt,
+                    resendAvailableAt: phase.resendAvailableAt,
+                    onVerify: (code: string) => { void verifyRegistrationCode(code); },
+                    onResend: () => { void resendRegistrationCode(); },
+                    onChangeEmail: cancelRegistrationCode,
+                  },
                 }
-                void passkeyLogin(email);
-              }}
-              onRecovery={(email) => { void recoverPasskey(email); }}
-              onForgotPassword={(email) => { void forgotPassword(email); }}
-              onVerifyToken={(token) => { void redeemPasted(token); }}
-              onOpenLegal={(kind) => openLegalDocumentOrLink(kind)}
-              {...(allowServerSelection
-                ? { serverUrl: { value: serverUrl, onChange: updateServerUrl } }
-                : {})}
-              testID="mobile-auth-form"
-            />
-          )}
+              : {})}
+            onMagicLink={(email) => { void sendLoginLink(email); }}
+            onPasskey={({ kind, email, termsAccepted: accepted }) => {
+              if (kind === 'register') {
+                void passkeyRegister(email, accepted);
+                return;
+              }
+              void passkeyLogin(email);
+            }}
+            onRecovery={(email) => { void recoverPasskey(email); }}
+            onForgotPassword={(email) => { void forgotPassword(email); }}
+            onVerifyToken={(token) => { void redeemPasted(token); }}
+            onOpenLegal={(kind) => openLegalDocumentOrLink(kind)}
+            {...(allowServerSelection
+              ? { serverUrl: { value: serverUrl, onChange: updateServerUrl } }
+              : {})}
+            testID="mobile-auth-form"
+          />
         </Animated.View>
 
         {/*

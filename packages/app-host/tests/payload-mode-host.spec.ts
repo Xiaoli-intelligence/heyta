@@ -35,10 +35,10 @@ describe('宿主按载荷模式选客户端（ADR-0080）', () => {
     rmSync(join(dbPath, '..'), { recursive: true, force: true });
   });
 
-  const withServer = async (mode: 'e2ee' | 'readable', uploads: Array<Record<string, unknown>>) => {
+  const withServer = async (mode: 'e2ee' | 'readable' | number, uploads: Array<Record<string, unknown>>) => {
     const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
-      if (url.includes('/api/sync/payload-mode')) return json({ mode });
+      if (url.includes('/api/sync/payload-mode')) return typeof mode === 'number' ? new Response(null, { status: mode }) : json({ mode });
       // 没有包的账号：这个端点 404 是协议定义的"暂无包"响应。
       if (url.includes('/api/sync/key-package')) {
         return new Response(JSON.stringify({ code: 'key_package_not_found' }), { status: 404 });
@@ -60,6 +60,33 @@ describe('宿主按载荷模式选客户端（ADR-0080）', () => {
     });
     return host;
   };
+
+  it.each([401, 503])('模式查询失败 %i 时不要求解锁或上传', async (status) => {
+    const uploads: Array<Record<string, unknown>> = [];
+    const live = await withServer(status, uploads);
+    expect(await live.sync()).toMatchObject(status === 401
+      ? { kind: 'error', reason: 'unauthorized' }
+      : { kind: 'offline' });
+    expect(uploads).toEqual([]);
+  });
+
+  it('查询模式途中切换账号，旧响应不能决定新账号的上传方式', async () => {
+    const config = { serverUrl: 'https://sync.example.test', token: 'first', accountId: 'a' };
+    const paths: string[] = [];
+    host = await openAppHost({
+      dbPath,
+      driverFactory: driverFor(dbPath),
+      getSyncConfig: () => ({ ...config }),
+      fetchImpl: async (input) => {
+        paths.push(String(input));
+        config.token = 'second';
+        config.accountId = 'b';
+        return json({ mode: 'readable' });
+      },
+    });
+    expect(await host.sync()).toMatchObject({ kind: 'error', reason: 'not-configured' });
+    expect(paths).toEqual(['https://sync.example.test/api/sync/payload-mode']);
+  });
 
   it('readable 账号上传的是明文，且显式标 false', async () => {
     const uploads: Array<Record<string, unknown>> = [];

@@ -113,9 +113,7 @@ LAPTOP_ROUNDS="${HEYTA_AUTH_LAPTOP_ROUNDS:-180}"
 L_SIGNIN="注册 / 登录"
 L_OFFLINE="先离线使用"
 L_EMAIL="邮箱"
-# 🔴 两个秘密各有一枚标签，而且**都不许共用**：这一枚是发给服务端验 Argon2id 的
-# 登录密码，下一枚是永不出设备的加密口令。共用一枚的界面会让人以为
-# "忘了登录密码 = 忘了数据"。
+# 普通登录只填写登录密码。
 L_LOGIN_PASSWORD="登录密码"
 L_E2EE="加密口令"
 L_TOKEN="访问令牌"
@@ -131,7 +129,6 @@ L_TO_SIGNIN="已经有账号了？直接登录"
 L_CONFIRM_PASSWORD="再次输入密码"
 L_CODE_TITLE="验证邮箱"
 L_CHANGE_EMAIL="更改邮箱"
-L_SIGNED_IN="已登录"
 L_SAVE_SYNC="保存并启用同步"
 # 主按钮与表单节点一律按 **testID** 定位（线上是 `resource-id`）：
 # 「登录」这两个字在屏幕上不止一处（切换链接里也有），按文本点会串到别的控件上，
@@ -720,8 +717,7 @@ if tap_id "$ID_SUBMIT" "发送验证码"; then
   fi
 fi
 
-# ── 4. J2 可达性：用邮箱 + 口令登进建号脚本那个账号 → 会话 → 加密口令 → 同步 ──
-step "4. J2 可达性：邮箱 + 口令登录 → **拿到令牌** → 加密口令 → 启用同步"
+step "4. J2 可达性：登录普通账号后自动启用同步"
 #
 # 🔴 为什么这一段从"邮件链接 + 粘贴令牌"改成"邮箱 + 口令"：
 #
@@ -760,41 +756,12 @@ if tap_id "$ID_SUBMIT" "登录"; then
   sleep 5
   dismiss_system_prompt >/dev/null 2>&1 || true
   sleep 4
-  if [ "$(has_sub_after_scroll_top "$L_SIGNED_IN")" = "1" ]; then
-    ok "🔑 应用自己拿到了会话（界面进入「${L_SIGNED_IN}」）"
-  else
-    bad "登录之后没有进入「${L_SIGNED_IN}」"; screen_txt
-  fi
-  # 🔴 断言的是**那一整句**「当前账号：<email>」，不是"界面上有邮箱"——
-  #    邮箱本来就在输入框里，后者会在登录**失败**时也通过（实测发生过）。
-  if [ "$(has_sub "当前账号：${EMAIL}")" = "1" ]; then
-    ok "界面显示的账号就是 ${EMAIL}（「当前账号：…」那一句）"
-  else
-    bad "界面上没有出现「当前账号：${EMAIL}」"; screen_txt
-  fi
-
-  # 口令放在**保存之前**填：它是规范 §3.2 的第 ④ 步。
-  fill_field "$L_E2EE" "$E2EE"
   dump
-  [ "$(has_secure)" = "1" ] && ok "端到端加密口令已填" || bad '找不到加密口令输入框'
-
-  XY=$(scroll_to_desc "$L_SAVE_SYNC")
-  if [ -z "$XY" ]; then
-    bad "找不到「${L_SAVE_SYNC}」"
-  else
-    $ADB shell input tap $XY; sleep 6
-    ok "已点「${L_SAVE_SYNC}」（规范 §3.2 第 ④⑤ 步）"
-
-    # 🔴 这一趟是从**设置 → 同步**进来的：登录成功后会话回到**设置目录**，
-    #    设置 Modal 仍盖着整屏。不关它，下面"回到主界面"的断言就在对着设置面做，
-    #    报"没有回到主界面"——而那看起来像登录没生效（本轮实测就是这个形状）。
-    #    ⚠️ **不要加 `if 有 settings-sheet` 的守卫**：那一瞬间面板可能正在转场，
-    #    `xy_rid` 取不到就整段跳过，于是又回到上面那个假红。`close_settings_sheet`
-    #    本身是幂等的（没有面就什么都不做），直接调用即可。
-    close_settings_sheet || true
-    sleep 2
-    ok "关掉了设置面（会话已回到设置目录）"
+  if [ "$(has_sub "$L_E2EE")" = "1" ] || [ "$(has_sub "$L_SAVE_SYNC")" = "1" ]; then
+    bad "普通账号仍被要求输入加密口令或手动启用同步"
   fi
+  close_settings_sheet || true
+  sleep 2
 fi
 
 # 🔴 判据不能只认一个锚点：登录成功之后落在「任务」页，而那一页在**没有任务**时
@@ -817,6 +784,12 @@ step "5. J2 证据：登录拿到的令牌落在了同步设置里，而且**不
 #    （本轮实测是一台 1156×2510 的真机）。写死的 (945,2253) 在别的分辨率上落在
 #    空白处，而症状是"点了没反应 → 后面每一条都找不到控件"，看起来像产品坏了。
 tap_profile_tab || exit 3
+dump
+if [ "$(has_sub "$EMAIL")" = "1" ]; then
+  ok "个人中心显示本次登录账号"
+else
+  bad "个人中心未显示本次登录账号"
+fi
 # 🔴 令牌那枚输入框**不在「我的」页面上**，它在 设置 → 同步与隐私 → 自托管表单里。
 #    直接 `edit_value` 会读到空串，报"令牌没落进同步配置"——而它其实好好在那儿
 #    （本轮实测就是这个形状：第 4 步保存成功，第 5 步却说令牌是空的）。

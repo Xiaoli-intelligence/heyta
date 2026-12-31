@@ -221,12 +221,16 @@ describe('openAppHost：真实 SQLite 文件', () => {
     expect(status.kind, '没有服务端时同步不能报成功').not.toBe('idle');
   });
 
-  it('🔴 没有 E2EE 口令时**在网络之前**就停下，且明说不会以明文上传', async () => {
+  it('服务端确认 E2EE 且没有口令时，仅查询模式，禁止上传', async () => {
     host = await openAppHost({
       dbPath,
       driverFactory: driverFor(dbPath),
       serverUrl: 'http://127.0.0.1:9',
       token: 'test-token',
+      fetchImpl: async (input) => {
+        expect(String(input)).toBe('http://127.0.0.1:9/api/sync/payload-mode');
+        return Response.json({ mode: 'e2ee' });
+      },
       // 故意不给 password
     });
     const status = await host.sync();

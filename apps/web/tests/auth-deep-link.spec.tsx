@@ -203,12 +203,12 @@ describe('🔴 带 `?signin` 冷启动 = 登录界面直接出现', () => {
 
     // 第一屏：先呈现隐私同意面板，不把登录框叠在上面。
     expect(usePrivacyStore.getState().open).toBe(true);
-    expect(view.querySelector('[data-testid="privacy-consent-dialog"]')).not.toBeNull();
+    expect(document.body.querySelector('[data-testid="privacy-consent-dialog"]')).not.toBeNull();
     expect(useSyncStore.getState().signInOpen).toBe(false);
     expect(signInFormVisible(view)).toBe(false);
 
     // 用户点「同意并联网」后，隐私面板关闭，深链意图立即兑现（打开登录面板）。
-    const acceptButton = view.querySelector<HTMLButtonElement>(
+    const acceptButton = document.body.querySelector<HTMLButtonElement>(
       '[data-testid="privacy-consent-accept"]',
     );
     expect(acceptButton, '隐私那一层必须有可点的「同意」').not.toBeNull();
@@ -217,7 +217,7 @@ describe('🔴 带 `?signin` 冷启动 = 登录界面直接出现', () => {
     });
 
     expect(usePrivacyStore.getState().open).toBe(false);
-    expect(view.querySelector('[data-testid="privacy-consent-dialog"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="privacy-consent-dialog"]')).toBeNull();
     expect(useSyncStore.getState().signInOpen).toBe(true);
     expect(signInFormVisible(view)).toBe(true);
   });

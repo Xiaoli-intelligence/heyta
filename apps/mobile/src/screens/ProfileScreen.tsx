@@ -1343,7 +1343,6 @@ export function ProfileScreen({ onNavigateTab }: { onNavigateTab?: (key: Workspa
       >
         <AuthScreen
           initialServerUrl={form.serverUrl}
-          initialPassword={form.password}
           allowServerSelection={authAllowServerSelection}
           onBack={() => {
             setAuthOpen(false);

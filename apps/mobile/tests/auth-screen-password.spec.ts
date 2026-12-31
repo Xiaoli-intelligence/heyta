@@ -12,7 +12,7 @@
  *   · 「字段怎么摆、怎么报错」→ 共享层 `packages/ui/tests/auth-form.spec.ts`
  *     （那份本来就在，且 web 的 126 条也在守）；
  *   · 「**壳**这一半必须怎么接」→ 就是本文件。这一半是**本端独有**的：
- *     隐私闸门、请求代际、中央设备配对、加密口令那一步。
+ *     隐私闸门、请求代际、中央设备配对、会话保存与首次同步。
  *
  * 所以本文件现在钉的是「**壳不许自己再实现一遍表单**」以及「壳独有的那几条口径」。
  *
@@ -92,19 +92,8 @@ describe('表单归共享层：壳里不许再有一份字段', () => {
     expect(code).toMatch(/from '@heyta\/ui'/);
   });
 
-  it('🔴 壳里只有一个输入框 —— 加密口令那一个', () => {
-    // 多出第二个就说明"登录密码/邮箱"又被抄回来了。它是**这一版之前**的病根：
-    // 同一张表单两份实现，Web 的布局与动效永远到不了手机。
-    const fields = code.match(/<TextField/g) ?? [];
-    expect(fields, `壳里有 ${String(fields.length)} 个手写输入框`).toHaveLength(1);
-  });
-
-  it('🔴 那一枚输入框绑的是加密口令，不是登录密码', () => {
-    const at = code.indexOf('<TextField');
-    const own = code.slice(at, at + 320);
-    expect(own).toContain('value={passphrase}');
-    expect(own).toContain('E2EE_PASSPHRASE_LABEL_KEY');
-    expect(own).toMatch(/\bsecure\b(?!\s*=)/);
+  it('登录页不收集、预填或保存加密口令', () => {
+    expect(code).not.toMatch(/<TextField|passphrase|initialPassword|E2EE_PASSPHRASE_LABEL_KEY/);
   });
 
   it('🔴 壳不持有任何「登录密码」的 state 或 prop', () => {
@@ -117,19 +106,17 @@ describe('表单归共享层：壳里不许再有一份字段', () => {
   it('🔴 不许把加密口令预填进共享表单的「登录密码」', () => {
     // `AuthForm` 的 `initialPassword` 是**登录密码**的预填口。把本屏的加密口令
     // 喂进去，就是把设计上不该出设备的秘密塞进一个"要发出去"的框里。
-    // ⚠️ 本屏自己的 `initialPassword` prop 是加密口令的**入参**，它出现在文件里是对的 ——
-    // 所以判据取的是 AuthForm 那一块 JSX，不是整个文件。
     const at = code.indexOf('<AuthForm');
     expect(at, '找不到 <AuthForm>').toBeGreaterThanOrEqual(0);
     const formJsx = code.slice(at, code.indexOf('/>', at));
     expect(formJsx).not.toMatch(/initialPassword/);
   });
 
-  it('发出去的永远是共享表单交回来的口令；落进活配置的永远是加密口令', () => {
+  it('发出去的永远是共享表单交回来的口令；会话不保存密码', () => {
     const login = bodyOf(code, 'login');
     expect(login, 'login 没把共享表单交回来的口令发出去').toMatch(/loginWithEmailPassword\(options, \{ email, password \}\)/);
-    const saved = bodyOf(code, 'saveAndSync');
-    expect(saved, '写进活配置的不是加密口令那一个 state').toMatch(/password: passphrase/);
+    const saved = bodyOf(code, 'enterSession');
+    expect(saved).toMatch(/password: ''/);
     // 反方向：登录密码**不许**被存成同步口令。它进了磁盘就等于多了一份可读到的凭据。
     expect(saved, 'saveAndSync 里把登录密码存成了同步口令').not.toMatch(/password:\s*password\b/);
   });
@@ -188,20 +175,19 @@ describe('两道本地闸（顺序错了就是"已经发出去了"）', () => {
   });
 });
 
-describe('拿到令牌 ≠ 完成：加密口令是独立的一档', () => {
-  it('🔴 登录成功后停在 `session` 那一档', () => {
-    expect(bodyOf(code, 'enterSession')).toContain("setPhase({ kind: 'session'");
-    expect(code).toMatch(/phase\.kind === 'session'/);
-    expect(code).toMatch(/passphraseStep/);
+describe('认证与解锁分离', () => {
+  it('保存会话后立即同步并退出认证，不再等待用户二次确认', () => {
+    const body = bodyOf(code, 'enterSession');
+    assertOrdered(body, /saveAuthSession\(/, /syncNow\(/, '先绑定账号');
+    assertOrdered(body, /syncNow\(/, /onSignedIn\(/, '登录完成时已触发同步');
+    expect(code).not.toContain('mobile.auth.enableSync');
   });
 
-  it('切换服务端会清掉会话与口令（认证边界变了）', () => {
+  it('切换服务端使在途登录失效', () => {
     const body = bodyOf(code, 'updateServerUrl');
     for (const expression of [
       'authGeneration.current += 1',
       "setPhase({ kind: 'idle' })",
-      'setSessionServerUrl(undefined)',
-      "setPassphrase('')",
       'setTermsAccepted(false)',
     ]) {
       expect(body, `服务端边界变化后缺少 ${expression}`).toContain(expression);

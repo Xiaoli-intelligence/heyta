@@ -561,7 +561,6 @@ function WelcomeScreenInner({
             <AuthScreen
               embedded
               initialServerUrl={initialServerUrl}
-              initialPassword=""
               onBack={() => {
                 setAuthOpen(false);
               }}

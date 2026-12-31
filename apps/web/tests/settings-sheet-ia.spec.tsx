@@ -217,13 +217,13 @@ describe('设置浮层的退出口：Esc 与 ✕ 都要能关', () => {
     expect(trigger.closest('[hidden]')).toBeNull();
     trigger.focus();
     await act(async () => trigger.click());
-    const privacy = el.querySelector<HTMLElement>('[data-testid="privacy-consent-dialog"]')!;
+    const privacy = document.body.querySelector<HTMLElement>('[data-testid="privacy-consent-dialog"]')!;
     expect(document.activeElement).toBe(privacy);
 
     await act(async () => {
       privacy.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
     });
-    expect(el.querySelector('[data-testid="privacy-consent-dialog"]')).toBeNull();
+    expect(document.body.querySelector('[data-testid="privacy-consent-dialog"]')).toBeNull();
     expect(el.querySelector('[data-testid="settings-sheet"]')).toBe(settings);
     expect(document.activeElement).toBe(trigger);
     expect(privacyConsent.current()?.decision).toBe('local-only');

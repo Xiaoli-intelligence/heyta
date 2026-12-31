@@ -89,14 +89,14 @@ const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 
-async function mount(node: React.JSX.Element): Promise<HTMLDivElement> {
+async function mount(node: React.JSX.Element): Promise<HTMLElement> {
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
     root?.render(<LocaleHost>{node}</LocaleHost>);
   });
-  return container;
+  return document.body;
 }
 
 function dialog(el: HTMLElement): Element {
@@ -155,6 +155,13 @@ async function openSheet(reason: 'first-launch' | 'revoked' | 'required-for-acti
 }
 
 describe('面板的基本形状：一句话要说清"这个决定只决定能不能联网"', () => {
+  it('联网确认层挂在页面根部，避免窄屏登录面板挡住确认按钮', async () => {
+    const el = await openSheet();
+    const box = dialog(el);
+    expect(container?.contains(box)).toBe(false);
+    expect(box.parentElement?.parentElement).toBe(document.body);
+  });
+
   it('对话框有可及的名字，两个决定都是真按钮且并排', async () => {
     const el = await openSheet();
     const box = dialog(el);

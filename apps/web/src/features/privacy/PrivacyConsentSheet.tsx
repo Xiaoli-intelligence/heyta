@@ -130,6 +130,7 @@ export function PrivacyConsentSheet(): React.JSX.Element | null {
    */
   return (
     <WebModalShell
+      portalToBody
       policy="modal-deferrable"
       testId="privacy-consent-dialog"
       labelledBy="ht-privacy-title"
