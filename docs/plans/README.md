@@ -10,6 +10,7 @@
 
 | 我想知道 | 看这一份 | 说明 |
 |---|---|---|
+| **跨端同步、任务清理与多组织日历交接** | [sync-calendar-handoff.md](sync-calendar-handoff.md) | 2026-12-31 已完成生产发布和三条测试任务软删除。待复验手机及网页列表，日历跨来源误删已复现。 |
 | **🤝 交接 · 2026-12-12（设置一级重构 + 管理后台运营遥测收口，待入库部署）** | [`session-handoff-2026-12-12.md`](session-handoff-2026-12-12.md) | 🔴 **先读这一份**：设置「功能模块／智能清单」一级分组重构与管理后台运营遥测（Wave 1–4）已在同一工作树完成合流；全仓构建、`pnpm typecheck`（21 包）、130 道轻量静态门禁、`check:e2e-settings-ids`（7 臂）、`@heyta/web`（257 文件 / 2801 用例）及全部核心包单测实测全绿。仅剩宿主机清理根目录 15 处临时缓存、Git 提交入库（`deploy-ssh` 只打 `HEAD`）及按用户拍板执行 Staging / Production 部署 |
 | **麒麟 / 统信 UOS 原生壳适配（信创）** | [`kylin-uos-native-adaptation.md`](kylin-uos-native-adaptation.md) | 🟡 **规划中**（2026-11-22 立）。结论：现行 `apps/desktop-linux` 依赖 GTK4 + WebKitGTK 6.0，而麒麟桌面 V10 SP1 / 统信 UOS V20 只带 GTK 2/3、glibc 2.28–2.31 ⇒ **现有 .deb 装不上**。路线 ① Web/自托管优先（不改代码、今天可用）→ ② 原生壳适配（降 GTK3 或回填 GTK4，按 x86_64/arm64/loongarch 出包）→ ③ Flatpak/AppImage；里程碑 M0–M4 与 6 项「待确认」见正文 |
 | ~~统一中央认证~~（已废除） | [archive/unified-central-auth.md](archive/unified-central-auth.md) | 已由 [ADR-0087](../adr/0087-local-only-auth-removing-central-oidc.md) 取代：认证只保留自建邮箱+密码，中央 OIDC 已删除；实施见 [remove-central-oidc-execution.md](remove-central-oidc-execution.md) |
