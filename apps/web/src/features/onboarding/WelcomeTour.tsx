@@ -6,6 +6,7 @@ import './guide-edges.css';
 import { guidePlacement } from './guideLayout.js';
 import { guideKey } from './guideKeys.js';
 import { guideProgress, guideStep, guideVisible } from './guide.js';
+import { trackGuideTarget, type GuideTargetState } from './guideTarget.js';
 import { hasSeenWelcome, markWelcomeSeen } from './first-run.js';
 import { usePrivacyStore } from '../privacy/store.js';
 import { wantsSignInOnLoad } from '../../lib/auth-deep-link.js';
@@ -84,45 +85,41 @@ export function WelcomeTour({ replay, onPreview, onFinish }: TourProps = {}) {
     if (!visible) return;
     const card = body.current?.parentElement;
     if (!card) return;
-    let observed: HTMLElement | undefined;
-    const measure = () => {
-      const el = Array.from(document.querySelectorAll<HTMLElement>(step.selector)).find((node) => {
-        const r = node.getBoundingClientRect();
-        return r.width && r.height && r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth;
-      });
-      if (observed !== el) {
-        if (observed) observer?.unobserve(observed);
-        if (el) observer?.observe(el);
-        observed = el;
-      }
-      const target = el?.getBoundingClientRect();
+    let latest: GuideTargetState | undefined;
+    const place = (state: GuideTargetState) => {
+      latest = state;
+      const target = state.status === 'target' ? state.rect : null;
       const { width } = card.getBoundingClientRect();
-      if (!target || !width) { setPosition(undefined); return; }
+      if (!target || !state.hole || !width) { setPosition(undefined); return; }
       const gap = parseFloat(getComputedStyle(card).paddingLeft) || 0;
       const height = card.scrollHeight + card.offsetHeight - card.clientHeight;
       const pos = guidePlacement({ width: innerWidth, height: innerHeight }, target, { width, height },
         gap, gap, target.width < width ? 'right' : 'bottom');
       if (!pos.showTarget) { setPosition(undefined); return; }
       setPosition({
-        frame: { left: target.left, top: target.top, width: target.width, height: target.height },
+        frame: { left: state.hole.left, top: state.hole.top, width: state.hole.width, height: state.hole.height },
         card: { position: 'fixed', left: pos.left, top: pos.top, maxHeight: pos.maxHeight },
       });
     };
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure);
-    observer?.observe(card);
-    observer?.observe(document.documentElement);
-    const changes = new MutationObserver(measure);
-    changes.observe(document.body, { childList: true, subtree: true });
     setPosition(undefined);
-    const frame = requestAnimationFrame(measure);
-    window.addEventListener('resize', measure);
-    window.addEventListener('scroll', measure, true);
+    const stop = trackGuideTarget({
+      selector: step.selector,
+      root: document,
+      viewport: () => ({ width: innerWidth, height: innerHeight }),
+      waitMs: 2500,
+      pad: 0,
+      onChange: place,
+    });
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(() => {
+      if (latest) place(latest);
+    });
+    observer?.observe(card);
+    const resize = () => { if (latest) place(latest); };
+    window.addEventListener('resize', resize);
     return () => {
-      cancelAnimationFrame(frame);
+      stop();
       observer?.disconnect();
-      changes.disconnect();
-      window.removeEventListener('resize', measure);
-      window.removeEventListener('scroll', measure, true);
+      window.removeEventListener('resize', resize);
     };
   }, [step, visible]);
 

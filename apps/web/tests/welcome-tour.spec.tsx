@@ -138,4 +138,37 @@ describe('#69 首启导览 · 组件', () => {
     mount();
     expect(document.body.querySelector('[data-testid="welcome-tour"]')).toBeNull();
   });
+
+  it('隐藏同名副本不抢占，目标晚挂载后聚光灯落到真正可见的元素', async () => {
+    const box = (left: number, top: number, width: number, height: number) =>
+      ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() {} }) as DOMRect;
+    const hidden = document.createElement('div');
+    hidden.setAttribute('data-testid', 'capture-input');
+    hidden.style.display = 'none';
+    hidden.getBoundingClientRect = () => box(0, 0, 100, 20);
+    document.body.append(hidden);
+
+    const el = mount();
+    const slide = el.querySelector<HTMLElement>('[data-testid="welcome-slide"]')!;
+    const card = slide.parentElement!;
+    card.getBoundingClientRect = () => box(300, 300, 320, 200);
+    Object.defineProperties(card, {
+      offsetHeight: { value: 200, configurable: true },
+      clientHeight: { value: 200, configurable: true },
+      scrollHeight: { value: 200, configurable: true },
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 80)); });
+    expect(el.querySelector('[data-testid="welcome-target"]')).toBeNull();
+
+    const visible = document.createElement('div');
+    visible.setAttribute('data-testid', 'capture-input');
+    visible.getBoundingClientRect = () => box(40, 50, 200, 30);
+    document.body.append(visible);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 120)); });
+    const frame = el.querySelector<HTMLElement>('[data-testid="welcome-target"]');
+    expect(frame).not.toBeNull();
+    expect(frame!.style.left).toBe('40px');
+    expect(frame!.style.top).toBe('50px');
+    expect(frame!.style.width).toBe('200px');
+  });
 });
