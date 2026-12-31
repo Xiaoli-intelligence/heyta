@@ -1,3 +1,4 @@
+import { observeEngine } from './sync-quality.js';
 /**
  * 同步接线（宿主无关）
  * =========================
@@ -115,6 +116,8 @@ export type SyncWiringOptions = SyncEncryptionOptions & {
  */
 export function createSyncClient(options: SyncWiringOptions): SyncClient {
   const { engine, store } = options;
+  const quality = observeEngine(engine);
+  const mode = options.encryptionMode === 'plain' ? 'readable' : options.encryptionMode === 'vault' ? 'vault' : 'password';
 
   return new SyncClient({
     baseUrl: options.baseUrl,
@@ -138,7 +141,12 @@ export function createSyncClient(options: SyncWiringOptions): SyncClient {
     // 待上传队列直接来自**存储的上传状态索引**，不是内存列表 ——
     // 内存列表崩溃后就丢了，而「哪些还没上传」正是崩溃后最需要的信息。
     getLocalOps: () => engine.getPendingUpload(),
-    markUploaded: (seqs) => engine.markUploaded(seqs),
+    markUploaded: async (seqs) => {
+      await engine.markUploaded(seqs);
+      quality.uploaded(seqs);
+    },
+    observeClock: (server, start, end) => quality.clock(mode, server, start, end),
+    observeApplied: (seq, receivedAt) => quality.applied(seq, receivedAt),
     applyRemote: options.applyRemote,
     mergeRemoteClock: (clock) => engine.observeRemoteClockDurably(clock),
     markHistoryIncomplete: () => engine.markHistoryIncomplete(),
@@ -220,13 +228,15 @@ export interface RealtimeWiringOptions {
  * 而"令牌换过之后实时一直连不上"是最难排查的一类问题。
  */
 export function createHostRealtimeClient(options: RealtimeWiringOptions): RealtimeClient {
+  const quality = observeEngine(options.engine);
   return createRealtimeClientRaw({
     baseUrl: options.baseUrl,
     getToken: options.getToken,
     ...(options.authTransport !== undefined ? { authTransport: options.authTransport } : {}),
     clientId: options.engine.getClientId(),
-    onNewOps: options.onNewOps,
-    onConnected: options.onConnected,
+    onNewOps: seq => { quality.hint(seq); options.onNewOps(seq); },
+    onConnected: () => { quality.transport('connected'); options.onConnected?.(); },
+    onTransport: state => quality.transport(state),
     ...(options.onNewShareOps === undefined ? {} : { onNewShareOps: options.onNewShareOps }),
     ...(options.onShareRosterChanged === undefined
       ? {}

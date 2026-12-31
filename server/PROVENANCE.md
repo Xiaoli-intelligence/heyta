@@ -212,4 +212,4 @@ Cookie、CSRF、回调交付和旧身份入口封闭独立实现；官方模式�
 
 ## 2026-12-31 · 运营后台与同步质量
 
-本仓扩展管理员导出快照、账号站内通知、反馈、留存与活动目录。计价使用本仓的 [v1 自动折扣](src/billing/auto-discount.ts)。数据边界见 [ADR-0097](../docs/adr/0097-admin-delivery-and-sync-quality.md)。新增迁移只扩展可空快照字段。
+本仓扩展管理员导出快照、账号站内通知、反馈、留存与活动目录。计价使用本仓的 [v1 自动折扣](src/billing/auto-discount.ts)，监控使用[同步回执聚合](src/admin/sync-quality.ts)。数据边界见 [ADR-0097](../docs/adr/0097-admin-delivery-and-sync-quality.md)。新增迁移只扩展可空快照字段。

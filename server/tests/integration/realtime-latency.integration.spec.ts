@@ -6,7 +6,7 @@ import websocket from '@fastify/websocket';
 import { PrismaClient } from '@prisma/client';
 import * as jwt from 'jsonwebtoken';
 import {
-  createAutoSyncScheduler, createHostRealtimeClient, createTaskActions, openAppHost,
+  bindProductTelemetry, createTelemetryReporter, createAutoSyncScheduler, createHostRealtimeClient, createTaskActions, openAppHost,
   type AppHost,
 } from '@heyta/app-host';
 import { NodeSqliteDriver } from '@heyta/storage/sqlite/node';
@@ -51,6 +51,10 @@ describe.skipIf(!process.env.DATABASE_URL)('personal sync over loopback HTTP and
       });
       add(user, id, socket, ...rest);
     });
+    const { telemetryRoutes } = await import('../../src/telemetry/telemetry.routes');
+    const { opsAdminRoutes } = await import('../../src/admin/ops.routes');
+    await app.register(telemetryRoutes, { prefix: '/api' });
+    await app.register(opsAdminRoutes, { prefix: '/api/admin' });
     await app.register(websocket);
     await app.register(syncRoutes, { prefix: '/api/sync' });
     await app.register(wsRoutes, { prefix: '/api/sync' });
@@ -70,7 +74,7 @@ describe.skipIf(!process.env.DATABASE_URL)('personal sync over loopback HTTP and
 
   it.each(['readable', 'e2ee'])('measures committed writes through receiver readback (%s)', async (payloadMode) => {
     const user = await db.user.create({ data: {
-      email: `poke-${randomUUID()}@test.local`, isVerified: 1,
+      email: `poke-${randomUUID()}@test.local`, isVerified: 1, isAdmin: true,
     } });
     const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: 0 }, secret);
     const requests: string[] = [];
@@ -89,6 +93,11 @@ describe.skipIf(!process.env.DATABASE_URL)('personal sync over loopback HTTP and
     }
     try {
       await db.userSyncState.create({ data: { userId: user.id, payloadMode, lastSeq: 0 } });
+      const reporter = createTelemetryReporter({
+        accountId: () => String(user.id), getToken: () => token, baseUrl, platform: 'web', appVersion: '1.0.0',
+        isEnabled: () => true, isCrashDiagnosticsEnabled: () => true,
+      });
+      bindProductTelemetry(reporter);
       const a = await device('author');
       const b = await device('listener');
       if (payloadMode === 'e2ee') {
@@ -98,6 +107,7 @@ describe.skipIf(!process.env.DATABASE_URL)('personal sync over loopback HTTP and
         await vault.confirmAndPublish(creation, creation.recoveryCode, a.getVaultKeyPackageRemote());
         await (await b.getVaultSession())!.unlockWithPassphrase(password);
       }
+      expect((await a.sync()).kind).toBe('synced');
       expect((await b.sync()).kind).toBe('synced');
       const connected = Promise.withResolvers<void>();
       let received = Promise.withResolvers<void>();
@@ -161,6 +171,20 @@ describe.skipIf(!process.env.DATABASE_URL)('personal sync over loopback HTTP and
           commitToRead: percentiles(samples.map((s) => s.applied - s.committed)),
         }) + '\n');
 
+        // Both peers send only ephemeral diagnostic samples. Check the real admin aggregation.
+        const events = reporter.getOutboxSnapshot().events.filter(e => e.eventName === 'sync_quality');
+        expect(events.filter(e => e.props?.phase === 'sent')).toHaveLength(41);
+        expect(events.filter(e => e.props?.phase === 'applied')).toHaveLength(41);
+        expect(JSON.stringify(events)).not.toContain(title);
+        for (let page = 0; page < 5 && reporter.getOutboxSnapshot().events.length; page++) {
+          expect((await reporter.flush()).ok).toBe(true);
+        }
+        const report = await app.inject({method:'GET',url:'/api/admin/anomalies',headers:{authorization:'Bearer '+token}});
+        expect(report.statusCode).toBe(200);
+        const quality = report.json().syncQuality;
+        expect(quality.groups.some((group: {mode: string; arrived: number}) =>
+          group.mode === (payloadMode === 'readable' ? 'readable' : 'vault') && group.arrived >= 35)).toBe(true);
+        expect(quality.total.p95).toBeGreaterThanOrEqual(0);
         // Lose the last signal with no further writes or reconnects to rescue the receiver.
         channel.dispose();
         received = Promise.withResolvers<void>();
@@ -180,6 +204,8 @@ describe.skipIf(!process.env.DATABASE_URL)('personal sync over loopback HTTP and
         scheduler.dispose();
       }
     } finally {
+      bindProductTelemetry(undefined);
+      await db.telemetryEvent.deleteMany({where: {userId: user.id}});
       for (const host of hosts) host.close();
       await db.user.delete({ where: { id: user.id } });
     }

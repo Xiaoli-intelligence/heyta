@@ -1,3 +1,4 @@
+import { SyncQualityPanel } from './SyncQualityPanel.js';
 import type {
   AdminAnomalyHotspot,
   AdminClientAnomalyItem,
@@ -227,6 +228,7 @@ export function AnomalySection({ store }: { store: AdminStoreState }): React.JSX
       testID="admin-anomalies"
     >
       <div className="hta-group">
+        {anomalies?.syncQuality && <SyncQualityPanel report={anomalies.syncQuality} />}
         <MetricGrid testID="admin-anomalies-summary">
           <StatCard
             label={t('web.admin.anomalies.summary.clientTotal')}

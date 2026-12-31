@@ -1421,7 +1421,33 @@ export interface AdminAnomalySummary {
   readonly paymentEventTotal: number;
 }
 
+export interface AdminSyncQualityStats {
+  readonly p50: number | null;
+  readonly p95: number | null;
+  readonly p99: number | null;
+  readonly arrived: number;
+  readonly missing: number;
+  readonly pending: number;
+  readonly unknown: number;
+  readonly within: number;
+  readonly sessions: number;
+  readonly retrySessions: number;
+  readonly pulses: number;
+  readonly online: number;
+  readonly retries: number;
+  readonly reconnected: number;
+  readonly recovered: number;
+  readonly withoutHint: number;
+}
+
 export interface AdminAnomaliesView {
+  readonly syncQuality?: {
+    readonly truncated: boolean;
+    readonly total: AdminSyncQualityStats;
+    readonly groups: readonly (AdminSyncQualityStats & {
+      platform: string; appVersion: string | null; mode: 'readable' | 'vault' | 'password';
+    })[];
+  };
   readonly hotspots: readonly AdminAnomalyHotspot[];
   readonly clientEvents: readonly AdminClientAnomalyItem[];
   readonly serverEvents: readonly AdminServerAnomalyItem[];

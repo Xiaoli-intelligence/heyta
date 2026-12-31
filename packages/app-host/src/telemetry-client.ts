@@ -164,6 +164,7 @@ export interface TelemetryReporterOptions {
 }
 
 export interface TelemetryReporter {
+  qualityScope?(): string | undefined;
   track(event: TelemetryEventInput): void;
   reportAnomaly(anomaly: ClientAnomalyInput): void;
   flush(): Promise<TelemetryFlushResult>;
@@ -341,7 +342,10 @@ function discardDisabled(storage: TelemetryStoragePort | undefined, diagnostics:
   const raw = storage?.getItem(TELEMETRY_OUTBOX_STORAGE_KEY);
   if (!raw) return;
   const queue = JSON.parse(raw) as MutableOutbox;
-  if (diagnostics) queue.anomalies = [];
+  if (diagnostics) {
+    queue.anomalies = [];
+    queue.events = queue.events.filter(e => e.eventName !== 'sync_quality');
+  }
   else {
     queue.events = [];
     queue.anomalies = queue.anomalies.filter(item => !isInteractionAnomaly(item));
@@ -564,7 +568,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
         : [];
       const usage = productEnabled();
       return pruneOutbox({
-        events: usage ? events : [],
+        events: usage ? events.filter(e => e.eventName !== 'sync_quality' || crashDiagnosticsEnabled()) : [],
         anomalies: crashDiagnosticsEnabled()
           ? anomalies.filter(item => usage || !isInteractionAnomaly(item))
           : [],
@@ -607,7 +611,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
 
   const track = (event: TelemetryEventInput): void => {
     try {
-      if (!productEnabled()) return;
+      if (!productEnabled() || (event.eventName === 'sync_quality' && !crashDiagnosticsEnabled())) return;
       const normalized = normalizeEvent(event, nowFn(), options.getRoute);
       if (normalized === undefined) return;
       const outbox = loadOutbox();
@@ -672,7 +676,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
 
     if (owner !== scope() ||
         ((eventsBatch.length || anomaliesBatch.some(isInteractionAnomaly)) && !productEnabled()) ||
-        (anomaliesBatch.length && !crashDiagnosticsEnabled())) {
+        ((anomaliesBatch.length || eventsBatch.some(e => e.eventName === 'sync_quality')) && !crashDiagnosticsEnabled())) {
       return { ok: false, sentEvents: 0, sentAnomalies: 0, reason: 'blocked' };
     }
     const headers: Record<string, string> = {
@@ -781,6 +785,7 @@ export function createTelemetryReporter(options: TelemetryReporterOptions): Tele
   };
 
   return {
+    qualityScope: () => productEnabled() && crashDiagnosticsEnabled() && options.accountId?.() ? scope() : undefined,
     track,
     reportAnomaly,
     flush,

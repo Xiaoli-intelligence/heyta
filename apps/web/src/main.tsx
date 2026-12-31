@@ -17,7 +17,7 @@ import { createRoot } from 'react-dom/client';
 
 import { StorageError } from '@heyta/storage';
 
-import { bindProductTelemetry, trackProductEvent, runtimeDiagnostic, createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
+import { setSyncForeground, bindProductTelemetry, trackProductEvent, runtimeDiagnostic, createTelemetryReporter, HEYTA_APP_VERSION, registerLocalEraser } from '@heyta/app-host';
 
 import { App } from './App.js';
 import { armBootSplashDismiss } from './boot-splash.js';
@@ -100,6 +100,9 @@ const webTelemetryReporter = createTelemetryReporter({
   getRoute: () => mode,
 });
 bindProductTelemetry(webTelemetryReporter);
+const updateSyncVisibility = () => setSyncForeground(document.visibilityState === 'visible');
+updateSyncVisibility();
+document.addEventListener('visibilitychange', updateSyncVisibility);
 
 function reportWebErrorBoundary(error: unknown, info: { componentStack?: string | null }): void {
   webTelemetryReporter.reportAnomaly({

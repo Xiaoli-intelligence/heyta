@@ -13,10 +13,18 @@ export const PRODUCT_EVENTS = {
 } as const;
 export type ProductEvent = keyof typeof PRODUCT_EVENTS;
 
-let sink: Pick<TelemetryReporter, 'track' | 'reportAnomaly'> | undefined;
+let sink: Pick<TelemetryReporter, 'track' | 'reportAnomaly' | 'qualityScope'> | undefined;
 
 export function bindProductTelemetry(reporter: typeof sink): void {
   sink = reporter;
+}
+
+export function qualityScope(): string | undefined {
+  try { return sink?.qualityScope?.(); } catch { return undefined; }
+}
+
+export function trackSyncQuality(props: Record<string, unknown>): void {
+  try { sink?.track({ eventName: 'sync_quality', category: 'sync', props }); } catch { /* optional */ }
 }
 
 export function trackProductEvent(eventName: ProductEvent): void {

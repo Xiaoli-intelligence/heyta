@@ -590,6 +590,7 @@ interface ServerOperation {
 }
 
 interface DownloadResponse {
+  serverTime?: number;
   ops?: ServerOperation[];
   hasMore?: boolean;
   latestSeq?: number;
@@ -610,6 +611,9 @@ interface CausalFrontier {
 
 
 export type SyncClientOptions = SyncEncryptionOptions & {
+  /** Optional diagnostics. Never advance a cursor or acknowledge an unreadable operation here. */
+  observeClock?: (serverTime: number, start: number, end: number) => void;
+  observeApplied?: (seq: number, receivedAt?: number) => void;
   /** 服务端根地址，例如 http://127.0.0.1:3000 */
   baseUrl: string;
   /** 取当前访问令牌。返回 undefined 表示未登录。 */
@@ -1405,7 +1409,16 @@ export class SyncClient {
           envelope.op?.id === failure.opId && (SUPER_SYNC_SNAPSHOT_OP_TYPES as readonly string[]).includes(envelope.op.opType)));
         if (failedSnapshot !== undefined) throw this.pageFailure(body.newOps.length, failedSnapshot);
 
-        if (decoded.length > 0) await this.options.applyRemote(decoded);
+        if (decoded.length > 0) {
+          await this.options.applyRemote(decoded);
+          if (this.options.observeApplied) {
+            attempts.forEach((a, i) => {
+              if (a.ok && a.op.entityType === 'TASK') {
+                try { this.options.observeApplied?.(body.newOps![i]!.serverSeq, body.newOps![i]!.receivedAt); } catch { /* optional */ }
+              }
+            });
+          }
+        }
 
         if (failed.length === 0) {
           // 全部解开 —— 正常情况
@@ -1755,11 +1768,15 @@ export class SyncClient {
         url.searchParams.set('appVersion', this.options.appVersion);
       }
 
+      const start = Date.now();
       const res = await this.requestWithAuth(token, url.toString());
-
+      const end = Date.now();
       if (!res.ok) throw await toHttpError(res);
 
       const body = (await res.json()) as DownloadResponse;
+      if (typeof body.serverTime === 'number') {
+        try { this.options.observeClock?.(body.serverTime, start, end); } catch { /* optional */ }
+      }
       const ops = body.ops ?? [];
       if (body.gapDetected === true) await this.markHistoryIncomplete();
 
@@ -1819,7 +1836,16 @@ export class SyncClient {
           envelope.op?.id === failure.opId && (SUPER_SYNC_SNAPSHOT_OP_TYPES as readonly string[]).includes(envelope.op.opType)));
         if (failedSnapshot !== undefined) throw this.pageFailure(ops.length, failedSnapshot);
 
-        if (decoded.length > 0) await this.options.applyRemote(decoded);
+        if (decoded.length > 0) {
+          await this.options.applyRemote(decoded);
+          if (this.options.observeApplied) {
+            attempts.forEach((a, i) => {
+              if (a.ok && a.op.entityType === 'TASK') {
+                try { this.options.observeApplied?.(ops[i]!.serverSeq, ops[i]!.receivedAt); } catch { /* optional */ }
+              }
+            });
+          }
+        }
 
         if (failed.length > 0) {
           if (decoded.length === 0) {

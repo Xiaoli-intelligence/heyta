@@ -12,6 +12,7 @@ import type { Prisma } from '@prisma/client';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
+import { qualitySample } from '../admin/sync-quality';
 import { sendError } from '../api-error';
 import { verifyToken } from '../auth';
 import { prisma } from '../db';
@@ -125,16 +126,18 @@ export const telemetryRoutes = async (fastify: FastifyInstance): Promise<void> =
       const events = parsed.data.events ?? [];
       const anomalies = parsed.data.anomalies ?? [];
 
-      const eventRows = events.map((ev) => {
+      const eventRows = events.filter(ev => ev.eventName !== 'sync_quality' ||
+        (userId !== null && qualitySample(ev.props) !== null)).map((ev) => {
+        const quality = ev.eventName === 'sync_quality';
         const scrubbedProps = scrubTelemetryProps(ev.props);
         return {
           userId,
-          sessionId,
+          sessionId: quality ? null : sessionId,
           eventName: truncateTelemetryString(ev.eventName, 120),
-          category: truncateTelemetryString(ev.category, 60),
+          category: quality ? 'sync' : truncateTelemetryString(ev.category, 60),
           platform,
           appVersion,
-          route: ev.route !== undefined ? stripUrlQuery(ev.route) : null,
+          route: !quality && ev.route !== undefined ? stripUrlQuery(ev.route) : null,
           ...(scrubbedProps !== undefined ? { propsJson: scrubbedProps as Prisma.InputJsonValue } : {}),
           clientOccurredAt: BigInt(ev.clientOccurredAt ?? nowMs),
           receivedAt,

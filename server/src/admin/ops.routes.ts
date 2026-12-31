@@ -20,6 +20,7 @@ import { prisma } from '../db';
 import { Logger } from '../logger';
 import { getAuthUser } from '../middleware';
 import { recordAdminAudit, stripUrlQuery } from '../telemetry/anomaly-recorder';
+import { summarizeQuality } from './sync-quality';
 import {
   AUTO_DISCOUNT_CONDITIONS,
   encodeAutoDiscountCondition,
@@ -365,7 +366,10 @@ export const opsAdminRoutes = async (fastify: FastifyInstance): Promise<void> =>
   // ── 1. Anomalies & Dead/Rage Click Hotspots ────────────────────────
   fastify.get('/anomalies', async (_req, reply) => {
     try {
-      const [clientRows, serverRows, rateLimitRows, paymentRows] = await Promise.all([
+      const now = Date.now();
+      const qualityCap = 20_000;
+      const [clientRows, serverRows, rateLimitRows, paymentRows, samples] = await Promise.all([
+
         prisma.clientAnomalyEvent.findMany({ orderBy: { id: 'desc' }, take: 200 }),
         prisma.serverAnomalyEvent.findMany({ orderBy: { id: 'desc' }, take: 100 }),
         prisma.rateLimitHit.findMany({ orderBy: { id: 'desc' }, take: 100 }),
@@ -382,6 +386,12 @@ export const opsAdminRoutes = async (fastify: FastifyInstance): Promise<void> =>
           },
           orderBy: { id: 'desc' },
           take: 30,
+        }),
+        prisma.telemetryEvent.findMany({
+          where: { eventName: 'sync_quality', receivedAt: { gte: BigInt(now - MS_PER_DAY) }, userId: { not: null } },
+          select: { userId: true, platform: true, appVersion: true, propsJson: true, receivedAt: true },
+          orderBy: [{ receivedAt: 'desc' }, { id: 'desc' }],
+          take: qualityCap + 1,
         }),
       ]);
 
@@ -487,6 +497,10 @@ export const opsAdminRoutes = async (fastify: FastifyInstance): Promise<void> =>
           receivedAt: Number(p.receivedAt),
           processedAt: p.processedAt !== null ? Number(p.processedAt) : null,
         })),
+        syncQuality: {
+          ...summarizeQuality(samples.slice(0, qualityCap), now),
+          truncated: samples.length > qualityCap,
+        },
         summary: {
           clientTotal: clientRows.length,
           deadClicks,

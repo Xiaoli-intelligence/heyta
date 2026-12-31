@@ -126,6 +126,7 @@ export interface RealtimeClientOptions {
   onNewOps: (latestSeq: number) => void;
   /** 已通过服务端握手，可补拉断线期间错过的变化。 */
   onConnected?: () => void;
+  onTransport?: (state: 'retry' | 'down' | 'disposed') => void;
   /**
    * 收到"某份共享清单有新 op"时调用（服务端 `new_share_ops`，ADR-0062 决策 7）。
    *
@@ -251,6 +252,7 @@ class RealtimeClientImpl implements RealtimeClient {
   private readonly getToken: TokenGetter;
   private readonly authTransport: 'bearer' | 'cookie';
   private readonly clientId: string;
+  private readonly onTransport: RealtimeClientOptions['onTransport'];
   private readonly onConnected: (() => void) | undefined;
   private readonly onNewOps: (latestSeq: number) => void;
   private readonly onNewShareOps: ((shareId: string, latestSeq: number) => void) | undefined;
@@ -283,6 +285,7 @@ class RealtimeClientImpl implements RealtimeClient {
     this.authTransport = options.authTransport ?? 'bearer';
     this.clientId = options.clientId;
     this.onConnected = options.onConnected;
+    this.onTransport = options.onTransport;
     this.onNewOps = options.onNewOps;
     this.onNewShareOps = options.onNewShareOps;
     this.onShareRosterChanged = options.onShareRosterChanged;
@@ -319,6 +322,7 @@ class RealtimeClientImpl implements RealtimeClient {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    try { this.onTransport?.('disposed'); } catch { /* optional */ }
 
     const settle = this.currentSettle;
     this.currentSettle = null;
@@ -343,7 +347,13 @@ class RealtimeClientImpl implements RealtimeClient {
   private async run(): Promise<void> {
     try {
       while (!this.disposed) {
+        if (this.attempt > 0) {
+          try { this.onTransport?.('retry'); } catch { /* optional */ }
+        }
         const shouldRetry = await this.openOnce();
+        if (!this.disposed) {
+          try { this.onTransport?.('down'); } catch { /* optional */ }
+        }
         if (this.disposed || !shouldRetry) break;
 
         const delay = this.backoffDelay(this.attempt);

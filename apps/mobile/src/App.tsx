@@ -75,7 +75,7 @@ import * as shareDeliveryDeps from './share/share-delivery-deps';
 import { installMobileShareActivityDelivery, appendShareActivityFeed, clearShareActivityFeed, bindShareDeliveryDeps } from './share/share-activity-notify';
 import { loadMobileShareNotificationPrefs } from './lib/share-local-store';
 import {
-  createTelemetryReporter, bindProductTelemetry, trackProductEvent, runtimeDiagnostic,
+  createTelemetryReporter, setSyncForeground, bindProductTelemetry, trackProductEvent, runtimeDiagnostic,
   HEYTA_APP_VERSION,
   localRowIdForShare,
   scrubTelemetryProps,
@@ -115,6 +115,7 @@ const mobileTelemetryReporter = createTelemetryReporter({
 });
 
 bindProductTelemetry(mobileTelemetryReporter);
+setSyncForeground(AppState.currentState === 'active');
 trackProductEvent('app_opened');
 
 let mobileErrorHandlerInstalled = false;
@@ -250,7 +251,10 @@ function Shell(): React.JSX.Element {
       else mobileTelemetryReporter.clearOutbox();
     };
     flush();
-    const app = AppState.addEventListener('change', flush);
+    const app = AppState.addEventListener('change', state => {
+      setSyncForeground(state === 'active');
+      flush();
+    });
     const unsubscribe = subscribePrivacyConsent(flush);
     return () => { stop(); app.remove(); unsubscribe(); };
   }, []);

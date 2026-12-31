@@ -1558,3 +1558,4 @@ export { taskFields, visibleTaskFields, priorityRule, prepareTaskRule, priorityC
 export * from './product-kit/recordBoard.js';
 export { taskBoard, taskBoardRow, boardIntent, cellsIntent } from './task-board.js';
 export * from './capture-assistant.js';
+export { setSyncForeground } from './sync-quality.js';
