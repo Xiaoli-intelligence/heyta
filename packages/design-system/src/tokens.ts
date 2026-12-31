@@ -143,7 +143,7 @@ export const TOKEN_GROUPS = {
   'font-weight': ['regular', 'medium', 'semibold', 'bold'],
   'line-height': ['tight', 'normal', 'relaxed'],
   /** 组名用 `font` 而非 `font-family`，以匹配 `--ht-font-sans` 的实际写法。 */
-  font: ['sans', 'mono', 'admin', 'admin-mono'],
+  font: ['sans', 'mono', 'admin', 'admin-mono', 'wordmark'],
   // 按钮、表单与浮层分别保留用途键，具体值见 tokens.css。
   radius: ['none', 'sm', 'control', 'md', 'lg', 'xl', 'button', 'dialog', 'full'],
   shadow: ['none', 'sm', 'md', 'lg', 'xl', 'focus', 'card'],

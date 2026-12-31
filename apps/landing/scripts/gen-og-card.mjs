@@ -146,7 +146,10 @@ function renderTemplate(locale) {
   const escapeHtml = (text) =>
     text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
+  const { light } = JSON.parse(readFileSync(join(REPO, 'packages/design-system/generated/tokens.json'), 'utf8'));
   const values = {
+    WORDMARK_FONT: light['font.wordmark'],
+    WORDMARK_WEIGHT: String(light['font-weight.regular']),
     LANG: locale === 'en' ? 'en' : 'zh-CN',
     BRAND: brand,
     MARK: 'data:image/svg+xml;base64,' + readFileSync(join(PUBLIC, 'favicon.svg')).toString('base64'),

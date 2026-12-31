@@ -64,4 +64,5 @@ export const EMAIL_SIZE = {
 export const EMAIL_FONT = {
   'font.sans': "'HarmonyOS_Sans_SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif",
   'font.mono': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+  'font.wordmark': "'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
 } as const;

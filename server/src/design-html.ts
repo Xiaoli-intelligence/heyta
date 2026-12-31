@@ -122,8 +122,8 @@ export function t(
 }
 
 /** 一处样式里反复出现的"字体 + 颜色 + 字号"组合。 */
-const font = (size: string, weight: number, color: string): string =>
-  `font-family:${EMAIL_FONT['font.sans']};font-size:${size};font-weight:${String(weight)};color:${color};`;
+const font = (size: string, weight: number, color: string, family: string = EMAIL_FONT['font.sans']): string =>
+  `font-family:${family};font-size:${size};font-weight:${String(weight)};color:${color};`;
 
 export interface EmailContent {
   /** `<title>` 与邮件主题分开：主题由 `email.ts` 传（它还要写进 SMTP 的 subject）。 */
@@ -144,6 +144,9 @@ export interface EmailContent {
  */
 export function renderEmail(locale: ServerLocale, content: EmailContent): string {
   const brand = escapeHtml(t(locale, 'server.email.common.brand'));
+  const brandStyle = locale === 'zh-CN'
+    ? font(EMAIL_SIZE['font-size.lg'], Number(EMAIL_SIZE['font-weight.regular']), EMAIL_COLOR['color.primary'], EMAIL_FONT['font.wordmark'])
+    : font(EMAIL_SIZE['font-size.lg'], Number(EMAIL_SIZE['font-weight.semibold']), EMAIL_COLOR['color.primary']) + 'letter-spacing:-0.01em;';
   const title = escapeHtml(content.title);
   const heading = escapeHtml(content.heading);
   const body = escapeHtml(content.body);
@@ -170,7 +173,7 @@ export function renderEmail(locale: ServerLocale, content: EmailContent): string
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background-color:${EMAIL_COLOR['color.surface']};border:1px solid ${EMAIL_COLOR['color.border']};border-radius:${EMAIL_SIZE['radius.lg']};">
 
 <tr><td style="padding:${EMAIL_SIZE['space.8']} ${EMAIL_SIZE['space.8']} 0 ${EMAIL_SIZE['space.8']};">
-<span style="${font(EMAIL_SIZE['font-size.lg'], Number(EMAIL_SIZE['font-weight.semibold']), EMAIL_COLOR['color.primary'])}letter-spacing:-0.01em;">${brand}</span>
+<span style="${brandStyle}">${brand}</span>
 </td></tr>
 
 <tr><td style="padding:${EMAIL_SIZE['space.4']} ${EMAIL_SIZE['space.8']} 0 ${EMAIL_SIZE['space.8']};">
@@ -319,6 +322,11 @@ export function renderPage(locale: ServerLocale, content: PageContent): string {
     background: ${EMAIL_COLOR['color.surface']};
     border: 1px solid ${EMAIL_COLOR['color.border']};
     border-radius: ${EMAIL_SIZE['radius.lg']};
+  }
+  .brand:lang(zh) {
+    font-family: ${EMAIL_FONT['font.wordmark']};
+    font-weight: ${EMAIL_SIZE['font-weight.regular']};
+    letter-spacing: normal;
   }
   .brand {
     display: flex;

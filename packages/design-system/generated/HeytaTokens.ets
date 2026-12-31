@@ -24,6 +24,7 @@
 //   - font.mono: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
 //   - font.admin: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
 //   - font.admin-mono: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
+//   - font.wordmark: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
 //   - shadow.none: box-shadow 是 CSS 复合语法，与 SwiftUI / ArkUI 的阴影模型不同；已原样导出，需各端自行构造（偏移 / 模糊 / 颜色）。
 //   - shadow.sm: box-shadow 是 CSS 复合语法，与 SwiftUI / ArkUI 的阴影模型不同；已原样导出，需各端自行构造（偏移 / 模糊 / 颜色）。
 //   - shadow.md: box-shadow 是 CSS 复合语法，与 SwiftUI / ArkUI 的阴影模型不同；已原样导出，需各端自行构造（偏移 / 模糊 / 颜色）。
@@ -166,6 +167,7 @@ export const HEYTA_FONT_SANS: string = '\'HarmonyOS_Sans_SC\', \'PingFang SC\', 
 export const HEYTA_FONT_MONO: string = '\'JetBrains Mono\', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 export const HEYTA_FONT_ADMIN: string = '\'DM Sans Variable\', \'DM Sans\', \'PingFang SC\', \'Hiragino Sans GB\', \'Microsoft YaHei\', system-ui, -apple-system, sans-serif';
 export const HEYTA_FONT_ADMIN_MONO: string = '\'DM Mono\', ui-monospace, \'SF Mono\', \'JetBrains Mono\', monospace';
+export const HEYTA_FONT_WORDMARK: string = '\'PingFang SC\', \'Microsoft YaHei\', system-ui, sans-serif';
 export const HEYTA_RADIUS_NONE: number = 0;  // px
 export const HEYTA_RADIUS_SM: number = 2;  // px
 export const HEYTA_RADIUS_CONTROL: number = 4;  // px

@@ -130,6 +130,7 @@
     <x:String x:Key="HeytaFontMono">'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace</x:String>
     <x:String x:Key="HeytaFontAdmin">'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif</x:String>
     <x:String x:Key="HeytaFontAdminMono">'DM Mono', ui-monospace, 'SF Mono', 'JetBrains Mono', monospace</x:String>
+    <x:String x:Key="HeytaFontWordmark">'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif</x:String>
     <x:Double x:Key="HeytaRadiusNone">0</x:Double>
     <x:Double x:Key="HeytaRadiusSm">2</x:Double>
     <x:Double x:Key="HeytaRadiusControl">4</x:Double>

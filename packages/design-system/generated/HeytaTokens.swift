@@ -25,6 +25,7 @@
 //   - font.mono: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
 //   - font.admin: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
 //   - font.admin-mono: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
+//   - font.wordmark: CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。
 //   - shadow.none: box-shadow 是 CSS 复合语法，与 SwiftUI / ArkUI 的阴影模型不同；已原样导出，需各端自行构造（偏移 / 模糊 / 颜色）。
 //   - shadow.sm: box-shadow 是 CSS 复合语法，与 SwiftUI / ArkUI 的阴影模型不同；已原样导出，需各端自行构造（偏移 / 模糊 / 颜色）。
 //   - shadow.md: box-shadow 是 CSS 复合语法，与 SwiftUI / ArkUI 的阴影模型不同；已原样导出，需各端自行构造（偏移 / 模糊 / 颜色）。
@@ -169,6 +170,7 @@ enum HeytaTokens {
     static let fontMono: String = "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     static let fontAdmin: String = "'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif"
     static let fontAdminMono: String = "'DM Mono', ui-monospace, 'SF Mono', 'JetBrains Mono', monospace"
+    static let fontWordmark: String = "'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif"
     static let radiusNone: Double = 0  // px
     static let radiusSm: Double = 2  // px
     static let radiusControl: Double = 4  // px

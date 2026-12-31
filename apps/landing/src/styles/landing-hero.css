@@ -132,9 +132,6 @@
   color: var(--ht-color-foreground);
 }
 
-/* 字标的尺寸只由这里决定：给高度，宽度靠 viewBox 的固有比例推出来（不写死 width，
-   否则样式表和 SVG 两处会打架）。颜色走 currentColor —— 亮色 blue-600、暗色 blue-400，
-   随主题自动切换，所以静态 SVG 里那套烘死的渐变不能用在导航上。 */
 .lp-brand__wordmark {
   display: inline-block;
   font-size: var(--ht-font-size-2xl);
@@ -143,6 +140,12 @@
   letter-spacing: var(--ht-tracking-title);
   color: var(--ht-color-primary);
   transition: color var(--ht-duration-normal) var(--ht-ease-standard);
+}
+
+.lp-brand__wordmark:lang(zh) {
+  font-family: var(--ht-font-wordmark);
+  font-weight: var(--ht-font-weight-regular);
+  letter-spacing: normal;
 }
 
 .lp-brand:hover .lp-brand__wordmark {

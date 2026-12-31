@@ -126,9 +126,9 @@ const EASE_ENTER = tok('ease.enter');
 const EASE_EXIT = tok('ease.exit');
 const WORD_GAP = tok('space.4');
 const WORD_SIZE = tok('font-size.lg');
-const WORD_WEIGHT = tok('font-weight.semibold');
+const WORD_WEIGHT = tok('font-weight.regular');
 const WORD_TRACKING = tok('tracking.caption');
-const WORD_FONT = tok('font.sans');
+const WORD_FONT = tok('font.wordmark');
 
 /** `90ms` → `90`（Android 的主题项要的是毫秒整数，不是 CSS 时长）。 */
 function ms(value) {
@@ -195,7 +195,7 @@ const styleBlock = `${MARKUP_BEGIN}
     --heyta-boot-ease-exit: ${EASE_EXIT};
     /* token: z.splash —— 必须压得住首启的隐私同意面板，所以是阶梯最上一档 */
     --heyta-boot-z: ${Z};
-    /* token: font.sans / font-size.lg / font-weight.semibold / tracking.caption / space.4 */
+    /* token: font.wordmark / font-size.lg / font-weight.regular / tracking.caption / space.4 */
     --heyta-boot-font: ${WORD_FONT};
     --heyta-boot-word-size: ${WORD_SIZE};
     --heyta-boot-word-weight: ${WORD_WEIGHT};

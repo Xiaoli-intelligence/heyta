@@ -19,6 +19,8 @@
 - 品牌口号用于对外传播与落地页；界面内的功能说明仍直接说任务、日历、习惯与专注。
 - AI 助手自称「小定」（英文 `Xiaoding`）。
 
+中文独立字标「落定」使用苹方常规体，字重 400，标准字距。无苹方的设备依次使用微软雅黑和系统无衬线字体。字族取 `font.wordmark`，字重取 `font-weight.regular`。英文 Settle 与正文沿用各自的排版。
+
 ## S 清单标志
 
 图形使用蓝底、两行白色清单和一行黄色清单。三行横条依次缩短，保留弧形端点。字形和遮罩安全区由 `packages/design-system/src/brand-mark.ts` 定义，品牌底色与末行色分别取 `color.brand-plate` 和 `color.brand-highlight`。深浅主题下保持一致。

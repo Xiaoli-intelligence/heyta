@@ -48,6 +48,13 @@
       /* 品牌那条蓝：与 design tokens 的 primary 同一个色相，
          卡片是"同一个产品"的第一眼，不该出现第二种蓝。 */
       /* 字标文字来自词条表 `common.brand`，与站点导航、页脚同一份品牌真源。 */
+      .brandmark:lang(zh),
+      .brand:lang(zh) {
+        font-family: {{WORDMARK_FONT}};
+        font-weight: {{WORDMARK_WEIGHT}};
+        letter-spacing: normal;
+      }
+
       .brandmark {
         display: flex;
         align-items: center;

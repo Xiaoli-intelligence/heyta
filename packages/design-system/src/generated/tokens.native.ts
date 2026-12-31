@@ -141,6 +141,8 @@ export interface HeytaNativeTokens {
   readonly 'font.admin': string;
   /** CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。 */
   readonly 'font.admin-mono': string;
+  /** CSS 字体栈不是原生端的字体选择方式；原样导出仅作参考，请配置等价系统字体（iOS: SF Pro / PingFang SC，HarmonyOS: HarmonyOS Sans）。 */
+  readonly 'font.wordmark': string;
   readonly 'radius.none': number;
   readonly 'radius.sm': number;
   readonly 'radius.control': number;
@@ -425,6 +427,7 @@ export const lightTokens: HeytaNativeTokens = {
   'font.mono': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   'font.admin': "'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif",
   'font.admin-mono': "'DM Mono', ui-monospace, 'SF Mono', 'JetBrains Mono', monospace",
+  'font.wordmark': "'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
   'radius.none': 0,
   'radius.sm': 2,
   'radius.control': 4,
@@ -693,6 +696,7 @@ export const darkTokens: HeytaNativeTokens = {
   'font.mono': "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
   'font.admin': "'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif",
   'font.admin-mono': "'DM Mono', ui-monospace, 'SF Mono', 'JetBrains Mono', monospace",
+  'font.wordmark': "'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif",
   'radius.none': 0,
   'radius.sm': 2,
   'radius.control': 4,

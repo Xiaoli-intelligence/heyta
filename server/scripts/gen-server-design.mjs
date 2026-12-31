@@ -108,7 +108,7 @@ const SIZE_TOKENS = [
 ];
 
 /** 字体栈是**字符串**（原样），单独一类。 */
-const FONT_TOKENS = ['font.sans', 'font.mono'];
+const FONT_TOKENS = ['font.sans', 'font.mono', 'font.wordmark'];
 
 const raw = JSON.parse(readFileSync(SOURCE, 'utf8'));
 const light = raw.light;

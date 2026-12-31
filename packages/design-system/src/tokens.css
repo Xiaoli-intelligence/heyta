@@ -451,6 +451,8 @@
      2026-11-21 产品负责人：「用苹方（PingFang SC），现在的字体太难看」。
      2026-11-27 产品负责人改选「鸿蒙黑体（HarmonyOS Sans SC）」并授权随包自带。
      Android 保留首项 HarmonyOS_Sans_SC 资源名。Web 端优先本机苹方、微软雅黑与系统字体。 */
+  /* 中文品牌字标。保留正文和英文各自的字族。 */
+  --ht-font-wordmark: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --ht-font-admin: 'DM Sans Variable', 'DM Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, -apple-system, sans-serif;
   --ht-font-admin-mono: 'DM Mono', ui-monospace, 'SF Mono', 'JetBrains Mono', monospace;
   --ht-font-sans:

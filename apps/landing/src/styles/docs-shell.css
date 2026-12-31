@@ -31,6 +31,13 @@
   flex: none;
 }
 
+.lp-docs-topnav__brand:lang(zh),
+.lp-docs-footer__brand:lang(zh) {
+  font-family: var(--ht-font-wordmark);
+  font-weight: var(--ht-font-weight-regular);
+  letter-spacing: normal;
+}
+
 .lp-docs-topnav__brand {
   font-size: var(--ht-font-size-lg);
   font-weight: var(--ht-font-weight-bold);
