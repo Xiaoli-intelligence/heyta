@@ -47,6 +47,9 @@ export interface HubMetaPort {
   setMetaValue(key: string, value: string | number): Promise<void>;
 }
 
+// 同一设备的自动与手动刷新共用代次。换库或重配后，旧响应不能写入新库。
+let mirrorGeneration = 0;
+
 const EMPTY_CONNECTION: HubConnection = { baseUrl: '', token: '' };
 
 /** META 里可能是数字或缺失；只有字符串才算"配过"。 */
@@ -130,6 +133,7 @@ export async function saveHubConnection(
   token: string,
   store: HubMetaPort = requireStore(),
 ): Promise<HubConnection> {
+  ++mirrorGeneration;
   const next = { baseUrl: baseUrl.trim(), token: token.trim() };
   await store.setMetaValue(META_KEYS.CALENDAR_MIRROR_BASE_URL, next.baseUrl);
   await store.setMetaValue(META_KEYS.CALENDAR_MIRROR_TOKEN, next.token);
@@ -154,9 +158,12 @@ export interface RunCalendarMirrorOverrides {
 export async function runCalendarMirror(
   overrides: RunCalendarMirrorOverrides = {},
 ): Promise<CalendarMirrorRefreshResult> {
-  const saved = await loadHubConnection();
+  const store = requireStore();
+  const generation = ++mirrorGeneration;
+  const saved = await loadHubConnection(store);
   return refreshCalendarMirror(
     {
+      isCurrent: () => generation === mirrorGeneration && requireStore() === store,
       baseUrl: overrides.baseUrl ?? saved.baseUrl,
       token: overrides.token ?? saved.token,
       ...(overrides.now === undefined ? {} : { now: overrides.now }),
@@ -170,8 +177,8 @@ export async function runCalendarMirror(
     {
       getState: currentState,
       dispatch: dispatchIntent,
-      getMetaValue: (key) => requireStore().getMetaValue(key),
-      setMetaValue: (key, value) => requireStore().setMetaValue(key, value),
+      getMetaValue: (key) => store.getMetaValue(key),
+      setMetaValue: (key, value) => store.setMetaValue(key, value),
     },
   );
 }

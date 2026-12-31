@@ -35,13 +35,12 @@
 import {
   CALENDAR_EVENT_WINDOW_FUTURE_MS,
   CALENDAR_EVENT_WINDOW_PAST_MS,
-  calendarEventEquivalent,
+  calendarMirrorConnectionKey,
   calendarEventFromHub,
   calendarEventPatch,
   calendarEventShouldDelete,
   calendarEventWindowIntersection,
   calendarEventWindowKey,
-  parseCalendarEventWindow,
   type CalendarEventWindow,
 } from '@heyta/domain';
 import type { MaterializedState, OpIntent } from '@heyta/op-log';
@@ -49,6 +48,7 @@ import { META_KEYS } from '@heyta/storage';
 import { OpType } from '@heyta/sync-core';
 import type { EntityType } from '@heyta/shared-schema';
 
+import { isHubAccount, readBaseline, readCoverage, scopeKey } from './calendar-coverage.js';
 import { joinEndpointUrl } from './endpoint-url.js';
 
 /** Hub 的事件端点（`GET`）。路径写死在这里的理由：它不是本仓的契约注册表管的东西。 */
@@ -84,11 +84,14 @@ export interface CalendarMirrorOptions {
   readonly windowFutureMs?: number;
   /** 网络实现，便于测试注入。默认 `globalThis.fetch`。 */
   readonly fetchImpl?: typeof fetch;
+  /** 已切换本地库或连接时丢弃在途响应。 */
+  readonly isCurrent?: () => boolean;
   /** 只读日志端口。宿主不给就静默。 */
   readonly log?: (message: string) => void;
 }
 
 export type CalendarMirrorUnavailableCause =
+  | 'superseded'
   | 'network'
   /** Hub 回了非 200/304（含 401：token 过期也是这一档，不单独分支）。 */
   | 'http-status'
@@ -140,9 +143,9 @@ export async function refreshCalendarMirror(
     toMs: nowMs + (options.windowFutureMs ?? CALENDAR_EVENT_WINDOW_FUTURE_MS),
   };
 
-  const previousWindow = parseCalendarEventWindow(
-    await port.getMetaValue(META_KEYS.CALENDAR_MIRROR_WINDOW),
-  );
+  const connection = calendarMirrorConnectionKey(baseUrl, token);
+  const previous = readBaseline(await port.getMetaValue(META_KEYS.CALENDAR_MIRROR_WINDOW), connection);
+  const previousWindow = previous?.window;
   // 条件请求只在**窗口没变**时才可能命中：窗口变了，上一轮那个 ETag 代表的
   // 是另一段内容的摘要，拿它去 If-None-Match 只会换来一个不属于本窗口的 304。
   const storedEtag = await port.getMetaValue(META_KEYS.CALENDAR_MIRROR_ETAG);
@@ -150,11 +153,11 @@ export async function refreshCalendarMirror(
     previousWindow !== undefined &&
     calendarEventWindowKey(previousWindow) === calendarEventWindowKey(window) &&
     typeof storedEtag === 'string' &&
-    storedEtag !== '';
+    storedEtag !== '' && storedEtag === previous?.etag;
 
   const url = joinEndpointUrl(
     baseUrl,
-    `${CALENDAR_MIRROR_EVENTS_PATH}?expand=true&from=${String(window.fromMs)}&to=${String(window.toMs)}`,
+    `${CALENDAR_MIRROR_EVENTS_PATH}?expand=true&from=${String(window.fromMs)}&to=${String(window.toMs)}&mirror=true`,
   );
 
   const headers: Record<string, string> = {
@@ -180,7 +183,9 @@ export async function refreshCalendarMirror(
     return { kind: 'unavailable', cause: 'network' };
   }
 
-  if (response.status === 304) {
+  const stale = { kind: 'unavailable', cause: 'superseded' } as const;
+  if (options.isCurrent?.() === false) return stale;
+  if (response.status === 304 && conditional) {
     // 304 只在 conditional 时才是"内容没变"的结论；即便服务端在无条件请求上回 304，
     // 也不该去猜内容 —— 跳过一轮的代价远小于拿空数据覆盖一份好缓存。
     //
@@ -190,7 +195,7 @@ export async function refreshCalendarMirror(
     return { kind: 'not-modified' };
   }
 
-  if (!response.ok) {
+  if (response.status !== 200) {
     options.log?.(`calendar mirror http ${String(response.status)}`);
     return { kind: 'unavailable', cause: 'http-status' };
   }
@@ -209,27 +214,36 @@ export async function refreshCalendarMirror(
     return { kind: 'unavailable', cause: 'bad-shape' };
   }
 
+  if (options.isCurrent?.() === false) return stale;
+  const coverage = readCoverage(body, window);
   const state = port.getState();
   const current = state.calendarEvents;
 
-  /** 本轮"确实见过"的 id（含身份齐了但投影被拒的行，见 `CalendarEventPruneContext`）。 */
+  /** 本轮有效身份。遇到残缺或重复的行，整轮禁用缺失判定。 */
   const presentIds = new Set<string>();
   let added = 0;
   let updated = 0;
   let skipped = 0;
 
   for (const row of rows) {
+    if (options.isCurrent?.() === false) return stale;
     const projection = calendarEventFromHub(row);
     if (!projection.ok) {
       skipped += 1;
-      if (projection.id !== undefined) presentIds.add(projection.id);
+      coverage.clear();
       options.log?.(`calendar mirror skipped row: ${projection.code}`);
       continue;
     }
 
     const next = projection.event;
+    if (!isHubAccount(next.accountId) || !next.calendarId || presentIds.has(next.id)) {
+      skipped++;
+      coverage.clear();
+      continue;
+    }
     presentIds.add(next.id);
-    const existing = current[next.id];
+    coverage.get(scopeKey(next.accountId, next.calendarId))?.seen.push(next.id);
+    const existing = port.getState().calendarEvents[next.id];
 
     if (existing === undefined) {
       await port.dispatch({
@@ -269,15 +283,18 @@ export async function refreshCalendarMirror(
     updated += 1;
   }
 
-  // 约束 4：删除只在两轮窗口的交集里判；没有上一轮窗口 ⇒ 一轮都不删。
-  const intersection = calendarEventWindowIntersection(previousWindow, window);
+  // 只遍历本连接确实见过的行。相同组织名、未知旧数据和来自其它设备的新行都不能代替这份证据。
   let deleted = 0;
-  if (intersection !== undefined) {
-    const pruneContext = { presentIds, window: intersection };
-    // 遍历的是**本轮 dispatch 之前**的快照：新加的行已经在 `presentIds` 里，
-    // 而这里要的正是"上一轮存在、这一轮不见"的那批。
-    for (const event of Object.values(current)) {
-      if (!calendarEventShouldDelete(event, pruneContext)) continue;
+  for (const [key, scope] of coverage) {
+    const before = previous?.scopes.get(key);
+    const intersection = calendarEventWindowIntersection(before, scope);
+    if (!before || !intersection) continue;
+    for (const id of before.seen) {
+      if (options.isCurrent?.() === false) return stale;
+      const event = port.getState().calendarEvents[id];
+      if (!event || event !== current[id] || event.accountId !== scope.orgId ||
+          event.calendarId !== scope.calendarId || event.purgedAt !== undefined ||
+          !calendarEventShouldDelete(event, { presentIds, window: intersection })) continue;
       // 墓碑走 UPD + `deletedAt`，不走 DEL：DEL 会让 reducer 用 op 时间戳当墓碑时间，
       // 而这里要的是"这一轮判定它消失的时刻"（两者通常差几毫秒，但语义不同）。
       await port.dispatch({
@@ -292,11 +309,18 @@ export async function refreshCalendarMirror(
 
   // 全部 dispatch 成功之后才更新基线：中途抛错时窗口停在上一轮，
   // 下一轮会重新覆盖这一段（幂等），而不是留下一段"以为已经同步过"的空洞。
-  await port.setMetaValue(META_KEYS.CALENDAR_MIRROR_WINDOW, JSON.stringify(window));
-  const etag = response.headers.get('etag');
-  if (etag !== null && etag !== '') {
-    await port.setMetaValue(META_KEYS.CALENDAR_MIRROR_ETAG, etag);
+  if (options.isCurrent?.() === false) return stale;
+  // 缺页或断连不抹掉该日历最后一份完整证据，恢复时仍能识别已取消的会议。
+  for (const [key, scope] of previous?.scopes ?? []) {
+    if (!coverage.has(key)) coverage.set(key, scope);
   }
+  const etag = response.headers.get('etag') ?? '';
+  await port.setMetaValue(META_KEYS.CALENDAR_MIRROR_WINDOW, JSON.stringify({
+    ...window, connection, etag, coverage: [...coverage.values()],
+  }));
+  if (options.isCurrent?.() === false) return stale;
+  await port.setMetaValue(META_KEYS.CALENDAR_MIRROR_ETAG, etag);
+  if (options.isCurrent?.() === false) return stale;
   // 成功分支才推进「最近一次成功同步」。它与窗口/ETag 同一批写、同一前提：
   // 上面任何一步抛错都到不了这里，于是失败轮次不会留下一个假的新鲜时间戳。
   await port.setMetaValue(META_KEYS.CALENDAR_MIRROR_LAST_SYNC, nowMs);

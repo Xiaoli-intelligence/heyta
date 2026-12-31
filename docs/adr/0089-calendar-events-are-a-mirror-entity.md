@@ -1,7 +1,7 @@
 # ADR-0089：外部日历事件是只读镜像实体（`CALENDAR_EVENT`）
 
 > 状态：**待确认**
-> 日期：2026-11-24
+> 日期：2026-11-24 · 文档 1.1.0
 > 取舍来源：Hub 仓（`飞书日历聚合`）的《heyta-integration》文档 §2 / §8 / §9（设计稿，同月同日）。它不在本仓内，故不写成相对链接。
 > 相关：[ADR-0044](0044-countdown-anniversary-entity-calendar-data-and-image-tiers.md)（倒数日是日历的第二个源）、[ADR-0052](0052-public-facts-are-deployer-supplied.md)（外部公共事实的通道形态）、[ADR-0081](0081-encryption-is-opt-in-not-default.md)（默认 `readable`，不是端到端加密）、[ADR-0085](0085-appearance-is-device-local-and-never-an-op.md)（什么东西不该进 op-log）。
 
@@ -46,7 +46,7 @@
 
 4. **不进 op-log 的三样**：账户（含 Hub 凭据）与日历元数据落本机 `STORES.META`，形态照 ADR-0052（公共事实由部署方下发、不进 op-log、不跨设备）；预置智能视图是派生常量，不建实体（"视图不建实体"）。
 
-5. **删除**：只在相邻两轮拉取窗口的**交集**内判定（"上一轮在、这一轮不在"），窗口边缘滑出不算删除；母事件不参与删除判定；外部复活时清 `deletedAt`（与回收站还原同形）。
+5. **删除**：按连接、组织和日历保留最近完整快照的已见身份，只在该日历两次完整覆盖的交集里判定。Hub 使用 `mirror=true&expand=true`，以 `coverage` 逐本证明取数范围。旧版响应、缺页、展开警告、坏行、其他来源和从未见过的身份不能作为删除依据。镜像更新保留本地标签，窗口边缘滑出不算删除；母事件不参与删除判定；外部复活时清 `deletedAt`（与回收站还原同形）。
 
 6. **不回写**：本 ADR 只覆盖读。写回飞书需要另一份 ADR，前置是 Hub 写接口、可写日历（`role` 为 `writer`/`owner`）、跨系统冲突规则、失败落点四件事。
 

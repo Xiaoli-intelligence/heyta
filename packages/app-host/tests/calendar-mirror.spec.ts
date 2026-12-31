@@ -106,7 +106,8 @@ function fetchRows(rows: () => readonly Record<string, unknown>[] | 'network' | 
     const outcome = rows();
     if (outcome === 'network') throw new TypeError('fetch failed');
     if (outcome === 'bad-json') return new Response('<html>', { status: 200 });
-    return new Response(JSON.stringify({ from: '', to: '', expand: true, events: outcome, warnings: [] }), {
+    return new Response(JSON.stringify({ expand: true, events: outcome, warnings: [],
+      coverage: [{ orgId: 'foundu', calendarId: 'primary', fromMs: 0, toMs: T0 * 2 }] }), {
       status: 200,
       headers: { 'content-type': 'application/json', etag: '"v1"' },
     });
@@ -324,5 +325,91 @@ describe('最近一次成功同步时间（lastSync）', () => {
     );
     expect(failed).toEqual({ kind: 'unavailable', cause: 'bad-shape' });
     expect(port.meta.get(META_KEYS.CALENDAR_MIRROR_LAST_SYNC)).toBe(before);
+  });
+});
+
+describe('Hub 来源隔离', () => {
+  const cover = (orgId = 'foundu', calendarId = 'primary') => ({
+    orgId, calendarId, fromMs: T0 - 86400000, toMs: T0 + 86400000,
+  });
+  const snapshot = (events: unknown[], extra: Record<string, unknown> = {}) =>
+    options(async () => new Response(JSON.stringify({
+      events, warnings: [], coverage: [cover()], ...extra,
+    })));
+
+  it('连续两次空响应不得删除 ICS、截图或从其他设备传来的未知来源日程', async () => {
+    const port = fakePort();
+    for (const accountId of ['ics:sub', 'screenshot', 'foundu']) {
+      await port.dispatch({ entityType: 'CALENDAR_EVENT', opType: OpType.Create,
+        entityId: calendarEventId(accountId, 'primary', 'outside'),
+        payload: { accountId, calendarId: 'primary', sourceEventId: 'outside', summary: '周会',
+          start: T0, end: T0 + 3600000 } });
+    }
+    const empty = options(async () => new Response('{"events":[]}'));
+    await refreshCalendarMirror(empty, port);
+    expect(await refreshCalendarMirror(empty, port)).toMatchObject({ deleted: 0 });
+    await refreshCalendarMirror(snapshot([]), port);
+    await refreshCalendarMirror(snapshot([]), port);
+    expect(port.intents).toHaveLength(3);
+  });
+
+  it('同名同编号的邀请分属两个组织、两本日历，只取消本轮完整覆盖的一条', async () => {
+    const port = fakePort();
+    const coverage = [cover(), cover('other'), cover('foundu', 'shared')];
+    await refreshCalendarMirror(snapshot([hubRow(), hubRow({ orgId: 'other' }),
+      hubRow({ calendarId: 'shared' })], { coverage }), port);
+    expect(Object.keys(port.getState().calendarEvents)).toHaveLength(3);
+    expect(await refreshCalendarMirror(snapshot([]), port)).toMatchObject({ deleted: 1 });
+    expect(port.intents.at(-1)?.entityId).toBe(calendarEventId('foundu', 'primary', 'evt-1'));
+  });
+
+  it.each([
+    { coverage: undefined }, { warnings: [{ code: 'truncated' }] }, { hasMore: true },
+    { complete: false }, { coverage: [cover('other')] }, { coverage: [cover('foundu', 'shared')] },
+    { coverage: [{ ...cover(), fromMs: T0 + 86400000, toMs: T0 + 172800000 }] },
+  ])('快照不能证明本日历完整覆盖时保留旧行 %#', async extra => {
+    const port = fakePort();
+    await refreshCalendarMirror(snapshot([hubRow()]), port);
+    await refreshCalendarMirror(snapshot([], extra), port);
+    expect(port.intents).toHaveLength(1);
+  });
+
+  it('连接切换、缺行键、保留前缀和旧基线都不能取得删除或改写权', async () => {
+    const port = fakePort();
+    await refreshCalendarMirror(snapshot([hubRow()]), port);
+    await refreshCalendarMirror({ ...snapshot([]), token: 'different' }, port);
+    await refreshCalendarMirror(snapshot([hubRow()]), port);
+    await refreshCalendarMirror(snapshot([{}, hubRow({ orgId: 'ics:sub' }), hubRow({ orgId: 'screenshot' })]), port);
+    expect(port.intents).toHaveLength(1);
+    expect(JSON.stringify([...port.meta])).not.toContain('hub-token');
+  });
+
+  it('失联期间不判删，恢复后以该日历最后一次完整覆盖为准', async () => {
+    const port = fakePort();
+    await refreshCalendarMirror(snapshot([hubRow()]), port);
+    await refreshCalendarMirror(snapshot([], { coverage: [] }), port);
+    expect(port.intents).toHaveLength(1);
+    expect(await refreshCalendarMirror(snapshot([]), port)).toMatchObject({ deleted: 1 });
+  });
+
+  it('换库后的迟到响应和非 200 分页不落操作或基线', async () => {
+    const port = fakePort();
+    await refreshCalendarMirror({ ...snapshot([hubRow()]), isCurrent: () => false }, port);
+    await refreshCalendarMirror(options(async () => new Response(JSON.stringify({ events: [hubRow()] }),
+      { status: 206 })), port);
+    expect(port.intents).toHaveLength(0);
+    expect(port.meta.size).toBe(0);
+  });
+
+  it('改期只更新同一重复实例，保留本地标签', async () => {
+    const port = fakePort();
+    const instance = hubRow({ originalTime: T0, recurringEventId: 'weekly' });
+    await refreshCalendarMirror(snapshot([instance]), port);
+    const id = port.intents[0]!.entityId;
+    await port.dispatch({ entityType: 'CALENDAR_EVENT', entityId: id, opType: OpType.Update,
+      payload: { tagIds: ['local'] } });
+    await refreshCalendarMirror(snapshot([{ ...instance, startMs: T0 + 1000, endMs: T0 + 2000 }]), port);
+    expect(port.getState().calendarEvents[id!]).toMatchObject({ tagIds: ['local'], start: T0 + 1000 });
+    expect(port.intents).toHaveLength(3);
   });
 });

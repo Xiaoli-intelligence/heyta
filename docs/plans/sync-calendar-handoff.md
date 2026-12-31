@@ -1,8 +1,8 @@
 # 跨端同步、任务清理与多组织日历交接
 
-2026-12-31 北京时间 · 文档 1.0.0 · heyta 0.4.0 · 代码基线 `a0d51ac4`
+2026-12-31 北京时间 · 文档 1.1.0 · heyta 0.4.0 · 代码基线 `a0d51ac4`
 
-**先核对网页与手机的实际列表，别再发删除操作。** 三条历史测试任务的软删除已经由生产服务确认。日历部分只做了调查和隔离复现，用户还没有要求实施写回。
+**先核对网页与手机的实际列表，别再发删除操作。** 三条历史测试任务的软删除已经由生产服务确认。日历已完成本地来源隔离改动。飞书写回仍关闭，生产状态未重新验证。
 
 ## 发布与设备状态
 
@@ -24,19 +24,18 @@
 
 ## 多组织日历与 AI 导入
 
-**优先处理已复现的跨来源误删。** [Hub 刷新逻辑](../../packages/app-host/src/calendar-mirror.ts)判定消失事件时遍历全部日程，[ICS 连接器](../../packages/app-host/src/connectors/calendar-subscription.ts)已按订阅隔离。用模拟端口在窗口内放一个未删除、无重复规则的 `accountId = ics:sub` 事件，连续两次让 Hub 返回 HTTP 200 和空的 `events` 数组，窗口相交。实测两轮分别写入 0 和 1 条删除标记，预期均为 0。只在隔离数据上复现，未发现真实日程受损的证据。
+[Hub 镜像](../../packages/app-host/src/calendar-mirror.ts)使用 `expand=true&mirror=true`。配套「飞书日历聚合」0.2.0 从最近完成取数的日历返回 `coverage`，每项包含组织、日历和实际覆盖的半开窗口。最近轮次未结束时不提供删除依据。旧 Hub 仍可读入日程，缺少覆盖证明时保留本地记录，可能暂时看见已取消的会议。
 
-若用户确认实施，按以下顺序推进。
+[来源隔离测试](../../packages/app-host/tests/calendar-mirror.spec.ts)包含两次空响应、同源真实取消、失联后重连、重复实例改期和本地标签。确认取消需要同一连接前次实际见过该身份，本轮完整覆盖且两个窗口相交。见 [ADR-0089 草案](../adr/0089-calendar-events-are-a-mirror-entity.md)。跨组织邀请分别保存，不按标题判重。
 
-1. 在 [Hub 测试](../../packages/app-host/tests/calendar-mirror.spec.ts)加入上述反例和同源真实取消的阳性对照。只对本轮成功完整覆盖的来源、日历和相交窗口判删。组织断连、权限撤销、缺页、快照不完整时保留原数据。验证不同组织同名会议、同一会议跨组织受邀和重复实例改期。可合并展示，保留各自写回身份。
-2. 核对 [ADR-0089 草案](../adr/0089-calendar-events-are-a-mirror-entity.md)。heyta 已有 Hub 和 ICS 只读镜像，可写本地标签。相邻仓「飞书日历聚合」核查基线为 `bc70acd`，以 `src/api.ts`、`src/feishu-writer.ts`、`src/config.ts` 为准。已有组织级读写适配，写开关默认关闭，测试使用模拟服务。未确认线上开关、真实写回或普通用户多租户授权。不要替用户打开写权限。
-3. [飞书 CalDAV](https://www.feishu.cn/hc/zh-CN/articles/665183342590-同步第三方日历与飞书日历)提供只读查看。需要写回时，按组织、用户授权和目标日历校验[飞书日程权限](https://open.feishu.cn/document/server-docs/calendar-v4/calendar-event/patch)，按连接保存[增量游标](https://open.feishu.cn/document/server-docs/calendar-v4/calendar-event/list)。区分取消会议、退出参会和本地隐藏。跨公司默认只合并获准的忙闲信息。
-4. [飞书任务](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/task-v2/task/overview)与会议分开建模。消息、文档提取任务可评估复用[入站自动化](inbound-automation-handoff.md)，保留来源、幂等标识、目标清单和用户确认。外部日历 AI 工具尚未接入。上述顺序是实施建议，未批准排期或任何真实外部写入。
+[飞书 CalDAV](https://www.feishu.cn/hc/zh-CN/articles/665183342590-同步第三方日历与飞书日历)提供只读查看。需要写回时，按组织、用户授权和目标日历校验[飞书日程权限](https://open.feishu.cn/document/server-docs/calendar-v4/calendar-event/patch)，按连接保存[增量游标](https://open.feishu.cn/document/server-docs/calendar-v4/calendar-event/list)。区分取消会议、退出参会和本地隐藏。跨公司默认只合并获准的忙闲信息。
 
-本次定向验证共 110 项通过。复跑时在以下目录分别执行，跨来源误删反例尚未纳入这些套件。
+[飞书任务](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/task-v2/task/overview)与会议分开建模。消息、文档提取任务可评估复用[入站自动化](inbound-automation-handoff.md)，保留来源、幂等标识、目标清单和用户确认。外部日历 AI 工具尚未接入。上述顺序是实施建议，未批准排期或任何真实外部写入。
+
+复跑时在以下目录分别执行。
 
 ```sh
 (cd packages/app-host && node_modules/.bin/vitest run tests/{calendar-mirror,calendar-event-actions,calendar-subscription,calendar-sync-scheduler,inbound-process,library-owner}.spec.ts)
 (cd apps/web && node_modules/.bin/vitest run tests/{calendar-hub-panel,feishu-calendar-settings,sync-data-status}.spec.tsx tests/{hub-connection,calendar-subscriptions-auto-sync}.spec.ts)
-(cd ../飞书日历聚合 && node_modules/.bin/vitest run tests/{write,feishu-writer,api}.spec.ts)
+(cd ../飞书日历聚合 && node_modules/.bin/vitest run)
 ```

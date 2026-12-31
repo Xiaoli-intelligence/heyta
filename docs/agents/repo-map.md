@@ -2,18 +2,18 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-31 18:06:22` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`c9716a893f5b31905e1c13f4f8d216ad1f5739f86b1548a92ea0c473e5438051`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-31 19:30:26` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`74b3f2fe0ed1f4174045b37ff7fb2c54a127b7025c0c4669dd482638e0518fc8`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**3919** 个 · 约 **47.3 MB**
-- 语言分布：TS 2321、TSX 637、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
+- 源码文件：**3920** 个 · 约 **47.4 MB**
+- 语言分布：TS 2322、TSX 637、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
 | `apps/` | 1371 | 13150 KB | 查项目约定 |
-| `packages/` | 1078 | 13568 KB | 查项目约定 |
+| `packages/` | 1079 | 13577 KB | 查项目约定 |
 | `server/` | 463 | 6818 KB | 查项目约定 |
 | `scripts/` | 388 | 7278 KB | 查项目约定 |
 | `research/` | 372 | 4858 KB | 查项目约定 |
@@ -57,7 +57,7 @@
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
-| `packages/domain/src/index.ts` | 518 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
+| `packages/domain/src/index.ts` | 519 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
 | `packages/i18n/src/index.ts` | 518 | apps/landing/pitch/main.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
 | `packages/app-host/src/index.ts` | 320 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 252 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |

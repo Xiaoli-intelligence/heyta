@@ -76,7 +76,7 @@ export const CALENDAR_EVENT_CONTENT_FIELDS = [
   'originalTime',
   'attendees',
   'reminders',
-  'tagIds',
+  // tagIds 由本地标签动作维护，任何来源刷新都不能覆盖。
 ] as const satisfies readonly (keyof CalendarEvent)[];
 
 export type CalendarEventContentField = (typeof CALENDAR_EVENT_CONTENT_FIELDS)[number];
@@ -142,6 +142,11 @@ export function calendarEventId(
     String(originalTimeMs(originalTime)),
   ].join(ID_SEED_SEPARATOR);
   return `cev-${bytesToHex(sha256(new TextEncoder().encode(seed)))}`;
+}
+
+/** 本机条件请求与快照按连接隔离，凭据不进入窗口和 op。 */
+export function calendarMirrorConnectionKey(baseUrl: string, token: string): string {
+  return bytesToHex(sha256(new TextEncoder().encode(JSON.stringify([baseUrl, token]))));
 }
 
 // ─────────────────────────────────────────────────────────────
