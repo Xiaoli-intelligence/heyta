@@ -149,6 +149,7 @@
 }
 
 .lp-docs-footer__brand {
+  white-space: nowrap;
   font-weight: var(--ht-font-weight-semibold);
   color: var(--ht-color-foreground);
 }
@@ -176,6 +177,20 @@
 
   .lp-docs-topnav__site {
     display: none;
+  }
+
+  .lp-docs-footer__inner {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    row-gap: var(--ht-space-2);
+  }
+
+  .lp-docs-footer__meta {
+    grid-column: 1 / -1;
+  }
+
+  .lp-docs-footer__link {
+    grid-area: 1 / 2;
   }
 }
 
