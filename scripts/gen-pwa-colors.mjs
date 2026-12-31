@@ -12,7 +12,7 @@
  * 而设计系统的 `color.background` 是 `#f1f5f9`(slate-100)。
  *
  * 映射（每个字段绑一个语义 token，不绑原始色阶）：
- *   theme_color      ← color.primary      （浏览器 UI 的主题色）
+ *   theme_color      ← color.brand-plate      （浏览器 UI 的主题色）
  *   background_color ← color.background   （启动画面底色，必须与页面底一致，
  *                                          否则 PWA 冷启动会闪一下）
  */
@@ -29,7 +29,7 @@ const CHECK = process.argv.includes('--check');
 
 /** 语义 token → manifest 字段。改映射就改这张表，别在下面散着判。 */
 const MAP = {
-  theme_color: 'color-primary',
+  theme_color: 'color-brand-plate',
   background_color: 'color-background',
 };
 

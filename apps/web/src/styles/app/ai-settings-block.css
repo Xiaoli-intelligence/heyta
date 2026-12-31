@@ -353,6 +353,12 @@ input[type="radio"] {
   color: var(--ht-color-foreground);
 }
 
+.ht-settings__app-icon {
+  inline-size: var(--ht-space-5);
+  block-size: var(--ht-space-5);
+  flex: none;
+}
+
 .ht-settings__preset-swatch {
   inline-size: var(--ht-space-3);
   block-size: var(--ht-space-3);

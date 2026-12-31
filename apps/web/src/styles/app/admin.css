@@ -59,15 +59,8 @@
 
 .ht-settings__console-brandMark {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   inline-size: var(--ht-space-8);
   block-size: var(--ht-space-8);
-  border-radius: var(--ht-radius-md);
-  background: var(--ht-color-admin-rail-hover);
-  color: var(--ht-color-admin-rail-foreground);
-  box-shadow: inset 0 0 0 var(--ht-border-width-thin) var(--ht-color-admin-rail-border);
 }
 
 .ht-settings__console-navScroll {

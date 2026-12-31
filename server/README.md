@@ -497,7 +497,7 @@ policy that cannot be enforced is decoration:
   (`packages/sync-client/src/client.ts`) sets `sinceSeq`, `limit`, `excludeClient` and
   `appVersion`, and every host goes through it — `createSyncClient()` in
   `packages/app-host/src/sync-wiring.ts` supplies the value, so no shell has to remember to.
-  The client version source of truth is the repository root `package.json` — currently `0.1.0`
+  The client version source of truth is the repository root `package.json` — currently `0.3.1`
   (`scripts/gen-app-version.mjs` generates the constant that wiring passes; `check:app-version`
   pins the two together, and `version-coupling.spec.ts` re-checks the value against the
   server's own parser, because a version the server cannot parse is recorded as silence).

@@ -18,6 +18,7 @@ import {
   BRAND_MARK_RADIUS,
   BRAND_MARK_SAFE,
   brandMarkSvg,
+  tokensForTheme,
 } from '@heyta/design-system';
 
 import {
@@ -72,6 +73,7 @@ describe('#56 应用图标（favicon）', () => {
       ...BRAND_MARK_SAFE,
       background: FIXTURE_COLOR,
       glyph: 'white',
+      accent: tokensForTheme('light')['color.brand-highlight'],
     });
     const href = faviconDataUri(FIXTURE_COLOR);
     expect(href).toBe(`data:image/svg+xml,${encodeURIComponent(expected)}`);

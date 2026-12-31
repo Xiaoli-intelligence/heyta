@@ -46,6 +46,8 @@
 enum HeytaTokens {
   // SECTION: Light
   enum Light {
+    static let colorBrandPlate: String = "#2459ee"
+    static let colorBrandHighlight: String = "#ffdc58"
     static let colorPrimary: String = "#2563eb"
     static let colorPrimaryHover: String = "#1d4ed8"
     static let colorPrimaryActive: String = "#1e40af"
@@ -313,6 +315,8 @@ enum HeytaTokens {
 
   // SECTION: Dark
   enum Dark {
+    static let colorBrandPlate: String = "#2459ee"
+    static let colorBrandHighlight: String = "#ffdc58"
     static let colorPrimary: String = "#60a5fa"
     static let colorPrimaryHover: String = "#93c5fd"
     static let colorPrimaryActive: String = "#bfdbfe"

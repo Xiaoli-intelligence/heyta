@@ -6,7 +6,7 @@
 
   三层各干什么：
     background：token 主蓝（值见 values/ic_launcher_background.xml）；
-    foreground：只有「h」字形、底透明，字形落在中心 66dp 保留圆内；
+    foreground：只有清单字形、底透明，字形落在中心 66dp 保留圆内；
     monochrome：同一层 —— Android 13 的"主题图标"会拿它去做单色剪影，
                 没有这一层时主题模式下会退回整枚彩色图标（等于没适配）。
 -->

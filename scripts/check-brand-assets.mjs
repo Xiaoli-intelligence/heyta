@@ -133,8 +133,9 @@ function checkNoUntrackedAssets(label, dirs) {
     );
 }
 
-/* ── 1. 两个生成器：产物与 token 逐字节对账 ─────────────────────────── */
+/* ── 1. 品牌生成器：产物与 token 逐字节对账 ─────────────────────────── */
 for (const [label, script] of [
+  ['Web 安装图标与清单对账', 'apps/web/scripts/gen-pwa.mjs'],
   ['应用图标生成器对账', 'scripts/gen-app-icons.mjs'],
   ['首屏动画生成器对账', 'scripts/gen-boot-splash.mjs'],
 ]) {
@@ -250,6 +251,24 @@ check(
     );
   },
 );
+
+const harmony = 'apps/mobile/harmony';
+for (const [scope, config] of [['AppScope', 'app.json5'], ['entry/src/main', 'module.json5']]) {
+  const root = `${harmony}/${scope}`;
+  check(`HarmonyOS ${scope} 引用分层图标`, `${root}/${config}`, (t) =>
+    /"icon"\s*:\s*"\$media:layered_image"/.test(stripComments(t)));
+  const media = `${root}/resources/base/media`;
+  check(`HarmonyOS ${scope} 前景与底板`, `${media}/layered_image.json`, (t) => {
+    const layers = JSON.parse(t)['layered-image'];
+    return layers?.foreground === '$media:foreground' && layers?.background === '$media:background';
+  });
+  for (const layer of ['background', 'foreground']) {
+    checkOnTree(`HarmonyOS ${scope} ${layer} 已提交`, `${media}/${layer}.png`);
+  }
+}
+check('HarmonyOS 启动图接线', `${harmony}/entry/src/main/module.json5`, (t) =>
+  /"startWindowIcon"\s*:\s*"\$media:startIcon"/.test(stripComments(t)));
+checkOnTree('HarmonyOS 启动图已提交', `${harmony}/entry/src/main/resources/base/media/startIcon.png`);
 
 /* ── 3. Android：前景层必须在**提交物**里，且清单真的指向它 ─────────── */
 const FOREGROUND_DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];

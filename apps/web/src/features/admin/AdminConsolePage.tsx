@@ -13,11 +13,12 @@
 
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
-import { AlertTriangle, ArrowLeft, ChevronsLeft, LogIn, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronsLeft, LogIn } from 'lucide-react';
 import { SidebarFrame } from '../shell/SidebarFrame.js';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { Badge } from '../../components/hta/index.js';
+import { DEFAULT_APP_ICON_HREF } from '../../lib/app-icon.js';
 import { AdminPanel } from './AdminPanel.js';
 import { envBadgeInfo } from './formatters.js';
 import { ADMIN_NAV_GROUPS, resolveAdminSection } from './nav.js';
@@ -77,9 +78,7 @@ export function AdminConsolePage(): React.JSX.Element {
             collapsed={navCollapsed}
             header={
               <div className="ht-settings__console-brand">
-                <span className="ht-settings__console-brandMark" aria-hidden="true">
-                  <ShieldCheck size={ICON_SIZE.sm} />
-                </span>
+                <img className="ht-settings__console-brandMark" src={DEFAULT_APP_ICON_HREF} alt="" />
                 <span className="ht-settings__console-navItem-label">{t('web.admin.console.title')}</span>
                 {envInfo !== null && (
                   <span

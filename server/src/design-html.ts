@@ -321,7 +321,9 @@ export function renderPage(locale: ServerLocale, content: PageContent): string {
     border-radius: ${EMAIL_SIZE['radius.lg']};
   }
   .brand {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: ${EMAIL_SIZE['space.2']};
     margin-bottom: ${EMAIL_SIZE['space.4']};
     color: ${EMAIL_COLOR['color.primary']};
     font-size: ${EMAIL_SIZE['font-size.lg']};
@@ -430,7 +432,7 @@ export function renderPage(locale: ServerLocale, content: PageContent): string {
 </head>
 <body>
   <main class="card">
-    <span class="brand">heyta</span>
+    <span class="brand"><img src="/favicon.svg" alt="" width="32" height="32">${escapeHtml(t(locale, 'server.email.common.brand'))}</span>
     ${content.extraHtml ?? ''}
     <h1>${escapeHtml(content.heading)}</h1>
     <p>${escapeHtml(content.body)}</p>

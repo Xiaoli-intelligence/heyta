@@ -110,10 +110,13 @@
   pointer-events: none;
 }
 
-/* 导航与页脚**共用**同一个类，而且两边都用 BrandMark（.lp-brand__wordmark）——
-   同一个品牌在一页里出现两种画法（字标 / 蓝点+文字）是没道理的区别，已经统一。
-   这里的文字排版规则留着不比配任何文字元素了，但**不要删**：
-   `aria-label` 之外的兜底文字、以及将来加回文字字标时都还要它。 */
+/* 导航和页脚共享图文组合，下载图标前预留方形位置。 */
+.lp-brand__icon {
+  inline-size: var(--ht-space-8);
+  block-size: var(--ht-space-8);
+  flex: none;
+}
+
 .lp-brand {
   display: flex;
   align-items: center;

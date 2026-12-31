@@ -24,7 +24,7 @@
  *
  * ## 三条设计决定
  *
- * 1. **几何不在这里**。真源是 `@heyta/design-system` 的 `brand-mark.ts`（一份「h」）；
+ * 1. **几何不在这里**。真源是 `@heyta/design-system` 的 `brand-mark.ts`（一份清单）；
  *    这里只决定"哪个平台要哪个形状/尺寸"。再画一遍就是第二份几何，会漂。
  * 2. **色值不在这里**。底板色与字形色取自 token（`tokensForTheme('light')`），
  *    所以这里出现的每个 hex 都是生成出来的，不是抄的。
@@ -81,11 +81,12 @@ const ROOT = join(HERE, '..');
 const CHECK = process.argv.includes('--check');
 
 const light = tokensForTheme('light');
-const PRIMARY = light['color.primary'];
+const PRIMARY = light['color.brand-plate'];
+const ACCENT = light['color.brand-highlight'];
 const ON_PRIMARY = light['color.on-primary'];
 const BACKGROUND = light['color.background'];
-if (!PRIMARY || !ON_PRIMARY || !BACKGROUND) {
-  throw new Error('design-system token 缺 color.primary / color.on-primary / color.background');
+if (!PRIMARY || !ACCENT || !ON_PRIMARY || !BACKGROUND) {
+  throw new Error('design-system token 缺 color.brand-plate / color.brand-highlight / color.on-primary / color.background');
 }
 
 const counts = { png: 0, text: 0 };
@@ -136,7 +137,7 @@ function rasterize(svg, outPath, width, height = width) {
  *
  * 验证三件事，缺一不可：
  *   a. 存在；
- *   b. IHDR 声明的宽高 == 平台要求（尺寸错了 = 系统按比例拉伸 = 「h」被压扁）；
+ *   b. IHDR 声明的宽高 == 平台要求（尺寸错了 = 系统按比例拉伸 = 清单被压扁）；
  *   c. 采样点颜色符合预期 —— 这一条是**挡住占位图**的那一条：
  *      Android 的模板图标也是 192×192、也有内容，只看尺寸它会永远绿。
  *
@@ -144,7 +145,7 @@ function rasterize(svg, outPath, width, height = width) {
  * 而"这颗方块是不是我们的 mark"不该随栅格器版本变。比字节会把"该重新生成"
  * 和"产物坏了"混成同一个红，那是两种处置。
  */
-function emitPng(svg, outPath, width, height, label, samples) {
+function emitPng(svg, outPath, width, height, label, samples, layout = BRAND_MARK_SAFE) {
   if (!CHECK) {
     rasterize(svg, outPath, width, height ?? width);
     counts.png += 1;
@@ -162,6 +163,8 @@ function emitPng(svg, outPath, width, height, label, samples) {
     drift.push(`${label}：尺寸 ${png.width}×${png.height}，平台要求 ${width}×${wantH}`);
     return;
   }
+  // 在六笔内部独立验色。旧双柱图和遗漏末行强调色的单色图均不能通过。
+  if (layout && wantH >= 24) checkListPixels(png, layout, label);
   for (const s of bindSamples(png, samples)) {
     const got = png.pixel(s.x, s.y);
     // 字形采样改为"窗口内存在亮字形"（与坐标/形状解耦，见 hasGlyphNear）；其余仍按 rgba 点对账。
@@ -177,6 +180,19 @@ function emitPng(svg, outPath, width, height, label, samples) {
     }
   }
   readings.push(`✅ ${label}（${width}×${wantH}，${samples.length} 个采样点）`);
+}
+
+function checkListPixels(png, layout, label) {
+  const { width, height } = png;
+  const scale = height / BRAND_MARK_CANVAS;
+  for (const [i, box] of brandMarkRects(layout).entries()) {
+    const x = Math.floor((width - height) / 2 + (box.x + box.width / 2) * scale);
+    const y = Math.floor((box.y + box.height / 2) * scale);
+    const expected = i % 3 === 2 ? png.highlightRgba : png.glyphRgba;
+    if (!near(png.pixel(x, y), expected)) {
+      drift.push(`${label}：清单第 ${i + 1} 笔中心 (${x},${y}) 不符合 S 原稿配色`);
+    }
+  }
 }
 
 /** 允许 8/255 的通道误差：栅格器的抗锯齿与 ICC 转换会抖最后一档。 */
@@ -300,6 +316,7 @@ function readPng(path) {
   ];
   const primaryRgba = [...rgb(PRIMARY), 255];
   const glyphRgba = [...rgb(ON_PRIMARY), 255];
+  const highlightRgba = [...rgb(ACCENT), 255];
 
   function pixel(x, y) {
     if (ihdr.colorType === 3) {
@@ -313,7 +330,7 @@ function readPng(path) {
     return [out[o], out[o + 1], out[o + 2], out[o + 3]];
   }
 
-  return { width: ihdr.width, height: ihdr.height, pixel, primaryRgba, glyphRgba };
+  return { width: ihdr.width, height: ihdr.height, pixel, primaryRgba, glyphRgba, highlightRgba };
 }
 
 /** 采样点速记：底板 / 字形 / 透明外圈。 */
@@ -362,6 +379,7 @@ const rounded = () =>
     ...BRAND_MARK_SAFE,
     background: PRIMARY,
     glyph: ON_PRIMARY,
+    accent: ACCENT,
   });
 const circle = () =>
   brandMarkCircleSvg({
@@ -370,9 +388,10 @@ const circle = () =>
     ...BRAND_MARK_PWA_SAFE,
     background: PRIMARY,
     glyph: ON_PRIMARY,
+    accent: ACCENT,
   });
 const adaptiveForeground = () =>
-  brandMarkGlyphSvg(BRAND_MARK_CANVAS, BRAND_MARK_ANDROID_SAFE, ON_PRIMARY);
+  brandMarkGlyphSvg(BRAND_MARK_CANVAS, BRAND_MARK_ANDROID_SAFE, ON_PRIMARY, ACCENT);
 
 /**
  * 采样点按形状给（坐标相对**目标尺寸**，所以用比例而不是像素常量）。
@@ -383,14 +402,14 @@ const adaptiveForeground = () =>
 function launcherSamples(size) {
   return [
     base(Math.round(size * 0.5), Math.round(size * 0.08), '顶边中点应是主蓝底板'),
-    glyph(Math.round(size * 0.5), Math.round(size * 0.5), '画布中心落在字形横杠上'),
+    glyph(Math.round(size * 0.5), Math.round(size * 0.5), '画布中心落在清单中行上'),
     clear(0, 0, '圆角外圈必须透明，否则 launcher 会带一圈白边'),
   ];
 }
 function circleSamples(size) {
   return [
     base(Math.round(size * 0.5), Math.round(size * 0.03), '圆底顶边中点在圆内 = 主蓝'),
-    glyph(Math.round(size * 0.5), Math.round(size * 0.5), '画布中心落在字形横杠上'),
+    glyph(Math.round(size * 0.5), Math.round(size * 0.5), '画布中心落在清单中行上'),
     clear(0, 0, '圆外的角必须透明'),
   ];
 }
@@ -405,15 +424,16 @@ function foregroundSamples(size) {
 for (const [dpi, px] of Object.entries(ANDROID_LAUNCHER)) {
   const jobs = [
     ['ic_launcher.png', rounded(), px, launcherSamples(px)],
-    ['ic_launcher_round.png', circle(), px, circleSamples(px)],
+    ['ic_launcher_round.png', circle(), px, circleSamples(px), BRAND_MARK_PWA_SAFE],
     [
       'ic_launcher_foreground.png',
       adaptiveForeground(),
       ANDROID_ADAPTIVE[dpi],
       foregroundSamples(ANDROID_ADAPTIVE[dpi]),
+      BRAND_MARK_ANDROID_SAFE,
     ],
   ];
-  for (const [name, svg, size, samples] of jobs) {
+  for (const [name, svg, size, samples, layout] of jobs) {
     emitPng(
       svg,
       join(ANDROID_RES, `mipmap-${dpi}`, name),
@@ -421,6 +441,7 @@ for (const [dpi, px] of Object.entries(ANDROID_LAUNCHER)) {
       undefined,
       `android mipmap-${dpi}/${name}`,
       samples,
+      layout,
     );
   }
 }
@@ -433,7 +454,7 @@ const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
 
   三层各干什么：
     background：token 主蓝（值见 values/ic_launcher_background.xml）；
-    foreground：只有「h」字形、底透明，字形落在中心 66dp 保留圆内；
+    foreground：只有清单字形、底透明，字形落在中心 66dp 保留圆内；
     monochrome：同一层 —— Android 13 的"主题图标"会拿它去做单色剪影，
                 没有这一层时主题模式下会退回整枚彩色图标（等于没适配）。
 -->
@@ -452,7 +473,7 @@ emitText(
 emitText(
   join(ANDROID_RES, 'values', 'ic_launcher_background.xml'),
   `<?xml version="1.0" encoding="utf-8"?>
-<!-- 生成物（scripts/gen-app-icons.mjs）：唯一取值是 design-system token color.primary。 -->
+<!-- 生成物（scripts/gen-app-icons.mjs）：唯一取值是 design-system token color.brand-plate。 -->
 <resources>
     <color name="ic_launcher_background">${PRIMARY}</color>
 </resources>
@@ -464,7 +485,7 @@ emitText(
  * 2. iOS：单尺寸 1024（Xcode 14+ 的 AppIcon 只要这一张）
  *
  *    必须是**不透明满幅方底**：Apple 要求 App 图标不带 alpha，圆角交给系统遮罩。
- *    这里用 radius 0 + PWA 的 0.72 安全区 —— 遮罩切掉的是底板四角，不是字形。
+ *    这里用 radius 0 + 原稿比例 —— 遮罩切掉的是底板四角，不是字形。
  * ──────────────────────────────────────────────────────────────────── */
 
 const iosIconPath = join(
@@ -476,9 +497,10 @@ const fullBleed = () =>
   brandMarkSvg({
     size: BRAND_MARK_CANVAS,
     radius: 0,
-    ...BRAND_MARK_PWA_SAFE,
+    ...BRAND_MARK_SAFE,
     background: PRIMARY,
     glyph: ON_PRIMARY,
+    accent: ACCENT,
   });
 
 emitPng(
@@ -489,10 +511,36 @@ emitPng(
   'ios AppIcon.appiconset/icon-1024.png',
   [
     base(512, 64, '满幅方底：顶部中点应是主蓝'),
-    glyph(512, 512, '画布中心落在字形横杠上'),
+    glyph(512, 512, '画布中心落在清单中行上'),
     base(16, 16, 'iOS 图标不允许透明角'),
   ],
 );
+
+const harmony = join(ROOT, 'apps/mobile/harmony');
+const plate = `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="${PRIMARY}"/></svg>`;
+for (const scope of ['AppScope', 'entry/src/main']) {
+  const media = join(harmony, scope, 'resources/base/media');
+  emitPng(plate, join(media, 'background.png'), 1024, undefined, `Harmony ${scope} 背景`, [base(0, 0), base(512, 512)], null);
+  emitPng(adaptiveForeground(), join(media, 'foreground.png'), 1024, undefined, `Harmony ${scope} 前景`, foregroundSamples(1024), BRAND_MARK_ANDROID_SAFE);
+}
+emitPng(rounded(), join(harmony, 'entry/src/main/resources/base/media/startIcon.png'), 144, undefined,
+  'Harmony 启动帧', launcherSamples(144));
+emitPng(rounded(), join(ROOT, 'docs/operations/app-filing-assets/icon-512.png'), 512, undefined,
+  '备案图标原件', launcherSamples(512));
+
+// PWA 由 Web 生成器写入。这里只读验色，防止只更新 SVG 而遗漏安装用的位图。
+if (CHECK) {
+  for (const [file, size, maskable] of [
+    ['icon-192.png', 192, false],
+    ['icon-512.png', 512, false],
+    ['icon-maskable-512.png', 512, true],
+    ['apple-touch-icon.png', 180, false],
+  ]) {
+    const samples = maskable ? [base(0, 0, '遮罩图标需要不透明底板')] : launcherSamples(size);
+    emitPng(null, join(ROOT, 'apps/web/public/icons', file), size, undefined, `PWA ${file}`,
+      samples, maskable ? BRAND_MARK_PWA_SAFE : BRAND_MARK_SAFE);
+  }
+}
 
 /**
  * 首屏静态帧用的品牌 mark（LaunchScreen.storyboard 引用它）。
@@ -554,7 +602,7 @@ emitText(
  *
  *    两条实测理由：
  *      · `Wide310x150Logo` 必须**居中构图**：原来打包脚本把 512 方图直接拉成
- *        310×150，「h」被压扁近 2:1。这里字形只占中间那块正方形。
+ *        310×150，清单被压扁近 2:1。这里字形只占中间那块正方形。
  *      · `Square44x44Logo.targetsize-48_altform-unplated.png` 是
  *        `install-and-capture.ps1` 拿去做桌面快捷方式 `IconLocation` 的那枚 ——
  *        它以前**从不生成**，所以桌面上那颗方块是系统通用图标。这一格补上。
@@ -569,7 +617,7 @@ const WIN_MSIX = join(WIN_ASSETS, 'msix');
 function wideSvg() {
   const s = 150 / BRAND_MARK_CANVAS;
   const dx = (310 - 150) / 2;
-  const glyph = brandMarkGlyphMarkup(BRAND_MARK_PWA_SAFE, ON_PRIMARY);
+  const glyph = brandMarkGlyphMarkup(BRAND_MARK_PWA_SAFE, ON_PRIMARY, ACCENT);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="310" height="150" viewBox="0 0 310 150">
   <rect width="310" height="150" fill="${PRIMARY}"/>
   <g transform="translate(${dx} 0) scale(${s})">
@@ -595,7 +643,7 @@ emitPng(wideSvg(), join(WIN_MSIX, 'Wide310x150Logo.png'), 310, 150, 'windows msi
   base(10, 75, '左端是底板（证明没有被拉扁）'),
   base(155, 12, '居中方块区域顶部是底板'),
   glyph(155, 75, '字形中心在画布正中'),
-]);
+], BRAND_MARK_PWA_SAFE);
 /**
  * 🔴 快捷方式图标那两枚（targetsize + altform-unplated）。
  * `altform-unplated` = 不带背景板的图标本体；`targetsize-48` 是 .lnk 默认要的档位。
@@ -666,6 +714,7 @@ if (!CHECK) {
         drift.push(`windows heyta.ico：条目 ${w}px 不是 PNG 数据`);
       } else {
         const png = readPngFromBuffer(buf.subarray(off, off + size));
+        if (png.width === w && png.height === w && w >= 32) checkListPixels(png, BRAND_MARK_SAFE, `ICO ${w}`);
         if (png.width !== w || png.height !== w) {
           drift.push(`windows heyta.ico：条目 ${w}px 的 IHDR 是 ${png.width}×${png.height}`);
         }
@@ -722,6 +771,7 @@ function emitIco(outPath, sizes, label) {
         drift.push(`${label}：条目 ${w}px 不是 PNG 数据`);
       } else {
         const png = readPngFromBuffer(buf.subarray(off, off + size));
+        if (png.width === w && png.height === w && w >= 32) checkListPixels(png, BRAND_MARK_SAFE, `ICO ${w}`);
         if (png.width !== w || png.height !== w) {
           drift.push(`${label}：条目 ${w}px 的 IHDR 是 ${png.width}×${png.height}`);
         }
@@ -756,11 +806,11 @@ function emitIco(outPath, sizes, label) {
  * 与栅格器同一套约定（几何只有一份坐标，缩放交给消费方），
  * 否则每加一个尺寸就要重算一次矩形、多一处会漂的地方。
  */
-const faviconGlyph = brandMarkGlyphMarkup(BRAND_MARK_SAFE, ON_PRIMARY);
+const faviconGlyph = brandMarkGlyphMarkup(BRAND_MARK_SAFE, ON_PRIMARY, ACCENT);
 const faviconSvgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 ${BRAND_MARK_CANVAS} ${BRAND_MARK_CANVAS}" role="img" aria-label="落定">
   <!--
     生成物（scripts/gen-app-icons.mjs）—— 不要手改。
-    几何来自 packages/design-system/src/brand-mark.ts（全站唯一一份「h」），
+    几何来自 packages/design-system/src/brand-mark.ts（全站唯一一份清单），
     色值来自 design-system token（SVG 的表现属性写不了 var()，所以是生成进来的字面值）。
 
     ⚠️ 这段注释里**不许出现两个连续的连字符** —— XML 注释不允许，

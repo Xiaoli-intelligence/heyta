@@ -307,6 +307,9 @@ describe('暗色主题覆盖完整性', () => {
   it('暗色与亮色的取值必须有实际差异（防止复制粘贴后忘改）', () => {
     // 显式例外：这些 token 在两个主题下**故意**取同值。每条都必须写理由。
     const SAME_IN_BOTH = new Set([
+      // 系统图标、站点标识与加载帧使用同一块品牌底板，不能跟随页面主题变色。
+      '--ht-color-brand-plate',
+      '--ht-color-brand-highlight',
       // blue-500 在近白与近黑底上都够亮，无需分主题
       '--ht-color-heat-3',
       /*

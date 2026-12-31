@@ -28,8 +28,8 @@ import { APP_ORIGIN } from '../ports';
  */
 
 const SPLASH_ID = 'heyta-boot';
-/** 设计系统主蓝（`color.primary`）。这里断的是**观感事实**，不是 token 名。 */
-const PRIMARY_RGB = 'rgb(37, 99, 235)';
+/** 设计系统主蓝（`color.brand-plate`）。这里断的是**观感事实**，不是 token 名。 */
+const PRIMARY_RGB = 'rgb(36, 89, 238)';
 
 test.describe('首屏动画（启动品牌帧）', () => {
   test('A：bundle 到货之前，那一帧是品牌帧', async ({ page }) => {
@@ -84,7 +84,15 @@ test.describe('首屏动画（启动品牌帧）', () => {
       await expect(plate).toHaveCSS('fill', PRIMARY_RGB);
       await expect(bars.first()).toHaveCSS('fill', 'rgb(255, 255, 255)');
       // 入场动画在跑（不是静止的一张图）。
-      await expect(bars.first()).toHaveCSS('animation-name', 'heyta-boot-rise');
+      await expect(bars.first()).toHaveCSS('animation-name', 'heyta-boot-write');
+      const dots = page.locator('#heyta-boot .heyta-boot__dot');
+      await expect(dots).toHaveCount(3);
+      await expect(dots.last()).toHaveCSS('fill', 'rgb(255, 220, 88)');
+      await expect(bars.last()).toHaveCSS('fill', 'rgb(255, 220, 88)');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await expect(bars.first()).toHaveCSS('animation-name', 'none');
+      await expect(bars.first()).toHaveCSS('opacity', '1');
+      await expect(page.locator('#heyta-boot .heyta-boot__dots')).toHaveCSS('transform', 'none');
       // 遮罩压在阶梯最上一档：首启的隐私同意面板不许盖在它上面。
       await expect(page.locator(`#${SPLASH_ID}`)).toHaveCSS('z-index', '900');
     } catch (err) {

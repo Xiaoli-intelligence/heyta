@@ -21,6 +21,8 @@
 export const TOKEN_GROUPS = {
   /** 语义颜色（组件主要消费这一组） */
   color: [
+    'brand-plate',
+    'brand-highlight',
     'primary',
     'primary-hover',
     'primary-active',

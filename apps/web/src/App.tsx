@@ -315,7 +315,7 @@ import { rowIconColorToken } from './features/tasks/row-color.js';
 import { rememberThemeMode, resolveInitialThemeMode, resolvedThemeOf, type ThemeMode } from './lib/theme.js';
 import { applyAppearance, loadAppearance, persistAppearance } from './lib/appearance.js';
 import { AppearanceSettings } from './AppearanceSettings.js';
-import { APP_ICONS, applyAppIcon, loadAppIcon, saveAppIcon, type AppIcon } from './lib/app-icon.js';
+import { APP_ICONS, appIconHref, applyAppIcon, loadAppIcon, saveAppIcon, type AppIcon } from './lib/app-icon.js';
 import { isAppLockEnabled } from './lib/app-lock.js';
 
 import './styles/app.css';
@@ -490,14 +490,6 @@ function SettingsSectionNav({ active, onSelect }: {
  * 它治的症状在 `apps/web/src/boot-splash.ts` 的文件头。
  */
 const SHEET_EXIT_SLACK_MS = 120;
-
-/** 应用图标色样独立于界面主色。 */
-const ACCENT_SWATCH: Record<AppIcon, string> = {
-  default: 'var(--ht-blue-600)',
-  emerald: 'var(--ht-emerald-600)',
-  sky: 'var(--ht-sky-600)',
-  amber: 'var(--ht-amber-600)',
-};
 
 export function App(): React.JSX.Element {
   const { t, locale } = useI18n();
@@ -4841,7 +4833,7 @@ export function App(): React.JSX.Element {
                 应用图标（#56）：Web 的等价物是动态换 favicon（`lib/app-icon.ts`）。
                 装进系统的应用图标由各平台决定、Web 运行期改不了 —— 这条**边界**如实写进 `?`，
                 然后真的提供能换的那一层（浏览器标签页图标），不假装改了系统图标。
-                选项来自 `APP_ICONS`；色块与强调色同源（`ACCENT_SWATCH`）。
+                选项来自 `APP_ICONS`；预览与当前标签页使用同一份图标。
               */}
               <div className="ht-settings__preference-row">
                 <h3 className="ht-settings__h3 ht-type-row-title">
@@ -4869,10 +4861,10 @@ export function App(): React.JSX.Element {
                         setAppIcon(option);
                       }}
                     >
-                      <span
-                        className="ht-settings__preset-swatch"
-                        style={{ background: ACCENT_SWATCH[option] }}
-                        aria-hidden="true"
+                      <img
+                        className="ht-settings__app-icon"
+                        src={appIconHref(option)}
+                        alt=""
                       />
                       <span>{t(`web.settings.display.appIcon.${option}` as const)}</span>
                     </button>

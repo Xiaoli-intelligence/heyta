@@ -149,9 +149,10 @@ function renderTemplate(locale) {
   const values = {
     LANG: locale === 'en' ? 'en' : 'zh-CN',
     BRAND: brand,
+    MARK: 'data:image/svg+xml;base64,' + readFileSync(join(PUBLIC, 'favicon.svg')).toString('base64'),
     SITE_HOST: host,
     // 主色：`--ht-color-primary` 指向它。
-    PRIMARY: token('--ht-blue-600', '主色 --ht-color-primary 指向它'),
+    PRIMARY: token('--ht-cobalt-600', '落定图标底色'),
     // 暖纸色四件套（R15）：此前是硬编码在 og-card.html 里的 hex。
     PAPER_BG: token('--ht-paper-50', '卡片纸面'),
     PAPER_INK: token('--ht-paper-900', '卡片正文'),

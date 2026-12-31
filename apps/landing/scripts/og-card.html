@@ -49,7 +49,9 @@
          卡片是"同一个产品"的第一眼，不该出现第二种蓝。 */
       /* 字标文字来自词条表 `common.brand`，与站点导航、页脚同一份品牌真源。 */
       .brandmark {
-        display: block;
+        display: flex;
+        align-items: center;
+        gap: 18px;
         font-size: 56px;
         line-height: 1.05;
         font-weight: 700;
@@ -118,7 +120,7 @@
   </head>
   <body>
     <div>
-      <span class="brandmark">{{BRAND}}</span>
+      <span class="brandmark"><img src="{{MARK}}" width="68" height="68" alt="">{{BRAND}}</span>
       <h1 class="title">{{CARD_TITLE1}}<br />{{CARD_TITLE2}}</h1>
       <p class="lede">{{CARD_LEDE}}</p>
     </div>

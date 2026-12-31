@@ -7,6 +7,8 @@
 <ResourceDictionary
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="HeytaColorBrandPlate" Color="#FF2459EE" />
+    <SolidColorBrush x:Key="HeytaColorBrandHighlight" Color="#FFFFDC58" />
     <SolidColorBrush x:Key="HeytaColorPrimary" Color="#FF2563EB" />
     <SolidColorBrush x:Key="HeytaColorPrimaryHover" Color="#FF1D4ED8" />
     <SolidColorBrush x:Key="HeytaColorPrimaryActive" Color="#FF1E40AF" />

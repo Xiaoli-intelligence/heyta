@@ -4,7 +4,7 @@
  *
  * ## 它钉的是哪件事
  *
- * `brand-mark.ts` 声称自己是「h」这一枚图形的**唯一一份几何**，而各端图标
+ * `brand-mark.ts` 声称自己是清单这一枚图形的**唯一一份几何**，而各端图标
  * （PWA / Android / iOS / Windows / macOS / 落地页）都从它栅格化。
  * "唯一一份"是一个**可以被证伪的断言**，所以这里证伪它：
  *
@@ -17,7 +17,7 @@
  *
  *   2. **安全区是真的算过的**。自适应图标 / maskable 那两档缩放的动机是系统遮罩
  *      会裁掉画布外圈；如果字形有一角落在保留圆之外，用户看到的就是一枚被切掉的
- *      「h」（Android 上尤其明显，因为遮罩形状由启动器决定、开发者看不到）。
+ *      清单（Android 上尤其明显，因为遮罩形状由启动器决定、开发者看不到）。
  *      这里按 Android 的 66dp/108dp 与 PWA 的中心 80% 各自算一遍最远角距离。
  *
  *   3. **两档不可能是同一张图**。若 1 和 2 的输入被谁写成同一个常量，
@@ -41,6 +41,7 @@ import {
   BRAND_MARK_RADIUS,
   BRAND_MARK_SAFE,
   brandMarkRects,
+  brandMarkElements,
   brandMarkSvg,
 } from '../src/brand-mark.js';
 import { tokensForTheme } from '../src/native.js';
@@ -50,13 +51,24 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '../../..');
 
 const light = tokensForTheme('light');
-const PRIMARY = light['color.primary'];
+const PRIMARY = light['color.brand-plate'];
+const accent = light['color.brand-highlight'];
 const ON_PRIMARY = light['color.on-primary'];
 
 const WebIcons = join(ROOT, 'apps/web/public/icons');
 const committed = (name: string) => readFileSync(join(WebIcons, name), 'utf8');
 
 describe('品牌 mark 几何只有一份', () => {
+  it('S 原稿的三行、圆点、横条与末行配色必须完整', () => {
+    const elements = brandMarkElements(BRAND_MARK_SAFE);
+    expect(elements.map(e => e.tag)).toEqual(['circle','circle','circle','path','path','path']);
+    expect(elements.slice(0,3).map(e => e.attrs.cy)).toEqual([140,256,372]);
+    expect(elements.map(e => e.accent)).toEqual([false,false,true,false,false,true]);
+    expect(brandMarkRects(BRAND_MARK_SAFE)).toHaveLength(6);
+    expect(PRIMARY).toBe('#2459ee');
+    expect(accent).toBe('#ffdc58');
+    expect(committed('icon.svg').split(accent)).toHaveLength(3);
+  });
   it('重算的 icon.svg 与提交物逐字节相同', () => {
     const svg = brandMarkSvg({
       size: BRAND_MARK_CANVAS,
@@ -64,6 +76,7 @@ describe('品牌 mark 几何只有一份', () => {
       ...BRAND_MARK_SAFE,
       background: PRIMARY,
       glyph: ON_PRIMARY,
+      accent,
     });
     expect(svg).toBe(committed('icon.svg'));
   });
@@ -75,6 +88,7 @@ describe('品牌 mark 几何只有一份', () => {
       ...BRAND_MARK_PWA_SAFE,
       background: PRIMARY,
       glyph: ON_PRIMARY,
+      accent,
     });
     expect(svg).toBe(committed('icon-maskable.svg'));
   });
@@ -86,6 +100,7 @@ describe('品牌 mark 几何只有一份', () => {
       ...BRAND_MARK_SAFE,
       background: PRIMARY,
       glyph: ON_PRIMARY,
+      accent,
     });
     const maskable = brandMarkSvg({
       size: BRAND_MARK_CANVAS,
@@ -93,6 +108,7 @@ describe('品牌 mark 几何只有一份', () => {
       ...BRAND_MARK_PWA_SAFE,
       background: PRIMARY,
       glyph: ON_PRIMARY,
+      accent,
     });
     expect(plain).not.toBe(maskable);
   });

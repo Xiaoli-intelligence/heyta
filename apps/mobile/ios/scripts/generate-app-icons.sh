@@ -15,7 +15,7 @@
 # ## 🔴 iOS 图标的两个约定（和 Web 图标不一样，最容易搞错）
 #
 # 1. **artwork 必须是直角满幅** —— 圆角由 iOS **自己**加。
-#    Web 的 `icon.svg` 自带 `rx="112"` 圆角，直接拿来会变成"圆角套圆角"
+#    Web 的 `icon.svg` 自带 `rx` 圆角，直接拿来会变成"圆角套圆角"
 #    （一个圆角蓝块浮在方形里）。所以这里**重画一个方形版**：底色铺满，标记居中。
 # 2. **App Store 的 1024 不能有 alpha 通道** —— 带透明通道会被拒。
 #    每张都要去 alpha，并且生成后**逐个校验**。
@@ -37,37 +37,23 @@ ICONSET="$IOS_DIR/Heyta/Images.xcassets/AppIcon.appiconset"
 command -v rsvg-convert >/dev/null || { echo "🔴 需要 rsvg-convert（brew install librsvg）"; exit 1; }
 command -v magick >/dev/null || { echo "🔴 需要 ImageMagick 的 magick"; exit 1; }
 
-BLUE="#2563eb"
+
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 
 echo "=== 从 Web SVG 派生「直角满幅」方形版 ==="
-python3 - "$SRC_SVG" "$TMP/square.svg" "$BLUE" <<'PYSVG'
-import re, sys, pathlib
-src, out, blue = sys.argv[1], sys.argv[2], sys.argv[3]
-text = pathlib.Path(src).read_text(encoding='utf-8')
-body = ''.join(re.findall(r'<rect [^>]*fill="#ffffff"[^>]*/>', text))
-if body.count('<rect') != 3:
-    raise SystemExit('源 SVG 里不是 3 个白色矩形，先确认设计没变')
-svg = (
-    '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">\n'
-    f'  <rect width="512" height="512" fill="{blue}"/>\n'
-    f'  <g>{body}</g>\n'
-    '</svg>\n'
-)
-pathlib.Path(out).write_text(svg, encoding='utf-8')
-print("  ✅ 方形版已生成（满幅底色，无 rx）")
+python3 - "$SRC_SVG" "$TMP/square.svg" <<'PYSVG'
+import pathlib, re, sys
+source = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')
+square, changed = re.subn(r'(<rect [^>]*?) rx="[^"]+"', r'\1', source, count=1)
+if changed != 1 or square.count('<circle ') != 3 or square.count('<path ') != 3:
+    raise SystemExit('源 SVG 不符合落定清单结构，请先生成 PWA 图标')
+pathlib.Path(sys.argv[2]).write_text(square, encoding='utf-8')
 PYSVG
 
-echo ""
-echo "=== 清掉旧的 9 槽产物（改用单尺寸后它们不再被引用）==="
-find "$ICONSET" -name 'icon-*.png' -delete
-echo "  已清空 icon-*.png"
-
-echo ""
 echo "=== 渲染 1024 并去 alpha ==="
 rsvg-convert -w 1024 -h 1024 "$TMP/square.svg" -o "$TMP/icon-1024.png"
-magick "$TMP/icon-1024.png" -background "$BLUE" -alpha remove -alpha off "$ICONSET/icon-1024.png"
+magick "$TMP/icon-1024.png" -alpha remove -alpha off "$ICONSET/icon-1024.png"
 sips -g pixelWidth -g pixelHeight -g hasAlpha "$ICONSET/icon-1024.png" 2>/dev/null | sed 's/^/  /'
 
 echo ""

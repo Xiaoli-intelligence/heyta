@@ -1,11 +1,11 @@
 {
- "generated_at": "2026-12-31 14:12:28",
+ "generated_at": "2026-12-31 14:18:33",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "4b4233c47976b9ade27ab2e8be8689c1132fe3765c27e3e5a094f986c69cdc97",
+ "tree_hash": "f6c70cbe6299db0f611814dc3700ab76bd5f1d21bc4c04007aa52754ad0dd7b4",
  "file_count": 3909,
- "total_bytes": 49496659,
+ "total_bytes": 49499847,
  "lang_counts": {
   "TS": 2314,
   "TSX": 634,
@@ -22,25 +22,25 @@
   {
    "dir": "apps",
    "files": 1367,
-   "bytes": 13435319,
+   "bytes": 13435112,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1076,
-   "bytes": 13867438,
+   "bytes": 13866770,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
    "files": 459,
-   "bytes": 6899598,
+   "bytes": 6899759,
    "can_edit": "查项目约定"
   },
   {
    "dir": "scripts",
    "files": 388,
-   "bytes": 7450117,
+   "bytes": 7453476,
    "can_edit": "查项目约定"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 242,
-   "bytes": 2829817,
+   "bytes": 2830360,
    "can_edit": "查项目约定"
   },
   {
@@ -126,7 +126,7 @@
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 243
+   "imported_by": 244
   },
   {
    "file": "packages/sync-core/src/index.ts",

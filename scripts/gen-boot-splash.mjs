@@ -41,8 +41,7 @@
  *
  * 四档时长全部来自 `tokens.css` 的 `duration.splash-*`，而那一组自己的注释写明了
  * 推导：`enter 420 + stagger 90×2 + hold 200 = 800ms` 落在 Android 建议的
- * "整段 ≤ 1000ms"之内；超过一个循环时不延长时长而是**循环**（下面 mark 的
- * 呼吸动画就是干这个的）。这里只是把同一批数搬到读不到 token 的两个运行时。
+ * "整段 ≤ 1000ms"之内；入场只播放一次，完成即停在静态图标。这里只是把同一批数搬到读不到 token 的两个运行时。
  *
  * ## 用法
  *
@@ -89,7 +88,7 @@ const tokensCss = readFileSync(join(ROOT, 'packages/design-system/src/tokens.css
 const vars = extractVars(tokensCss);
 const reduced = extractReducedMotion(tokensCss);
 
-/** token 名 → CSS 自定义属性名：点号换成连字符（`color.primary` → `--ht-color-primary`）。 */
+/** token 名 → CSS 自定义属性名：点号换成连字符（`color.brand-plate` → `--ht-color-brand-plate`）。 */
 function cssVarOf(name) {
   return `--ht-${name.replaceAll('.', '-')}`;
 }
@@ -109,7 +108,8 @@ function tokReduced(name) {
   return raw === undefined ? tok(name) : resolveAllVars(raw, vars);
 }
 
-const PRIMARY = tok('color.primary');
+const PRIMARY = tok('color.brand-plate');
+const HIGHLIGHT = tok('color.brand-highlight');
 const ON_PRIMARY = tok('color.on-primary');
 const BACKGROUND = tok('color.background');
 const MARK_SIZE = tok('layout.splash-mark');
@@ -150,19 +150,19 @@ const unchanged = [];
  * 1. Web：内联样式 + 骨架
  * ──────────────────────────────────────────────────────────────────── */
 
-/**
- * 三块字形。`data-boot-bar` 只是给人读的标记，动画挂在选择器上 ——
- * 几何来自 brandMarkRects，与图标**同一份**（这里不重画一遍坐标）。
- */
+// 静态坐标直接取自清单。以圆点列中心为原点逆转并右移，得到横排加载点。
 const bootEls = brandMarkElements(BRAND_MARK_SAFE);
-const barMarkup = bootEls
-  .map((el, i) => {
-    const attrs = Object.entries(el.attrs)
-      .map(([k, v]) => `${k}="${v}"`)
-      .join(' ');
-    return `      <${el.tag} class="heyta-boot__bar heyta-boot__bar--${i}" ${attrs}/>`;
-  })
-  .join('\n');
+const dots = bootEls.filter(el => el.tag === 'circle');
+const pivotX = Number(dots[1].attrs.cx);
+const pivotY = Number(dots[1].attrs.cy);
+const markup = (kind, elements) => elements.map(({tag, attrs, accent}, i) => {
+  const properties = Object.entries(attrs).map(([key, value]) => `${key}="${value}"`).join(' ');
+  return `      <${tag} class="heyta-boot__${kind} heyta-boot__row--${i}" ${properties} fill="var(--heyta-boot-${accent ? 'highlight' : 'glyph'})"/>`;
+}).join('\n');
+const barMarkup = `      <g class="heyta-boot__dots">
+${markup('dot', dots)}
+      </g>
+${markup('bar', bootEls.filter(el => el.tag === 'path'))}`;
 
 const styleBlock = `${MARKUP_BEGIN}
 <style id="heyta-boot-style">
@@ -178,9 +178,10 @@ const styleBlock = `${MARKUP_BEGIN}
    * 命名前缀用 heyta-boot 而不是 ht-boot：这一段不与 tokens.css 的命名空间抢名字。
    */
   :root {
-    /* token: color.primary / color.on-primary / color.background */
+    /* token: color.brand-plate / color.on-primary / color.background */
     --heyta-boot-plate: ${PRIMARY};
     --heyta-boot-glyph: ${ON_PRIMARY};
+    --heyta-boot-highlight: ${HIGHLIGHT};
     --heyta-boot-bg: ${BACKGROUND};
     /* token: layout.splash-mark */
     --heyta-boot-size: ${MARK_SIZE};
@@ -243,39 +244,31 @@ const styleBlock = `${MARKUP_BEGIN}
     fill: var(--heyta-boot-plate);
   }
 
+  .heyta-boot__dots {
+    transform-origin: ${pivotX}px ${pivotY}px;
+    animation: heyta-boot-turn var(--heyta-boot-cycle) ease-in-out both;
+  }
+  .heyta-boot__dot {
+    animation: heyta-boot-pulse var(--heyta-boot-cycle) ease-in-out both;
+  }
   .heyta-boot__bar {
-    fill: var(--heyta-boot-glyph);
-    /* 每块各自的包围盒做缩放原点，否则三道会从画布中心"飞"而不是各自升起 */
     transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: heyta-boot-rise var(--heyta-boot-enter) var(--heyta-boot-ease-enter) both;
+    transform-origin: left center;
+    animation: heyta-boot-write var(--heyta-boot-cycle) ease-in-out both;
   }
-
-  /* 三道依次入场：第二道晚一个 stagger，第三道晚两个。
-     顺序就是字的书写顺序（左竖 → 右竖 → 横），读起来像"落定 正在被写出来"。 */
-  .heyta-boot__bar--1 { animation-delay: var(--heyta-boot-stagger); }
-  .heyta-boot__bar--2 { animation-delay: calc(var(--heyta-boot-stagger) * 2); }
-
-  /* 底板先落到位（它不是"被写的笔"），随后整个 mark 轻微呼吸 ——
-     启动时间超过一个循环时，这一档循环是**给等待一个交代**，
-     而不是把入场时长拍长（Android 那条"超过 1000ms 改用循环"的做法）。 */
-  .heyta-boot__mark { animation: heyta-boot-breathe var(--heyta-boot-cycle) var(--heyta-boot-ease-enter) infinite alternate; }
-
-  @keyframes heyta-boot-rise {
-    /* 🔴 from 那一帧**必须已经读得出是 mark** —— 这是首屏动画存在的全部理由。
-       第一版这里写的是 \`opacity: 0; transform: scaleY(0.2)\`，真浏览器 t=0 截图
-       上三道字形**全透明**，画面只剩一块空蓝底板：产品负责人投诉的"完全没有 logo"
-       在我们自己生成的第一帧上原样复现了（而 22 条 CSS 断言全绿，因为断的是
-       "元素在不在、色对不对"，不是"这一帧看不看得见"）。
-       现在不透明度全程 1，只用纵向压缩表达"正在被写出来"，
-       最短那一档也留 62% 高度 —— 入场仍然有，第一帧不再空白。 */
-    from { transform: scaleY(0.62); }
-    to { transform: scaleY(1); }
+  .heyta-boot__row--1 { animation-delay: calc(var(--heyta-boot-stagger) / 2); }
+  .heyta-boot__row--2 { animation-delay: var(--heyta-boot-stagger); }
+  @keyframes heyta-boot-pulse {
+    0%, 24%, 100% { transform: none; }
+    12% { transform: translateX(7%); }
   }
-
-  @keyframes heyta-boot-breathe {
-    from { transform: scale(1); }
-    to { transform: scale(1.03); }
+  @keyframes heyta-boot-turn {
+    0%, 36% { transform: translateX(${BRAND_MARK_CANVAS / 2 - pivotX}px) rotate(-90deg); }
+    72%, 100% { transform: none; }
+  }
+  @keyframes heyta-boot-write {
+    0%, 66% { opacity: 0; transform: scaleX(.12); }
+    91%, 100% { opacity: 1; transform: none; }
   }
 
   /* 退场：淡出 + 略微上收。走 ease.exit（比进入快），与界面里其他浮层同一条纪律。 */
@@ -293,16 +286,19 @@ const styleBlock = `${MARKUP_BEGIN}
    * 但这一段自带字面值、拿不到那次覆盖 ⇒ 必须**在这里**也处理一遍，
    * 否则"应用内遵守、启动那一帧不遵守"—— 而那恰恰是最容易让人头晕的一帧。
    *
-   * 做法：入场与呼吸**全关**，直接停在画满的那一帧（静态品牌帧），
-   * 只保留退场的淡出（透明度变化不属于"非必要位移"）。
+   * 做法：入场与退场**全关**，直接停在画满的那一帧（静态品牌帧），
+   * JS 检测到没有动画就直接移除。
    */
   @media (prefers-reduced-motion: reduce) {
+    .heyta-boot__dot,
+    .heyta-boot__dots,
     .heyta-boot__bar,
     .heyta-boot__mark {
       animation: none;
       opacity: 1;
       transform: none;
     }
+    .heyta-boot--leaving { animation: none; }
     :root {
       --heyta-boot-enter: ${ENTER_REDUCED};
       --heyta-boot-stagger: ${STAGGER_REDUCED};
@@ -380,7 +376,7 @@ emitText(
   `<?xml version="1.0" encoding="utf-8"?>
 <!--
   生成物（scripts/gen-boot-splash.mjs）—— 不要手改。
-  两个色值都是 design-system token（color.background / color.primary），
+  两个色值都是 design-system token（color.background / color.brand-plate），
   cycle_ms 由 duration.splash-enter + 2 x stagger + hold 推导，不是第五个数字。
 -->
 <resources>
@@ -410,6 +406,7 @@ emitText(
 <resources>
     <style name="AppTheme" parent="AppTheme.Base">
         <item name="android:windowSplashScreenBackground">@color/heyta_splash_background</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/heyta_splash_plate</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="android:windowSplashScreenAnimationDuration">${cycleMs}</item>
     </style>

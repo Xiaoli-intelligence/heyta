@@ -4,6 +4,8 @@
  * 亮色为基准（壳没有主题切换）。@define-color 是全量色板；
  * .heyta-* 样式类由 main.c 挂到对应控件上。
  */
+@define-color ht_color_brand_plate #2459ee;
+@define-color ht_color_brand_highlight #ffdc58;
 @define-color ht_color_primary #2563eb;
 @define-color ht_color_primary_hover #1d4ed8;
 @define-color ht_color_primary_active #1e40af;

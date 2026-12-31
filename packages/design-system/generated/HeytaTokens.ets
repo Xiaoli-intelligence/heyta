@@ -43,6 +43,8 @@
 // ────────────────────────────────────────────────────────────
 
 // SECTION: Light
+export const HEYTA_COLOR_BRAND_PLATE: string = '#2459ee';
+export const HEYTA_COLOR_BRAND_HIGHLIGHT: string = '#ffdc58';
 export const HEYTA_COLOR_PRIMARY: string = '#2563eb';
 export const HEYTA_COLOR_PRIMARY_HOVER: string = '#1d4ed8';
 export const HEYTA_COLOR_PRIMARY_ACTIVE: string = '#1e40af';
@@ -308,6 +310,8 @@ export const HEYTA_MATERIAL_SCRIM: string = '#0f172a52';
 export const HEYTA_MATERIAL_SCRIM_STRONG: string = '#0f172a80';
 
 // SECTION: Dark
+export const HEYTA_DARK_COLOR_BRAND_PLATE: string = '#2459ee';
+export const HEYTA_DARK_COLOR_BRAND_HIGHLIGHT: string = '#ffdc58';
 export const HEYTA_DARK_COLOR_PRIMARY: string = '#60a5fa';
 export const HEYTA_DARK_COLOR_PRIMARY_HOVER: string = '#93c5fd';
 export const HEYTA_DARK_COLOR_PRIMARY_ACTIVE: string = '#bfdbfe';

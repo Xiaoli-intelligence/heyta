@@ -14,6 +14,8 @@ export type ThemeName = 'light' | 'dark';
 
 /** 全部 token 在某一主题下的完整取值。 */
 export interface HeytaNativeTokens {
+  readonly 'color.brand-plate': string;
+  readonly 'color.brand-highlight': string;
   readonly 'color.primary': string;
   readonly 'color.primary-hover': string;
   readonly 'color.primary-active': string;
@@ -300,6 +302,8 @@ export interface HeytaNativeTokens {
 }
 
 export const lightTokens: HeytaNativeTokens = {
+  'color.brand-plate': "#2459ee",
+  'color.brand-highlight': "#ffdc58",
   'color.primary': "#2563eb",
   'color.primary-hover': "#1d4ed8",
   'color.primary-active': "#1e40af",
@@ -566,6 +570,8 @@ export const lightTokens: HeytaNativeTokens = {
 };
 
 export const darkTokens: HeytaNativeTokens = {
+  'color.brand-plate': "#2459ee",
+  'color.brand-highlight': "#ffdc58",
   'color.primary': "#60a5fa",
   'color.primary-hover': "#93c5fd",
   'color.primary-active': "#bfdbfe",

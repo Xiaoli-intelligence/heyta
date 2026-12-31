@@ -14,6 +14,7 @@
 <resources>
     <style name="AppTheme" parent="AppTheme.Base">
         <item name="android:windowSplashScreenBackground">@color/heyta_splash_background</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/heyta_splash_plate</item>
         <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
         <item name="android:windowSplashScreenAnimationDuration">800</item>
     </style>

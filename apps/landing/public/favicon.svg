@@ -1,15 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 512 512" role="img" aria-label="落定">
   <!--
     生成物（scripts/gen-app-icons.mjs）—— 不要手改。
-    几何来自 packages/design-system/src/brand-mark.ts（全站唯一一份「h」），
+    几何来自 packages/design-system/src/brand-mark.ts（全站唯一一份清单），
     色值来自 design-system token（SVG 的表现属性写不了 var()，所以是生成进来的字面值）。
 
     ⚠️ 这段注释里**不许出现两个连续的连字符** —— XML 注释不允许，
        写坏了整份 SVG 就是非法文档：浏览器不显示图标而渲染一个 XML 错误页，
        而 HTTP 层仍然是 200 + image/svg+xml，光看响应码发现不了。
   -->
-  <rect width="512" height="512" rx="112" fill="#2563eb"/>
-  <rect x="136" y="196" width="82" height="214" rx="41" fill="#ffffff"/>
-    <rect x="294" y="104" width="82" height="306" rx="41" fill="#ffffff"/>
-    <polygon points="210,302 302,232 302,304 210,374" fill="#ffffff"/>
+  <rect width="512" height="512" rx="114" fill="#2459ee"/>
+  <circle cx="126" cy="140" r="34" fill="#ffffff"/>
+    <circle cx="126" cy="256" r="34" fill="#ffffff"/>
+    <circle cx="126" cy="372" r="34" fill="#ffdc58"/>
+    <path d="M198 166 Q198 114 246 114 H424 Q424 166 376 166Z" fill="#ffffff"/>
+    <path d="M198 282 Q198 230 246 230 H402 Q402 282 354 282Z" fill="#ffffff"/>
+    <path d="M198 398 Q198 346 246 346 H336 Q336 398 288 398Z" fill="#ffdc58"/>
 </svg>

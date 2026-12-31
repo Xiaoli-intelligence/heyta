@@ -2,8 +2,8 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-31 14:12:28` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`4b4233c47976b9ade27ab2e8be8689c1132fe3765c27e3e5a094f986c69cdc97`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-31 14:18:33` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`f6c70cbe6299db0f611814dc3700ab76bd5f1d21bc4c04007aa52754ad0dd7b4`（按源码与包清单的路径和内容计算）
 
 - 源码文件：**3909** 个 · 约 **47.2 MB**
 - 语言分布：TS 2314、TSX 634、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
@@ -15,9 +15,9 @@
 | `apps/` | 1367 | 13120 KB | 查项目约定 |
 | `packages/` | 1076 | 13542 KB | 查项目约定 |
 | `server/` | 459 | 6738 KB | 查项目约定 |
-| `scripts/` | 388 | 7276 KB | 查项目约定 |
+| `scripts/` | 388 | 7279 KB | 查项目约定 |
 | `research/` | 372 | 4858 KB | 查项目约定 |
-| `e2e/` | 242 | 2763 KB | 查项目约定 |
+| `e2e/` | 242 | 2764 KB | 查项目约定 |
 | `design-system/` | 2 | 35 KB | 查项目约定 |
 | `assets/` | 1 | 2 KB | 查项目约定 |
 | `design-demos/` | 1 | 1 KB | 查项目约定 |
@@ -61,7 +61,7 @@
 | `packages/i18n/src/index.ts` | 516 | apps/landing/pitch/main.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
 | `packages/app-host/src/index.ts` | 318 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 252 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 243 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/design-system/src/index.ts` | 244 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
 | `packages/sync-core/src/index.ts` | 206 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 168 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `e2e/tests/helpers.ts` | 163 | e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts, e2e/lang-shots/language-switcher.spec.ts, e2e/legal-links/legal-links.spec.ts … |

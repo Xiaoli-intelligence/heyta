@@ -19,7 +19,7 @@
  *    于是本文件**一个裸 hex 都没有**，改 token 图标跟着变。
  * 3. **`default` = 真实图标**：回到 `public/icons/icon.svg`（gen-pwa 生成的那一枚）。
  *
- * ⚠️ favicon 的图形（"h" 字形）与 `public/icons/icon.svg` 是**同一份几何**。抽出来只为
+ * ⚠️ favicon 的图形（清单）与 `public/icons/icon.svg` 是**同一份几何**。抽出来只为
  *    让变体不必新增二进制资源、也不依赖构建期脚本 —— 若将来图形改了，这里跟着改
  *    （判据 `apps/web/tests/app-icon.spec.ts` 会钉住 default 落在真实路径上）。
  */
@@ -29,13 +29,14 @@ import {
   BRAND_MARK_RADIUS,
   BRAND_MARK_SAFE,
   brandMarkSvg,
+  tokensForTheme,
 } from '@heyta/design-system';
 
 /** 存储键。🔴 只导出给判据用；产品代码走 `loadAppIcon` / `saveAppIcon`。 */
 export const APP_ICON_STORAGE_KEY = 'heyta.appIcon';
 
 /** 真实 favicon（gen-pwa 产物）。 */
-export const DEFAULT_APP_ICON_HREF = '/icons/icon.svg';
+export const DEFAULT_APP_ICON_HREF = `${import.meta.env.BASE_URL}icons/icon.svg`;
 
 export const APP_ICONS = ['default', 'emerald', 'sky', 'amber'] as const;
 export type AppIcon = (typeof APP_ICONS)[number];
@@ -71,6 +72,7 @@ export function faviconDataUri(color: string): string {
     ...BRAND_MARK_SAFE,
     background: color,
     glyph: 'white',
+    accent: tokensForTheme('light')['color.brand-highlight'],
   });
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }

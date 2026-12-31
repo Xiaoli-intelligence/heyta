@@ -78,12 +78,13 @@ function emit(path, content, label) {
 const light = tokensForTheme('light');
 const dark = tokensForTheme('dark');
 
-const PRIMARY = light['color.primary'];
+const PRIMARY = light['color.brand-plate'];
+const ACCENT = light['color.brand-highlight'];
 const ON_PRIMARY = light['color.on-primary'];
 const BACKGROUND = light['color.background'];
 
-if (!PRIMARY || !ON_PRIMARY || !BACKGROUND) {
-  throw new Error('design-system token 缺 color.primary / color.on-primary / color.background');
+if (!PRIMARY || !ACCENT || !ON_PRIMARY || !BACKGROUND) {
+  throw new Error('design-system token 缺 color.brand-plate / color.brand-highlight / color.on-primary / color.background');
 }
 
 if (!CHECK) {
@@ -105,16 +106,8 @@ const t = (key, vars) => translate(DEFAULT_LOCALE, key, vars);
 // ─────────────────────────────────────────────────────────────────────
 
 /**
- * 「h」的几何**不在这里** —— 它在 `@heyta/design-system` 的 `brand-mark.ts`。
- *
- * 原来这两条竖和一横只写在本文件里，于是其他端要图标只有两条路：手抄一份路径
- * 数据（落地页的 favicon 就是这么长出第二枚 mark 的），或者干脆用脚手架默认图
- * （Android 的 launcher 图标至今是 React Native 模板那张）。抽成一份之后，
- * `scripts/gen-app-icons.mjs` 与各端清单从同一个函数栅格化。
- *
- * 🔴 抽取这一步**不改变任何产物字节**（这是结构重构，不是行为变更）：
- * `node apps/web/scripts/gen-pwa.mjs --check` 仍然逐字节对得上，
- * 而 `packages/design-system/tests/brand-mark.spec.ts` 把"这份 SVG 等于提交物"钉成判据。
+ * S 清单与原生安装图标共用 design-system 的 brand-mark.ts。
+ * 本脚本对账 SVG 和清单，scripts/gen-app-icons.mjs 对账派生 PNG 的尺寸和颜色。
  */
 
 // 普通图标：圆角方块铺满
@@ -124,6 +117,7 @@ const plain = brandMarkSvg({
   ...BRAND_MARK_SAFE,
   background: PRIMARY,
   glyph: ON_PRIMARY,
+  accent: ACCENT,
 });
 // maskable：**内容必须落在中心 80% 的安全区**，否则被圆形/方形遮罩切掉字形
 const maskable = brandMarkSvg({
@@ -132,6 +126,7 @@ const maskable = brandMarkSvg({
   ...BRAND_MARK_PWA_SAFE,
   background: PRIMARY,
   glyph: ON_PRIMARY,
+  accent: ACCENT,
 });
 
 emit(join(ICONS, 'icon.svg'), plain, 'icons/icon.svg');

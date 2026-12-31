@@ -240,6 +240,11 @@
    ──────────────────────────────────────────────────────────── */
 :root {
   /* 品牌 */
+  /* 落定 S 标识跨深浅主题保持原色，独立于用户的界面强调色。 */
+  --ht-cobalt-600: #2459ee;
+  --ht-sun-300: #ffdc58;
+  --ht-color-brand-plate: var(--ht-cobalt-600);
+  --ht-color-brand-highlight: var(--ht-sun-300);
   --ht-color-primary: var(--ht-blue-600);
   --ht-color-primary-hover: var(--ht-blue-700);
   --ht-color-primary-active: var(--ht-blue-800);
@@ -983,6 +988,8 @@
 [data-theme='dark'] {
   --ht-color-calendar-day-off: var(--ht-color-primary);
   --ht-color-calendar-day-work: var(--ht-color-foreground-muted);
+  --ht-color-brand-plate: var(--ht-cobalt-600);
+  --ht-color-brand-highlight: var(--ht-sun-300);
   --ht-color-primary: var(--ht-blue-400);
   --ht-color-primary-hover: var(--ht-blue-300);
   --ht-color-primary-active: var(--ht-blue-200);
