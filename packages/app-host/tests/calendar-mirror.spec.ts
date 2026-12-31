@@ -413,3 +413,16 @@ describe('Hub 来源隔离', () => {
     expect(port.intents).toHaveLength(3);
   });
 });
+
+it('即使旧记录的键发生碰撞，也不能改写其他来源或复活已彻底删除的行', async () => {
+  const seed = fakePort();
+  await refreshCalendarMirror(options(fetchRows(() => [hubRow()]).impl), seed);
+  const state = seed.getState();
+  const row = Object.values(state.calendarEvents)[0]!;
+  for (const patch of [{ accountId: 'screenshot' }, { purgedAt: T0, deletedAt: T0 }]) {
+    const port = fakePort({ ...state, calendarEvents: { [row.id]: { ...row, ...patch } } });
+    await refreshCalendarMirror(options(fetchRows(() => [hubRow({ summary: '新值' })]).impl), port);
+    await refreshCalendarMirror(options(fetchRows(() => []).impl), port);
+    expect(port.intents).toEqual([]);
+  }
+});

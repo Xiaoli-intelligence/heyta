@@ -186,8 +186,7 @@ export async function refreshCalendarMirror(
   const stale = { kind: 'unavailable', cause: 'superseded' } as const;
   if (options.isCurrent?.() === false) return stale;
   if (response.status === 304 && conditional) {
-    // 304 只在 conditional 时才是"内容没变"的结论；即便服务端在无条件请求上回 304，
-    // 也不该去猜内容 —— 跳过一轮的代价远小于拿空数据覆盖一份好缓存。
+    // 无条件请求收到 304 时按异常状态处理，不能刷新成功时间。
     //
     // 304 是**成功**分支：内容没变，但"这一轮确实拉通了"，所以刷新最近成功同步时间。
     // 它不写窗口 / ETag（那两格只在拿到 200 的新内容时才推进）。
@@ -253,6 +252,14 @@ export async function refreshCalendarMirror(
         payload: { ...next, sourceUpdatedAt: nowMs },
       });
       added += 1;
+      continue;
+    }
+
+    if (existing.id !== next.id || existing.accountId !== next.accountId ||
+        existing.calendarId !== next.calendarId || existing.sourceEventId !== next.sourceEventId ||
+        existing.purgedAt !== undefined) {
+      skipped++;
+      coverage.delete(scopeKey(next.accountId, next.calendarId));
       continue;
     }
 
