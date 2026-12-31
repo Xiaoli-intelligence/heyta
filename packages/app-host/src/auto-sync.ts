@@ -1,6 +1,7 @@
 import { decideRecovery, recoveryDelay } from './product-kit/recovery.js';
 
 const MAX_ATTEMPTS = 8;
+const IDLE_PULL_MS = 60_000;
 /** 同一轮事件合并，写入落盘即排。只有临时故障才按指数退避，恢复连接立即补齐。 */
 export const FAILURE_BACKOFF_MS = 1_000;
 const MAX_BACKOFF_MS = 60_000;
@@ -25,6 +26,8 @@ export interface AutoSyncDeps {
    * 把界面上的状态刷成一条吓人的错误 —— 而用户其实只是还没填凭据。
    */
   ready(): boolean;
+  /** 宿主处于前台且同步状态允许空闲补拉。缺省不启动定时检查。 */
+  canPoll?(): boolean;
   /** 意外异常的上报口（`sync()` 自己不该抛，但契约上防一手）。 */
   onError?(error: unknown): void;
 }
@@ -50,11 +53,27 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
   let running = false;
   let pending = false;
   let timer: TimerHandle | undefined;
+  let idleTimer: TimerHandle | undefined;
   let retryAt = 0;
   let attempts = 0;
   let disposed = false;
 
+  function cancelIdlePull(): void {
+    if (idleTimer !== undefined) deps.clearTimer(idleTimer);
+    idleTimer = undefined;
+  }
+
+  // 只有一次已结算的前台同步才能启动计时。到期时重新检查，不能复活已停止的会话。
+  function scheduleIdlePull(): void {
+    if (!deps.canPoll?.() || !deps.ready()) return;
+    idleTimer = deps.setTimer(() => {
+      idleTimer = undefined;
+      if (!disposed && deps.canPoll?.()) void flush();
+    }, IDLE_PULL_MS);
+  }
+
   function cancel(): void {
+    cancelIdlePull();
     if (timer !== undefined) deps.clearTimer(timer);
     timer = undefined;
   }
@@ -66,6 +85,7 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
     const next = decideRecovery({ phase: attempts ? 'safe' : 'ready', now, dueAt: retryAt,
       attempts, maxAttempts: MAX_ATTEMPTS, checks: 0, maxChecks: 0 });
     if (next === 'manual') return;
+    cancelIdlePull();
     pending = true;
     if (running || timer !== undefined || !deps.ready()) return;
     timer = deps.setTimer(() => {
@@ -99,6 +119,7 @@ export function createAutoSyncScheduler(deps: AutoSyncDeps): AutoSyncScheduler {
       retryAt = deps.now() + recoveryDelay(attempts, FAILURE_BACKOFF_MS, MAX_BACKOFF_MS);
     }
     if (!settled || pending) request();
+    else scheduleIdlePull();
   }
 
   function resume(): void {

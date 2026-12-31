@@ -2,28 +2,26 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-31 13:18:56` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`1a124e934ddc61a2da2dc19c289a27369361bc11826db7e169c63853c97239b9`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-31 14:12:28` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`4b4233c47976b9ade27ab2e8be8689c1132fe3765c27e3e5a094f986c69cdc97`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**4148** 个 · 约 **52.2 MB**
-- 语言分布：TS 2347、TSX 634、JS 552、Shell 228、Python 196、Swift 73、Kotlin 55、C# 42、C 20、Ruby 1
+- 源码文件：**3909** 个 · 约 **47.2 MB**
+- 语言分布：TS 2314、TSX 634、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1529 | 15636 KB | 查项目约定 |
-| `packages/` | 1077 | 15299 KB | 查项目约定 |
-| `server/` | 458 | 6730 KB | 查项目约定 |
+| `apps/` | 1367 | 13120 KB | 查项目约定 |
+| `packages/` | 1076 | 13542 KB | 查项目约定 |
+| `server/` | 459 | 6738 KB | 查项目约定 |
 | `scripts/` | 388 | 7276 KB | 查项目约定 |
-| `research/` | 376 | 4861 KB | 查项目约定 |
-| `e2e/` | 257 | 2813 KB | 查项目约定 |
-| `品牌资料/` | 42 | 472 KB | 查项目约定 |
-| `docs/` | 16 | 303 KB | 查项目约定 |
+| `research/` | 372 | 4858 KB | 查项目约定 |
+| `e2e/` | 242 | 2763 KB | 查项目约定 |
 | `design-system/` | 2 | 35 KB | 查项目约定 |
-| `(root)/` | 1 | 22 KB | 查项目约定 |
 | `assets/` | 1 | 2 KB | 查项目约定 |
 | `design-demos/` | 1 | 1 KB | 查项目约定 |
+| `docs/` | 1 | 0 KB | 查项目约定 |
 
 > 模块职责和修改权限见项目约定。
 
@@ -35,7 +33,6 @@
 - `apps/mobile/index.js`
 - `apps/mobile/src/App.tsx`
 - `apps/node-host/src/index.ts`
-- `apps/web/dist-types/main.js`
 - `apps/web/src/App.tsx`
 - `apps/web/src/components/hta/index.ts`
 - `packages/ai/src/index.ts`
@@ -54,23 +51,24 @@
 - `packages/storage/src/index.ts`
 - `packages/storage/src/indexeddb/index.ts`
 - `packages/storage/src/sqlite/index.ts`
+- `packages/sync-client/src/index.ts`
 
 ## 3. 被引用较多的文件（最多 15 项）
 
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
-| `packages/i18n/src/index.ts` | 548 | apps/landing/dist-types/components/BrandMark.js, apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/mockup/app-shell-shape.d.ts, apps/landing/dist-types/site/PageSections.js … |
-| `packages/domain/src/index.ts` | 535 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/app-host/src/index.ts` | 335 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
-| `packages/ui/src/index.ts` | 266 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 265 | apps/landing/dist-types/mockup/TaskList.js, apps/landing/dist-types/site/help-search.js, apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx … |
-| `packages/sync-core/src/index.ts` | 207 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
-| `packages/shared-schema/src/index.ts` | 169 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
-| `e2e/tests/helpers.ts` | 165 | e2e/_probe/goal-live-b4.spec.ts, e2e/_probe/goal-live.spec.ts, e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts … |
-| `packages/op-log/src/index.ts` | 155 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
+| `packages/domain/src/index.ts` | 518 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
+| `packages/i18n/src/index.ts` | 516 | apps/landing/pitch/main.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
+| `packages/app-host/src/index.ts` | 318 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/ui/src/index.ts` | 252 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
+| `packages/design-system/src/index.ts` | 243 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx, apps/landing/src/components/Footer.tsx … |
+| `packages/sync-core/src/index.ts` | 206 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
+| `packages/shared-schema/src/index.ts` | 168 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
+| `e2e/tests/helpers.ts` | 163 | e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts, e2e/lang-shots/language-switcher.spec.ts, e2e/legal-links/legal-links.spec.ts … |
+| `packages/op-log/src/index.ts` | 154 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
 | `packages/storage/src/index.ts` | 142 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `apps/web/src/features/sync/store.ts` | 110 | apps/web/src/App.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/store.ts, apps/web/src/features/ai/managed-transport.ts … |
-| `server/src/db.ts` | 103 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
+| `server/src/db.ts` | 104 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
 | `apps/web/src/components/hta/index.ts` | 100 | apps/web/src/App.tsx, apps/web/src/dev/universal-slice.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/formatters.ts … |
 | `apps/web/src/features/tasks/store.ts` | 100 | apps/web/src/App.tsx, apps/web/src/features/ai/AiToolRun.tsx, apps/web/src/features/ai/AssistantPanel.tsx, apps/web/src/features/ai/cloud-harness.ts … |
 | `apps/web/src/lib/oplog.ts` | 95 | apps/web/src/App.tsx, apps/web/src/features/ai/AssistantPanel.tsx, apps/web/src/features/ai/cloud-harness.ts, apps/web/src/features/calendar/CalendarHubPanel.tsx … |
@@ -79,8 +77,8 @@
 
 ## 4. 关键文件里定义了什么（枢纽 + 入口）
 
-- `packages/i18n/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/domain/src/index.ts` → （无顶层定义 / 未抽出）
+- `packages/i18n/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/ui/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/design-system/src/index.ts` → （无顶层定义 / 未抽出）
@@ -100,10 +98,10 @@
 - `apps/mobile/index.js` → （无顶层定义 / 未抽出）
 - `apps/mobile/src/App.tsx` → `GlobalErrorUtils`, `installMobileGlobalErrorHandler`, `handleMobileBoundaryError`, `Shell`, `flush`, `App`, `LocaleHost`, `Root`
 - `apps/node-host/src/index.ts` → （无顶层定义 / 未抽出）
-- `apps/web/dist-types/main.js` → `reportWebErrorBoundary`, `renderFatal`
 - `apps/web/src/App.tsx` → `isSettingsSectionId`, `resolveSettingsSection`, `SettingsSectionNav`, `App`, `setTaskFields`, `onKeyDown`, `onKeyDown`, `focusable`, `onKey`, `onKey`, `toggleTask`, `onKey` …(+5)
 - `packages/ai/src/index.ts` → （无顶层定义 / 未抽出）
 - `packages/app-host/src/connectors/index.ts` → （无顶层定义 / 未抽出）
+- `packages/inbound-core/src/index.ts` → （无顶层定义 / 未抽出）
 
 > 只列这些关键文件的顶层定义（模块级 API），不做全库符号排行——后者按词频排会被通用名淹没，无意义。
 

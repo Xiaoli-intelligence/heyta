@@ -82,7 +82,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-function getSnapshot(): MobileSyncState {
+export function getSnapshot(): MobileSyncState {
   return state;
 }
 

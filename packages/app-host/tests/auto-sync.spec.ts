@@ -90,3 +90,68 @@ describe('自动补传预算', () => {
     expect(fresh.sync).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('前台漏推补拉', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  function foreground() {
+    const sync = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+    const canPoll = vi.fn(() => true);
+    const ready = vi.fn(() => true);
+    const scheduler = createAutoSyncScheduler({
+      now: Date.now, ready, canPoll, sync,
+      setTimer: (fn, ms) => setTimeout(fn, ms),
+      clearTimer: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
+    });
+    scheduler.notifyConfigured();
+    return { scheduler, sync, canPoll, ready };
+  }
+
+  it('收到真实信号立即同步，重新计算空闲时间，连续漏推仍会补拉', async () => {
+    const { scheduler, sync } = foreground();
+    await vi.advanceTimersByTimeAsync(59_000);
+    expect(sync).toHaveBeenCalledTimes(1);
+    scheduler.notifyForeground();
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(sync).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(60_001);
+    expect(sync).toHaveBeenCalledTimes(4);
+    scheduler.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('到期重新判断前台及凭据，恢复后立即补拉，注销取消定时器', async () => {
+    const { scheduler, sync, canPoll, ready } = foreground();
+    await vi.advanceTimersByTimeAsync(1);
+    canPoll.mockReturnValue(false);
+    await vi.advanceTimersByTimeAsync(90_000);
+    expect(sync).toHaveBeenCalledTimes(1);
+    canPoll.mockReturnValue(true);
+    scheduler.notifyForeground();
+    await vi.advanceTimersByTimeAsync(1);
+    ready.mockReturnValue(false);
+    await vi.advanceTimersByTimeAsync(65_000);
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect(vi.getTimerCount()).toBe(0);
+    ready.mockReturnValue(true);
+    scheduler.notifyConfigured();
+    await vi.advanceTimersByTimeAsync(1);
+    scheduler.dispose();
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(sync).toHaveBeenCalledTimes(3);
+  });
+
+  it('不并发补拉，不越过重试上限', async () => {
+    const { scheduler, sync } = foreground();
+    let finish!: (result: boolean) => void;
+    sync.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; })).mockResolvedValue(false);
+    await vi.advanceTimersByTimeAsync(180_000);
+    expect(sync).toHaveBeenCalledTimes(1);
+    finish(false);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(sync).toHaveBeenCalledTimes(8);
+    expect(vi.getTimerCount()).toBe(0);
+    scheduler.dispose();
+  });
+});

@@ -500,7 +500,7 @@ describe('WebSocketConnectionService', () => {
       wsB.send.mockClear();
 
       service.notifyNewOps(1, 'A', 5);
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(0);
 
       const messagesB = parseSendCalls(wsB);
       expect(messagesB).toContainEqual(
@@ -511,14 +511,14 @@ describe('WebSocketConnectionService', () => {
       expect(messagesA).not.toContainEqual(expect.objectContaining({ type: 'new_ops' }));
     });
 
-    it('should debounce rapid calls (latest-seq-wins)', () => {
+    it('coalesces one turn without waiting for a quiet window', () => {
       const wsB = createMockWs();
       service.addConnection(1, 'B', wsB as any, null);
       wsB.send.mockClear();
 
       service.notifyNewOps(1, 'A', 3);
       service.notifyNewOps(1, 'A', 7);
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(0);
 
       const messages = parseSendCalls(wsB);
       const newOpsMessages = messages.filter((m) => m.type === 'new_ops');
@@ -528,7 +528,7 @@ describe('WebSocketConnectionService', () => {
       );
     });
 
-    it('notifies uploaders about other clients in the same debounce window', () => {
+    it('notifies uploaders about other clients in the same turn', () => {
       const wsA = createMockWs();
       const wsB = createMockWs();
       const wsC = createMockWs();
@@ -542,7 +542,7 @@ describe('WebSocketConnectionService', () => {
 
       service.notifyNewOps(1, 'A', 3);
       service.notifyNewOps(1, 'B', 5);
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(0);
 
       // A's piggyback download can finish before B commits. Uploading during
       // this window is not proof that a client has seen every coalesced update.
@@ -560,16 +560,31 @@ describe('WebSocketConnectionService', () => {
 
       service.notifyNewOps(1, 'A', 7);
       service.notifyNewOps(1, 'A', 3);
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(0);
 
       expect(parseSendCalls(wsB)).toContainEqual(
         expect.objectContaining({ type: 'new_ops', latestSeq: 7 }),
       );
     });
 
+    it('delivers successive turns under continuous writes and cancels pending sends on shutdown', () => {
+      const ws = createMockWs();
+      service.addConnection(1, 'B', ws as unknown as WebSocket, null);
+      ws.send.mockClear();
+      for (const seq of [7, 8, 9]) {
+        service.notifyNewOps(1, 'A', seq);
+        vi.advanceTimersByTime(20);
+      }
+      expect(parseSendCalls(ws).map((m) => m.latestSeq)).toEqual([7, 8, 9]);
+      service.notifyNewOps(1, 'A', 10);
+      service.stopHeartbeat();
+      vi.advanceTimersByTime(200);
+      expect(ws.send).toHaveBeenCalledTimes(3);
+    });
+
     it('should no-op for nonexistent user', () => {
       expect(() => service.notifyNewOps(999, 'A', 1)).not.toThrow();
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(0);
     });
   });
 

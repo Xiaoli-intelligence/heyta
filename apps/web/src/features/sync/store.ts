@@ -428,6 +428,7 @@ function armAutomatic(get: () => SyncStoreState) {
     now: Date.now,
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>),
+    canPoll: () => globalThis.document?.visibilityState === 'visible' && get().status.kind === 'synced',
     ready: () => revision === credentialRevision && hasEngine() && engine === requireEngine() &&
       globalThis.navigator?.onLine !== false && privacyConsent.networkAllowed() &&
       legalRecheck.dataEgressAllowed() && get().status.kind !== 'conflict',

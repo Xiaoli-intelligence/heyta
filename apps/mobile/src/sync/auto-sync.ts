@@ -16,16 +16,15 @@
  *
  * ---
  *
- * ## 三个触发点，为什么是这三个
+ * ## 自动同步的触发点
  *
  * | 触发 | 为什么 |
  * |---|---|
  * | **回到前台** | 手机上最自然的同步时机。用户切回来就是要看最新的；拉取也靠它。|
  * | **本地写入之后**（同轮合并） | 这才是"我记下来了，它就同步了"。写一条推一条。|
  * | **刚填完凭据** | 用户刚配置完，此刻不同步的话他要自己再点一次按钮。|
- *
- * ⚠️ **不在这里做"每 N 秒轮询"**：那会在后台白耗电，而 iOS 挂起时定时器本来就不准。
- * 前台 + 写入这两个触发点已经覆盖了"用户在看"的全部时间。
+ * | **实时提示和重连** | 交给共享调度器合并，忙时留一轮。 |
+ * | **前台空闲** | 成功后低频补拉，防止最后一条实时提示丢失。 |
  */
 
 import { AppState, type AppStateStatus } from 'react-native';
@@ -39,7 +38,7 @@ import { askLegalRecheck, legalRecheck } from '../legal-recheck/gate';
 import { privacyConsent, subscribePrivacyConsent } from '../privacy/consent-gate';
 import { readSyncConfig } from './config';
 import { startRealtime, stopRealtime } from './realtime';
-import { syncNow } from './store';
+import { getSnapshot, syncNow } from './store';
 import { onLocalWrite } from './write-signal';
 
 /** 应用是否在前台。**挂起期间不做任何同步。** */
@@ -155,6 +154,10 @@ export function startAutoSync(): () => void {
       clearTimeout(handle as ReturnType<typeof setTimeout>);
     },
     ready,
+    canPoll: () => {
+      const { status, busy } = getSnapshot();
+      return foreground && !busy && status.kind === 'synced';
+    },
     sync: async () => {
       const status = await syncNow();
       return settledFrom(status);

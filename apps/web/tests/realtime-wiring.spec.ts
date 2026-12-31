@@ -347,3 +347,37 @@ describe('已落盘写入自动同步', () => {
     }
   });
 });
+
+it('前台空闲才补拉，隐藏期间停下，恢复立即拉取，退出后不再拉取', async () => {
+  vi.useFakeTimers();
+  const original = useSyncStore.getState().syncNow;
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  const sync = vi.fn<typeof original>().mockImplementation(async () => {
+    const status = { kind: 'synced' as const, at: Date.now() };
+    useSyncStore.setState({ status });
+    return status;
+  });
+  useSyncStore.setState({ syncNow: sync });
+  try {
+    useSyncStore.getState().applyAuthToken('http://127.0.0.1:3000', 'auto');
+    await vi.advanceTimersByTimeAsync(50);
+    expect(sync).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(sync).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(sync).toHaveBeenCalledTimes(2);
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sync).toHaveBeenCalledTimes(3);
+    useSyncStore.getState().clearCredentials();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(sync).toHaveBeenCalledTimes(3);
+  } finally {
+    visibility.mockRestore();
+    useSyncStore.setState({ syncNow: original });
+    vi.useRealTimers();
+  }
+});

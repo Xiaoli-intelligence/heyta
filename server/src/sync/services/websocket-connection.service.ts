@@ -106,8 +106,6 @@ export class WebSocketConnectionService {
   private static readonly PING_INTERVAL_MS = 30_000;
   /** Close connection if no pong within 10s of ping */
   private static readonly PONG_TIMEOUT_MS = 10_000;
-  /** Debounce notifications: max 1 per 100ms per user (latest-seq-wins) */
-  private static readonly NOTIFY_DEBOUNCE_MS = 100;
   /** Max WebSocket connections per user to prevent resource exhaustion */
   private static readonly MAX_CONNECTIONS_PER_USER = 10;
   /** Close code sent to the stale socket when a new one from the same clientId replaces it */
@@ -160,7 +158,7 @@ export class WebSocketConnectionService {
   private pendingNotifications = new Map<
     number,
     {
-      timer: ReturnType<typeof setTimeout>;
+      timer: ReturnType<typeof setImmediate>;
       /**
        * The single uploader that may skip this notification, or null once a
        * second distinct uploader joins the window — see notifyNewOps.
@@ -388,16 +386,15 @@ export class WebSocketConnectionService {
 
   /**
    * Notify all connected clients of a user (except the sender) about new operations.
-   * Uses debouncing to prevent notification storms during rapid uploads.
+   * Coalesce until the check phase. New writes cannot postpone an existing send.
    * Fire-and-forget - does not block the caller.
    */
   notifyNewOps(userId: number, excludeClientId: string, latestSeq: number): void {
     const userSet = this.connections.get(userId);
     if (!userSet || userSet.size === 0) return;
 
-    let pending = this.pendingNotifications.get(userId);
+    const pending = this.pendingNotifications.get(userId);
     if (pending) {
-      clearTimeout(pending.timer);
       // A sender can skip only its own notifications. With different senders,
       // each may still need operations committed after its piggyback download,
       // so the window stops excluding anyone.
@@ -405,22 +402,17 @@ export class WebSocketConnectionService {
         pending.excludeClientId = null;
       }
       pending.latestSeq = Math.max(pending.latestSeq, latestSeq);
-    } else {
-      pending = {
-        timer: null as unknown as ReturnType<typeof setTimeout>,
-        excludeClientId,
-        latestSeq,
-      };
-      this.pendingNotifications.set(userId, pending);
+      return;
     }
 
-    pending.timer = setTimeout(() => {
+    const timer = setImmediate(() => {
       const entry = this.pendingNotifications.get(userId);
       this.pendingNotifications.delete(userId);
       if (entry) {
         this._sendNewOpsNotification(userId, entry.excludeClientId, entry.latestSeq);
       }
-    }, WebSocketConnectionService.NOTIFY_DEBOUNCE_MS);
+    });
+    this.pendingNotifications.set(userId, { timer, excludeClientId, latestSeq });
   }
 
   /**
@@ -712,7 +704,7 @@ export class WebSocketConnectionService {
     }
     // Clear pending notifications
     for (const entry of this.pendingNotifications.values()) {
-      clearTimeout(entry.timer);
+      clearImmediate(entry.timer);
     }
     this.pendingNotifications.clear();
   }
