@@ -60,7 +60,28 @@
   color: var(--ht-color-primary);
   background: var(--ht-color-primary-subtle);
 }
-.ht-row__board-card { overflow: hidden; padding-block: var(--ht-space-1); }
+.ht-row__board-card {
+  position: relative;
+  overflow: hidden;
+  /* The default hover color matches the board canvas in the light theme. */
+  --ht-task-row-hover: var(--ht-color-surface-subtle);
+}
+/* Only the card clips its corners. The row fills the card without extra insets. */
+.ht-content .ht-row__board-card [data-testid^='task-item-'] {
+  padding-block: 0;
+  border-radius: 0;
+}
+.ht-content .ht-row__board-card [data-testid^='task-item-']:is([aria-current='true'], [aria-selected='true']) {
+  background-color: var(--ht-color-surface);
+}
+.ht-row__board-card:has([data-testid^='task-item-']:is([aria-current='true'], [aria-selected='true']))::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: var(--ht-border-width-thick) solid var(--ht-color-ring);
+  border-radius: inherit;
+  pointer-events: none;
+}
 .ht-row__board-card [data-testid="task-meta"] { margin-block-end: var(--ht-space-2); overflow: hidden; }
 .ht-row__board-card .ht-row__drag-handle {
   opacity: 1;

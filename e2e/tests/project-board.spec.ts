@@ -129,3 +129,50 @@ test('窄屏侧栏切换布局后收起，刷新后可从原处返回列表', as
   await id('sidebar-layout-list').click();
   await expect(id('capture-input')).toBeVisible();
 });
+
+test('看板整张卡片响应悬停与选中，切换时不留白边也不挤动文字', async ({page}) => {
+  await openReturningApp(page);
+  const input = page.getByTestId('capture-input');
+  await input.fill('核对下周安排');
+  await input.press('Enter');
+  await page.getByTestId('sidebar-inbox-options').click();
+  await page.getByTestId('sidebar-layout-priority').click();
+  const card = page.locator('.ht-row__board-card').filter({hasText: '核对下周安排'});
+  const row = card.locator('[data-testid^="task-item-"]');
+  await expect(row).toBeVisible();
+  const rect = await card.boundingBox();
+  const initial = await row.evaluate(el => getComputedStyle(el).backgroundColor);
+  await row.hover({position: {x: 20, y: 1}});
+  await expect.poll(() => row.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(initial);
+  const fullCard = async () => {
+    // 详情窗格打开时列宽会变，行必须始终贴合当下卡片的四边。
+    const current = await card.boundingBox();
+    expect(current?.height).toBe(rect?.height);
+    expect(await row.boundingBox()).toEqual(current);
+    await expect(row).toHaveCSS('padding-block-start', '0px');
+    await expect(row).toHaveCSS('padding-block-end', '0px');
+    await expect(row).toHaveCSS('border-radius', '0px');
+  };
+  await fullCard();
+  await row.locator('[data-testid^="task-row-"]').click();
+  await page.mouse.move(0, 0);
+  await expect(row).toHaveAttribute('aria-current', 'true');
+  await fullCard();
+  const surface = await card.evaluate(el => getComputedStyle(el).backgroundColor);
+  const canvas = await page.locator('.ht-content').filter({has: card}).first().evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(surface).not.toBe(canvas);
+  await expect(row).toHaveCSS('background-color', surface);
+  const ring = () => card.evaluate(el => {
+    const frame = getComputedStyle(el, '::after');
+    return [frame.borderStyle, frame.borderColor, frame.pointerEvents];
+  });
+  const color = await card.evaluate(el => getComputedStyle(el).getPropertyValue('--ht-color-ring').trim());
+  expect(color).toBeTruthy();
+  const selected = await ring();
+  expect(selected[0]).toBe('solid');
+  expect(selected[1]).not.toBe(surface);
+  expect(selected[2]).toBe('none');
+  await row.hover();
+  await expect(row).toHaveCSS('background-color', surface);
+  expect(await ring()).toEqual(selected);
+});

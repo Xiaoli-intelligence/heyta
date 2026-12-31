@@ -2,8 +2,8 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-31 16:19:46` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`1b4e446a2873887b5be5a40c3b5a54bdd4a46d4ea610fbe086dff9c053c36266`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-31 17:01:14` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`1edc7981373477506d42a087b7ccf6bb8bc893a96133c0fbd6b37f585eae8f3a`（按源码与包清单的路径和内容计算）
 
 - 源码文件：**3910** 个 · 约 **47.2 MB**
 - 语言分布：TS 2315、TSX 634、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
@@ -17,7 +17,7 @@
 | `server/` | 459 | 6739 KB | 查项目约定 |
 | `scripts/` | 388 | 7279 KB | 查项目约定 |
 | `research/` | 372 | 4858 KB | 查项目约定 |
-| `e2e/` | 242 | 2764 KB | 查项目约定 |
+| `e2e/` | 242 | 2766 KB | 查项目约定 |
 | `design-system/` | 2 | 35 KB | 查项目约定 |
 | `assets/` | 1 | 2 KB | 查项目约定 |
 | `design-demos/` | 1 | 1 KB | 查项目约定 |

@@ -144,8 +144,8 @@
   transition: background-color var(--ht-duration-fast) var(--ht-ease-standard);
 }
 
-.ht-content [data-testid^='task-item-']:not([aria-current='true']):hover {
-  background-color: var(--ht-color-hover);
+.ht-content [data-testid^='task-item-']:not([aria-current='true'], [aria-selected='true']):hover {
+  background-color: var(--ht-task-row-hover, var(--ht-color-hover));
 }
 
 /* 可直接输入的文本面统一使用 I 字输入光标（cursor: text）。 */
