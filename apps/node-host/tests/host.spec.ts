@@ -178,6 +178,8 @@ describe('Node 宿主：真实 SQLite 文件', () => {
       let inboundUpload: RequestInit | undefined;
       const fetchImpl = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
         const path = new URL(String(input)).pathname;
+        // 模式读取成功后再模拟操作端点不可用，确保实际经过 Vault 的同步路径。
+        if (path === '/api/sync/payload-mode') return Response.json({ mode: 'e2ee' });
         if (path === '/api/sync/key-package') {
           return new Response(JSON.stringify({ package: created.package, payloadKeyVersion: 1 }), {
             status: 200, headers: { 'content-type': 'application/json' },
