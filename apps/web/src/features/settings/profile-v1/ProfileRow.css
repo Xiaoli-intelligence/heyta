@@ -1,0 +1,24 @@
+.pk-profile { min-inline-size: 0; overflow-wrap: anywhere; }
+.pk-profile .pk-profile-line {
+  display: flex;
+  inline-size: 100%;
+  min-block-size: var(--profile-target);
+  gap: var(--profile-gap);
+  align-items: center;
+  padding: var(--profile-pad) 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  white-space: normal;
+}
+.pk-profile button.pk-profile-line { cursor: pointer; }
+.pk-profile button.pk-profile-line:hover { background: var(--profile-hover, transparent); }
+.pk-profile button.pk-profile-line:focus-visible { outline: medium solid var(--profile-focus, currentColor); }
+.pk-profile-label { flex: none; max-inline-size: 55%; font-weight: var(--profile-weight, 500); }
+.pk-profile-value { flex: 1; min-inline-size: 0; text-align: end; color: var(--profile-muted, inherit); }
+.pk-profile-value > * { margin-inline-start: auto; }
+.pk-profile-icon { flex: none; display: flex; color: var(--profile-muted, inherit); }
+.pk-profile-editor { padding-block: var(--profile-pad); }

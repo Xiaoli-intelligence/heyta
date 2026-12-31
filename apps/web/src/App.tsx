@@ -284,7 +284,7 @@ import { ProfileOverview } from './features/settings/ProfileOverview.js';
 import { PrivacyPanel } from './features/settings/PrivacyPanel.js';
 // 改登录密码 —— `/api/password/change` 与 `useAuthStore.changePassword` 都在，
 // 缺的就是这张表（在此之前那条动作**全仓库零调用点**）。见 PasswordPanel 文件头。
-import { PasswordPanel } from './features/settings/PasswordPanel.js';
+import { PasswordSetting } from './features/settings/PasswordPanel.js';
 // 两步验证（TOTP）—— 账号安全里第二种"登录方式"，算法在 lib/totp.ts。见 TotpPanel 文件头。
 import { TotpPanel } from './features/settings/TotpPanel.js';
 // 从滴答清单导入（B2-1）—— 逻辑层早就做完了，这是它的界面入口。
@@ -3191,6 +3191,8 @@ export function App(): React.JSX.Element {
     const onKey = (event: KeyboardEvent) => {
       if (usePrivacyStore.getState().open || useSyncStore.getState().signInOpen || event.isComposing || event.keyCode === 229) return;
       // 设置之上的模态层独占本次 Esc，避免连同设置一起关闭。
+      // 展开的资料编辑区先消费 Escape，下一次才退出设置。
+      if (event.target instanceof Element && event.target.closest('[data-escape-scope="editor"]')) return;
       if (event.key === 'Escape' && !document.getElementById('app-update-title')) {
         closeSecondarySurface();
       }
@@ -4541,7 +4543,7 @@ export function App(): React.JSX.Element {
             */}
             <section className="ht-settings__group" hidden={activeSettingsSection !== 'settings-group-profile'} id="settings-group-profile" aria-label={t('mobile.settings.section.account')}>
               <div id="settings-profile" data-testid="profile-section-anchor">
-                <ProfilePanel active={activeSettingsSection === 'settings-group-profile'} />
+                <ProfilePanel editName={settingsAnchor === 'profile'} active={activeSettingsSection === 'settings-group-profile'} />
               </div>
               {/*
                 本地应用锁（#61）：设备属性、零 op，**与是否登录无关** —— 所以放在
@@ -4563,7 +4565,7 @@ export function App(): React.JSX.Element {
               {/* 账号安全：管理自己的通行密钥（列 / 删）。见 PasskeyPanel 文件头。 */}
               <PasskeyPanel active={activeSettingsSection === 'settings-group-profile'} />
               {/* 账号安全：改登录密码（`/api/password/change` 的唯一界面入口）。 */}
-              <PasswordPanel />
+              <PasswordSetting />
               {/* 账号安全：两步验证（TOTP）。排在密码之后、设备会话之前。 */}
               <TotpPanel active={activeSettingsSection === 'settings-group-profile'} />
               {/*

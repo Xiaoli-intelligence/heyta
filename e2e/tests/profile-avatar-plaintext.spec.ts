@@ -23,15 +23,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
 
 import {
-  decidePrivacyConsent,
-  enableAllModules,
+  openApp,
   openSettingsView,
   selectSettingsSection,
   stubLegalRecheck,
   stubPublicFacts,
   waitForOverlaySettled,
 } from './helpers';
-import { installMissingProducerShims } from './shims';
 
 /** 假服务端：一个**不会被解析**的地址，所有请求都被 `page.route` 截住。 */
 const SERVER = 'http://sync.e2e.test';
@@ -42,7 +40,7 @@ const AVATAR_IMG = '[data-testid="profile-avatar-img"]';
 const FILE_INPUT = '[data-testid="profile-avatar-file"]';
 const WRITE_NOTICE = '[data-testid="profile-avatar-notice"]';
 
-const SHOT = (name: string): string => `../apps/web/evidence/profile-panel/${name}.png`;
+const SHOT = (name: string): string => `${process.env.HEYTA_ACCOUNT_EVIDENCE ?? '../apps/web/evidence/profile-panel'}/${name}.png`;
 
 function watchConsole(page: Page): string[] {
   const lines: string[] = [];
@@ -202,6 +200,12 @@ async function fakeServer(page: Page, store: AvatarStore): Promise<string[]> {
   await page.route(`${SERVER}/api/auth/sessions**`, (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ sessions: [] }) }));
 
+  await page.route(`${SERVER}/api/ai/managed/usage`, (route) =>
+    route.fulfill({ json: { entitled: false, limit: 0, used: 0, periodAnchor: null } }));
+  await page.route(`${SERVER}/api/app-version**`, (route) =>
+    route.fulfill({ json: { platform: 'web', channel: 'stable', latestVersion: '0.4.1',
+      minSupportedVersion: '0.1.0', updateAvailable: false, forceUpdate: false, rolloutPercent: 100,
+      downloadUrl: 'https://app.example.test/', releaseNotes: '', publishedAt: '' } }));
   return unexpected;
 }
 
@@ -218,11 +222,10 @@ test('🔴 头像：不输入任何口令就能换、刷新后仍在（基础资
   const unexpected = await fakeServer(page, store);
 
   await page.setViewportSize({ width: 1280, height: 900 });
-  await enableAllModules(page);
-  await installMissingProducerShims(page);
-  await page.goto('/?lang=zh-CN');
-  await expect(page.locator('input[placeholder^="添加任务"]')).toBeVisible();
-  await decidePrivacyConsent(page, 'accepted');
+  await page.addLocatorHandler(page.getByTestId('welcome-tour-scrim'), async () => {
+    await page.getByTestId('welcome-skip').click();
+  });
+  await openApp(page, '/?lang=zh-CN', 'accepted');
 
   // ── ① 冷启动：没有口令、也没有任何解锁提示 ──────────────────────
   await openSettingsView(page);
@@ -236,8 +239,11 @@ test('🔴 头像：不输入任何口令就能换、刷新后仍在（基础资
   await page.screenshot({ path: SHOT('avatar-plain-1-profile'), fullPage: false });
 
   // ── ② 选一张真图：出站就是明文载荷，预览真的渲染出像素 ─────────
-  const sourceShot = 'test-results/avatar-source.png';
+  const sourceShot = SHOT('avatar-source');
   await page.screenshot({ path: sourceShot, clip: { x: 200, y: 200, width: 240, height: 240 } });
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByTestId('profile-avatar').click();
+  expect(await (await chooser).element().getAttribute('data-testid')).toBe('profile-avatar-file');
   await page.locator(FILE_INPUT).setInputFiles(sourceShot);
 
   await expect(page.locator(WRITE_NOTICE)).toHaveText(await zhValue('common.profile.avatar.uploaded'));
@@ -283,6 +289,13 @@ test('🔴 头像：不输入任何口令就能换、刷新后仍在（基础资
   expect(store.dataBase64, '刷新之后服务端的头像不见了 ⇒ 这一腿测的不是同一个状态').not.toBeNull();
   await waitForOverlaySettled(page, 'settings-sheet');
   await page.screenshot({ path: SHOT('avatar-plain-4-after-reload'), fullPage: false });
+
+  await page.getByTestId('profile-avatar-change').click();
+  await expect(page.getByTestId('profile-avatar-remove')).toBeVisible();
+  await page.screenshot({ path: SHOT('avatar-actions') });
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('profile-avatar-change')).toBeFocused();
+  await expect(page.locator(AVATAR_IMG)).toBeVisible();
 
   const KNOWN_UNSTUBBED = ['/api/auth/central/config'] as const;
   const unexpectedBeyondKnown = unexpected.filter(

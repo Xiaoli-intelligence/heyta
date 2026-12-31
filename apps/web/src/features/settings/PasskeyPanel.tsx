@@ -185,7 +185,7 @@ export function PasskeyPanel({ active = true }: { active?: boolean }): React.JSX
   };
 
   return (
-    <div className="ht-settings" data-testid="passkeys-panel">
+    <div className="ht-settings ht-passkeys" data-testid="passkeys-panel">
       <h2 className="ht-settings__title ht-type-section-title">
         {t('web.passkeys.title')}
       </h2>
@@ -204,7 +204,9 @@ export function PasskeyPanel({ active = true }: { active?: boolean }): React.JSX
               空操作），然后删掉旧凭据就再也登不进去。
             */}
             <Button
-              tone="primary"
+              tone="ghost"
+              className="ht-profile-link"
+              aria-label={t('web.passkeys.add')}
               data-testid="passkeys-add"
               disabled={adding}
               onClick={() => {
@@ -219,12 +221,13 @@ export function PasskeyPanel({ active = true }: { active?: boolean }): React.JSX
               ) : (
                 <Plus size={ICON_SIZE.xs} aria-hidden="true" />
               )}{' '}
-              {adding ? t('web.passkeys.adding') : t('web.passkeys.add')}
+              {adding ? t('web.passkeys.adding') : t('web.profile.add')}
             </Button>
-            <Button
+            {(status.kind === 'failed' || (status.kind === 'loaded' && status.passkeys.length > 0)) && <Button
               tone="ghost"
+              className="ht-profile-link"
+              aria-label={t('web.passkeys.refresh')}
               data-testid="passkeys-refresh"
-              disabled={status.kind === 'loading'}
               onClick={() => {
                 if (!activeRef.current) return;
                 dismissNotice();
@@ -232,13 +235,8 @@ export function PasskeyPanel({ active = true }: { active?: boolean }): React.JSX
                 void load(baseUrl, token);
               }}
             >
-              {status.kind === 'loading' ? (
-                <Loader2 size={ICON_SIZE.xs} className="ht-settings__busy" aria-hidden="true" />
-              ) : (
-                <RefreshCw size={ICON_SIZE.xs} aria-hidden="true" />
-              )}{' '}
-              {t('web.passkeys.refresh')}
-            </Button>
+              <RefreshCw size={ICON_SIZE.sm} aria-hidden="true" />
+            </Button>}
           </div>
 
           {adding && (

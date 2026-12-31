@@ -33,7 +33,6 @@ import { Button } from '../../components/hta/index.js';
 import { Switch } from '../../components/hta/Switch.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { clearPin, setPin, validatePin, verifyPin } from '../../lib/app-lock.js';
-import { SettingsInfoTip } from './SettingsInfoTip.js';
 
 /** 当前正在做哪一件事。`idle` = 只显示开关（以及已开启时的两枚动作）。 */
 type Flow = 'idle' | 'set' | 'change' | 'disable';
@@ -133,11 +132,6 @@ export function AppLockPanel({ enabled, onChangeEnabled, onLockNow }: AppLockPan
           <h2 className="ht-settings__title ht-type-section-title">
             {t('web.settings.appLock.title')}
           </h2>
-          <SettingsInfoTip
-            testId="tip-app-lock"
-            label={t('web.settings.appLock.title')}
-            text={t('web.settings.appLock.tip')}
-          />
         </div>
         <Switch
           checked={switchOn}
@@ -155,6 +149,7 @@ export function AppLockPanel({ enabled, onChangeEnabled, onLockNow }: AppLockPan
             void submitSet();
           }}
         >
+          <p className="ht-profile-condition">{t('web.profile.lockScope')}</p>
           {flow === 'change' ? (
             <FormField id="app-lock-current" label={t('web.settings.appLock.currentPinLabel')} layout="stacked">
               {(field) => (

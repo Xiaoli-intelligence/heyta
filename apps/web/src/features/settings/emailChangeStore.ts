@@ -85,6 +85,10 @@ export interface EmailChangeStoreState {
   reset: () => void;
 }
 
+// 账号或服务器变化时让旧会话的读取和提交回执一起失效。
+let generation = 0;
+let latestRead = 0;
+
 export const useEmailChangeStore = create<EmailChangeStoreState>((set, get) => ({
   state: { kind: 'idle' },
   requesting: false,
@@ -93,8 +97,10 @@ export const useEmailChangeStore = create<EmailChangeStoreState>((set, get) => (
   justCancelled: false,
 
   load: async (baseUrl, token) => {
+    const read = ++latestRead;
     set({ state: { kind: 'loading' } });
     const outcome = await getEmailChangeStatus({ baseUrl }, token ?? '');
+    if (read !== latestRead) return;
     set({
       state: outcome.ok ? { kind: 'loaded', status: outcome } : { kind: 'failed', reason: outcome.reason },
     });
@@ -104,7 +110,9 @@ export const useEmailChangeStore = create<EmailChangeStoreState>((set, get) => (
     // 🔴 in-flight guard，不是 `disabled`（与 `PasswordPanel` 同一条 ADR-0040 §3.7 的取舍）。
     if (get().requesting) return;
     set({ requesting: true, requestFailure: undefined, justSent: false, justCancelled: false });
+    const session = generation;
     const outcome = await requestEmailChange({ baseUrl, ...(locale === undefined ? {} : { locale }) }, token ?? '', newEmail);
+    if (session !== generation) return;
 
     if (!outcome.ok) {
       set({
@@ -129,7 +137,9 @@ export const useEmailChangeStore = create<EmailChangeStoreState>((set, get) => (
   cancel: async (baseUrl, token) => {
     if (get().cancelling) return;
     set({ cancelling: true, cancelFailure: undefined, justCancelled: false });
+    const session = generation;
     const outcome = await cancelEmailChange({ baseUrl }, token ?? '');
+    if (session !== generation) return;
 
     if (!outcome.ok) {
       set({ cancelling: false, cancelFailure: outcome.reason });
@@ -150,6 +160,8 @@ export const useEmailChangeStore = create<EmailChangeStoreState>((set, get) => (
   },
 
   reset: () => {
+    generation++;
+    latestRead++;
     set({
       state: { kind: 'idle' },
       requesting: false,
@@ -167,13 +179,5 @@ export const useEmailChangeStore = create<EmailChangeStoreState>((set, get) => (
  * 与其它 feature store 的 `__resetXxxForTests` 同名同形。
  */
 export function __resetEmailChangeForTests(): void {
-  useEmailChangeStore.setState({
-    state: { kind: 'idle' },
-    requesting: false,
-    cancelling: false,
-    requestFailure: undefined,
-    cancelFailure: undefined,
-    justSent: false,
-    justCancelled: false,
-  });
+  useEmailChangeStore.getState().reset();
 }

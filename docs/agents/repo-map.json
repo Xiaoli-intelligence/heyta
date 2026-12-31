@@ -1,18 +1,18 @@
 {
- "generated_at": "2026-12-31 17:24:56",
+ "generated_at": "2026-12-31 18:06:22",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "44d737b11958933a737df771ffb622507034af24b08b3d850b534e1140792269",
- "file_count": 3920,
- "total_bytes": 51482705,
+ "tree_hash": "c9716a893f5b31905e1c13f4f8d216ad1f5739f86b1548a92ea0c473e5438051",
+ "file_count": 3919,
+ "total_bytes": 49643113,
  "lang_counts": {
   "TS": 2321,
-  "TSX": 636,
+  "TSX": 637,
   "Shell": 196,
   "C": 20,
-  "Swift": 73,
-  "JS": 490,
+  "Swift": 72,
+  "JS": 489,
   "Python": 105,
   "C#": 23,
   "Kotlin": 55,
@@ -22,13 +22,13 @@
   {
    "dir": "apps",
    "files": 1371,
-   "bytes": 13497800,
+   "bytes": 13465386,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
-   "files": 1079,
-   "bytes": 15702514,
+   "files": 1078,
+   "bytes": 13893818,
    "can_edit": "查项目约定"
   },
   {
@@ -52,7 +52,7 @@
   {
    "dir": "e2e",
    "files": 242,
-   "bytes": 2833112,
+   "bytes": 2834630,
    "can_edit": "查项目约定"
   },
   {

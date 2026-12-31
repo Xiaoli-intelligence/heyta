@@ -213,7 +213,6 @@ describe('1. 未登录时不摆表单（也没有可点的死按钮）', () => {
   it('🔴 两个秘密每次出现都划界：标题点名"登录密码"，lead 点名"加密口令"不在这里', () => {
     render();
     expect(text('password-panel')).toContain('登录密码');
-    /* 2026-10-24：lead 不再是常驻段落，而是标题旁那枚 `?` 的正文。 */
     const lead = container?.querySelector('[data-testid="tip-password"]')?.textContent ?? '';
     expect(lead).toContain('加密口令');
   });
@@ -222,7 +221,6 @@ describe('1. 未登录时不摆表单（也没有可点的死按钮）', () => {
 describe('2. 🔴 后果在点之前就看得见', () => {
   it('"其它设备上的登录都会失效"在初次渲染的 DOM 里，而成功提示还没有出现', () => {
     render();
-    /* 后果必须**在点之前**拿得到；载体从常驻段落换成问号气泡（正文常驻 DOM）。 */
     expect(q('tip-password-consequence')).not.toBeNull();
     expect(text('tip-password-consequence')).toContain('其它设备');
     // 还没点过 ⇒ 没有任何结果区内容。
@@ -233,7 +231,6 @@ describe('2. 🔴 后果在点之前就看得见', () => {
 
   it('长度提示念的是 shared-schema 里的那个数，不是写死的 8', () => {
     render();
-    /* 载体换成问号气泡（2026-10-24），要求不变：那个数必须来自 shared-schema。 */
     expect(text('tip-password-hint')).toContain(String(AUTH_PASSWORD_MIN_CODE_POINTS));
   });
 });

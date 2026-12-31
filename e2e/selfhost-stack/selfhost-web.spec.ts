@@ -537,6 +537,7 @@ test('S4 注销之后：这条任务的明文在这台浏览器的两类宿主�
   await expect(panel, '已登录时设置页里必须有注销面板').toBeVisible();
   await panel.scrollIntoViewIfNeeded();
 
+  await panel.getByTestId('account-closure-edit').click();
   await panel.locator('#close-account-ack').check();
   await panel.getByTestId('close-account-open').click();
   await panel.getByTestId('close-account-confirm').click();

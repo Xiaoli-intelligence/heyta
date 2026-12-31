@@ -63,7 +63,7 @@
  */
 
 import { useRef, useState } from 'react';
-import { SettingsInfoTip } from './SettingsInfoTip.js';
+import { ProfileRow } from './profile-v1/ProfileRow.js';
 
 import { useI18n, type MessageKey, type MessageVars } from '@heyta/i18n';
 import { AUTH_PASSWORD_MIN_CODE_POINTS } from '@heyta/shared-schema';
@@ -73,7 +73,7 @@ import {
   passwordAutocomplete,
 } from '@heyta/ui';
 import { ICON_SIZE } from '@heyta/design-system';
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronRight, Eye, EyeOff, Loader2 } from 'lucide-react';
 
 import { useAuthStore, type AuthStatus } from '../auth/store.js';
 import { useSyncStore } from '../sync/store.js';
@@ -171,8 +171,6 @@ function PasswordField(props: {
   testId: string;
   revealTestId: string;
   label: string;
-  /** 这一格旁边那枚 `?`（2026-10-24：说明只许走问号）。 */
-  tip?: { readonly text: string; readonly testId: string };
   autoComplete: 'current-password' | 'new-password';
   invalid: boolean;
   value: string;
@@ -182,23 +180,10 @@ function PasswordField(props: {
   const { t } = useI18n();
   const [revealed, setRevealed] = useState(defaultPasswordRevealed('desktop'));
   return (
-    /*
-      🔴 走共享字段解剖 `FormField`（2026-11-04，治理计划 G-4）。
-      之前这里是手写 `<div className="ht-settings__field">` + `<label htmlFor>` + 手拼 id。
-
-      ⚠️ 顺带修掉一个真隐患：那枚 `?` 原来**在 `<label htmlFor>` 里面**，
-      而 `SettingsInfoTip` 渲染的是 `<button>` —— 点问号会顺带把焦点甩进口令框。
-      `FormField.labelTip` 把它画成标签的**兄弟**，这个副作用就没了。
-    */
     <FormField
       id={props.id}
       label={props.label}
       layout="inline"
-      labelTip={
-        props.tip === undefined ? undefined : (
-          <SettingsInfoTip testId={props.tip.testId} label={props.label} text={props.tip.text} />
-        )
-      }
     >
       {(fieldProps) => (
         <div className="ht-input-field__fieldrow">
@@ -222,6 +207,8 @@ function PasswordField(props: {
           <Button
             tone="ghost"
             data-testid={props.revealTestId}
+            className="ht-settings__inline-action"
+            aria-label={t('common.auth.form.showPassword')}
             aria-pressed={revealed}
             onClick={() => {
               setRevealed((v) => !v);
@@ -231,13 +218,7 @@ function PasswordField(props: {
               <EyeOff size={ICON_SIZE.xs} aria-hidden="true" />
             ) : (
               <Eye size={ICON_SIZE.xs} aria-hidden="true" />
-            )}{' '}
-            {/*
-              标签**固定**说"显示密码"，状态交给 `aria-pressed`（扁平开关的写法）：
-              一个跟着状态改字的按钮（"显示"↔"隐藏"）配上 pressed 会让读屏念出
-              "隐藏密码，已按下"这种自相矛盾的话。
-            */}
-            {t('common.auth.form.showPassword')}
+            )}
           </Button>
         </div>
       )}
@@ -245,7 +226,24 @@ function PasswordField(props: {
   );
 }
 
-export function PasswordPanel(): React.JSX.Element {
+export function PasswordSetting(): React.JSX.Element {
+  const { t } = useI18n();
+  const [open, setOpen] = useState(false);
+  const changing = useBusy('password-change');
+  const setting = useBusy('password-set');
+  const recovering = useBusy('password-forgot');
+  return (
+    <div className="ht-settings ht-security-setting">
+      <ProfileRow label={t('web.settings.password.title')} icon={<ChevronRight size={ICON_SIZE.sm} />}
+        triggerId="password-edit" expanded={open} busy={changing || setting || recovering}
+        onActivate={() => setOpen(true)} onClose={() => setOpen(false)}>
+        <PasswordPanel embedded />
+      </ProfileRow>
+    </div>
+  );
+}
+
+export function PasswordPanel({ embedded = false }: { embedded?: boolean }): React.JSX.Element {
   const { t } = useI18n();
 
   const baseUrl = useSyncStore((s) => s.baseUrl);
@@ -386,15 +384,10 @@ export function PasswordPanel(): React.JSX.Element {
 
   return (
     <div className="ht-settings" data-testid="password-panel">
-      <h2 className="ht-settings__title ht-type-section-title">
-        {t('web.settings.password.title')}
-        {/* 🔴 两张表的 lead 不是同一句：改密是"这里改的只是…"，设密是"多一条路"。 */}
-        <SettingsInfoTip
-          testId="tip-password"
-          label={t('web.settings.password.title')}
-          text={mode === 'change' ? t('web.settings.password.lead') : t('web.settings.password.setLead')}
-        />
-      </h2>
+      {!embedded && <h2 className="ht-settings__title ht-type-section-title">{t('web.settings.password.title')}</h2>}
+      <p className="ht-profile-condition" data-testid="tip-password">
+        {mode === 'change' ? t('web.profile.password') : t('web.settings.password.setLead')}
+      </p>
 
       {!signedIn ? (
         <SettingsAccountGate
@@ -421,11 +414,9 @@ export function PasswordPanel(): React.JSX.Element {
             }}
             inputRef={setRef}
           />
-          {/*
-            设密那张表的长度规则也挂在它的格子旁（`tip` 走 `PasswordField`），
-            所以这里不再单起一行。
-          */}
-
+          <p className="ht-profile-condition" data-testid="tip-password-set-consequence">
+            {t('web.settings.password.setConsequence')}
+          </p>
           <div className="ht-input-field__actions">
             <Button
               tone="primary"
@@ -454,18 +445,6 @@ export function PasswordPanel(): React.JSX.Element {
             >
               {t('web.settings.password.switchToChange')}
             </Button>
-
-            {/*
-              🔴 这句与改密那张的 `otherDevices` 是**相反**的后果，且必须在点之前看得见：
-              加一个认证器不把任何人踢下线（这条不 bump `tokenVersion`）。
-              ⚠️ 与改密那张同一处毛病：这句要挂在**按钮旁**，不是独立一块 ——
-              独立一块在屏幕上就是一枚没有归属的问号（2026-11-04 看图腿抓到）。
-            */}
-            <SettingsInfoTip
-              testId="tip-password-set-consequence"
-              label={t('web.settings.password.setConsequence')}
-              text={t('web.settings.password.setConsequence')}
-            />
           </div>
 
           <div aria-live="polite" data-testid="password-set-live">
@@ -521,12 +500,14 @@ export function PasswordPanel(): React.JSX.Element {
               if (localError === 'new') setLocalError(undefined);
             }}
             inputRef={nextRef}
-          tip={{
-            testId: 'tip-password-hint',
-            text: `${t('web.settings.password.minLength', { min: AUTH_PASSWORD_MIN_CODE_POINTS })} ${t('common.auth.form.passwordHint')}`,
-          }}
           />
+          <p className="ht-profile-condition" data-testid="tip-password-hint">
+            {t('web.settings.password.minLength', { min: AUTH_PASSWORD_MIN_CODE_POINTS })}
+          </p>
 
+          <p className="ht-profile-condition" data-settings-disclosure data-testid="tip-password-consequence">
+            {t('web.settings.password.otherDevices')}
+          </p>
           <div className="ht-input-field__actions">
             <Button
               tone="primary"
@@ -560,18 +541,6 @@ export function PasswordPanel(): React.JSX.Element {
                 {t('common.auth.form.forgotPassword')}
               </Button>
             )}
-
-            {/*
-              🔴 这句在**点之前**就得能看到 —— 但"看到"不等于"占一整行"
-              （2026-10-24 禁令）：它是**按钮旁**的 `?`，点开就是后果说明。
-              ⚠️ 2026-11-04 看图腿抓到的正是这里：注释写的是"按钮旁"，代码却把它
-              排在段落后面当独立一块 ⇒ 屏幕上是一枚没有归属的孤零零问号。
-            */}
-            <SettingsInfoTip
-              testId="tip-password-consequence"
-              label={t('web.settings.password.otherDevices')}
-              text={t('web.settings.password.otherDevices')}
-            />
           </div>
 
           {/*

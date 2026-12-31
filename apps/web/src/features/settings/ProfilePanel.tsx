@@ -14,20 +14,7 @@
  * §7 第 66 条）。加一个 `ViewKey` 还会连带撞 R9 那条页头标题判据与 `narrow-sweep`
  * 的视图遍历（它按 `VIEW_TABS` 数视图）。
  *
- * ## 🔴 布局：三行，一列标签 + 一列控件（2026-10-24 重排）
- *
- * 产品负责人实拍的原话是「排版混乱」，逐条对得上：
- *
- * | 症状 | 病因 |
- * |---|---|
- * | 一屏三个近义标题（设置 / 个人资料 / 个人信息） | 组标题 `个人资料` + 面板自己的 `个人信息` 两级同名，层级塌成一条 |
- * | 头像和昵称的左边界各不相同 | 每块各自 `flex-direction: column`，标签/控件/按钮各起一行，缩进靠手感 |
- * | 昵称那一格看起来只是几行灰字 | `.ht-input` 的背景是 `surface`，而卡片**也是** `surface` ⇒ 没有框 |
- * | 三行长说明把三行的面板读成说明书 | 解释写进行里（`…nickname.hint`、`…avatar.needPassword`）；头像那一段已在 ADR-0079 连同加密一起删除 |
- *
- * 所以现在的形状是 **一行一件事**：左列标签（+ 需要解释时一个 `?`），右列控件；
- * 行与行之间只隔一条发丝线。解释一律进 `?`（`SettingsInfoTip`），行里只留
- * 「一眼要用」的那一句。
+ * 资料行由 Product Kit 提供。展示值、可用动作和资料来源由当前登录会话决定。
  *
  * ## 🔴 分层：这个文件里不许有什么
  *
@@ -63,7 +50,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useI18n } from '@heyta/i18n';
 import { HeytaUiProvider, SettingsSection } from '@heyta/ui';
 import { ICON_SIZE } from '@heyta/design-system';
-import { Loader2 } from 'lucide-react';
+import { Camera, ChevronRight, Loader2 } from 'lucide-react';
 import {
   deleteAccountAvatar,
   getAccountProfile,
@@ -84,6 +71,8 @@ import {
 } from '@heyta/shared-schema';
 
 import { useSyncStore } from '../sync/store.js';
+import './profile-settings.css';
+import { ProfileRow } from './profile-v1/ProfileRow.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { EmailChangePanel } from './EmailChangePanel.js';
 import { loadAvatarImage, type AvatarFileError } from './avatar-encode.js';
@@ -98,11 +87,27 @@ type Notice =
   | { kind: 'done'; text: string }
   | { kind: 'error'; text: string };
 
-export function ProfilePanel({
-  active = true,
-}: {
-  active?: boolean;
-}): React.JSX.Element {
+type ProfileProps = { active?: boolean; editName?: boolean };
+
+export function ProfilePanel(props: ProfileProps): React.JSX.Element {
+  const baseUrl = useSyncStore((s) => s.baseUrl);
+  const token = useSyncStore((s) => s.token);
+  // 用会话代数重置编辑区，避免凭据出现在组件键中。
+  const [session, setSession] = useState({ baseUrl, token, generation: 0 });
+  if (session.baseUrl !== baseUrl || session.token !== token) {
+    setSession({ baseUrl, token, generation: session.generation + 1 });
+  }
+  return <AccountProfile key={session.generation} {...props} />;
+}
+
+function AccountProfile({ active = true, editName = false }: ProfileProps): React.JSX.Element {
+  const [editing, setEditing] = useState(editName);
+  const [photoActions, setPhotoActions] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (editName) setEditing(true);
+  }, [editName]);
   const { t } = useI18n();
 
   const baseUrl = useSyncStore((s) => s.baseUrl);
@@ -110,7 +115,7 @@ export function ProfilePanel({
   const email = useSyncStore((s) => s.email);
 
   /** 🔴 没有令牌就**一个请求都不发**（规则住在 app-host，这里只是不去调它）。 */
-  const signedIn = baseUrl !== '' && token !== undefined;
+  const signedIn = baseUrl.trim() !== '' && !!token;
 
   const [draft, setDraft] = useState('');
   /** 服务端当前那个昵称。用来区分"没改过"与"改回原值"，也用来出占位符。 */
@@ -156,9 +161,11 @@ export function ProfilePanel({
       aliveRef.current && !cancelled && sessionGenerationRef.current === generation;
 
     if (!active || !signedIn || token === undefined) {
-      if (!active) return () => {
-        cancelled = true;
-      };
+      setEditing(false);
+      setPhotoActions(false);
+      setLoaded(false);
+      setNameNotice({ kind: 'idle' });
+      setAvatarNotice({ kind: 'idle' });
       setSavedName(null);
       setDraft('');
       setAvatarUrl(undefined);
@@ -176,6 +183,7 @@ export function ProfilePanel({
         return;
       }
       setLoadNotice({ kind: 'idle' });
+      setLoaded(true);
       setSavedName(profile.displayName);
       setDraft(profile.displayName ?? '');
       // 🔴 "要不要取图"不在这里判 —— 见 `resolveAccountAvatarImage`。
@@ -191,7 +199,7 @@ export function ProfilePanel({
     return () => {
       cancelled = true;
     };
-  }, [active, baseUrl, signedIn, t, token]);
+  }, [active, baseUrl, signedIn, t, token, retry]);
 
   /** 换一张：编码在前、上限判断在后，任何一步不对都**不发请求**。 */
   const onPickFile = async (file: File): Promise<void> => {
@@ -220,6 +228,7 @@ export function ProfilePanel({
       setAvatarNotice({ kind: 'error', text: t('common.profile.avatar.failed') });
       return;
     }
+    setPhotoActions(false);
     setAvatarUrl(avatarDataUri(encoded.image));
     // 🔴 说的是**头像**那句。这里曾经复用 `nickname.saved`（"昵称已保存"），
     //    于是用户换完照片看到的是一句关于别的东西的话。
@@ -241,7 +250,7 @@ export function ProfilePanel({
 
   const saveNickname = async (): Promise<void> => {
     const generation = sessionGenerationRef.current;
-    if (!activeRef.current) return;
+    if (!activeRef.current || nameNotice.kind === 'busy') return;
     // 🔴 「这一发到底发不发、发什么」不在这里判 —— 见 `planDisplayNameWrite`。
     //    移动端做的是同一件事，两边各写一遍就是从两个地方各判一遍（AGENTS §3.5）。
     //    `baseUrl === ''` 折算成"没有可用凭据"：本机的 `signedIn` 就是这么定义的。
@@ -258,6 +267,7 @@ export function ProfilePanel({
       setNameNotice({ kind: 'error', text: t('common.profile.nickname.failed') });
       return;
     }
+    setEditing(false);
     setSavedName(outcome.displayName);
     setNameNotice({
       kind: 'done',
@@ -280,6 +290,7 @@ export function ProfilePanel({
       return;
     }
     setAvatarUrl(undefined);
+    setPhotoActions(false);
     setAvatarState('absent');
     setAvatarNotice({ kind: 'done', text: t('common.profile.avatar.removed') });
     notifyAccountIdentityChanged();
@@ -299,236 +310,101 @@ export function ProfilePanel({
     </section>
   );
 
-  /**
-   * 🔴 这个面板**没有自己的 `<h2>`**（2026-10-24）。
-   *
-   * 它上面那层组标题已经写着「个人资料」，面板再写一个「个人信息」就是同一屏
-   * 两个近义标题 —— 组标题与面板标题一般大，层级全塌。可访问名改用 `aria-label`
-   * 留在这一节上：读屏拿到的名字没变，视觉上少掉一级。
-   */
+  const photoBusy = avatarNotice.kind === 'busy';
+  const saving = nameNotice.kind === 'busy';
+  const cancelEdit = () => {
+    setEditing(false);
+    setDraft(savedName ?? '');
+    setNameNotice({ kind: 'idle' });
+  };
+  const pick = () => fileRef.current?.click();
+  const avatar = (
+    <span className="ht-settings__avatar" data-testid="profile-avatar">
+      {avatarUrl ? <img src={avatarUrl} alt="" data-testid="profile-avatar-img" /> : avatarInitial}
+    </span>
+  );
+
   return (
-    /*
-      🔴 面板自己就是那张卡片（`.ht-settings__content > … > .ht-settings` 给它
-      `surface` + 圆角），里面**不再套**一层 `.ht-settings__section` ——
-      白色套白色会让"卡片"这件事看不见，只能靠阴影猜（2026-10-24 实拍）。
-      行之间的分隔交给发丝线，卡片边界交给面板。
-    */
-    <section
-      className="ht-settings ht-settings--rows"
-      data-testid="profile-panel"
-      aria-label={t('common.profile.title')}
-    >
+    <section className="ht-settings ht-settings--rows ht-profile" data-testid="profile-panel"
+      aria-label={t('common.profile.title')}>
       <NoticeLine notice={loadNotice} testId="profile-load-notice" />
-
-      {/*
-        一行一件事：左列标签，右列控件。
-
-        🔴 头像**没有 `?`**（ADR-0079）：它是基础资料，不是需要解释的密码学对象。
-        旧版这里挂着一枚「头像为什么要加密」，而那个前提已经被产品决策推翻 ——
-        留着它只会继续告诉用户"改头像需要口令"。
-      */}
-      {/*
-        🔴 这三格现在走**共享契约**（治理计划 G-4 的最后一米）。
-        2026-11-04 真浏览器现量：原来手写 `__row` 那一族在这屏的行距 ≈85px、控件右缘 1267，
-        而夹在中间的昵称字段走 `FormField` 的网格（右缘 1255、控件 44 一档）——
-        用户抱怨的"同一屏两种起点"就是这么来的。现在**顺序与分组归 `SettingsSection`**，
-        每格内部的解剖仍归它自己那一族（字段 = `FormField`；口径见
-        `docs/agents/ux-principles.md` §1 / §1b）。
-      */}
+      {loadNotice.kind === 'error' && <Button tone="ghost" onClick={() => {
+        setLoadNotice({ kind: 'busy' });
+        setRetry((n) => n + 1);
+      }}>{t('web.profile.retry')}</Button>}
+      <input ref={fileRef} type="file" accept={ACCOUNT_AVATAR_CONTENT_TYPES.join(',')}
+        className="ht-settings__file" data-testid="profile-avatar-file"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          if (file) void onPickFile(file);
+        }} />
       <HeytaUiProvider>
-        <SettingsSection
-          rows={[
-            {
-              kind: 'trailing' as const,
-              testID: 'profile-avatar-row',
-              label: t('common.profile.avatar.label'),
-              labelTestID: 'profile-avatar-label',
-              /*
-                头像 + 两个按钮 + 两句回执**整体留在控件那一列**：
-                这一格换的是"这一行由谁排"，不换用户看到的布局。
-              */
-              actions: (
-                <div>
-                  <div className="ht-settings__avatar-line">
-            <div className="ht-settings__avatar" data-testid="profile-avatar">
-              {avatarUrl === undefined ? (
-                // 没有图就用邮箱首字母。⚠️ 拿不到邮箱时**不编一个字母**（与头像菜单同一条纪律，
-                // 两处现在都读 `avatarInitialFromEmail`）。
-                avatarInitial === undefined ? null : <span aria-hidden="true">{avatarInitial}</span>
-              ) : (
-                <img src={avatarUrl} alt="" data-testid="profile-avatar-img" />
-              )}
-            </div>
-            {/*
-              文件输入本身**不显示**：它是隐藏的，点「换一张」才弹系统选择框。
-              ⚠️ 但它必须**在 DOM 里**而不是条件渲染 —— 真浏览器判据要点它，
-              而 `accept` 白名单是契约的一部分（服务端也校验同一份白名单）。
-            */}
-            <input
-              ref={fileRef}
-              type="file"
-              accept={ACCOUNT_AVATAR_CONTENT_TYPES.join(',')}
-              className="ht-settings__file"
-              data-testid="profile-avatar-file"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file !== undefined) void onPickFile(file);
+        <SettingsSection rows={[
+          { kind: 'host', node: (
+            <ProfileRow testId="profile-avatar-row" triggerId="profile-avatar-change"
+              label={t('common.profile.avatar.label')} value={avatar}
+              icon={photoBusy ? <Loader2 size={ICON_SIZE.sm} className="ht-settings__busy" /> : <Camera size={ICON_SIZE.sm} />}
+              busy={photoBusy || avatarState === undefined} expanded={photoActions}
+              onActivate={() => avatarUrl ? setPhotoActions(true) : pick()}
+              onClose={() => setPhotoActions(false)}
+              feedback={<>
+                <NoticeLine notice={avatarNotice} testId="profile-avatar-notice" />
+                {avatarReadMessage && <p className="ht-settings__hint" role="status"
+                  data-testid="profile-avatar-read-notice">{avatarReadMessage}</p>}
+              </>}>
+              <div className="ht-profile-actions">
+                <Button tone="ghost" onClick={pick} disabled={photoBusy}>{t('common.profile.avatar.change')}</Button>
+                <Button tone="ghost" data-testid="profile-avatar-remove" disabled={photoBusy}
+                  onClick={() => void removeAvatar()}>{t('common.profile.avatar.remove')}</Button>
+              </div>
+            </ProfileRow>
+          ) },
+          { kind: 'host', node: (
+            <ProfileRow testId="profile-nickname-row" triggerId="profile-nickname-edit"
+              label={t('common.profile.nickname.label')}
+              value={loaded ? savedName ?? t('web.profile.noName') : null}
+              icon={<ChevronRight size={ICON_SIZE.sm} />} busy={saving}
+              expanded={editing} onClose={cancelEdit}
+              onActivate={() => {
+                setDraft(savedName ?? '');
+                setNameNotice({ kind: 'idle' });
+                setEditing(true);
               }}
-            />
-            {/*
-              🔴 头像行的两个按钮用「按钮组件」的 ghost 档（透明底），而昵称行的"保存"用
-              「按钮组件」的 primary 档（实心底）。这是**有意为之**：
-                - 头像操作（换一张/删除）是**次要动作**，不是这行的主要目的
-                - 昵称保存是**主要动作**，用户填完昵称后最可能点的就是它
-              如果两行都用 primary，整屏会太"重"；都用 ghost，主要动作又不突出。
-              （ui-ux-pro-max §4 Style Selection: `primary-action` - "Each screen should
-              have only one primary CTA"）
-            */}
-            <div className="ht-settings__actions">
-              <Button
-                tone="ghost"
-                data-testid="profile-avatar-change"
-                aria-disabled={!signedIn || avatarNotice.kind === 'busy'}
-                onClick={() => {
-                  if (!signedIn || avatarNotice.kind === 'busy') return;
-                  fileRef.current?.click();
-                }}
-              >
-                {avatarNotice.kind === 'busy' ? (
-                  <Loader2 size={ICON_SIZE.xs} className="ht-settings__busy" aria-hidden="true" />
-                ) : null}{' '}
-                {t('common.profile.avatar.change')}
-              </Button>
-              {avatarUrl === undefined ? null : (
-                <Button
-                  tone="ghost"
-                  data-testid="profile-avatar-remove"
-                  aria-disabled={!signedIn || avatarNotice.kind === 'busy'}
-                  onClick={() => {
-                    if (!signedIn || avatarNotice.kind === 'busy') return;
-                    void removeAvatar();
-                  }}
-                >
-                  {avatarNotice.kind === 'busy' ? (
-                    <Loader2 size={ICON_SIZE.xs} className="ht-settings__busy" aria-hidden="true" />
-                  ) : null}{' '}
-                  {t('common.profile.avatar.remove')}
-                </Button>
-              )}
-            </div>
-          </div>
-          <NoticeLine notice={avatarNotice} testId="profile-avatar-notice" />
-          {/*
-            读侧那句与写侧那句**分开渲染**：`avatarNotice` 记的是"用户刚做的那件事的结果"，
-            这一行记的是"这台设备现在能不能看到头像"。合成一行的后果是
-            上传成功后紧跟着一次读取失败，界面就把两件不同的事说成同一句。
-          */}
-          {avatarReadMessage === null ? null : (
-            <p className="ht-settings__hint" role="status" data-testid="profile-avatar-read-notice">
-              {avatarReadMessage}
-            </p>
-          )}
+              feedback={<NoticeLine notice={nameNotice} testId="profile-nickname-notice" />}>
+              <form onSubmit={(event) => {
+                event.preventDefault();
+                if (loaded && !saving && !tooLong) void saveNickname();
+              }}>
+                <FormField id="profile-nickname" label={t('web.profile.newName')} layout="inline">
+                  {(fieldProps) => (
+                    <input {...fieldProps} type="text" className="ht-input" data-testid="profile-nickname-input"
+                      readOnly={!loaded || saving} value={draft} aria-invalid={tooLong}
+                      maxLength={ACCOUNT_DISPLAY_NAME_MAX_CODE_POINTS * 2}
+                      placeholder={t('common.profile.nickname.placeholder')}
+                      onChange={(event) => {
+                        setDraft(event.target.value);
+                        setNameNotice({ kind: 'idle' });
+                      }} />
+                  )}
+                </FormField>
+                {tooLong && <p className="ht-settings__danger" role="alert" data-testid="profile-nickname-toolong">
+                  {t('common.profile.nickname.toolong', {
+                    max: String(ACCOUNT_DISPLAY_NAME_MAX_CODE_POINTS), count: String(codePoints),
+                  })}
+                </p>}
+                <div className="ht-profile-actions">
+                  <Button tone="ghost" data-testid="profile-nickname-cancel" disabled={saving}
+                    onClick={cancelEdit}>{t('web.profile.cancel')}</Button>
+                  <Button type="submit" tone="primary" loading={saving} data-testid="profile-nickname-save"
+                    disabled={!loaded || tooLong || draft.trim() === (savedName ?? '')}>{t('web.profile.save')}</Button>
                 </div>
-              ),
-            },
-            {
-              // 昵称是一格**字段**，不是对象行：它走 `FormField`，
-              // 只借 `host` 这一档回到自己在列表里的位置（顺序归契约，解剖归字段族）。
-              kind: 'host' as const,
-              node: (
-                <div data-testid="profile-nickname-row">
-                  {/*
-                    之前这里是手写的 `<label htmlFor>` + `<input>` + 手拼的 `id="profile-nickname"`，
-                    而 `FormField` 的契约明写「`htmlFor` / `id` 都从它来，全仓不许再手拼字符串 id」。
-                    `layout="inline"` 是设置/属性面板那一档（标签在左），不是表单页的 `stacked` ——
-                    口径住在 `FormField` 的 props 注释与 `docs/agents/ux-principles.md` §1，
-                    **两档之外不许有第三档**。
-                    现在连"这一行的节奏"也归契约：`__row--field` 那层手写容器删掉了。
-                  */}
-                  <FormField
-          id="profile-nickname"
-          label={t('common.profile.nickname.label')}
-          layout="inline"
-        >
-          {(fieldProps) => (
-            <div className="ht-input-field__fieldrow">
-              <input
-                {...fieldProps}
-                type="text"
-                className="ht-input"
-                data-testid="profile-nickname-input"
-                disabled={!signedIn}
-                value={draft}
-                maxLength={ACCOUNT_DISPLAY_NAME_MAX_CODE_POINTS * 2}
-                placeholder={t('common.profile.nickname.placeholder')}
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  setNameNotice({ kind: 'idle' });
-                }}
-              />
-              <Button
-                tone="primary"
-                data-testid="profile-nickname-save"
-                disabled={!signedIn}
-                onClick={() => void saveNickname()}
-              >
-                {t('common.profile.nickname.save')}
-              </Button>
-            </div>
-          )}
-          </FormField>
-          {/* 输入框下面那句"最多 32 字"也是说明 → 挪进上面那枚 `?` 的正文。 */}
-          {tooLong ? (
-            <p className="ht-settings__danger" data-testid="profile-nickname-toolong">
-              {t('common.profile.nickname.toolong', {
-                max: String(ACCOUNT_DISPLAY_NAME_MAX_CODE_POINTS),
-                count: String(codePoints),
-              })}
-            </p>
-          ) : null}
-          <NoticeLine notice={nameNotice} testId="profile-nickname-notice" />
-                </div>
-              ),
-            },
-            /*
-              邮箱这一行**只显示值**（2026-10-31）。
-
-              🔴 它曾经挂着一枚 `?`，而那枚问号落在**值下面**一列的空位里 —— 同一屏里
-              头像/昵称的问号都在标签后面，只有这一枚换了锚点，于是它读起来像"邮箱地址
-              自己的注释"。而它的正文（"登录标识、换地址用下面那块"）在正下方的
-              「更换登录邮箱」里已经逐条展开，属于同一屏说两遍。
-              现在问号只出现在它解释的那个标签/小标题之后，值那一列不出现问号。
-              ⚠️ 走契约的 `value` 档：拿不到邮箱时**整行不出现**（不是先渲染再藏值）。
-            */
-            ...(email === undefined
-              ? []
-              : [
-                  {
-                    kind: 'value' as const,
-                    testID: 'profile-email-row',
-                    label: t('common.profile.email.label'),
-                    value: email,
-                    valueTestID: 'profile-email',
-                  },
-                ]),
-          ]}
-        />
+              </form>
+            </ProfileRow>
+          ) },
+          { kind: 'host', node: <EmailChangePanel active={active} /> },
+        ]} />
       </HeytaUiProvider>
-
-      {/*
-        换绑登录邮箱（ADR-0063）。它挂在**邮箱那一行的正下面**而不是另开一节：
-        「这个地址能换」这件事，用户只在看见当前地址的那一刻会想到 ——
-        放在设置页别处就是让他先读到一句"邮箱是登录标识"，再去别的地方找那个按钮。
-        面板自己带未登录 guard（与这里的 `signedIn` 同一条口径）。
-      */}
-      {/*
-        与上面三行之间画一条线：换邮箱是**另一件事**（它牵涉两个收件箱和一次确认），
-        不是第四行资料。原来它和行之间只有一段看不见的空白（白卡片上白空隙）。
-      */}
-      <div className="ht-settings__footer">
-        <EmailChangePanel active={active} />
-      </div>
     </section>
   );
 }

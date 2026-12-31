@@ -1,0 +1,97 @@
+#settings-group-profile {
+  --profile-target: var(--ht-touch-target-min);
+  --profile-gap: var(--ht-space-3);
+  --profile-pad: var(--ht-space-2);
+  --profile-weight: var(--ht-font-weight-medium);
+  --profile-hover: var(--ht-color-hover);
+  --profile-focus: var(--ht-color-primary);
+  --profile-muted: var(--ht-color-foreground-muted);
+}
+.ht-profile .pk-profile {
+  color: var(--ht-color-foreground);
+  font-size: var(--ht-font-size-sm);
+  line-height: var(--ht-line-height-normal);
+}
+.ht-profile .pk-profile-line { min-block-size: var(--ht-space-12); }
+.ht-profile .pk-profile-line[aria-expanded="true"] .pk-profile-icon { color: var(--ht-color-primary); }
+.ht-profile .pk-profile-value > .ht-settings__avatar {
+  background: var(--ht-color-primary-subtle);
+  color: var(--ht-color-primary);
+}
+.ht-profile .ht-input { inline-size: 100%; min-inline-size: 0; border: var(--ht-border-width-thin) solid var(--ht-color-foreground-subtle); }
+.ht-profile .ht-input:focus { border-color: var(--ht-color-primary); }
+.ht-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--ht-space-3);
+  margin-block-start: var(--ht-space-2);
+}
+#settings-group-profile .ht-profile-actions .ht-btn--ghost,
+#settings-group-profile .ht-profile-link {
+  background: transparent;
+  color: var(--ht-color-foreground-muted);
+  padding-inline: var(--ht-space-2);
+}
+.ht-profile-actions .ht-btn--ghost:hover,
+.ht-settings .ht-profile-link:hover { background: var(--ht-color-hover); }
+.ht-profile-condition {
+  font-size: var(--ht-font-size-sm);
+  line-height: var(--ht-line-height-normal);
+  color: var(--ht-color-foreground-muted);
+  margin: var(--ht-space-2) 0 0;
+}
+.ht-settings.ht-passkeys {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--ht-space-1) var(--ht-space-2);
+}
+.ht-passkeys > :nth-child(n+3) { grid-column: 1 / -1; }
+.ht-passkeys > .ht-settings__actions { margin: 0; }
+.ht-profile [data-testid="email-change-pending"] { overflow-wrap: anywhere; }
+
+#settings-group-profile .pk-profile-line[aria-expanded="true"] .pk-profile-icon .lucide-chevron-right {
+  transform: rotate(90deg);
+}
+#settings-group-profile .ht-security-setting { padding-block: var(--ht-space-2); }
+.ht-security-setting .pk-profile-label { font-size: var(--ht-font-size-sm); font-weight: var(--ht-font-weight-semibold); }
+.ht-profile-scope { margin-inline-start: var(--ht-space-2); font-weight: var(--ht-font-weight-regular); color: var(--ht-color-foreground-muted); font-size: var(--ht-font-size-xs); }
+.ht-settings.ht-totp:has([data-testid="totp-add"]) { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.ht-profile .pk-profile-line[aria-disabled="true"] { cursor: default; }
+
+/* 连续的账号设置共用一条列线。仅在资料、设备和账号管理之间分组。 */
+#settings-group-profile { gap: 0; }
+#settings-group-profile > .ht-settings,
+#settings-group-profile > #settings-profile > .ht-settings {
+  border: 0;
+  border-radius: 0;
+  padding-block: var(--ht-space-2);
+}
+#settings-group-profile > .ht-settings { border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border); }
+#settings-group-profile > #settings-profile > .ht-settings { padding-block-start: 0; padding-block-end: var(--ht-space-4); }
+#settings-group-profile .ht-settings__title,
+#settings-group-profile .ht-security-setting .pk-profile-label {
+  font-size: var(--ht-font-size-sm);
+  font-weight: var(--ht-font-weight-medium);
+}
+#settings-group-profile .ht-passkeys > .ht-settings__hint { margin-block: 0 var(--ht-space-2); }
+#settings-group-profile .ht-profile-link { color: var(--ht-color-primary); }
+#settings-group-profile .ht-security-setting .ht-settings,
+#settings-group-profile .ht-security-setting .ht-settings__section { padding: 0; gap: var(--ht-space-2); }
+#settings-group-profile .ht-security-setting .ht-btn--ghost,
+#settings-group-profile [data-testid="sessions-refresh"],
+#settings-group-profile [data-testid="email-change-cancel"] {
+  background: transparent;
+  padding-inline: var(--ht-space-2);
+}
+#settings-group-profile .ht-security-setting .ht-btn--ghost:hover,
+#settings-group-profile [data-testid="sessions-refresh"]:hover,
+#settings-group-profile [data-testid="email-change-cancel"]:hover { background: var(--ht-color-hover); }
+#settings-group-profile .ht-security-setting .ht-input { border: var(--ht-border-width-thin) solid var(--ht-color-foreground-subtle); }
+#settings-group-profile .pk-profile-line { font-size: var(--ht-font-size-sm); }
+#settings-group-profile [data-testid="close-account-panel"] .pk-profile-label { color: var(--ht-color-danger-strong); }
+#settings-group-profile .pk-profile-editor > .ht-settings__danger-card { padding: 0; }
+#settings-group-profile .pk-profile-editor .ht-profile-condition { margin-block: 0 var(--ht-space-2); }
+#settings-group-profile .pk-profile-editor .ht-input-field + .ht-profile-condition { margin-block-start: var(--ht-space-2); }

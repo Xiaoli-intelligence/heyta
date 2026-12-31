@@ -8,14 +8,14 @@
  * ## 🔴 边界（不假装）
  *
  * 真正的两步验证由**服务端**保存密钥并在登录时校验。本期只做**本机验证性实现**：
- * 密钥只落在本机（`totp-local.ts`），"启用"也只影响这台机器。面板标题旁的 `?`
- * 对用户说的是同一句话（`web.totp.lead`）。接服务端前，它**不是**账号级强制 2FA。
+ * 密钥只落在本机（`totp-local.ts`），"启用"也只影响这台机器。面板标题旁的范围标识
+ * 对用户说的是同一句话（`web.profile.deviceOnly`）。接服务端前，它**不是**账号级强制 2FA。
  *
  * ## 纪律
  *
  * - 未登录不画可操作控件（`SettingsAccountGate` 承接，与 PasskeyPanel 同一形状）；
  * - 校验失败是**反馈**（`role="alert"`），不是说明文字（§0.2）；
- * - 密钥与状态都是事实数据，直接呈现；解释一律进 `?`。
+ * - 密钥与状态都是事实数据，直接呈现。
  */
 
 import { useState } from 'react';
@@ -28,7 +28,6 @@ import { FormField } from '../../lib/form/FormField.js';
 import { ICON_SIZE } from '@heyta/design-system';
 import { generateSecret, verifyTotp } from '../../lib/totp.js';
 import { SettingsAccountGate } from './SettingsAccountGate.js';
-import { SettingsInfoTip } from './SettingsInfoTip.js';
 import { clearTotp, loadTotp, saveTotp, type TotpBinding } from './totp-local.js';
 import { useSyncStore } from '../sync/store.js';
 
@@ -86,10 +85,10 @@ export function TotpPanel({ active = true }: { active?: boolean }): React.JSX.El
   };
 
   return (
-    <div className="ht-settings" data-testid="totp-panel">
+    <div className="ht-settings ht-totp" data-testid="totp-panel">
       <h2 className="ht-settings__title ht-type-section-title">
         {t('web.totp.title')}
-        <SettingsInfoTip testId="tip-totp" label={t('web.totp.title')} text={t('web.totp.lead')} />
+        <span className="ht-profile-scope">{t('web.profile.deviceOnly')}</span>
       </h2>
 
       {!signedIn ? (
@@ -137,7 +136,7 @@ export function TotpPanel({ active = true }: { active?: boolean }): React.JSX.El
             </>
           ) : pendingSecret === null ? (
             <div className="ht-settings__actions">
-              <Button tone="primary" data-testid="totp-add" onClick={startAdd}>
+              <Button tone="ghost" className="ht-settings__inline-action" data-testid="totp-add" onClick={startAdd}>
                 {t('web.totp.add')}
               </Button>
             </div>

@@ -36,7 +36,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { AlertTriangle, CheckCircle2, Loader2, LogOut, RefreshCw } from 'lucide-react';
+import { ProfileRow } from './profile-v1/ProfileRow.js';
+import { AlertTriangle, ChevronRight, CheckCircle2, Loader2, LogOut, RefreshCw } from 'lucide-react';
 
 import { useI18n, type Locale } from '@heyta/i18n';
 import { EmptyState, HeytaUiProvider, SettingsSection } from '@heyta/ui';
@@ -100,6 +101,7 @@ export function SessionsPanel({ active = true }: { active?: boolean }): React.JS
   const signingOutAll = useSignOutStore((s) => s.running === 'all');
 
   /** 手动刷新那一下的本地视觉态（列表内容一律以服务端为准，见 sessionsStore）。 */
+  const [expanded, setExpanded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const activeRef = useRef(active);
   activeRef.current = active;
@@ -122,17 +124,15 @@ export function SessionsPanel({ active = true }: { active?: boolean }): React.JS
 
   return (
     <div className="ht-settings" data-testid="sessions-panel">
-      <h2 className="ht-settings__title ht-type-section-title">
-        {t('common.sessions.title')}
-      </h2>
-
       {!signedIn ? (
         <SettingsAccountGate
           messageKey="common.sessions.intro"
           testId="sessions-needs-sign-in"
         />
       ) : (
-        <>
+        <ProfileRow label={t('common.sessions.title')} triggerId="sessions-edit"
+          expanded={expanded} onActivate={() => setExpanded(true)} onClose={() => setExpanded(false)}
+          busy={signingOutAll || revokingId !== undefined} icon={<ChevronRight size={ICON_SIZE.sm} />}>
           <div className="ht-settings__actions">
             <Button
               tone="ghost"
@@ -302,7 +302,7 @@ export function SessionsPanel({ active = true }: { active?: boolean }): React.JS
               <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" /> {t('common.sessions.failed')}
             </p>
           )}
-        </>
+        </ProfileRow>
       )}
     </div>
   );

@@ -278,47 +278,23 @@ describe('个人信息面板（R10）', () => {
   it('挂载时读到当前昵称（不是空框）', async () => {
     state.displayName = '小鹿';
     await mount();
-    expect(find<HTMLInputElement>('profile-nickname-input')?.value).toBe('小鹿');
+    expect(text('profile-nickname-edit')).toContain('小鹿');
   });
 
-  /**
-   * 🔴 2026-10-31 产品负责人实拍：「tooltip 过于泛滥，而且位置不统一」。
-   *
-   * 屏幕上的事实是：头像/昵称的问号挂在**标签**后面，而邮箱那一枚落在**值**
-   * 下面一列的空位里 —— 同一屏两种锚点，读起来像"邮箱地址自己的注释"。
-   * 所以判据不按"这一枚在不在"写，而按**位置**写：
-   *
-   *   ① 值那一列（`.ht-settings__row-body`）里**一枚问号都不许有**；
-   *   ② 每一枚问号都必须紧跟在它解释的**标签或小标题**（`.ht-settings__row-label`
-   *      / `.ht-settings__h3`）后面；
-   *   ③ 邮箱那一行不再挂问号（它的正文在正下方「更换登录邮箱」里）。
-   *
-   * 反向形状：把邮箱那枚 `?` 放回 `row-body` 里 ⇒ ①② 同时报红。
-   */
-  it('问号只挂在标签/小标题后面，值那一列不出现问号', async () => {
+  it('浏览时只显示资料行，取消编辑保留原值并归还焦点', async () => {
+    state.displayName = '小鹿';
     await mount();
-    const panel = find<HTMLElement>('profile-panel')!;
-    const triggers = [...panel.querySelectorAll<HTMLElement>('[data-testid$="-trigger"]')];
-    expect(triggers.length, '面板里应当仍有问号（头像/昵称/换邮箱各一枚）').toBeGreaterThan(0);
-
-    for (const trigger of triggers) {
-      const name = trigger.getAttribute('data-testid');
-      expect(
-        trigger.closest('.ht-settings__row-body'),
-        `「${name}」落在了值那一列 —— 问号只许跟在标签/小标题后面`,
-      ).toBeNull();
-      expect(
-        // 🔴 类名集合要认「共享字段解剖」那一档：昵称行 2026-11-04 迁到 `FormField` 之后，
-        //   标签那格容器从手写的 `.ht-settings__row-label` 变成 `.ht-input-field__labelcell`
-        //   （只在挂了 `?` 时才包这一层）。本条断言的是**结构关系**——问号紧跟标签，
-        //   不是某个类名；上面那条 `__row-body` 为 null 仍然守着反向形状（问号掉进值那一列）。
-        //   ⚠️ 只加这一格、不放松任何一条：把 `?` 挪回 `row-body` 依旧两向都红。
-        trigger.closest('.ht-settings__row-label, .ht-settings__h3, .ht-input-field__labelcell'),
-        `「${name}」没有紧跟任何标签或小标题`,
-      ).not.toBeNull();
-    }
-
-    expect(find('tip-profile-email'), '邮箱那一行不再挂问号').toBeNull();
+    expect(find('profile-nickname-input')).toBeNull();
+    expect(find('email-change-form')).toBeNull();
+    expect(find('profile-panel')!.querySelector('[data-testid$="-trigger"]')).toBeNull();
+    await click(find('profile-nickname-edit'));
+    const input = find<HTMLInputElement>('profile-nickname-input')!;
+    expect(document.activeElement).toBe(input);
+    await setInput(input, '临时');
+    await click(find('profile-nickname-cancel'));
+    expect(document.activeElement).toBe(find('profile-nickname-edit'));
+    expect(text('profile-nickname-edit')).toContain('小鹿');
+    expect(state.displayName).toBe('小鹿');
   });
 
   /**
@@ -351,18 +327,19 @@ describe('个人信息面板（R10）', () => {
       resolve(Response.json({ displayName: '新账号', avatarHash: null }));
     }
     await waitUntil('新账号资料显示', () =>
-      find<HTMLInputElement>('profile-nickname-input')?.value === '新账号',
+      text('profile-nickname-edit').includes('新账号'),
     );
 
     for (const resolve of firstGeneration) {
       resolve(Response.json({ displayName: '旧账号', avatarHash: null }));
     }
     await flush();
-    expect(find<HTMLInputElement>('profile-nickname-input')?.value).toBe('新账号');
+    expect(text('profile-nickname-edit')).toContain('新账号');
   });
 
   it('改昵称 → 保存 → **重新挂载后还在**（真的存进服务端，不是组件 state）', async () => {
     await mount();
+    await click(find('profile-nickname-edit'));
     await setInput(find<HTMLInputElement>('profile-nickname-input')!, '小鹿鹿');
     await click(find<HTMLElement>('profile-nickname-save'));
     expect(text('profile-nickname-notice')).toContain('已保存');
@@ -372,13 +349,14 @@ describe('个人信息面板（R10）', () => {
     });
     root = createRoot(container);
     await mount();
-    expect(find<HTMLInputElement>('profile-nickname-input')?.value).toBe('小鹿鹿');
+    expect(text('profile-nickname-edit')).toContain('小鹿鹿');
     expect(state.displayName).toBe('小鹿鹿');
   });
 
   it('清空昵称发的是 `null`（清除），不是空串，并且重挂后回到占位符', async () => {
     state.displayName = '小鹿';
     await mount();
+    await click(find('profile-nickname-edit'));
     await setInput(find<HTMLInputElement>('profile-nickname-input')!, '');
     await click(find<HTMLElement>('profile-nickname-save'));
 
@@ -392,6 +370,7 @@ describe('个人信息面板（R10）', () => {
     });
     root = createRoot(container);
     await mount();
+    await click(find('profile-nickname-edit'));
     const input = find<HTMLInputElement>('profile-nickname-input')!;
     expect(input.value).toBe('');
     expect(input.getAttribute('placeholder')).toContain('邮箱');
@@ -404,6 +383,7 @@ describe('个人信息面板（R10）', () => {
     // "请求体里绝不会出现 displayName: ''"，而不是"不发请求"。
     state.displayName = '小鹿';
     await mount();
+    await click(find('profile-nickname-edit'));
     await setInput(find<HTMLInputElement>('profile-nickname-input')!, '   ');
     await click(find<HTMLElement>('profile-nickname-save'));
     const put = calls.find((c) => c.method === 'PUT' && c.path === PROFILE);
@@ -413,6 +393,7 @@ describe('个人信息面板（R10）', () => {
 
   it('超过 32 个码点 ⇒ 当场说清，并且不发请求', async () => {
     await mount();
+    await click(find('profile-nickname-edit'));
     await setInput(find<HTMLInputElement>('profile-nickname-input')!, '一'.repeat(33));
     expect(text('profile-nickname-toolong')).toContain('32');
     await click(find<HTMLElement>('profile-nickname-save'));
@@ -425,8 +406,9 @@ describe('个人信息面板（R10）', () => {
     // 昵称没存上时界面在讲另一件事 —— 用户会去找刚刚没传成功的头像。
     // 变异：把那一句改回 `avatar.failed` ⇒ 本条精确报红（`not.toContain('头像')`）。
     await mount();
-    await waitUntil('昵称读回', () => find<HTMLInputElement>('profile-nickname-input') !== null);
+    await waitUntil('昵称读回', () => find('profile-nickname-edit') !== null);
     putProfileFails = true;
+    await click(find('profile-nickname-edit'));
     await setInput(find<HTMLInputElement>('profile-nickname-input')!, '改不掉的昵称');
     await click(find<HTMLElement>('profile-nickname-save'));
     await waitUntil('失败提示出现', () => text('profile-nickname-notice').length > 0);
@@ -440,6 +422,7 @@ describe('个人信息面板（R10）', () => {
 
   it('32 个 emoji（每个两个 UTF-16 单元）不算超长 —— 钉住"按码点数"这条口径', async () => {
     await mount();
+    await click(find('profile-nickname-edit'));
     await setInput(find<HTMLInputElement>('profile-nickname-input')!, '👍'.repeat(32));
     expect(find<HTMLElement>('profile-nickname-toolong')).toBeNull();
     await click(find<HTMLElement>('profile-nickname-save'));
@@ -490,6 +473,7 @@ describe('个人信息面板（R10）', () => {
     await waitUntil('头像 PUT 落定（服务端记下 hash）', () => state.avatarHash !== null);
     expect(state.avatarHash).not.toBeNull();
 
+    await click(find('profile-avatar-change'));
     await click(find<HTMLElement>('profile-avatar-remove'));
     expect(calls.some((c) => c.method === 'DELETE')).toBe(true);
     expect(state.avatarHash).toBeNull();

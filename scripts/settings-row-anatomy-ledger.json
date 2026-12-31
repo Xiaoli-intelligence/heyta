@@ -1,19 +1,18 @@
 {
- "total": 50,
+ "total": 48,
  "files": {
   "AiSettings.tsx": 8,
   "CalendarSubscriptionsCard.tsx": 3,
   "CloseAccountPanel.tsx": 1,
   "CsvImportPanel.tsx": 3,
   "DataSettingsPanel.tsx": 6,
-  "EmailChangePanel.tsx": 2,
+  "EmailChangePanel.tsx": 1,
   "ExportPanel.tsx": 3,
   "FeishuCalendarSettingsCard.tsx": 3,
   "ImportPanel.tsx": 1,
   "MemoryPanel.tsx": 7,
   "PasskeyPanel.tsx": 1,
   "PasswordPanel.tsx": 2,
-  "ProfilePanel.tsx": 1,
   "SessionsPanel.tsx": 1,
   "SettingsAccountGate.tsx": 4,
   "TickTickImportPanel.tsx": 4

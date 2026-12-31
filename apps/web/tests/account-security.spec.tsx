@@ -334,6 +334,8 @@ describe('EmailChangePanel — 🔴 "还等哪一边"只来自服务端的 statu
     await render(<EmailChangePanel />);
 
     expect(byId('email-change-load-failed')).not.toBeNull();
+    click('profile-email-edit');
+    expect(byId('email-change-form')).toBeNull();
     expect(byId('email-change-pending')).toBeNull();
 
     // 🔴 那一句必须是"**读**不出来"，不许是"更换没有成功"：这一条路上没有人发起过任何东西。
@@ -354,6 +356,7 @@ describe('EmailChangePanel — 🔴 "还等哪一边"只来自服务端的 statu
 
     await render(<EmailChangePanel />);
 
+    click('profile-email-edit');
     const field = byId('email-change-new');
     expect(field).not.toBeNull();
     expect((field as HTMLInputElement).placeholder.trim().length, '占位文字不能是空的').toBeGreaterThan(
@@ -388,6 +391,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     ]);
 
     await render(<EmailChangePanel />);
+    click('profile-email-edit');
     typeInto('email-change-new', 'new@example.com');
     click('email-change-submit');
     await settle();
@@ -422,6 +426,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     ]);
 
     await render(<EmailChangePanel />);
+    click('profile-email-edit');
     typeInto('email-change-new', 'new@example.com');
     click('email-change-submit');
     await settle();
@@ -456,6 +461,36 @@ describe('EmailChangePanel — 发起与取消', () => {
     expect(byId('email-change-cancel')).not.toBeNull();
   });
 
+  it('冷却结束自动恢复编辑入口，打开或收起不撤销待确认请求', async () => {
+    stubRoutes([{ method: 'GET', path: P.changeStatus, body: {
+      pending: true, awaitingOld: true, awaitingNew: true,
+      expiresAt: Date.now() + 86_400_000, resendAvailableAt: Date.now() + 800,
+    } }]);
+    await render(<EmailChangePanel />);
+    click('profile-email-edit');
+    expect(byId('email-change-new')).toBeNull();
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 1100)); });
+    expect(byId('email-change-cooldown')).toBeNull();
+    click('profile-email-edit');
+    expect(byId('email-change-new')).not.toBeNull();
+    click('profile-email-edit');
+    expect(byId('email-change-pending')).not.toBeNull();
+    expect(countOf('POST', P.changeCancel)).toBe(0);
+  });
+
+  it('账号切换后，迟到的旧邮箱请求不能覆盖新账号', async () => {
+    stubRoutes([{ method: 'GET', path: P.changeStatus, hold: true }, ...CHANGE_OK]);
+    await render(<EmailChangePanel />);
+    await act(async () => { useSyncStore.setState({ token: 'new-owner', email: 'other@example.test' }); });
+    await settle();
+    expect(held).toHaveLength(1);
+    await act(async () => { held[0]!(200, { pending: true, awaitingOld: true, awaitingNew: true,
+      pendingEmail: 'old@example.test', expiresAt: Date.now() + 86400000 }); });
+    await settle();
+    expect(text('profile-email')).toBe('other@example.test');
+    expect(useEmailChangeStore.getState().state).toMatchObject({ kind: 'loaded', status: { pending: false } });
+  });
+
   it('冷却已过 ⇒ 发起动作回来了（此时服务端才允许再发两封信）', async () => {
     stubRoutes([
       {
@@ -474,6 +509,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     await render(<EmailChangePanel />);
 
     expect(byId('email-change-cooldown')).toBeNull();
+    click('profile-email-edit');
     expect(byId('email-change-submit')).not.toBeNull();
   });
 
@@ -504,6 +540,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     expect(pathOf('POST', P.changeCancel)).toBeDefined();
     expect(countOf('GET', P.changeStatus)).toBe(2);
     expect(text('email-change-cancelled')).toContain('was not modified');
+    click('profile-email-edit');
     expect(byId('email-change-submit')).not.toBeNull();
     // 撤销成功之后不许继续挂着那句"还在等谁点"。
     expect(byId('email-change-pending')).toBeNull();
@@ -523,11 +560,13 @@ describe('EmailChangePanel — 发起与取消', () => {
         { method: 'POST', path: P.changeRequest, status: item.status, body: { error: 'x', code: item.code } },
       ]);
       await render(<EmailChangePanel />);
+      click('profile-email-edit');
       typeInto('email-change-new', 'new@example.com');
       click('email-change-submit');
       await settle();
 
       const failed = text('email-change-failed');
+      expect((byId('email-change-new') as HTMLInputElement).value).toBe('new@example.com');
       expect(failed, item.code).toContain(item.expect);
       // 失败绝不画成成功。
       expect(byId('email-change-sent')).toBeNull();
@@ -546,6 +585,7 @@ describe('EmailChangePanel — 发起与取消', () => {
       { method: 'POST', path: P.changeRequest, offline: true },
     ]);
     await render(<EmailChangePanel />);
+    click('profile-email-edit');
     typeInto('email-change-new', 'new@example.com');
     click('email-change-submit');
     await settle();
@@ -562,6 +602,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     ]);
 
     await render(<EmailChangePanel />);
+    click('profile-email-edit');
     typeInto('email-change-new', 'new@example.com');
     click('email-change-submit');
     await settle();
@@ -585,6 +626,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     ]);
 
     await render(<EmailChangePanel />);
+    click('profile-email-edit');
     typeInto('email-change-new', 'new@example.com');
     click('email-change-submit');
     await settle();
@@ -596,6 +638,7 @@ describe('EmailChangePanel — 发起与取消', () => {
     stubRoutes(CHANGE_OK);
 
     await render(<EmailChangePanel />);
+    click('profile-email-edit');
     click('email-change-submit');
     await settle();
 
@@ -615,6 +658,7 @@ describe('SessionsPanel', () => {
     stubRoutes([LIST_OK]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
 
     expect(text('session-label-' + SESSION_A.sessionId)).toBe('MacBook');
     expect(text('session-label-' + SESSION_CURRENT.sessionId)).toBe('Mozilla/5.0 (iPhone)');
@@ -651,6 +695,7 @@ describe('SessionsPanel', () => {
     stubRoutes([{ method: 'GET', path: P.sessions, body: { sessions: [bothNull, bothBlank] } }]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
 
     // 前提：两行**都画出来了** —— 否则"标签是 null"可以是"整片没渲染"的另一种读法。
     expect(byId(`session-row-${bothNull.sessionId}`)).not.toBeNull();
@@ -669,6 +714,7 @@ describe('SessionsPanel', () => {
     stubRoutes([LIST_OK]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
 
     expect(text('session-current-' + SESSION_CURRENT.sessionId)).toBe('This device');
     // 文案里是中文引号「“Sign out”」；断言只认那句话本身，不钉引号字形。
@@ -685,6 +731,7 @@ describe('SessionsPanel', () => {
     stubRoutes([LIST_OK]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
     const button = byId(`session-revoke-${SESSION_CURRENT.sessionId}`) as HTMLButtonElement;
     act(() => {
       button.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -702,6 +749,7 @@ describe('SessionsPanel', () => {
     ]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
     click(`session-revoke-${SESSION_A.sessionId}`);
     await settle();
 
@@ -717,6 +765,7 @@ describe('SessionsPanel', () => {
     stubRoutes([{ method: 'GET', path: P.sessions, status: 500, body: { error: 'boom' } }]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
 
     expect(byId('sessions-load-failed')).not.toBeNull();
     // 空态走共享 `EmptyState`（没有 testid 可找），所以断言的是**这句话没有出现过**。
@@ -727,6 +776,7 @@ describe('SessionsPanel', () => {
     stubRoutes([{ method: 'GET', path: P.sessions, body: { sessions: [] } }]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
 
     expect(container?.textContent).toContain('No other device is signed in');
     expect(text('sessions-legacy-hint')).toContain('before this feature existed');
@@ -737,6 +787,7 @@ describe('SessionsPanel', () => {
     stubRoutes([LIST_OK]);
 
     await render(<SessionsPanel />);
+    expect(byId('sessions-edit')).toBeNull();
 
     expect(byId('sessions-needs-sign-in')).not.toBeNull();
     expect(calls).toHaveLength(0);
@@ -750,6 +801,7 @@ describe('SessionsPanel', () => {
     ]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
     click(`session-revoke-${SESSION_A.sessionId}`);
     await settle();
 
@@ -768,6 +820,7 @@ describe('SessionsPanel', () => {
     ]);
 
     await render(<SessionsPanel />);
+    click('sessions-edit');
     click(`session-revoke-${SESSION_A.sessionId}`);
     await settle();
 
@@ -999,6 +1052,7 @@ describe('🔴 退出登录：本机一定要清，撤销没做成要老实说',
       </>,
     );
 
+    click('sessions-edit');
     click('sessions-logout-all');
     await settle();
 

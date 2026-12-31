@@ -1,11 +1,4 @@
-/**
- * 换绑登录邮箱面板（设置 → 个人信息，紧挨着只读的邮箱那一行）
- * ======================================================
- *
- * 在此之前 `ProfilePanel` 的邮箱行是**纯只读**的，而 `common.profile.email.hint`
- * 原先写着"邮箱不可修改"。这一面板补的就是那个缺口：用户终于能换一个地址，
- * 而换法是**两边各点一次**（旧邮箱 = 授权，新邮箱 = 验证）。
- *
+/** 登录邮箱的展示与换绑共用一行。展开只改变本地编辑态，撤销才向服务端写入。
  * ## 分层（AGENTS.md §3.5）
  *
  * 这里**没有一行协议知识**：
@@ -33,9 +26,9 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { SettingsInfoTip } from './SettingsInfoTip.js';
+import { ProfileRow } from './profile-v1/ProfileRow.js';
 
-import { AlertTriangle, CheckCircle2, Loader2, Mail, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Loader2, ChevronRight, XCircle } from 'lucide-react';
 
 import { useI18n, type MessageKey, type MessageVars } from '@heyta/i18n';
 import { emailChangeStage, type HostedAuthFailureReason } from '@heyta/app-host';
@@ -132,6 +125,8 @@ export function EmailChangePanel({ active = true }: { active?: boolean }): React
   const cancel = useEmailChangeStore((s) => s.cancel);
   const dismissNotices = useEmailChangeStore((s) => s.dismissNotices);
 
+  const email = useSyncStore((s) => s.email);
+  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   /** 只有"没填"这一种本地校验（它不需要任何服务端知识）。 */
   const [localMissing, setLocalMissing] = useState(false);
@@ -148,10 +143,21 @@ export function EmailChangePanel({ active = true }: { active?: boolean }): React
   const signedIn = baseUrl.trim() !== '' && typeof token === 'string' && token !== '';
 
   useEffect(() => {
+    setEditing(false);
+    setDraft('');
+    setLocalMissing(false);
+    useEmailChangeStore.getState().reset();
     if (!active || !signedIn) return;
     // 换账号 / 换服务器都要重读：这张活请求属于**当前**这个账号。
     void load(baseUrl, token);
   }, [active, baseUrl, token, signedIn, load]);
+
+  useEffect(() => {
+    if (justSent || justCancelled) {
+      setEditing(false);
+      setDraft('');
+    }
+  }, [justSent, justCancelled]);
 
   const status = state.kind === 'loaded' ? state.status : undefined;
   const stage = status === undefined ? 'idle' : emailChangeStage(status);
@@ -172,8 +178,8 @@ export function EmailChangePanel({ active = true }: { active?: boolean }): React
   useEffect(() => {
     if (resendAvailableAt === undefined) return;
     const timer = window.setInterval(() => {
+      setNow(Date.now());
       if (Date.now() >= resendAvailableAt) window.clearInterval(timer);
-      else setNow(Date.now());
     }, 1000);
     return () => window.clearInterval(timer);
   }, [resendAvailableAt]);
@@ -194,33 +200,66 @@ export function EmailChangePanel({ active = true }: { active?: boolean }): React
     );
   }
 
+  const canEdit = state.kind === 'loaded' && cooldownSecondsLeft === undefined && !cancelling;
+  const closeEditor = () => {
+    setEditing(false);
+    setDraft('');
+    setLocalMissing(false);
+    dismissNotices();
+  };
+
   return (
-    <div className="ht-settings__section" data-testid="email-change-panel">
-      <h3 className="ht-settings__h3 ht-type-row-title">
-        {t('common.emailChange.title')}
-        <SettingsInfoTip
-          testId="tip-email-change"
-          label={t('common.emailChange.title')}
-          text={t('common.emailChange.intro')}
-        />
-      </h3>
-
-      {/*
-        🔴 这里**不再回显「当前邮箱」**（2026-10-31）。它和正上方「邮箱」那一行
-        是同一个值，同一张卡片里写两遍 —— 读起来像两个不同的地址，用户得逐字比对
-        才敢确认。当前地址的唯一落点是上面那一行；这一块只说"要换成什么"。
-      */}
-
-      {/*
-        🔴 读侧失败**不是**"没有进行中的换绑"（见 emailChangeStore 文件头那条纪律），
-        也不是"更换没有成功"（那一次没有人发起过任何东西）—— 所以这里**不**走 `failureKey`，
-        那一张表服务的是发起失败，句句都带"这次没发起成功"的预设。
-      */}
+    <div data-testid="email-change-panel">
+      <ProfileRow testId="profile-email-row" triggerId="profile-email-edit"
+        label={t('web.profile.email')} value={<span data-testid="profile-email">{email}</span>}
+        icon={canEdit ? <ChevronRight size={ICON_SIZE.sm} /> : null}
+        busy={!canEdit || requesting} expanded={editing && canEdit} onClose={closeEditor}
+        onActivate={() => {
+          dismissNotices();
+          setEditing(true);
+        }}>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (!activeRef.current || requesting) return;
+          if (!draft.trim()) {
+            setLocalMissing(true);
+            return;
+          }
+          setLocalMissing(false);
+          dismissNotices();
+          void request(baseUrl, token, draft, locale);
+        }}>
+          <FormField id="email-change-new" label={t('common.emailChange.newLabel')}
+            layout="inline" testID="email-change-form">
+            {(field) => (
+              <input {...field} className="ht-input" type="email" inputMode="email" autoComplete="email"
+                placeholder={t('common.emailChange.newPlaceholder')} data-testid="email-change-new"
+                value={draft} readOnly={requesting} aria-invalid={localMissing}
+                aria-describedby="profile-email-condition"
+                onChange={(event) => {
+                  setDraft(event.target.value);
+                  setLocalMissing(false);
+                  dismissNotices();
+                }} />
+            )}
+          </FormField>
+          <p className="ht-profile-condition" id="profile-email-condition" data-testid="email-change-condition">
+            {t('web.profile.both')}
+          </p>
+          <div className="ht-profile-actions">
+            <Button tone="ghost" disabled={requesting} onClick={closeEditor}>{t('web.profile.cancel')}</Button>
+            <Button type="submit" tone="primary" data-testid="email-change-submit" loading={requesting}>
+              {t('web.profile.send')}
+            </Button>
+          </div>
+        </form>
+      </ProfileRow>
       {state.kind === 'failed' && (
-        <p className="ht-settings__danger" role="alert" data-testid="email-change-load-failed">
+        <div className="ht-settings__danger" role="alert" data-testid="email-change-load-failed">
           <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" />{' '}
           {t('common.emailChange.loadFailed')}
-        </p>
+          <Button tone="ghost" onClick={() => void load(baseUrl, token)}>{t('web.profile.retry')}</Button>
+        </div>
       )}
 
       {state.kind === 'loading' && (
@@ -277,74 +316,6 @@ export function EmailChangePanel({ active = true }: { active?: boolean }): React
         </div>
       ) : null}
 
-      {/*
-        🔴 冷却期里**整个发起动作不渲染**（文件头第 2 条）。
-        过了冷却窗口才回到这张表 —— 那正是"可以重新发两封信"的时刻。
-      */}
-      {cooldownSecondsLeft === undefined ? (
-        /*
-          🔴 这一格走共享字段解剖 `FormField`（2026-11-04，治理计划 G-4）。
-          `layout="inline"` 是设置/属性面板那一档（`ux-principles.md` §1），
-          而 `id` / `htmlFor` 由 FormField 从 `id` prop 生成 —— 原来这里是手拼的
-          `id="email-change-new"` + `<label htmlFor>`，正是 `FormField` 注释里
-          「全仓不许再手拼字符串 id」点名的形状。
-          ⚠️ 缺的 `aria-required` / `aria-invalid` / `aria-describedby` 由 `fieldProps` 供，
-          不再靠调用方自己记得挂。
-        */
-        <FormField
-          id="email-change-new"
-          label={t('common.emailChange.newLabel')}
-          layout="inline"
-          testID="email-change-form"
-        >
-          {(fieldProps) => (
-            <div className="ht-input-field__fieldrow">
-              <input
-                {...fieldProps}
-                className="ht-input"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                // 🔴 这台应用的输入框按现行控件风格**没有边框**，而 `.ht-input { flex: 1 }`
-                // 让这一格横向铺满整行 —— 空着的时候那一片就是白的。占位文字是唯一
-                // "这里可以输入"的线索（真浏览器截图实测出来的，见计划 §6.4）。
-                placeholder={t('common.emailChange.newPlaceholder')}
-                data-testid="email-change-new"
-                value={draft}
-                aria-invalid={localMissing}
-                onChange={(event) => {
-                  setDraft(event.target.value);
-                  setLocalMissing(false);
-                  dismissNotices();
-                }}
-              />
-              <Button
-                tone="primary"
-                data-testid="email-change-submit"
-                // 忙态用 guard（见 `emailChangeStore.request` 第一行），不用 disabled。
-                onClick={() => {
-                  if (!activeRef.current) return;
-                  if (draft.trim() === '') {
-                    setLocalMissing(true);
-                    return;
-                  }
-                  setLocalMissing(false);
-                  dismissNotices();
-                  void request(baseUrl, token, draft, locale);
-                }}
-              >
-                {requesting ? (
-                  <Loader2 size={ICON_SIZE.xs} className="ht-settings__busy" aria-hidden="true" />
-                ) : (
-                  <Mail size={ICON_SIZE.xs} aria-hidden="true" />
-                )}{' '}
-                {requesting ? t('common.emailChange.busy') : t('common.emailChange.submit')}
-              </Button>
-            </div>
-          )}
-        </FormField>
-      ) : null}
-
       <div aria-live="polite" data-testid="email-change-live">
         {localMissing && (
           <p className="ht-settings__danger" data-testid="email-change-local-error">
@@ -353,7 +324,7 @@ export function EmailChangePanel({ active = true }: { active?: boolean }): React
           </p>
         )}
 
-        {justSent && (
+        {justSent && !requestPending && (
           <p className="ht-settings__notice" data-testid="email-change-sent">
             <CheckCircle2 size={ICON_SIZE.xs} aria-hidden="true" /> {t('common.emailChange.sent')}
           </p>

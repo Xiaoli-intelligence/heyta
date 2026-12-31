@@ -33,13 +33,13 @@
  */
 
 import { useEffect, useState } from 'react';
-import { SettingsInfoTip } from './SettingsInfoTip.js';
+import { ProfileRow } from './profile-v1/ProfileRow.js';
 
 import { closeAccountAndEraseLocal } from '@heyta/app-host';
 import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n, type MessageKey } from '@heyta/i18n';
 import { accountClosureMessageKey } from '@heyta/ui';
-import { AlertTriangle, ShieldX } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 
 import { hasEngine, requireEngine } from '../../lib/oplog.js';
 import { useAuthStore } from '../auth/store.js';
@@ -61,6 +61,7 @@ export function CloseAccountPanel(): React.JSX.Element | null {
   const baseUrl = useSyncStore((s) => s.baseUrl);
   const token = useSyncStore((s) => s.token);
 
+  const [expanded, setExpanded] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   /** 两段式：第一段只到"我确定要删"，第二段才发请求。 */
@@ -119,33 +120,23 @@ export function CloseAccountPanel(): React.JSX.Element | null {
 
   return (
     <div className="ht-settings" data-testid="close-account-panel">
-      <h2 className="ht-settings__title ht-type-section-title">
-        <ShieldX size={ICON_SIZE.sm} aria-hidden="true" /> {t('common.accountClosure.title')}
-        {/*
-          这两句原来是注销卡片顶上的两行小字（2026-10-24 禁令后进 `?`）。
-          它们说的是"会发生什么"，而卡片自己的标题已经点明这件事 ⇒ `?` 挂在**节标题**旁，
-          与 Passkey / Sessions / Password 三屏同一个写法（原来它排在卡片第一个孩子的位置，
-          屏幕上是一枚没有归属的问号）。
-        */}
-        <SettingsInfoTip
-          testId="tip-close-account"
-          label={t('common.accountClosure.lead')}
-          text={
-            <>
-              {t('common.accountClosure.lead')}
-              {' '}
-              {t('common.accountClosure.exportHint')}
-            </>
-          }
-        />
-      </h2>
       {!signedIn ? (
         <SettingsAccountGate
           messageKey="common.accountClosure.needLogin"
           testId="close-account-needs-sign-in"
         />
       ) : (
-        <div className="ht-settings__danger-card">
+        <ProfileRow label={t('common.accountClosure.title')} triggerId="account-closure-edit"
+          icon={<ChevronRight size={ICON_SIZE.sm} />} expanded={expanded} busy={busy}
+          onActivate={() => setExpanded(true)} onClose={() => {
+            setAcknowledged(false);
+            setConfirming(false);
+            setExpanded(false);
+          }}>
+          <div className="ht-settings__danger-card">
+          <p className="ht-profile-condition" data-settings-disclosure>
+            {t('common.accountClosure.lead')} {t('common.accountClosure.exportHint')}
+          </p>
           {pending !== undefined && pending > 0 ? (
             <p className="ht-settings__danger" role="alert" data-testid="close-account-pending">
               <AlertTriangle size={ICON_SIZE.xs} aria-hidden="true" />
@@ -216,7 +207,8 @@ export function CloseAccountPanel(): React.JSX.Element | null {
               </p>
             ) : null}
           </div>
-        </div>
+          </div>
+        </ProfileRow>
       )}
     </div>
   );

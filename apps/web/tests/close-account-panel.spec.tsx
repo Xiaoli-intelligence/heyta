@@ -73,6 +73,7 @@ async function click(element: Element): Promise<void> {
 }
 
 async function ack(): Promise<void> {
+  if (!find('#close-account-ack')) await click(must('[data-testid="account-closure-edit"]'));
   await click(must('#close-account-ack'));
 }
 
@@ -144,6 +145,17 @@ describe('CloseAccountPanel', () => {
     expect(find('#close-account-ack')).toBeNull();
     await click(must('[data-testid="close-account-needs-sign-in-action"]'));
     expect(useSyncStore.getState().signInOpen).toBe(true);
+  });
+
+  it('收起注销区后重新进入，必须重新确认，整个过程不发送请求', async () => {
+    expect(find('#close-account-ack')).toBeNull();
+    await ack();
+    const toggle = must('[data-testid="account-closure-edit"]');
+    await click(toggle);
+    await click(toggle);
+    expect(must<HTMLInputElement>('#close-account-ack').checked).toBe(false);
+    expect(find('[data-testid="close-account-open"]')).toBeNull();
+    expect(requests(fetch)).toEqual([]);
   });
 
   it('🔴 没打那个勾 ⇒ 连"注销"按钮都不存在，更不会发请求', () => {

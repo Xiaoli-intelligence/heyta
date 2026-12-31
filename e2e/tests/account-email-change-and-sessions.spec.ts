@@ -34,7 +34,7 @@ const SERVER = 'http://account-suite.e2e.test';
 const WS_GLOB = 'ws://account-suite.e2e.test/api/sync/ws*';
 const CURRENT_EMAIL = 'light-user@example.test';
 const NEW_EMAIL = 'new-inbox@example.test';
-const EVIDENCE = fileURLToPath(new URL('../../apps/web/evidence/account-suite', import.meta.url));
+const EVIDENCE = process.env.HEYTA_ACCOUNT_EVIDENCE ?? fileURLToPath(new URL('../../apps/web/evidence/account-suite', import.meta.url));
 
 const CURRENT_SESSION_ID = 'a'.repeat(64);
 const OTHER_SESSION_ID = 'b'.repeat(64);
@@ -46,8 +46,7 @@ const NEW_PASSWORD = 'a-brand-new-one';
 
 /** 界面上那几句话必须逐字对得上词条表（唯一文案事实源），对得上才敢说"分开措辞成立"。 */
 const COPY = {
-  emailChangeTitle: '更换登录邮箱',
-  emailChangeIntro: '这次更换需要你在新旧两个邮箱里各点一次，两边都点完才会生效。',
+  emailChangeIntro: '在新旧邮箱各确认一次后，登录邮箱才会更换。',
   awaitingOld: '新邮箱那一边已经确认，还在等当前邮箱这一边。',
   awaitingNew: '当前邮箱那一边已经确认，还在等新邮箱这一边。',
   sessionsTitle: '登录设备',
@@ -215,6 +214,14 @@ async function installAccountRoutes(page: Page, fx: Fixture): Promise<void> {
  * 记过同一件事，理由不重复写）。
  */
 async function stubUnrelatedStartupCalls(page: Page): Promise<void> {
+  await page.route(`${SERVER}/api/ai/managed/usage`, (route) =>
+    route.fulfill({ json: { entitled: false, limit: 0, used: 0, periodAnchor: null } }));
+  await page.route('**/api/app-version**', (route) =>
+    route.fulfill({ json: { platform: 'web', channel: 'stable', latestVersion: '0.4.1',
+      minSupportedVersion: '0.1.0', updateAvailable: false, forceUpdate: false, rolloutPercent: 100,
+      downloadUrl: 'https://app.example.test/', releaseNotes: '', publishedAt: '' } }));
+  await page.route(`${SERVER}/api/sync/ops**`, (route) =>
+    json(route, { results: [], ops: [], latestSeq: 0, hasMore: false }));
   await stubLegalRecheck(page, SERVER);
   await stubPublicFacts(page, SERVER);
   await page.route(`${SERVER}/api/sync/status**`, async (route) => {
@@ -338,6 +345,9 @@ function assertNoProblems(problems: PageProblems, expectedBad: readonly string[]
 async function boot(page: Page, fx: Fixture): Promise<void> {
   // ⚠️ 注册顺序就是优先级（后注册的**遮蔽**先注册的）：宽泛的 `/ **` 必须先装，
   // 那几条精确的补位路由才有机会命中。
+  await page.addLocatorHandler(page.getByTestId('welcome-tour-scrim'), async () => {
+    await page.getByTestId('welcome-skip').click();
+  });
   await installAccountRoutes(page, fx);
   await stubUnrelatedStartupCalls(page);
   await seedSignedIn(page);
@@ -356,24 +366,20 @@ test('换绑邮箱：后果写在点之前、发起后状态区说"还等哪一�
   await selectSettingsSection(page, 'profile');
 
   const panel = page.getByTestId('email-change-panel');
-  await expect(panel, '登录着的人必须能看到「更换登录邮箱」这一块').toBeVisible();
-  await expect(panel.getByText(COPY.emailChangeTitle)).toBeVisible();
-
-  // 🔴 判据还是**存在性**，但载体变了（2026-10-25 改判）：
-  //    产品负责人 2026-10-24 的禁令是"设置界面禁止内联说明文字，只允许『?』气泡"
-  //    （`scripts/check-settings-no-prose.mjs` 是它的执行者）。所以那句后果说明现在在
-  //    标题旁那枚「?」里，而不是占一整行。
-  //    ⇒ 三条一起判，缺一条都不算：
-  //      ① 那枚「?」在（不是被删掉）；
-  //      ② 它的文案逐字等于那条后果句（不是被改写成"更客气"的一句）；
-  //      ③ 聚焦就能展开 —— 只挂悬停的话键盘用户拿不到，而这是点下去之前唯一一次说明。
-  const emailConsequence = panel.getByTestId('tip-email-change');
-  await expect(
-    emailConsequence,
-    '后果说明必须有合法载体（标题旁的问号），而不是被删掉',
-  ).toHaveText(COPY.emailChangeIntro);
-  await panel.getByTestId('tip-email-change-trigger').focus();
-  await expect(emailConsequence, '键盘聚焦必须能展开它').toBeVisible();
+  await expect(panel.getByTestId('profile-email')).toHaveText(CURRENT_EMAIL);
+  await expect(page.getByTestId('profile-nickname-input')).toHaveCount(0);
+  const name = page.getByTestId('profile-nickname-edit');
+  await name.press('Enter');
+  await page.getByTestId('profile-nickname-input').fill('未保存');
+  await page.keyboard.press('Escape');
+  await expect(name).toBeFocused();
+  await expect(name).not.toContainText('未保存');
+  await expect(panel.getByTestId('email-change-form')).toHaveCount(0);
+  await panel.getByTestId('profile-email-edit').press('Space');
+  await expect(panel.getByTestId('email-change-new')).toBeFocused();
+  const condition = panel.getByTestId('email-change-condition');
+  await expect(condition).toHaveText(COPY.emailChangeIntro);
+  await expect(condition).toBeVisible();
 
   await shot(page, panel, '01-before-request');
   await expect(page.getByTestId('email-change-form')).toBeVisible();
@@ -394,8 +400,12 @@ test('换绑邮箱：后果写在点之前、发起后状态区说"还等哪一�
     '换绑的确认只能由收件人点开邮件完成，界面里不许有这条',
   ).toEqual([]);
 
+  await expect(panel.getByTestId('profile-email')).toHaveText(CURRENT_EMAIL);
   await page.getByTestId('email-change-cancel').click();
-  await expect(page.getByTestId('email-change-form')).toBeVisible();
+  await expect(panel.getByTestId('email-change-pending')).toHaveCount(0);
+  await expect(panel.getByTestId('email-change-form')).toHaveCount(0);
+  await panel.getByTestId('profile-email-edit').click();
+  await expect(panel.getByTestId('email-change-new')).toHaveValue('');
   await shot(page, panel, '03-after-cancel');
   expect(fx.change, '取消必须真的打到那条路由上').toBeNull();
 
@@ -430,6 +440,8 @@ test('登录设备：列两行、只一行是"这台"、退出另一台后它消
 
   const panel = page.getByTestId('sessions-panel');
   await expect(panel.getByText(COPY.sessionsTitle)).toBeVisible();
+  await expect(panel.getByTestId('sessions-logout-all')).toHaveCount(0);
+  await panel.getByTestId('sessions-edit').click();
   await expect(page.getByTestId(`session-row-${CURRENT_SESSION_ID}`)).toBeVisible();
   await expect(page.getByTestId(`session-row-${OTHER_SESSION_ID}`)).toBeVisible();
   await shot(page, panel, '05-sessions-two-rows');
@@ -501,25 +513,18 @@ test('🔴 改登录密码：后果句在点之前、成功后那句、两个框
   await boot(page, fx);
   await selectSettingsSection(page, 'account');
 
+  await page.getByTestId('sessions-edit').click();
+  await expect(page.getByTestId(`session-row-${CURRENT_SESSION_ID}`)).toBeVisible();
+  await expect(page.getByTestId('password-current')).toHaveCount(0);
+  await page.getByTestId('password-edit').click();
   const panel = page.getByTestId('password-panel');
   // 截图先落盘（§6.2 规定一第 1 条：失败时也要有图）。
   await shot(page, panel, '08-password-before-submit');
 
-  // 🔴 标题按**那个 h2 容器**判，不用 `getByRole('heading', {exact})`：
-  // 2026-10-24 起标题里嵌了一枚「?」按钮（禁令要求说明进气泡），标题的可及名字因此
-  // 从"登录密码"变成"登录密码 + 那枚按钮的名字"，精确匹配会抓空 —— 而抓空的原因
-  // 与"标题没了"长得一样。用容器 + `toContainText` 把这两件事分开。
-  await expect(panel.locator('h2.ht-settings__title')).toContainText(COPY.passwordTitle);
-
-  // 🔴 后果句的判据同换绑那条：载体是按钮旁的「?」（`tip-password-consequence`），
-  // 所以判"文案逐字在 + 聚焦能展开"，而不是"占一整行"。这条句子是让人决定要不要点的东西，
-  // 只断言"点了以后出现什么"抓不到"少了一整段后果说明"。
+  await expect(page.getByTestId('password-edit')).toContainText(COPY.passwordTitle);
   const consequence = panel.getByTestId('tip-password-consequence');
-  await expect(consequence, '后果句必须有合法载体，而不是被删掉').toHaveText(
-    COPY.passwordOtherDevices,
-  );
-  await panel.getByTestId('tip-password-consequence-trigger').focus();
-  await expect(consequence, '键盘聚焦必须能展开它').toBeVisible();
+  await expect(consequence).toHaveText(COPY.passwordOtherDevices);
+  await expect(consequence).toBeVisible();
 
   await page.getByTestId('password-current').fill(OLD_PASSWORD);
   await page.getByTestId('password-new').fill(NEW_PASSWORD);
@@ -564,7 +569,7 @@ test('🔴 当前密码打错：不许冒一句"已修改"，焦点落回当前�
   const fx = newFixture();
   await boot(page, fx);
   await selectSettingsSection(page, 'account');
-
+  await page.getByTestId('password-edit').click();
   await page.getByTestId('password-current').fill('not-the-current-one');
   await page.getByTestId('password-new').fill(NEW_PASSWORD);
   await page.getByTestId('password-submit').click();
@@ -596,7 +601,7 @@ test('🔴 反证：改密那条路由 500 时不许画成"已修改"（读失�
     await json(route, { error: 'boom' }, 500);
   });
   await selectSettingsSection(page, 'account');
-
+  await page.getByTestId('password-edit').click();
   await page.getByTestId('password-current').fill(OLD_PASSWORD);
   await page.getByTestId('password-new').fill(NEW_PASSWORD);
   await page.getByTestId('password-submit').click();
@@ -711,6 +716,7 @@ test('四象限看图腿：迁进共享契约的三格在亮/暗 × 1440/375 下
       const tag = `${theme}-${width}`;
       const idx = SHOT_INDEX[theme][width];
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
+      await expect(page.getByTestId(width === 375 ? 'compact-rail-more' : 'account-menu-avatar')).toBeVisible();
       await openSettingsSheet(page);
       await waitForOverlaySettled(page, 'settings-sheet');
       await selectSettingsSection(page, 'profile');
@@ -746,6 +752,7 @@ test('四象限看图腿：迁进共享契约的三格在亮/暗 × 1440/375 下
       await selectSettingsSection(page, 'account');
       const sessions = page.getByTestId('sessions-panel');
       await expect(sessions).toBeVisible();
+      await sessions.getByTestId('sessions-edit').click();
       await shot(page, sessions, `${idx + 1}-sessions-${tag}`);
 
       /*
@@ -757,6 +764,7 @@ test('四象限看图腿：迁进共享契约的三格在亮/暗 × 1440/375 下
         · 换绑邮箱那一格输入框与「发起更换」按钮**不许互相压住**（现量 1440 与 375 都是间隔 8px；
           placeholder 被输入框自己截断是正常的，压住才是事故）。
       */
+      await page.getByTestId('account-closure-edit').click();
       const ack = await page.evaluate(() => {
         const box = document.querySelector<HTMLInputElement>('#close-account-ack');
         if (box === null) return null;
@@ -785,14 +793,17 @@ test('四象限看图腿：迁进共享契约的三格在亮/暗 × 1440/375 下
       expect(ack!.gap, `${tag} 确认复选框与它那句话之间找不到文字`).not.toBeNull();
       expect(ack!.gap!, `${tag} 确认复选框与它的标签隔了 ${ack!.gap}px（>16 就是不挨着）`).toBeLessThanOrEqual(16);
 
+      await page.getByTestId('profile-email-edit').click();
       const fieldOverlap = await page.evaluate(() => {
         const input = document.querySelector<HTMLElement>('[data-testid="email-change-new"]');
         const button = document.querySelector<HTMLElement>('[data-testid="email-change-submit"]');
         if (input === null || button === null) return null;
-        return Math.round(input.getBoundingClientRect().right - button.getBoundingClientRect().left);
+        const a = input.getBoundingClientRect();
+        const b = button.getBoundingClientRect();
+        return Math.round(Math.min(a.right - b.left, a.bottom - b.top));
       });
       expect(fieldOverlap, `${tag} 换绑邮箱的输入框压到了「发起更换」按钮`).not.toBeNull();
-      expect(fieldOverlap, `${tag} 输入框右缘越过按钮左缘 ${fieldOverlap}px`).toBeLessThanOrEqual(0);
+      expect(fieldOverlap, `${tag} 输入框与按钮重叠 ${fieldOverlap}px`).toBeLessThanOrEqual(0);
 
       /*
         🔴 用 `.check()` 而不是只读几何：`e2e/selfhost-stack/selfhost-web.spec.ts:540` 走真入口注销时
