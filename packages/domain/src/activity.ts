@@ -232,7 +232,11 @@ export const findCampaign = (id: string): CampaignDefinition | null =>
  * —— 老客户端遇到服务端新加的事件是正常情况（这与 op-log 里
  * "未知实体应被优雅跳过"是同一条纪律）。
  */
-export const NOTIFICATION_KINDS = ['referral-activated', 'subscription-changed'] as const;
+export const NOTIFICATION_KINDS = [
+  'referral-activated',
+  'subscription-changed',
+  'announcement-published',
+] as const;
 
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -315,7 +319,35 @@ export interface SubscriptionChangedPayload {
   readonly periodEnd: number | null;
 }
 
-export type NotificationPayload = ReferralActivatedPayload | SubscriptionChangedPayload;
+/**
+ * `announcement-published` 的载荷：只记**哪一条公告**，不存任务标题或公告正文。
+ * 用户看到的永远是固定模板，文案仍住在 `packages/i18n`。
+ */
+export interface AnnouncementPublishedPayload {
+  readonly announcementId: number;
+}
+
+export type NotificationPayload =
+  | ReferralActivatedPayload
+  | SubscriptionChangedPayload
+  | AnnouncementPublishedPayload;
+
+export const parseAnnouncementPublishedPayload = (
+  payload: unknown,
+): AnnouncementPublishedPayload | null => {
+  if (typeof payload !== 'object' || payload === null || Array.isArray(payload)) {
+    return null;
+  }
+  const announcementId = (payload as Record<string, unknown>).announcementId;
+  if (
+    typeof announcementId !== 'number' ||
+    !Number.isSafeInteger(announcementId) ||
+    announcementId <= 0
+  ) {
+    return null;
+  }
+  return { announcementId };
+};
 
 function parseSubscriptionChange(value: unknown): SubscriptionChangedPayload | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
@@ -345,6 +377,9 @@ export const parseNotificationPayload = (
   if (kind === 'referral-activated') {
     return parseReferralActivatedPayload(payload);
   }
+  if (kind === 'announcement-published') {
+    return parseAnnouncementPublishedPayload(payload);
+  }
   return null;
 };
 
@@ -359,6 +394,13 @@ export function selectAnnouncementBanner<T extends { id: number; level: 'info' |
 export const NOTIFICATION_REFRESH_MS = 60_000;
 
 export function notificationCopy(payload: NotificationPayload, platform: 'web' | 'mobile') {
+  if ('announcementId' in payload) {
+    return {
+      title: `${platform}.inbox.notification.announcement.title` as const,
+      body: `${platform}.inbox.notification.announcement.body` as const,
+      vars: {} as Record<string, string | number>,
+    };
+  }
   if ('displayName' in payload) {
     const title = `${platform}.inbox.notification.referral.title` as const;
     const { displayName, days } = payload;

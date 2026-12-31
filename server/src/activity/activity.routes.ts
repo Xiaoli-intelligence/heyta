@@ -26,6 +26,7 @@ import { z } from 'zod';
 import { CAMPAIGN_CATALOG, type CampaignId, type CampaignKind } from '@heyta/domain';
 
 import { Logger } from '../logger';
+import { prisma } from '../db';
 import { authenticate, getAuthUser } from '../middleware';
 import { getActivitySummary, type ActivitySummary } from './invite';
 import {
@@ -63,6 +64,51 @@ interface CampaignRow {
   readonly kind: CampaignKind;
   readonly invite?: ActivitySummary;
 }
+
+/**
+ * 运营后台创建的活动（独立于固定邀请活动）。
+ *
+ * 只暴露用户端展示需要的字段；状态/有效期由服务端筛选，客户端不据此判断。
+ * 这里刻意不叫 `discount` 的“已享”语义 —— 它只是活动说明，不是用户权益事实。
+ */
+interface PromotionRow {
+  readonly id: number;
+  readonly name: string;
+  readonly type: string;
+  readonly discount: string | null;
+  readonly startAt: number | null;
+  readonly endAt: number | null;
+}
+
+interface CampaignRecord {
+  readonly id: number;
+  readonly name: string;
+  readonly type: string;
+  readonly status: string;
+  readonly discount: string | null;
+  readonly startAt: bigint | number | null;
+  readonly endAt: bigint | number | null;
+}
+
+const PROMOTION_LIST_LIMIT = 50;
+
+const toEpochMillis = (value: bigint | number | null): number | null =>
+  value === null ? null : Number(value);
+
+/**
+ * 有效期边界：起止时间都包含端点；未设置的一端视为不设限。
+ * 停用（draft / ended）或时间不在区间内的一律不进入用户端列表。
+ * 即使数据库查询已经过滤，这里仍再判一次 —— 共享内存/假数据源或未来
+ * 查询条件漂移时，不能把草稿/过期活动漏给用户。
+ */
+const isPromotionVisibleAt = (campaign: CampaignRecord, now: number): boolean => {
+  if (campaign.status !== 'active') return false;
+  const startAt = toEpochMillis(campaign.startAt);
+  const endAt = toEpochMillis(campaign.endAt);
+  if (startAt !== null && startAt > now) return false;
+  if (endAt !== null && endAt < now) return false;
+  return true;
+};
 
 export async function activityRoutes(fastify: FastifyInstance): Promise<void> {
   // 通知列表
@@ -155,7 +201,37 @@ export async function activityRoutes(fastify: FastifyInstance): Promise<void> {
           // 在类型检查期就会红 —— 这里不需要 default。
         }
 
-        return reply.send({ campaigns });
+        // 运营活动采用独立列表 + 独立失败域：即使活动表读取异常，
+        // 固定的邀请活动与进度也必须照常可用。
+        let promotions: PromotionRow[] = [];
+        try {
+          const rows = (await prisma.campaign.findMany({
+            where: {
+              status: 'active',
+              AND: [
+                { OR: [{ startAt: null }, { startAt: { lte: BigInt(now) } }] },
+                { OR: [{ endAt: null }, { endAt: { gte: BigInt(now) } }] },
+              ],
+            },
+            orderBy: { id: 'desc' },
+            take: PROMOTION_LIST_LIMIT,
+          })) as readonly CampaignRecord[];
+          promotions = rows
+            .filter((campaign) => isPromotionVisibleAt(campaign, now))
+            .map((campaign) => ({
+              id: campaign.id,
+              name: campaign.name,
+              type: campaign.type,
+              discount: campaign.discount ?? null,
+              startAt: toEpochMillis(campaign.startAt),
+              endAt: toEpochMillis(campaign.endAt),
+            }));
+        } catch (err) {
+          const errMsg = err instanceof Error ? err.message : 'Unknown error';
+          Logger.error(`Activity promotions error: ${errMsg}`);
+        }
+
+        return reply.send({ campaigns, promotions });
       } catch (err) {
         const errMsg = err instanceof Error ? err.message : 'Unknown error';
         Logger.error(`Activity list error: ${errMsg}`);

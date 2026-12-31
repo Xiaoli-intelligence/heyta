@@ -209,3 +209,7 @@ Cookie、CSRF、回调交付和旧身份入口封闭独立实现；官方模式�
 ## Agent 工具判断
 
 本地扩展 `src/ai/agent-tools.routes.ts` 使用 `src/ai/product-kit/agent.ts`。该文件来自内部 product-kit 的 `src/agent.ts`，由公共库的副本检查维护。目录与执行共用授权判断，生产目录继续限定只读工具。
+
+## 2026-12-31 · 运营后台与同步质量
+
+本仓扩展管理员导出快照、账号站内通知、反馈、留存与活动目录。计价使用本仓的 [v1 自动折扣](src/billing/auto-discount.ts)。数据边界见 [ADR-0097](../docs/adr/0097-admin-delivery-and-sync-quality.md)。新增迁移只扩展可空快照字段。

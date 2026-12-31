@@ -100,6 +100,29 @@ export {
 export type { AmountBreakdown, Currency, DiscountBenefit } from './money';
 
 export {
+  AUTO_DISCOUNT_CONDITIONS,
+  AUTO_DISCOUNT_CONDITION_PREFIX,
+  AUTO_DISCOUNT_OFF_PATTERN,
+  decodeAutoDiscountRows,
+  encodeAutoDiscountCondition,
+  isAutoDiscountCondition,
+  matchesAutoDiscountCondition,
+  parseAutoDiscountOffPercent,
+  parseStoredAutoDiscountFields,
+  selectAutoDiscount,
+} from './auto-discount';
+export type {
+  AutoDiscountCondition,
+  AutoDiscountMatchContext,
+  AutoDiscountRuleDefinition,
+  AutoDiscountSelection,
+  InvalidAutoDiscountRow,
+  ParsedAutoDiscountFields,
+  StoredAutoDiscountFields,
+  StoredAutoDiscountRow,
+} from './auto-discount';
+
+export {
   DEFAULT_PRICE_BOOK,
   InvalidPriceBookError,
   PriceBookOverlapError,
@@ -167,8 +190,10 @@ export {
   failOrder,
   loadCouponUsage,
   loadCoupons,
+  loadAutoDiscountRules,
   loadPriceOverrides,
   loadPricingAudit,
+  loadUserHasPaidOrder,
   publishPriceVersion,
   reverseOrderOnRefund,
   serializeRejections,

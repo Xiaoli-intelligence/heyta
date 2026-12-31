@@ -44,6 +44,7 @@ import {
   markNotificationsRead,
   type AccountNotificationItem,
   type CampaignItem,
+  type PromotionItem,
   type InboxUnavailableCause,
 } from '@heyta/app-host';
 
@@ -117,6 +118,7 @@ export function NotificationsScreen({
   const [loadingNotifications, setLoadingNotifications] = useState(false);
 
   // `null` = 还没拉过（惰性建码语义：没打开过活动 tab 就不该有请求）。
+  const [promotions, setPromotions] = useState<readonly PromotionItem[]>([]);
   const [campaigns, setCampaigns] = useState<readonly CampaignItem[] | null>(null);
   const [activityState, setActivityState] = useState<LoadState>(null);
   const [loadingActivity, setLoadingActivity] = useState(false);
@@ -169,6 +171,7 @@ export function NotificationsScreen({
     [baseUrl, getToken, onUnreadCountChange, config],
   );
 
+  const activityRequest = useRef(0);
   const loadActivity = useCallback(async (): Promise<void> => {
     if (baseUrl === '') {
       setActivityState('unconfigured');
@@ -176,9 +179,13 @@ export function NotificationsScreen({
     }
     if (!privacyConsent.networkAllowed()) return;
     setLoadingActivity(true);
+    const revision = ++activityRequest.current;
     const reading = await fetchActivityFeed({ baseUrl, getToken });
+    if (revision !== activityRequest.current || !privacyConsent.networkAllowed() ||
+        readSyncConfig()?.token !== config?.token || readSyncConfig()?.serverUrl !== baseUrl) return;
     if (reading.kind === 'ready') {
       setCampaigns(reading.campaigns);
+      setPromotions(reading.promotions);
       setActivityState('ready');
     } else if (reading.kind === 'unconfigured') {
       setActivityState('unconfigured');
@@ -186,7 +193,7 @@ export function NotificationsScreen({
       setActivityState('unavailable');
     }
     setLoadingActivity(false);
-  }, [baseUrl, getToken]);
+  }, [baseUrl, getToken, config]);
 
   useEffect(() => {
     if (tab !== 'notifications') return;
@@ -214,8 +221,9 @@ export function NotificationsScreen({
   }, [tab, baseUrl, getToken, loadNotifications]);
 
   useEffect(() => {
-    if (tab === 'activity' && campaigns === null) void loadActivity();
-  }, [tab, campaigns, loadActivity]);
+    if (tab === 'activity') void loadActivity();
+    return () => { activityRequest.current++; };
+  }, [tab, loadActivity]);
 
   // 动态是"投递那一刻写进本机内存"的，不是本屏拉来的：订阅它，投一条画一条。
   useEffect(
@@ -341,11 +349,20 @@ export function NotificationsScreen({
         </Text>
       );
     }
+    const offers = promotions.map(promotion => (
+      <Card key={promotion.id}>
+        <Text variant="row-title" tone="default">{promotion.name}</Text>
+        {promotion.discount ? <Text variant="row-meta" tone="muted">{promotion.discount}</Text> : null}
+      </Card>
+    ));
+    if (invite === undefined && offers.length) return <Stack>{offers}</Stack>;
     if (invite === undefined) {
       return <EmptyState title={t('mobile.inbox.activity.empty')} testID="inbox-activity-empty" />;
     }
     const remaining = Math.max(0, invite.windowCap - invite.windowInvited);
     return (
+      <Stack>
+      {offers}
       <Card>
         <Text variant="row-title" tone="default">
           {t('mobile.inbox.invite.title')}
@@ -449,6 +466,7 @@ export function NotificationsScreen({
           </Stack>
         ) : null}
       </Card>
+      </Stack>
     );
   };
 

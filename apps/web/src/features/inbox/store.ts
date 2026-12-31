@@ -40,6 +40,7 @@ import {
   type AccountNotificationItem,
   type CampaignItem,
   type InboxUnavailableCause,
+  type PromotionItem,
 } from '@heyta/app-host';
 
 import { useSyncStore } from '../sync/store.js';
@@ -57,6 +58,8 @@ export interface InboxStoreState {
   notificationsCause?: InboxUnavailableCause;
   /** 活动目录。 */
   campaigns: readonly CampaignItem[];
+  /** 运营活动（独立于固定邀请活动；只读展示，不代表已享折扣）。 */
+  promotions: readonly PromotionItem[];
   activityState: LoadState | null;
   activityCause?: InboxUnavailableCause;
   /** 正在加载通知 / 活动（分别标，界面各自显示骨架）。 */
@@ -93,6 +96,7 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
   unreadCount: 0,
   notificationsState: null,
   campaigns: [],
+  promotions: [],
   activityState: null,
   loadingNotifications: false,
   loadingActivity: false,
@@ -130,6 +134,7 @@ export const useInboxStore = create<InboxStoreState>((set) => ({
     if (reading.kind === 'ready') {
       set({
         campaigns: reading.campaigns,
+        promotions: reading.promotions,
         activityState: 'ready',
         activityCause: undefined,
         loadingActivity: false,
@@ -186,6 +191,7 @@ function resetInbox(): void {
     notificationsState: null,
     notificationsCause: undefined,
     campaigns: [],
+    promotions: [],
     activityState: null,
     activityCause: undefined,
     loadingNotifications: false,

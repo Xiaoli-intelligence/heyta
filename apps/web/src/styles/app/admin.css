@@ -884,6 +884,100 @@
   gap: var(--ht-space-2);
 }
 
+/* ── 反馈列表：窄屏改为逐条分行，避免列宽不足把表头挤成竖排并遮住回复操作 ── */
+.hta-feedback__label {
+  display: none;
+}
+
+.hta-feedback__cell,
+.hta-feedback__value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.hta-feedback__times {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ht-space-1);
+}
+
+.hta-feedback__updated {
+  color: var(--ht-color-foreground-muted);
+  font-size: var(--ht-font-size-xs);
+}
+
+[data-testid="admin-feedback"] .hta-table__cell:is(:nth-child(3),:nth-child(4),:nth-child(6)) {
+  white-space: nowrap;
+  min-inline-size: var(--ht-space-16);
+}
+@media (max-width: 64rem) {
+  [data-testid="admin-feedback"] .hta-table-wrap {
+    max-block-size: none;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+  }
+
+  [data-testid="admin-feedback"] .hta-table {
+    display: block;
+    inline-size: 100%;
+  }
+
+  [data-testid="admin-feedback"] .hta-table__head {
+    display: none;
+  }
+
+  [data-testid="admin-feedback"] .hta-table tbody {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ht-space-3);
+  }
+
+  [data-testid="admin-feedback"] .hta-table__row {
+    display: flex;
+    flex-direction: column;
+    padding: var(--ht-space-4);
+    border: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
+    border-radius: var(--ht-radius-lg);
+    background: var(--ht-color-surface);
+  }
+
+  [data-testid="admin-feedback"] .hta-table__cell {
+    display: block;
+    padding: var(--ht-space-2) 0;
+    border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border-subtle);
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-testid="admin-feedback"] .hta-table__cell:last-child {
+    border-block-end: 0;
+  }
+
+  [data-testid="admin-feedback"] .hta-feedback__cell {
+    display: grid;
+    grid-template-columns: minmax(15%, max-content) 1fr;
+    gap: var(--ht-space-3);
+  }
+  [data-testid="admin-feedback"] .hta-feedback__label {
+    display: block;
+    margin-block-end: var(--ht-space-1);
+    color: var(--ht-color-foreground-muted);
+    font-size: var(--ht-font-size-xs);
+    font-weight: var(--ht-font-weight-medium);
+  }
+
+  [data-testid="admin-feedback"] .ht-settings__admin-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  [data-testid="admin-feedback"] .ht-settings__admin-actions .ht-input {
+    inline-size: 100%;
+  }
+}
+
 .ht-settings__admin-inline {
   display: flex;
   align-items: center;
@@ -1552,4 +1646,32 @@
 .hta-kv.hta-consent {
   grid-template-columns: minmax(0, 1fr);
   overflow-wrap: anywhere;
+}
+
+@media (max-width: 64rem) {
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) .hta-table-wrap {
+    max-block-size: none;
+  }
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) .hta-table__head {
+    display: none;
+  }
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) .hta-table__row {
+    display: block;
+    padding: var(--ht-space-3);
+    border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border);
+  }
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) td.hta-table__cell {
+    display: grid;
+    grid-template-columns: minmax(22%, max-content) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ht-space-3);
+    padding: var(--ht-space-1);
+    border: 0;
+    overflow-wrap: anywhere;
+    justify-items: start;
+  }
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) td.hta-table__cell::before {
+    content: attr(data-label);
+    color: var(--ht-color-foreground-muted);
+  }
 }

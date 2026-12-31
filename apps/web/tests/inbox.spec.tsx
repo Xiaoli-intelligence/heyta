@@ -84,6 +84,16 @@ const ACTIVITY_BODY = {
       },
     },
   ],
+  promotions: [
+    {
+      id: 7,
+      name: '新年满减',
+      type: 'fullReduction',
+      discount: '满100减10',
+      startAt: Date.UTC(2026, 11, 20),
+      endAt: Date.UTC(2027, 0, 10),
+    },
+  ],
 };
 
 interface Call {
@@ -472,6 +482,49 @@ describe('活动 Tab', () => {
     await click('inbox-tab-activity');
     expect(testId('inbox-activity-empty')).not.toBeNull();
   });
+
+  it('展示后台 active 活动，且不冒充用户已享折扣', async () => {
+    installFetch();
+    await renderBell();
+    await click('inbox-trigger');
+    await click('inbox-tab-activity');
+
+    // 固定邀请活动仍在。
+    expect(testId('inbox-invite-code')?.textContent).toBe('ABCD2345');
+    const promotion = testId('inbox-promotion-7');
+    expect(promotion).not.toBeNull();
+    expect(promotion!.textContent).toContain('新年满减');
+    expect(promotion!.textContent).toContain('满100减10');
+    expect(promotion!.textContent).not.toContain('已享');
+    expect(promotion!.textContent).not.toContain('已领取');
+  });
+
+  it('只有 promotions 时也展示，不被误判为空', async () => {
+    installFetch({
+      activity: {
+        status: 200,
+        body: {
+          campaigns: [],
+          promotions: [
+            {
+              id: 9,
+              name: '首单优惠',
+              type: 'firstOrder',
+              discount: '首单立减 20',
+              startAt: null,
+              endAt: null,
+            },
+          ],
+        },
+      },
+    });
+    await renderBell();
+    await click('inbox-trigger');
+    await click('inbox-tab-activity');
+
+    expect(testId('inbox-activity-empty')).toBeNull();
+    expect(testId('inbox-promotion-9')?.textContent).toContain('首单立减 20');
+  });
 });
 
 describe('关闭方式', () => {
@@ -542,6 +595,8 @@ describe('词条', () => {
     'web.inbox.activity.invite.status.pending',
     'web.inbox.activity.invite.unknownName',
     'web.inbox.activity.invite.empty',
+    'web.inbox.activity.promotion.body',
+    'web.inbox.activity.promotion.discount',
   ] as const satisfies readonly MessageKey[];
 
   it('每一条都在英文表里有真正的英文翻译（不是回落到中文）', () => {
@@ -561,6 +616,7 @@ describe('词条', () => {
       ['web.inbox.activity.invite.body', '{days}'],
       ['web.inbox.activity.invite.stats', '{invited} {activated} {days}'],
       ['web.inbox.activity.invite.remaining', '{remaining}'],
+      ['web.inbox.activity.promotion.discount', '{discount}'],
       ['web.inbox.badge.aria', '{count}'],
     ] as const) {
       for (const locale of ['zh-CN', 'en'] as const) {
@@ -571,6 +627,7 @@ describe('词条', () => {
           invited: 3,
           activated: 2,
           remaining: 7,
+          discount: '满100减10',
         });
         expect(rendered, `${locale}/${key}`).not.toContain('{');
         expect(rendered.length, `${locale}/${key}`).toBeGreaterThan(0);

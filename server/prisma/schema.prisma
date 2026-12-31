@@ -2216,6 +2216,7 @@ model ExportTask {
   id        Int     @id @default(autoincrement())
   kind      String
   scope     String?
+  snapshotCsv String? @map("snapshot_csv")
   status    String  @default("pending")
   createdAt BigInt  @default(0) @map("created_at")
 

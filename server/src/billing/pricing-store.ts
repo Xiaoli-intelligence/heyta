@@ -39,6 +39,12 @@ import {
   type PriceBookEntry,
 } from './price-book';
 import type { OrderQuote, RejectedCoupon } from './quote';
+import {
+  decodeAutoDiscountRows,
+  type AutoDiscountRuleDefinition,
+  type InvalidAutoDiscountRow,
+  type StoredAutoDiscountRow,
+} from './auto-discount';
 
 // ---------------------------------------------------------------------------
 // 端口
@@ -556,15 +562,12 @@ export const loadCouponUsage = async (
   sql: SqlExecutor,
   couponIds: readonly string[],
   userId: number,
+  paidBefore?: boolean,
 ): Promise<Record<string, CouponUsage>> => {
   const out: Record<string, CouponUsage> = {};
   if (couponIds.length === 0) return out;
 
-  const paid = await sql.query<{ n: unknown }>(
-    `SELECT count(*)::int AS n FROM checkout_orders WHERE user_id = $1 AND status = 'paid'`,
-    [userId],
-  );
-  const userHasPaidOrder = Number(paid[0]?.n ?? 0) > 0;
+  const userHasPaidOrder = paidBefore ?? await loadUserHasPaidOrder(sql, userId);
 
   for (const couponId of couponIds) {
     const total = await sql.query<{ n: unknown }>(
@@ -584,6 +587,43 @@ export const loadCouponUsage = async (
     };
   }
   return out;
+};
+
+/** 用户是否已有已支付订单（`first_purchase` 自动折扣与拉新券共用的事实）。 */
+export const loadUserHasPaidOrder = async (
+  sql: SqlExecutor,
+  userId: number,
+): Promise<boolean> => {
+  const paid = await sql.query<{ n: unknown }>(
+    `SELECT count(*)::int AS n FROM checkout_orders WHERE user_id = $1 AND status = 'paid'`,
+    [userId],
+  );
+  return Number(paid[0]?.n ?? 0) > 0;
+};
+
+/**
+ * 读取自动折扣规则。只有带 `v1:` 前缀且字段严格合法的启用规则会返回；
+ * 历史自由文本即使 `active=true` 也只进入 `invalid`，不会被自动启用。
+ */
+export const loadAutoDiscountRules = async (
+  sql: SqlExecutor,
+): Promise<{
+  readonly rules: readonly AutoDiscountRuleDefinition[];
+  readonly invalid: readonly InvalidAutoDiscountRow[];
+}> => {
+  const rows = await sql.query<{
+    id: unknown;
+    condition: unknown;
+    off: unknown;
+    active: unknown;
+  }>(`SELECT id, condition, off, active FROM auto_discounts ORDER BY id`);
+  const normalized: StoredAutoDiscountRow[] = rows.map((row) => ({
+    id: Number(row.id),
+    condition: row.condition,
+    off: row.off,
+    active: row.active,
+  }));
+  return decodeAutoDiscountRows(normalized);
 };
 
 /** 券的定义字段（用于 upsert）。 */

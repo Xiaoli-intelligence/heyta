@@ -42,7 +42,11 @@ import type {
   WebhookVerification,
 } from '../src/billing/types';
 import type { SqlExecutor, SqlRunner } from '../src/billing/pricing-store';
-import { PRICING_SCHEMA_DDL, SUBSCRIPTIONS_FOR_CHECKOUT_STAND_IN_DDL } from './pricing-ddl.helper';
+import {
+  AUTO_DISCOUNT_SCHEMA_DDL,
+  PRICING_SCHEMA_DDL,
+  SUBSCRIPTIONS_FOR_CHECKOUT_STAND_IN_DDL,
+} from './pricing-ddl.helper';
 
 const NOW = 1_800_000_000_000;
 const HOUR = 60 * 60 * 1000;
@@ -165,9 +169,23 @@ const insertCoupon = async (): Promise<void> => {
   );
 };
 
+const insertAutoDiscount = async (
+  condition: string,
+  off: string,
+  active = true,
+): Promise<void> => {
+  await sql.execute(
+    `INSERT INTO auto_discounts (name, condition, off, active, created_at)
+     VALUES ($1, $2, $3, $4, 0)`,
+    ['规则', condition, off, active],
+  );
+};
+
 beforeAll(async () => {
   db = new PGlite();
-  await db.exec(`${PRICING_SCHEMA_DDL}\n${SUBSCRIPTIONS_FOR_CHECKOUT_STAND_IN_DDL}`);
+  await db.exec(
+    `${PRICING_SCHEMA_DDL}\n${SUBSCRIPTIONS_FOR_CHECKOUT_STAND_IN_DDL}\n${AUTO_DISCOUNT_SCHEMA_DDL}`,
+  );
   sql = createPgliteExecutor(db);
 }, 60_000);
 
@@ -177,7 +195,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await db.exec(
-    'DELETE FROM coupon_redemptions; DELETE FROM checkout_orders; DELETE FROM coupons; DELETE FROM price_versions; DELETE FROM pricing_audit_log; DELETE FROM subscriptions; DELETE FROM users;',
+    'DELETE FROM coupon_redemptions; DELETE FROM checkout_orders; DELETE FROM coupons; DELETE FROM price_versions; DELETE FROM pricing_audit_log; DELETE FROM subscriptions; DELETE FROM users; DELETE FROM auto_discounts;',
   );
   await db.exec(
     `INSERT INTO users (id, email) VALUES (${H.USER_ID}, 'buyer@example.com') ON CONFLICT DO NOTHING`,
@@ -401,6 +419,87 @@ describe('收银台 —— 冻结的那一单就是发出去的那一单', () =>
     expect(res.json().amountMinor).toBe(500);
     expect(res.json().rejectedCoupons).toHaveLength(1);
     expect(res.json().rejectedCoupons[0].reason).toBe('unknown_coupon');
+  });
+});
+
+describe('收银台 —— 自动折扣接入报价与订单冻结', () => {
+  it('启用的 v1 规则进入报价并冻结到订单，不伪造券或核销行', async () => {
+    await insertAutoDiscount('v1:all', '20%');
+
+    const res = await post({ priceId: 'hosted-monthly' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().discountMinor).toBe(100);
+    expect(res.json().amountMinor).toBe(400);
+    const row = await orderRow(res.json().outTradeNo as string);
+    expect(row).toMatchObject({
+      original_amount_minor: 500,
+      discount_minor: 100,
+      final_amount_minor: 400,
+      coupon_id: null,
+    });
+    expect(checkoutCalls[0]!.amountMinor).toBe(400);
+    const redemptions = await sql.query<{ n: unknown }>(
+      'SELECT count(*)::int AS n FROM coupon_redemptions',
+    );
+    expect(Number(redemptions[0]?.n)).toBe(0);
+  });
+
+  it('多个自动规则只取最大；旧自由文本规则即使 active 也不会生效', async () => {
+    await insertAutoDiscount('all', '90%', true);
+    await insertAutoDiscount('v1:all', '10%');
+    await insertAutoDiscount('v1:monthly', '20%');
+    await insertAutoDiscount('v1:first_purchase', '30%');
+    await insertAutoDiscount('v1:yearly', '50%');
+
+    const res = await post({ priceId: 'hosted-monthly' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().discountMinor).toBe(150);
+    expect(res.json().amountMinor).toBe(350);
+    const row = await orderRow(res.json().outTradeNo as string);
+    expect(row!.discount_minor).toBe(150);
+    expect(row!.final_amount_minor).toBe(350);
+  });
+
+  it('手工券优先且不叠加：即使自动规则折扣更大，也只按手工券结算', async () => {
+    await insertCoupon();
+    await insertAutoDiscount('v1:all', '50%');
+
+    const res = await post({ priceId: 'hosted-monthly', couponCode: 'LAUNCH' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().discountMinor).toBe(100);
+    expect(res.json().amountMinor).toBe(400);
+    const row = await orderRow(res.json().outTradeNo as string);
+    expect(row!.coupon_id).toBe('launch');
+    expect(row!.discount_minor).toBe(100);
+    expect(row!.final_amount_minor).toBe(400);
+    const redemptions = await sql.query<{ n: unknown }>(
+      'SELECT count(*)::int AS n FROM coupon_redemptions',
+    );
+    expect(Number(redemptions[0]?.n)).toBe(1);
+  });
+
+  it('first_purchase 对已有已支付订单的用户不生效', async () => {
+    await insertAutoDiscount('v1:first_purchase', '30%');
+    await sql.execute(
+      `INSERT INTO checkout_orders
+        (out_trade_no, user_id, provider, price_id, currency, region,
+         original_amount_minor, discount_minor, final_amount_minor,
+         coupon_id, status, quoted_at, expires_at, paid_at, rejected_coupons_json)
+       VALUES ('old-paid', $1, 'wechat', 'hosted-monthly', 'CNY', 'CN',
+               500, 0, 500, NULL, 'paid', 0, 1, 1, '[]')`,
+      [H.USER_ID],
+    );
+
+    const res = await post({ priceId: 'hosted-monthly' });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().discountMinor).toBe(0);
+    expect(res.json().amountMinor).toBe(500);
+    const row = await orderRow(res.json().outTradeNo as string);
+    expect(row!.discount_minor).toBe(0);
   });
 });
 

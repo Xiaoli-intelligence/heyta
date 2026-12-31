@@ -86,6 +86,7 @@ import {
 } from '../entitlement';
 import { HEYTA_DEPLOYED_APP_VERSION } from '../app-version/deployed-app-version.generated';
 import { getAuthUser } from '../middleware';
+import { parseStoredAutoDiscountFields } from '../billing/auto-discount';
 import { Logger } from '../logger';
 import { revokeAllTokens } from '../auth';
 import { revokeAllDeviceSessions } from '../account/access-sessions';
@@ -1235,7 +1236,7 @@ export const adminRoutes = async (
 
   // GET /retention —— 留存队列（只读）
   fastify.get('/retention', async (_req, reply) => {
-    try { const rows = await prisma.retentionCohort.findMany({ orderBy: { id: 'desc' }, take: 200 });
+    try { const rows = await prisma.retentionCohort.findMany({ orderBy: { cohort: 'desc' }, take: 200 });
       return reply.send({ items: rows.map((r) => ({ id: r.id, cohort: r.cohort, d1: r.d1, d7: r.d7, d30: r.d30 })), total: rows.length });
     } catch (err) { const m = err instanceof Error ? err.message : 'Unknown'; Logger.error(`Admin retention error: ${m}`); return reply.status(500).send({ code: 'failed_to_load_retention', message: 'Failed.' }); }
   });
@@ -1250,7 +1251,7 @@ export const adminRoutes = async (
   // GET /auto-discounts —— 自动折扣（只读）
   fastify.get('/auto-discounts', async (_req, reply) => {
     try { const rows = await prisma.autoDiscount.findMany({ orderBy: { id: 'desc' }, take: 200 });
-      return reply.send({ items: rows.map((d) => ({ id: d.id, name: d.name, condition: d.condition, off: d.off, active: d.active })), total: rows.length });
+      return reply.send({ items: rows.map((d) => ({ id: d.id, name: d.name, condition: d.condition, off: d.off, active: d.active && parseStoredAutoDiscountFields(d) !== null })), total: rows.length });
     } catch (err) { const m = err instanceof Error ? err.message : 'Unknown'; Logger.error(`Admin auto-discount error: ${m}`); return reply.status(500).send({ code: 'failed_to_load_auto_discount', message: 'Failed.' }); }
   });
 
@@ -1263,8 +1264,8 @@ export const adminRoutes = async (
 
   // GET /export-tasks —— 导出任务（只读）
   fastify.get('/export-tasks', async (_req, reply) => {
-    try { const rows = await prisma.exportTask.findMany({ orderBy: { id: 'desc' }, take: 200 });
-      return reply.send({ items: rows.map((e) => ({ id: e.id, kind: e.kind, scope: e.scope ?? '—', status: e.status, at: new Date(Number(e.createdAt)).toISOString().slice(0, 16).replace('T', ' ') })), total: rows.length });
+    try { const rows = await prisma.exportTask.findMany({ select: { id:true,kind:true,scope:true,status:true,createdAt:true }, orderBy: { id: 'desc' }, take: 200 });
+      return reply.send({ items: rows.map((e) => ({ id: e.id, kind: e.kind, scope: e.scope ?? '—', status: e.status === 'done' && Number(e.createdAt) <= Date.now() - 86_400_000 ? 'expired' : e.status, at: new Date(Number(e.createdAt)).toISOString().slice(0, 16).replace('T', ' ') })), total: rows.length });
     } catch (err) { const m = err instanceof Error ? err.message : 'Unknown'; Logger.error(`Admin export error: ${m}`); return reply.status(500).send({ code: 'failed_to_load_exports', message: 'Failed.' }); }
   });
 
@@ -1296,14 +1297,21 @@ export const adminRoutes = async (
   fastify.get('/feedback', async (_req, reply) => {
     try {
       const rows = await prisma.feedback.findMany({ orderBy: { id: 'desc' }, take: 200 });
+      const formatAt = (epochMs: bigint): string =>
+        new Date(Number(epochMs)).toISOString().slice(0, 16).replace('T', ' ');
       return reply.send({
         items: rows.map((f) => ({
           id: f.id,
           title: f.title,
+          detail: f.detail,
           kind: f.kind,
           status: f.status,
           user: f.userId !== null ? String(f.userId) : '—',
-          at: new Date(Number(f.createdAt)).toISOString().slice(0, 16).replace('T', ' '),
+          appVersion: f.appVersion,
+          platform: f.platform,
+          replyNote: f.replyNote,
+          at: formatAt(f.createdAt),
+          updatedAt: Number(f.updatedAt) > 0 ? formatAt(f.updatedAt) : null,
         })),
         total: rows.length,
       });

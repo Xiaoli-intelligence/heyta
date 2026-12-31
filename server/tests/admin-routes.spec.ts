@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => ({
   couponRedemption: { count: vi.fn() },
   inviteCode: { count: vi.fn(), findMany: vi.fn() },
   referral: { count: vi.fn(), findMany: vi.fn() },
+  feedback: { findMany: vi.fn() },
 }));
 
 vi.mock('../src/db', () => ({ prisma: mocks }));
@@ -105,6 +106,7 @@ beforeEach(async () => {
   mocks.inviteCode.findMany.mockResolvedValue([]);
   mocks.referral.count.mockResolvedValue(0);
   mocks.referral.findMany.mockResolvedValue([]);
+  mocks.feedback.findMany.mockResolvedValue([]);
   mocks.user.count.mockResolvedValue(0);
   mocks.user.findMany.mockResolvedValue([]);
   mocks.user.findUniqueOrThrow.mockResolvedValue({ id: 1, email: 'a@example.test', tokenVersion: 4 });
@@ -331,6 +333,73 @@ describe('GET /overview', () => {
     // 阳性对照：这条分类器自己必须能红 —— 拿一个已知违规的写法喂它。
     const probe = [...`count({ where: { state: 'settled' } })`.matchAll(/state:\s*'([a-z_]+)'/g)].map((m) => m[1]);
     expect(probe.filter((s) => !REDEMPTION_STATES.includes(s as RedemptionState))).toEqual(['settled']);
+  });
+});
+
+describe('GET /feedback —— 反馈列表投影', () => {
+  it('回传实际详情、版号、平台、历史回复与更新时间（非占位）', async () => {
+    setAdmin(true);
+    mocks.feedback.findMany.mockResolvedValue([
+      {
+        id: 77,
+        userId: 7,
+        title: '同步偶现延迟',
+        detail: '切换到后台后再回来需要 3 秒才刷新',
+        kind: 'bug',
+        status: 'closed',
+        appVersion: '1.4.2',
+        platform: 'web',
+        replyNote: '已定位轮询间隔',
+        createdAt: BigInt(Date.UTC(2026, 9, 18, 8, 30)),
+        updatedAt: BigInt(Date.UTC(2026, 9, 19, 2, 5)),
+      },
+    ]);
+
+    const res = await app.inject({ method: 'GET', url: '/api/admin/feedback', headers: AUTH });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().items[0]).toEqual({
+      id: 77,
+      title: '同步偶现延迟',
+      detail: '切换到后台后再回来需要 3 秒才刷新',
+      kind: 'bug',
+      status: 'closed',
+      user: '7',
+      appVersion: '1.4.2',
+      platform: 'web',
+      replyNote: '已定位轮询间隔',
+      at: '2026-10-18 08:30',
+      updatedAt: '2026-10-19 02:05',
+    });
+  });
+
+  it('存量行的空详情/版本/平台/回复与未更新时间为空，不编造占位', async () => {
+    setAdmin(true);
+    mocks.feedback.findMany.mockResolvedValue([
+      {
+        id: 1,
+        userId: null,
+        title: '旧反馈',
+        detail: null,
+        kind: 'other',
+        status: 'open',
+        appVersion: null,
+        platform: null,
+        replyNote: null,
+        createdAt: BigInt(Date.UTC(2026, 9, 18, 8, 30)),
+        updatedAt: 0n,
+      },
+    ]);
+
+    const res = await app.inject({ method: 'GET', url: '/api/admin/feedback', headers: AUTH });
+    const item = res.json().items[0];
+
+    expect(item.detail).toBeNull();
+    expect(item.appVersion).toBeNull();
+    expect(item.platform).toBeNull();
+    expect(item.replyNote).toBeNull();
+    expect(item.updatedAt).toBeNull();
+    expect(item.user).toBe('—');
   });
 });
 

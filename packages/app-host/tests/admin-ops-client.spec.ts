@@ -24,6 +24,7 @@ import {
   adminUpdateExperiment,
   adminUpdateFeedback,
   fetchAdminAnomalies,
+  fetchAdminFeedback,
   fetchAdminAuditActions,
   fetchAdminChannelRevenue,
   fetchAdminExportCsv,
@@ -81,12 +82,12 @@ describe('新增运维与运营端点：未登录 / 未配置短路（绝不发�
         adminUpdateCampaign(options, 1, { status: 'active' }),
         adminCreateAutoDiscount(options, { name: 'VIP', condition: 'yearly', off: '20%' }),
         adminUpdateAutoDiscount(options, 1, { active: false }),
-        adminCreatePushTask(options, { title: 'Hello' }),
+        adminCreatePushTask(options, { title: 'announcement:2', target: 'user:12' }),
         adminSendPushTask(options, 1),
         adminDecideModeration(options, 1, { status: 'approved' }),
         adminCreateExperiment(options, { name: 'Exp', hypothesis: 'H' }),
         adminUpdateExperiment(options, 1, { status: 'paused' }),
-        adminCreateExportTask(options, { kind: 'users' }),
+        adminCreateExportTask(options, { kind: 'users', scope: 'all' }),
         fetchAdminExportCsv(options, 1),
       ]);
 
@@ -114,12 +115,12 @@ describe('新增运维与运营端点：未登录 / 未配置短路（绝不发�
         adminUpdateCampaign(options, 1, { status: 'ended' }),
         adminCreateAutoDiscount(options, { name: 'VIP', condition: 'yearly', off: '20%' }),
         adminUpdateAutoDiscount(options, 1, { active: true }),
-        adminCreatePushTask(options, { title: 'Hello' }),
+        adminCreatePushTask(options, { title: 'announcement:2', target: 'user:12' }),
         adminSendPushTask(options, 1),
         adminDecideModeration(options, 1, { status: 'rejected', reason: 'spam' }),
         adminCreateExperiment(options, { name: 'Exp', hypothesis: 'H' }),
         adminUpdateExperiment(options, 1, { status: 'completed', lift: '+4%' }),
-        adminCreateExportTask(options, { kind: 'audit' }),
+        adminCreateExportTask(options, { kind: 'audit', scope: 'user:5' }),
         fetchAdminExportCsv(options, 1),
       ]);
 
@@ -208,6 +209,35 @@ describe('只读分析与审计端点请求形状', () => {
     expect(res).toEqual({ ok: true, data: payload });
   });
 
+  it('fetchAdminFeedback -> GET /api/admin/feedback 保留详情/版号/回复/更新时间映射', async () => {
+    const payload = {
+      items: [
+        {
+          id: 77,
+          title: '同步偶现延迟',
+          detail: '切换到后台后再回来需要 3 秒才刷新',
+          user: '7',
+          kind: 'bug',
+          status: 'closed',
+          platform: 'web',
+          appVersion: '1.4.2',
+          replyNote: '已定位轮询间隔',
+          at: '2026-10-18 08:30',
+          updatedAt: '2026-10-19 02:05',
+        },
+      ],
+      total: 1,
+    };
+    const fetchImpl = stubJsonResponse(200, payload);
+
+    const res = await fetchAdminFeedback(withFetch(fetchImpl));
+
+    const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe(`${BASE}${ADMIN_API_PREFIX}/feedback`);
+    expect(init.method).toBe('GET');
+    expect(res).toEqual({ ok: true, data: payload });
+  });
+
   it('fetchAdminChannelRevenue -> GET /api/admin/channel-revenue', async () => {
     const payload = {
       items: [{ id: 'paddle:US:USD', provider: 'paddle', region: 'US', currency: 'USD', orders: 5, revenueMinor: 4950 }],
@@ -292,11 +322,11 @@ describe('写操作端点请求形状（PATCH / POST）', () => {
   it('adminCreateAutoDiscount & adminUpdateAutoDiscount -> POST / PATCH /api/admin/auto-discounts', async () => {
     const createFetch = stubJsonResponse(200, {
       ok: true,
-      item: { id: 9, name: 'Student', condition: 'edu_email', off: '30%', active: true, createdAt: 100 },
+      item: { id: 9, name: 'Student', condition: 'monthly', off: '30%', active: true, createdAt: 100 },
     });
     await adminCreateAutoDiscount(withFetch(createFetch), {
       name: 'Student',
-      condition: 'edu_email',
+      condition: 'monthly',
       off: '30%',
       active: true,
     });
@@ -305,14 +335,14 @@ describe('写操作端点请求形状（PATCH / POST）', () => {
     expect(createInit.method).toBe('POST');
     expect(JSON.parse(String(createInit.body))).toEqual({
       name: 'Student',
-      condition: 'edu_email',
+      condition: 'monthly',
       off: '30%',
       active: true,
     });
 
     const patchFetch = stubJsonResponse(200, {
       ok: true,
-      item: { id: 9, name: 'Student', condition: 'edu_email', off: '30%', active: false, createdAt: 100 },
+      item: { id: 9, name: 'Student', condition: 'monthly', off: '30%', active: false, createdAt: 100 },
     });
     await adminUpdateAutoDiscount(withFetch(patchFetch), 9, { active: false });
     const [patchUrl, patchInit] = patchFetch.mock.calls[0] as [string, RequestInit];
@@ -324,17 +354,17 @@ describe('写操作端点请求形状（PATCH / POST）', () => {
   it('adminCreatePushTask & adminSendPushTask -> POST /api/admin/push-tasks & /:id/send', async () => {
     const createFetch = stubJsonResponse(200, {
       ok: true,
-      item: { id: 6, title: 'Release 2.0', target: 'pro', status: 'draft', at: '—', createdAt: 100 },
+      item: { id: 6, title: 'announcement:3', target: 'user:12', status: 'draft', at: '—', createdAt: 100 },
     });
-    await adminCreatePushTask(withFetch(createFetch), { title: 'Release 2.0', target: 'pro' });
+    await adminCreatePushTask(withFetch(createFetch), { title: 'announcement:3', target: 'user:12' });
     const [createUrl, createInit] = createFetch.mock.calls[0] as [string, RequestInit];
     expect(createUrl).toBe(`${BASE}${ADMIN_API_PREFIX}/push-tasks`);
     expect(createInit.method).toBe('POST');
-    expect(JSON.parse(String(createInit.body))).toEqual({ title: 'Release 2.0', target: 'pro' });
+    expect(JSON.parse(String(createInit.body))).toEqual({ title: 'announcement:3', target: 'user:12' });
 
     const sendFetch = stubJsonResponse(200, {
       ok: true,
-      item: { id: 6, title: 'Release 2.0', target: 'pro', status: 'sent', at: '2026-12-12 07:00', sentAt: 200 },
+      item: { id: 6, title: 'announcement:3', target: 'user:12', status: 'delivered', at: '2026-12-12 07:00', sentAt: 200 },
     });
     await adminSendPushTask(withFetch(sendFetch), 6);
     const [sendUrl, sendInit] = sendFetch.mock.calls[0] as [string, RequestInit];
@@ -394,16 +424,16 @@ describe('脱敏导出任务与 CSV 下载', () => {
   it('adminCreateExportTask -> POST /api/admin/export-tasks', async () => {
     const payload = {
       ok: true,
-      item: { id: 8, kind: 'anomalies', scope: 'last-7d', status: 'done', at: '2026-12-12 07:00', createdAt: 100 },
+      item: { id: 8, kind: 'anomalies', scope: 'user:21', status: 'done', at: '2026-12-12 07:00', createdAt: 100 },
     };
     const fetchImpl = stubJsonResponse(200, payload);
 
-    const res = await adminCreateExportTask(withFetch(fetchImpl), { kind: 'anomalies', scope: 'last-7d' });
+    const res = await adminCreateExportTask(withFetch(fetchImpl), { kind: 'anomalies', scope: 'user:21' });
 
     const [url, init] = fetchImpl.mock.calls[0] as [string, RequestInit];
     expect(url).toBe(`${BASE}${ADMIN_API_PREFIX}/export-tasks`);
     expect(init.method).toBe('POST');
-    expect(JSON.parse(String(init.body))).toEqual({ kind: 'anomalies', scope: 'last-7d' });
+    expect(JSON.parse(String(init.body))).toEqual({ kind: 'anomalies', scope: 'user:21' });
     expect(res).toEqual({ ok: true, data: payload });
   });
 

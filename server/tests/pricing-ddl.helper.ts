@@ -60,6 +60,22 @@ export const MINIMAL_USERS_DDL = `
 /** 在一个干净的 pglite 实例里建好定价/优惠券的全部表与约束。 */
 export const PRICING_SCHEMA_DDL = `${MINIMAL_USERS_DDL}\n${pricingDdlFromMigration()}`;
 
+const AUTO_DISCOUNT_MIGRATION_DIR = '20261201020000_add_push_autodiscount_experiment_export';
+
+/** `auto_discounts` 的建表 SQL —— 同样读取发布中的迁移，不手抄 schema。 */
+export const AUTO_DISCOUNT_SCHEMA_DDL = ((): string => {
+  const sql = readFileSync(
+    join(migrationsDir, AUTO_DISCOUNT_MIGRATION_DIR, 'migration.sql'),
+    'utf8',
+  );
+  if (!sql.includes('CREATE TABLE "auto_discounts"')) {
+    throw new Error(
+      `${AUTO_DISCOUNT_MIGRATION_DIR}/migration.sql 里找不到 auto_discounts 建表语句。`,
+    );
+  }
+  return sql;
+})();
+
 /**
  * `payment_events` 的建表 SQL —— 从**发布中的迁移文件**读出来，不抄一份。
  *

@@ -53,11 +53,12 @@ import { useI18n } from '@heyta/i18n';
 import { EmptyState, ErrorState, HeytaUiProvider, Skeleton } from '@heyta/ui';
 import { Bell, CheckCheck, Megaphone, X } from 'lucide-react';
 
-import { toRenderableNotifications, type RenderableNotification, type AccountNotificationItem, type CampaignItem } from '@heyta/app-host';
+import { toRenderableNotifications, type RenderableNotification, type AccountNotificationItem, type CampaignItem, type PromotionItem } from '@heyta/app-host';
 import { useAnnouncementStore } from '../announcements/store.js';
 import { useSyncStore } from '../sync/store.js';
 
 import { InviteActivityCard } from './InviteActivityCard.js';
+import { PromotionCard } from './PromotionCard.js';
 import { useInboxStore } from './store.js';
 import { privacyConsent } from '../privacy/consent-gate.js';
 import { useNetworkAllowed } from '../privacy/use-network-allowed.js';
@@ -237,12 +238,14 @@ function NotificationsTab({
 function ActivityTab({
   testID,
   campaigns,
+  promotions,
   state,
   loading,
   onRetry,
 }: {
   testID: string;
   campaigns: readonly CampaignItem[];
+  promotions: readonly PromotionItem[];
   state: 'ready' | 'unconfigured' | 'unavailable' | null;
   loading: boolean;
   onRetry: () => void;
@@ -260,7 +263,7 @@ function ActivityTab({
 
   const invite = campaigns.find((c) => c.kind === 'invite' && c.invite !== undefined);
 
-  if (invite?.invite === undefined) {
+  if (invite?.invite === undefined && promotions.length === 0) {
     return (
       <EmptyState
         illustration="notifications"
@@ -270,7 +273,20 @@ function ActivityTab({
     );
   }
 
-  return <InviteActivityCard activity={invite.invite} testID={`${testID}-invite`} />;
+  return (
+    <div className="ht-inbox__sublist">
+      {invite?.invite !== undefined ? (
+        <InviteActivityCard activity={invite.invite} testID={`${testID}-invite`} />
+      ) : null}
+      {promotions.map((promotion) => (
+        <PromotionCard
+          key={promotion.id}
+          promotion={promotion}
+          testID={`${testID}-promotion-${String(promotion.id)}`}
+        />
+      ))}
+    </div>
+  );
 }
 
 export function InboxBell({
@@ -288,6 +304,7 @@ export function InboxBell({
   const unreadCount = useInboxStore((s) => s.unreadCount);
   const notificationsState = useInboxStore((s) => s.notificationsState);
   const campaigns = useInboxStore((s) => s.campaigns);
+  const promotions = useInboxStore((s) => s.promotions);
   const activityState = useInboxStore((s) => s.activityState);
   const loadingNotifications = useInboxStore((s) => s.loadingNotifications);
   const loadingActivity = useInboxStore((s) => s.loadingActivity);
@@ -501,6 +518,7 @@ export function InboxBell({
                 <ActivityTab
                   testID={testID}
                   campaigns={campaigns}
+                  promotions={promotions}
                   state={activityState}
                   loading={loadingActivity}
                   onRetry={() => {

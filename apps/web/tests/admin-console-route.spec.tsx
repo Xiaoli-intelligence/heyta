@@ -154,7 +154,7 @@ describe('管理员在 /admin 上', () => {
     privacyConsentActions.revoke();
   });
 
-  it('渲染壳：三级架构侧栏（10 项二级菜单，每项 4–5 字纯中文）与同一份内容区', async () => {
+  it('渲染壳：三级架构侧栏（10 项二级菜单，菜单名称与可访问名称一致）与同一份内容区', async () => {
     const { el, seen } = await render(200);
 
     expect(el.querySelector('[data-testid="admin-console"]')).not.toBeNull();
@@ -163,20 +163,21 @@ describe('管理员在 /admin 上', () => {
       (node) => node.textContent?.trim() ?? '',
     );
     expect(navLabels).toEqual([
-      '运营控制台',
-      '用户与风控',
-      '反馈与审核',
-      '订阅与权益',
-      '订单与营收',
-      '优惠与活动',
-      '公告与触达',
-      '异常与监控',
-      '模型与网关',
-      '调休与补班',
+      '数据概览与导出',
+      '用户管理与账号解锁',
+      '用户反馈与内容审核',
+      '订阅管理与套餐设置',
+      '订单、退款与营收',
+      '优惠码与营销活动',
+      '公告与站内通知',
+      '同步质量与异常监控',
+      'AI 模型与网关',
+      '节假日与调休设置',
     ]);
-    for (const label of navLabels) {
-      expect(label).toMatch(/^[\u4e00-\u9fff]{4,5}$/);
-    }
+    const controls = el.querySelectorAll('.ht-settings__console-navItem');
+    controls.forEach((node, index) => {
+      expect(node.getAttribute('aria-label')).toBe(navLabels[index]);
+    });
     // 控制台默认展示页内三级 Tab（概览 / 数据分析 / 同步记录 / 导出中心）
     const subTabLabels = [...el.querySelectorAll('.hta-subtab')].map(
       (node) => node.textContent?.trim() ?? '',
@@ -220,7 +221,7 @@ describe('管理员在 /admin 上', () => {
     expect(link?.getAttribute('href')).toBe(import.meta.env.BASE_URL);
   });
 
-  it('切到菜单内三级 Tab（如同步记录 / 套餐 / 异常与监控）会自动拉取对应后端接口', async () => {
+  it('切到菜单内三级 Tab（如同步记录 / 套餐 / 同步质量与异常监控）会自动拉取对应后端接口', async () => {
     const { el, seen } = await render(200);
     const auditTab = [...el.querySelectorAll<HTMLButtonElement>('.hta-subtab')].find((b) =>
       b.textContent?.includes('同步记录'),
@@ -233,7 +234,7 @@ describe('管理员在 /admin 上', () => {
     expect(seen.some((url) => url.includes('/api/admin/audit-logs'))).toBe(true);
 
     const subsNav = [...el.querySelectorAll<HTMLButtonElement>('.ht-settings__console-navItem')].find(
-      (b) => b.textContent?.includes('订阅与权益'),
+      (b) => b.textContent?.includes('订阅管理与套餐设置'),
     );
     expect(subsNav).toBeDefined();
     await act(async () => {
@@ -252,7 +253,7 @@ describe('管理员在 /admin 上', () => {
 
     const anomaliesNav = [
       ...el.querySelectorAll<HTMLButtonElement>('.ht-settings__console-navItem'),
-    ].find((b) => b.textContent?.includes('异常与监控'));
+    ].find((b) => b.textContent?.includes('同步质量与异常监控'));
     expect(anomaliesNav).toBeDefined();
     await act(async () => {
       anomaliesNav!.click();

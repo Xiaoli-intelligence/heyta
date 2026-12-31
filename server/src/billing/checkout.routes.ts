@@ -60,9 +60,11 @@ import {
   createOrderWithReservation,
   createPrismaSqlExecutor,
   failOrder,
+  loadAutoDiscountRules,
   loadCouponUsage,
   loadCoupons,
   loadPriceOverrides,
+  loadUserHasPaidOrder,
 } from './pricing-store';
 import { QuotePricingError, isSellableCurrency, quoteOrder } from './quote';
 import { buildOutTradeNo } from './out-trade-no';
@@ -363,6 +365,15 @@ export const checkoutRoutes: FastifyPluginAsync<CheckoutRoutesOptions> = async (
       // `$queryRawUnsafe`"，看起来像 Prisma 的问题，其实是变量遮蔽。
       const overrides = await loadPriceOverrides(sql);
       const { coupons, invalid } = await loadCoupons(sql);
+      const { rules: autoDiscountRules, invalid: invalidAutoDiscounts } =
+        await loadAutoDiscountRules(sql);
+      if (invalidAutoDiscounts.length > 0) {
+        // 旧自由文本或坏掉的规则不阻断正常购买，也不会被自动启用。
+        Logger.warn('收银台：有自动折扣规则不合法或为旧格式，已跳过', {
+          count: invalidAutoDiscounts.length,
+          ruleIds: invalidAutoDiscounts.map((rule) => rule.id),
+        });
+      }
       if (invalid.length > 0) {
         // 🔴 一张券坏了**不**阻断所有人购买（`loadCoupons` 的纪律）：
         // 价目表坏是"这一刻收多少钱没有定义"，券坏只是"那一张不能用"。
@@ -381,10 +392,12 @@ export const checkoutRoutes: FastifyPluginAsync<CheckoutRoutesOptions> = async (
           couponsByCode.set(normalizeCouponCode(coupon.code), coupon);
         }
       }
+      const userHasPaidOrder = await loadUserHasPaidOrder(sql, userId);
       const usageByCouponId = await loadCouponUsage(
         sql,
         coupons.map((c) => c.id),
         userId,
+        userHasPaidOrder,
       );
 
       let quote;
@@ -396,8 +409,15 @@ export const checkoutRoutes: FastifyPluginAsync<CheckoutRoutesOptions> = async (
             region,
             candidateCodes: body.couponCode === undefined ? [] : [body.couponCode],
             usageByCouponId,
+            userHasPaidOrder,
           },
-          { baseline: DEFAULT_PRICE_BOOK, overrides, couponsByCode, now: nowMs },
+          {
+            baseline: DEFAULT_PRICE_BOOK,
+            overrides,
+            couponsByCode,
+            autoDiscountRules,
+            now: nowMs,
+          },
         );
       } catch (error) {
         if (error instanceof QuotePricingError) {

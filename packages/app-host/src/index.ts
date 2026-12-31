@@ -574,6 +574,7 @@ export {
   type InboxRequestOptions,
   type InboxUnavailableCause,
   type InviteActivity,
+  type PromotionItem,
   type ReferralItem,
   type WriteOutcome,
 } from './inbox.js';

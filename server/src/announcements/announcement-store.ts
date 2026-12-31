@@ -83,8 +83,8 @@ export class AnnouncementLevelError extends Error {
  *
  * 🔴 「有效」的那两个谓词在本仓库里**只出现在这一处**。
  */
-export async function listActiveAnnouncements(now: number): Promise<AnnouncementRecord[]> {
-  const rows = await prisma.announcement.findMany({
+export async function listActiveAnnouncements(now: number, db: Pick<typeof prisma, 'announcement'> = prisma): Promise<AnnouncementRecord[]> {
+  const rows = await db.announcement.findMany({
     where: {
       publishedAt: { lte: BigInt(now) },
       OR: [{ expiresAt: null }, { expiresAt: { gt: BigInt(now) } }],

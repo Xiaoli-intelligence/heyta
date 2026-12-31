@@ -28,6 +28,7 @@ const mocks = vi.hoisted(() => ({
   },
   subscription: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
   user: { findUnique: vi.fn() },
+  campaign: { findMany: vi.fn() },
 }));
 
 vi.mock('../src/db', () => ({ prisma: mocks }));
@@ -47,6 +48,7 @@ beforeEach(async () => {
   mocks.referral.findMany.mockResolvedValue([]);
   mocks.referral.count.mockResolvedValue(0);
   mocks.referral.aggregate.mockResolvedValue({ _sum: { rewardDays: null } });
+  mocks.campaign.findMany.mockResolvedValue([]);
 
   app = Fastify();
   await app.register(activityRoutes, { prefix: '/api' });
@@ -331,6 +333,137 @@ describe('GET /api/activity', () => {
     await app.inject({ method: 'GET', url: '/api/activity', headers: AUTH });
     expect(mocks.referral.findMany.mock.calls[0]![0].where).toEqual({
       inviterUserId: 1,
+    });
+  });
+
+  describe('后台 campaigns 在福利中心的展示', () => {
+    const NOW = 1_800_000_000_000;
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(NOW);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('只返回 active 且在有效期内的活动（草稿、已结束、过期、未开始都不显示）', async () => {
+      mocks.campaign.findMany.mockResolvedValue([
+        {
+          id: 1,
+          name: '进行中的满减',
+          type: 'fullReduction',
+          status: 'active',
+          discount: '满100减10',
+          startAt: BigInt(NOW - 1),
+          endAt: BigInt(NOW + 1),
+        },
+        {
+          id: 2,
+          name: '草稿活动',
+          type: 'firstOrder',
+          status: 'draft',
+          discount: '首单立减',
+          startAt: BigInt(NOW - 1),
+          endAt: BigInt(NOW + 1),
+        },
+        {
+          id: 3,
+          name: '已停用活动',
+          type: 'winback',
+          status: 'ended',
+          discount: '回归优惠',
+          startAt: BigInt(NOW - 1),
+          endAt: BigInt(NOW + 1),
+        },
+        {
+          id: 4,
+          name: '已过期活动',
+          type: 'referral',
+          status: 'active',
+          discount: '过期优惠',
+          startAt: BigInt(NOW - 2),
+          endAt: BigInt(NOW - 1),
+        },
+        {
+          id: 5,
+          name: '未开始活动',
+          type: 'other',
+          status: 'active',
+          discount: '未来优惠',
+          startAt: BigInt(NOW + 1),
+          endAt: BigInt(NOW + 2),
+        },
+      ]);
+
+      const res = await app.inject({ method: 'GET', url: '/api/activity', headers: AUTH });
+
+      expect(res.statusCode).toBe(200);
+      const body = res.json() as {
+        campaigns: { id: string; kind: string }[];
+        promotions: {
+          id: number;
+          name: string;
+          type: string;
+          discount: string | null;
+          startAt: number | null;
+          endAt: number | null;
+        }[];
+      };
+
+      // 固定邀请活动与进度保持原样，不混进 promotions。
+      expect(body.campaigns).toHaveLength(1);
+      expect(body.campaigns[0]).toMatchObject({ id: 'invite-friends', kind: 'invite' });
+      expect(body.promotions).toEqual([
+        {
+          id: 1,
+          name: '进行中的满减',
+          type: 'fullReduction',
+          discount: '满100减10',
+          startAt: NOW - 1,
+          endAt: NOW + 1,
+        },
+      ]);
+    });
+
+    it('起止边界含端点；未设置开始或结束时间视为不设限', async () => {
+      mocks.campaign.findMany.mockResolvedValue([
+        {
+          id: 11,
+          name: '刚好在边界内',
+          type: 'other',
+          status: 'active',
+          discount: null,
+          startAt: BigInt(NOW),
+          endAt: BigInt(NOW),
+        },
+        {
+          id: 12,
+          name: '不设期限',
+          type: 'other',
+          status: 'active',
+          discount: null,
+          startAt: null,
+          endAt: null,
+        },
+      ]);
+
+      const res = await app.inject({ method: 'GET', url: '/api/activity', headers: AUTH });
+      const body = res.json() as { promotions: { id: number }[] };
+      expect(body.promotions.map((item) => item.id)).toEqual([11, 12]);
+      expect(body.promotions[0]).toMatchObject({ startAt: NOW, endAt: NOW, discount: null });
+    });
+
+    it('只查 active 状态，并在返回前再次按状态与时间过滤', async () => {
+      mocks.campaign.findMany.mockResolvedValue([]);
+      await app.inject({ method: 'GET', url: '/api/activity', headers: AUTH });
+      expect(mocks.campaign.findMany.mock.calls[0]![0].where).toMatchObject({
+        status: 'active', AND: [
+          { OR: [{ startAt: null }, { startAt: { lte: BigInt(NOW) } }] },
+          { OR: [{ endAt: null }, { endAt: { gte: BigInt(NOW) } }] },
+        ],
+      });
     });
   });
 });

@@ -107,10 +107,27 @@ export interface CampaignItem {
   readonly invite?: InviteActivity;
 }
 
+/**
+ * 运营后台创建的活动（独立于固定邀请活动）。
+ * 只是活动信息，不代表用户已经获得或使用了折扣。
+ */
+export interface PromotionItem {
+  readonly id: number;
+  readonly name: string;
+  readonly type: string;
+  readonly discount: string | null;
+  readonly startAt: number | null;
+  readonly endAt: number | null;
+}
+
 export type ActivityReading =
   | { readonly kind: 'unconfigured' }
   | { readonly kind: 'unavailable'; readonly cause: InboxUnavailableCause }
-  | { readonly kind: 'ready'; readonly campaigns: readonly CampaignItem[] };
+  | {
+      readonly kind: 'ready';
+      readonly campaigns: readonly CampaignItem[];
+      readonly promotions: readonly PromotionItem[];
+    };
 
 export type WriteOutcome =
   | { readonly kind: 'unconfigured' }
@@ -308,6 +325,33 @@ const parseCampaign = (value: unknown): CampaignItem | null => {
   return { id, kind };
 };
 
+const parsePromotion = (value: unknown): PromotionItem | null => {
+  if (!isRecord(value)) return null;
+  const id = asFiniteInt(value.id);
+  const name = asNonEmptyString(value.name);
+  const type = asNonEmptyString(value.type);
+  if (id === null || id <= 0 || name === null || type === null) return null;
+
+  let discount: string | null;
+  if (value.discount === null || value.discount === undefined) {
+    discount = null;
+  } else if (typeof value.discount === 'string') {
+    discount = value.discount;
+  } else {
+    return null;
+  }
+
+  const parseOptionalMillis = (raw: unknown): number | null | 'invalid' => {
+    if (raw === null || raw === undefined) return null;
+    return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : 'invalid';
+  };
+  const startAt = parseOptionalMillis(value.startAt);
+  const endAt = parseOptionalMillis(value.endAt);
+  if (startAt === 'invalid' || endAt === 'invalid') return null;
+
+  return { id, name, type, discount, startAt, endAt };
+};
+
 /**
  * 拉通知列表与未读数。
  *
@@ -398,5 +442,13 @@ export async function fetchActivityFeed(
     .map(parseCampaign)
     .filter((c): c is CampaignItem => c !== null);
 
-  return { kind: 'ready', campaigns };
+  const rawPromotions = outcome.body.promotions;
+  if (rawPromotions !== undefined && !Array.isArray(rawPromotions)) {
+    return { kind: 'unavailable', cause: 'malformed' };
+  }
+  const promotions = (rawPromotions ?? [])
+    .map(parsePromotion)
+    .filter((p): p is PromotionItem => p !== null);
+
+  return { kind: 'ready', campaigns, promotions };
 }

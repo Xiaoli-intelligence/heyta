@@ -2,19 +2,19 @@
 
 > ⚠️ **本文件由脚本自动生成，禁止手工改正文**；责任描述只改「人工批注」区，重跑不覆盖它。
 > 状态：自动生成，当前有效性以代码指纹比对结果为准。
-> 生成时间：`2026-12-31 17:01:27` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
-> 代码指纹 tree_hash：`4a6176d25cdcdd3c66fac4d5f716dd1f58a4dbe8ab99dd71d881602170daec61`（按源码与包清单的路径和内容计算）
+> 生成时间：`2026-12-31 17:01:35` · 生成命令：`python3 "$CTX_KIT/bin/ctx" map --root . --out docs/agents`
+> 代码指纹 tree_hash：`06e3e3c8484c8a0ecacf4cc3cebf82ec9d4705fff50996b58f7b9a7cbd9c1b0c`（按源码与包清单的路径和内容计算）
 
-- 源码文件：**3910** 个 · 约 **47.2 MB**
-- 语言分布：TS 2315、TSX 634、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
+- 源码文件：**3913** 个 · 约 **47.3 MB**
+- 语言分布：TS 2317、TSX 635、JS 489、Shell 196、Python 105、Swift 72、Kotlin 55、C# 23、C 20、Ruby 1
 
 ## 1. 目录与源码规模
 
 | 目录 | 源码文件 | 体积 | 修改前 |
 |---|---|---|---|
-| `apps/` | 1368 | 13133 KB | 查项目约定 |
-| `packages/` | 1076 | 13544 KB | 查项目约定 |
-| `server/` | 459 | 6739 KB | 查项目约定 |
+| `apps/` | 1369 | 13152 KB | 查项目约定 |
+| `packages/` | 1076 | 13554 KB | 查项目约定 |
+| `server/` | 461 | 6808 KB | 查项目约定 |
 | `scripts/` | 388 | 7279 KB | 查项目约定 |
 | `research/` | 372 | 4858 KB | 查项目约定 |
 | `e2e/` | 242 | 2766 KB | 查项目约定 |
@@ -58,17 +58,17 @@
 | 文件 | 引用文件数 | 谁在依赖它 |
 |---|---|---|
 | `packages/domain/src/index.ts` | 518 | apps/desktop/renderer/main.tsx, apps/desktop/tests/reuse.spec.ts, apps/desktop/tests/tag-alias-filter.spec.ts, apps/mobile/src/ai/AssistantScreen.tsx … |
-| `packages/i18n/src/index.ts` | 516 | apps/landing/pitch/main.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
-| `packages/app-host/src/index.ts` | 318 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
+| `packages/i18n/src/index.ts` | 517 | apps/landing/pitch/main.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
+| `packages/app-host/src/index.ts` | 319 | apps/mobile/src/App.tsx, apps/mobile/src/ai/AiSettingsSection.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-controller.ts … |
 | `packages/ui/src/index.ts` | 252 | apps/desktop/renderer/main.tsx, apps/landing/tests/mockup-project-shape.spec.tsx, apps/mobile/src/ai/AssistantScreen.tsx, apps/mobile/src/ai/chat-transcript.tsx … |
-| `packages/design-system/src/index.ts` | 244 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
+| `packages/design-system/src/index.ts` | 245 | apps/landing/src/components/AssistantIcon.tsx, apps/landing/src/components/BrandMark.tsx, apps/landing/src/components/Capabilities.tsx, apps/landing/src/components/FinalCta.tsx … |
 | `packages/sync-core/src/index.ts` | 206 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/screens/JoinShareScreen.tsx, apps/mobile/src/screens/ProfileScreen.tsx, apps/mobile/src/screens/ShareSpaceScreen.tsx … |
 | `packages/shared-schema/src/index.ts` | 168 | apps/mobile/src/auth/account-security-copy.ts, apps/mobile/src/lib/attachment-pick.ts, apps/mobile/src/lib/avatar-prepare.ts, apps/mobile/src/lib/card-export-units.ts … |
 | `e2e/tests/helpers.ts` | 163 | e2e/auth-journey/auth-journey.spec.ts, e2e/auth-journey/helpers.ts, e2e/lang-shots/language-switcher.spec.ts, e2e/legal-links/legal-links.spec.ts … |
 | `packages/op-log/src/index.ts` | 154 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/open-host.ts, apps/mobile/src/lib/share-activity-copy.ts, apps/mobile/src/share/share-session.ts … |
 | `packages/storage/src/index.ts` | 142 | apps/mobile/hermes-aed-probe-entry.js, apps/mobile/src/db/op-sqlite-driver.ts, apps/mobile/tests/calendar-event-source.spec.ts, apps/mobile/tests/focus-task-source.spec.ts … |
 | `apps/web/src/features/sync/store.ts` | 110 | apps/web/src/App.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/store.ts, apps/web/src/features/ai/managed-transport.ts … |
-| `server/src/db.ts` | 104 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
+| `server/src/db.ts` | 105 | server/scripts/admin.ts, server/scripts/clear-data.ts, server/scripts/delete-user.ts, server/scripts/pricing.ts … |
 | `apps/web/src/components/hta/index.ts` | 100 | apps/web/src/App.tsx, apps/web/src/dev/universal-slice.tsx, apps/web/src/features/admin/AdminConsolePage.tsx, apps/web/src/features/admin/formatters.ts … |
 | `apps/web/src/features/tasks/store.ts` | 100 | apps/web/src/App.tsx, apps/web/src/features/ai/AiToolRun.tsx, apps/web/src/features/ai/AssistantPanel.tsx, apps/web/src/features/ai/cloud-harness.ts … |
 | `apps/web/src/lib/oplog.ts` | 95 | apps/web/src/App.tsx, apps/web/src/features/ai/AssistantPanel.tsx, apps/web/src/features/ai/cloud-harness.ts, apps/web/src/features/calendar/CalendarHubPanel.tsx … |

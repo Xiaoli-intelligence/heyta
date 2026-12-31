@@ -1229,6 +1229,7 @@ export interface AdminFeedbackItem {
   readonly platform?: string | null;
   readonly appVersion?: string | null;
   readonly replyNote?: string | null;
+  readonly updatedAt?: string | number | null;
 }
 export interface AdminFeedback {
   readonly items: readonly AdminFeedbackItem[];
@@ -1637,7 +1638,7 @@ export const adminUpdateAutoDiscount = (
 /** `POST /api/admin/push-tasks` —— 新建草稿推送任务。 */
 export const adminCreatePushTask = (
   options: AdminClientOptions,
-  input: { readonly title: string; readonly target?: string },
+  input: { readonly title: string; readonly target: string },
 ): Promise<
   AdminResult<{
     readonly ok: true;
@@ -1719,7 +1720,7 @@ export const adminCreateExportTask = (
   options: AdminClientOptions,
   input: {
     readonly kind: 'users' | 'orders' | 'anomalies' | 'audit' | 'feedback';
-    readonly scope?: string;
+    readonly scope: string;
   },
 ): Promise<
   AdminResult<{

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import type { AdminFeedbackItem } from '@heyta/app-host';
 import { useI18n, type MessageKey } from '@heyta/i18n/provider';
@@ -26,6 +26,22 @@ function formatPlatformVersion(row: AdminFeedbackItem): string {
     (part): part is string => typeof part === 'string' && part !== '',
   );
   return parts.length === 0 ? '—' : parts.join(' · ');
+}
+
+function formatUpdatedAt(value: AdminFeedbackItem['updatedAt']): string | null {
+  if (value === undefined || value === null || value === '') return null;
+  if (typeof value === 'string') return value;
+  if (!Number.isFinite(value) || value <= 0) return null;
+  return new Date(value).toISOString().slice(0, 16).replace('T', ' ');
+}
+
+function renderCell(label: string, value: ReactNode): React.JSX.Element {
+  return (
+    <div className="hta-feedback__cell">
+      <span className="hta-feedback__label">{label}</span>
+      <div className="hta-feedback__value">{value}</div>
+    </div>
+  );
 }
 
 /**
@@ -72,94 +88,138 @@ export function FeedbackSection({ store }: { store: AdminStoreState }): React.JS
     }
   };
 
+  const kindLabels: Record<string, string> = {
+    bug: t('web.help.feedback.kind.bug'), feature: t('web.help.feedback.kind.feature'),
+    billing: t('web.help.feedback.kind.billing'), other: t('web.help.feedback.kind.other'),
+  };
+  const colTitle = t('web.admin.feedback.col.title');
+  const colDetail = t('web.admin.feedback.col.detail');
+  const colUser = t('web.admin.feedback.col.user');
+  const colKind = t('web.admin.feedback.col.kind');
+  const colVersion = t('web.admin.feedback.col.version');
+  const colStatus = t('web.admin.feedback.col.status');
+  const colReply = t('web.admin.feedback.col.reply');
+  const colAt = t('web.admin.feedback.col.at');
+  const colActions = t('web.admin.table.action');
+
   const columns: readonly DataTableColumn<AdminFeedbackItem>[] = [
-    { key: 'title', header: t('web.admin.feedback.col.title'), render: (r) => r.title },
+    {
+      key: 'title',
+      header: colTitle,
+      render: (r) => renderCell(colTitle, r.title),
+    },
     {
       key: 'detail',
-      header: t('web.admin.feedback.col.detail'),
-      render: (r) => (r.detail !== undefined && r.detail !== null && r.detail !== '' ? r.detail : '—'),
+      header: colDetail,
+      render: (r) =>
+        renderCell(
+          colDetail,
+          r.detail !== undefined && r.detail !== null && r.detail !== '' ? r.detail : '—',
+        ),
     },
-    { key: 'user', header: t('web.admin.feedback.col.user'), render: (r) => r.user },
-    { key: 'kind', header: t('web.admin.feedback.col.kind'), render: (r) => r.kind },
+    { key: 'user', header: colUser, render: (r) => renderCell(colUser, r.user) },
+    { key: 'kind', header: colKind, render: (r) => renderCell(colKind, kindLabels[r.kind] ?? r.kind) },
     {
       key: 'version',
-      header: t('web.admin.feedback.col.version'),
-      render: (r) => formatPlatformVersion(r),
+      header: colVersion,
+      render: (r) => renderCell(colVersion, formatPlatformVersion(r)),
     },
     {
       key: 'status',
-      header: t('web.admin.feedback.col.status'),
-      render: (r) => (
-        <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>
-          {t(`web.admin.feedback.status.${r.status}` as MessageKey)}
-        </Badge>
-      ),
+      header: colStatus,
+      render: (r) =>
+        renderCell(
+          colStatus,
+          <Badge tone={STATUS_TONE[r.status] ?? 'neutral'}>
+            {t(`web.admin.feedback.status.${r.status}` as MessageKey)}
+          </Badge>,
+        ),
     },
     {
       key: 'replyNote',
-      header: t('web.admin.feedback.col.reply'),
+      header: colReply,
       render: (r) =>
-        r.replyNote !== undefined && r.replyNote !== null && r.replyNote !== '' ? r.replyNote : '—',
+        renderCell(
+          colReply,
+          r.replyNote !== undefined && r.replyNote !== null && r.replyNote !== '' ? r.replyNote : '—',
+        ),
     },
-    { key: 'at', header: t('web.admin.feedback.col.at'), render: (r) => r.at },
+    {
+      key: 'at',
+      header: colAt,
+      render: (r) => {
+        const updated = formatUpdatedAt(r.updatedAt);
+        if (updated === null || updated === r.at) return renderCell(colAt, r.at);
+        return renderCell(
+          colAt,
+          <span className="hta-feedback__times">
+            <span>{r.at}</span>
+            <span className="hta-feedback__updated">{updated}</span>
+          </span>,
+        );
+      },
+    },
     {
       key: 'actions',
-      header: t('web.admin.table.action'),
+      header: colActions,
       render: (r) => {
         const busy = busyRows[r.id] === true;
         return (
-          <div className="ht-settings__admin-actions">
-            <input
-              className="ht-input"
-              type="text"
-              data-testid={`admin-feedback-reply-${String(r.id)}`}
-              value={replyNotes[r.id] ?? ''}
-              placeholder={t('web.admin.feedback.replyPlaceholder')}
-              aria-label={t('web.admin.feedback.replyPlaceholder')}
-              onChange={(event) => {
-                const value = event.target.value;
-                setReplyNotes((prev) => ({ ...prev, [r.id]: value }));
-              }}
-            />
-            {r.status !== 'progress' && (
-              <Button
-                size="sm"
-                tone="secondary"
-                disabled={busy}
-                data-testid={`admin-feedback-progress-${String(r.id)}`}
-                onClick={() => {
-                  void handleTriage(r, 'progress');
+          <div className="hta-feedback__cell hta-feedback__cell--actions">
+            <span className="hta-feedback__label">{colActions}</span>
+            <div className="ht-settings__admin-actions">
+              <input
+                className="ht-input"
+                type="text"
+                data-testid={`admin-feedback-reply-${String(r.id)}`}
+                value={replyNotes[r.id] ?? ''}
+                placeholder={t('web.admin.feedback.replyPlaceholder')}
+                aria-label={`${t('web.admin.feedback.replyPlaceholder')} ${r.title}`}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setReplyNotes((prev) => ({ ...prev, [r.id]: value }));
                 }}
-              >
-                {t('web.admin.feedback.action.progress')}
-              </Button>
-            )}
-            {r.status !== 'closed' && (
-              <Button
-                size="sm"
-                tone="secondary"
-                disabled={busy}
-                data-testid={`admin-feedback-close-${String(r.id)}`}
-                onClick={() => {
-                  void handleTriage(r, 'closed');
-                }}
-              >
-                {t('web.admin.feedback.action.close')}
-              </Button>
-            )}
-            {r.status !== 'open' && (
-              <Button
-                size="sm"
-                tone="ghost"
-                disabled={busy}
-                data-testid={`admin-feedback-reopen-${String(r.id)}`}
-                onClick={() => {
-                  void handleTriage(r, 'open');
-                }}
-              >
-                {t('web.admin.feedback.action.reopen')}
-              </Button>
-            )}
+              />
+              {r.status !== 'progress' && (
+                <Button
+                  size="sm"
+                  tone="secondary"
+                  disabled={busy}
+                  data-testid={`admin-feedback-progress-${String(r.id)}`}
+                  onClick={() => {
+                    void handleTriage(r, 'progress');
+                  }}
+                >
+                  {t('web.admin.feedback.action.progress')}
+                </Button>
+              )}
+              {r.status !== 'closed' && (
+                <Button
+                  size="sm"
+                  tone="secondary"
+                  disabled={busy}
+                  data-testid={`admin-feedback-close-${String(r.id)}`}
+                  onClick={() => {
+                    void handleTriage(r, 'closed');
+                  }}
+                >
+                  {t('web.admin.feedback.action.close')}
+                </Button>
+              )}
+              {r.status !== 'open' && (
+                <Button
+                  size="sm"
+                  tone="ghost"
+                  disabled={busy}
+                  data-testid={`admin-feedback-reopen-${String(r.id)}`}
+                  onClick={() => {
+                    void handleTriage(r, 'open');
+                  }}
+                >
+                  {t('web.admin.feedback.action.reopen')}
+                </Button>
+              )}
+            </div>
           </div>
         );
       },

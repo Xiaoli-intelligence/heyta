@@ -19,8 +19,10 @@ import { downloadTextFile } from '../../settings/export-download.js';
 import type { AdminStoreState } from '../store.js';
 
 type ExportKind = 'users' | 'orders' | 'anomalies' | 'audit' | 'feedback';
+type ScopeMode = '' | 'all' | 'user';
 
 const EXPORT_KINDS: readonly ExportKind[] = ['users', 'orders', 'anomalies', 'audit', 'feedback'];
+const EXPORT_MAX_USER_ID = 2147483647;
 
 const KIND_KEYS: Readonly<Record<ExportKind, MessageKey>> = {
   users: 'web.admin.export.kind.users',
@@ -40,6 +42,21 @@ function isExportKind(value: string): value is ExportKind {
   return (EXPORT_KINDS as readonly string[]).includes(value);
 }
 
+function isScopeMode(value: string): value is Exclude<ScopeMode, ''> {
+  return value === 'all' || value === 'user';
+}
+
+function isValidUserId(value: string): boolean {
+  if (!/^[1-9]\d*$/.test(value)) return false;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed <= EXPORT_MAX_USER_ID;
+}
+
+function formatScope(scope: string): string {
+  const trimmed = scope.trim();
+  return /^[1-9]\d*$/.test(trimmed) ? `user:${trimmed}` : scope;
+}
+
 /**
  * 脱敏数据导出中心。
  * 列表来自 `GET /api/admin/export-tasks`，发起导出走 `POST /api/admin/export-tasks`，下载走 `GET /api/admin/export-tasks/:id/download`。
@@ -47,7 +64,8 @@ function isExportKind(value: string): value is ExportKind {
 export function ExportSection({ store }: { store: AdminStoreState }): React.JSX.Element {
   const { t } = useI18n();
   const [kind, setKind] = useState<ExportKind>('users');
-  const [scope, setScope] = useState('');
+  const [scopeMode, setScopeMode] = useState<ScopeMode>('');
+  const [userId, setUserId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [busyRows, setBusyRows] = useState<Record<number, boolean>>({});
 
@@ -64,18 +82,32 @@ export function ExportSection({ store }: { store: AdminStoreState }): React.JSX.
     label: t(KIND_KEYS[k]),
   }));
 
+  const scopeOptions: readonly SelectOption[] = [
+    { value: 'all', label: t('web.admin.export.scope.all') },
+    { value: 'user', label: t('web.admin.export.scope.user') },
+  ];
+
+  const trimmedUserId = userId.trim();
+  const userIdError =
+    scopeMode === 'user' && trimmedUserId !== '' && !isValidUserId(trimmedUserId)
+      ? t('web.admin.export.scope.userInvalid')
+      : undefined;
+  const explicitScope =
+    scopeMode === 'all'
+      ? 'all'
+      : scopeMode === 'user' && isValidUserId(trimmedUserId)
+        ? `user:${trimmedUserId}`
+        : '';
+
   const handleCreate = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
-    if (submitting) return;
+    if (submitting || explicitScope === '') return;
     setSubmitting(true);
     try {
-      const trimmedScope = scope.trim();
-      const outcome: unknown = await store.createExportTask({
-        kind,
-        ...(trimmedScope !== '' ? { scope: trimmedScope } : {}),
-      });
+      const outcome: unknown = await store.createExportTask({ kind, scope: explicitScope });
       if (outcome !== false) {
-        setScope('');
+        setScopeMode('');
+        setUserId('');
       }
     } finally {
       setSubmitting(false);
@@ -103,7 +135,7 @@ export function ExportSection({ store }: { store: AdminStoreState }): React.JSX.
       header: t('web.admin.export.col.kind'),
       render: (r) => (isExportKind(r.kind) ? t(KIND_KEYS[r.kind]) : r.kind),
     },
-    { key: 'scope', header: t('web.admin.export.col.scope'), render: (r) => r.scope },
+    { key: 'scope', header: t('web.admin.export.col.scope'), render: (r) => r.scope === 'all' ? t('web.admin.export.scope.all') : formatScope(r.scope).replace(/^user:/, '#') },
     {
       key: 'status',
       header: t('web.admin.export.col.status'),
@@ -156,26 +188,55 @@ export function ExportSection({ store }: { store: AdminStoreState }): React.JSX.
             }}
             testID="admin-export-kind"
           />
-          <FormField id="admin-export-scope" label={t('web.admin.export.field.scope')}>
-            {(fieldProps) => (
-              <input
-                {...fieldProps}
-                className="ht-input"
-                type="text"
-                data-testid="admin-export-scope"
-                value={scope}
-                onChange={(event) => {
-                  setScope(event.target.value);
-                }}
-              />
-            )}
-          </FormField>
+          <Select
+            id="admin-export-scope"
+            label={t('web.admin.export.field.scope')}
+            value={scopeMode}
+            options={scopeOptions}
+            placeholder={t('web.admin.export.scope.placeholder')}
+            required
+            onChange={(value) => {
+              if (!isScopeMode(value)) return;
+              setScopeMode(value);
+              if (value === 'all') setUserId('');
+            }}
+            testID="admin-export-scope"
+          />
+          {scopeMode === 'user' && (
+            <FormField
+              id="admin-export-user-id"
+              label={t('web.admin.export.field.userId')}
+              required
+              error={userIdError}
+            >
+              {(fieldProps) => (
+                <input
+                  {...fieldProps}
+                  className="ht-input"
+                  type="number"
+                  min={1}
+                  max={EXPORT_MAX_USER_ID}
+                  step={1}
+                  inputMode="numeric"
+                  data-testid="admin-export-user-id"
+                  value={userId}
+                  onChange={(event) => {
+                    setUserId(event.target.value);
+                  }}
+                />
+              )}
+            </FormField>
+          )}
         </div>
+        <p className="ht-settings__hint" data-testid="admin-export-limit-hint">
+          {t('web.admin.export.limitHint')}
+        </p>
         <div className="ht-settings__admin-actions">
           <Button
             type="submit"
             tone="primary"
             loading={submitting}
+            disabled={explicitScope === ''}
             data-testid="admin-export-submit"
           >
             {t('web.admin.export.createBtn')}

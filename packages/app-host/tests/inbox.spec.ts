@@ -318,4 +318,65 @@ describe('活动解析', () => {
     if (reading.kind !== 'ready') return;
     expect(reading.campaigns).toHaveLength(0);
   });
+
+  it('独立解析 promotions，不影响固定邀请活动', async () => {
+    const promotion = {
+      id: 7,
+      name: '新年满减',
+      type: 'fullReduction',
+      discount: '满100减10',
+      startAt: 1_800_000_000_000,
+      endAt: null,
+    };
+    const { impl } = recordingFetch(
+      okJson({ campaigns: [campaign], promotions: [promotion] }),
+    );
+    const reading = await fetchActivityFeed({ ...BASE, fetchImpl: impl });
+    expect(reading.kind).toBe('ready');
+    if (reading.kind !== 'ready') return;
+    expect(reading.campaigns).toEqual([campaign]);
+    expect(reading.promotions).toEqual([promotion]);
+  });
+
+  it('兼容旧服务端：没有 promotions 字段时按空列表处理', async () => {
+    const { impl } = recordingFetch(okJson({ campaigns: [campaign] }));
+    const reading = await fetchActivityFeed({ ...BASE, fetchImpl: impl });
+    expect(reading.kind).toBe('ready');
+    if (reading.kind !== 'ready') return;
+    expect(reading.campaigns).toHaveLength(1);
+    expect(reading.promotions).toEqual([]);
+  });
+
+  it('坏掉的 promotion 只丢那一条，好的照常返回', async () => {
+    const good = {
+      id: 2,
+      name: '好活动',
+      type: 'other',
+      discount: null,
+      startAt: null,
+      endAt: 1_800_000_000_000,
+    };
+    const { impl } = recordingFetch(
+      okJson({
+        campaigns: [],
+        promotions: [
+          { id: 'bad', name: '坏活动', type: 'other', discount: null, startAt: null, endAt: null },
+          { id: 3, name: '', type: 'other', discount: null, startAt: null, endAt: null },
+          good,
+        ],
+      }),
+    );
+    const reading = await fetchActivityFeed({ ...BASE, fetchImpl: impl });
+    expect(reading.kind).toBe('ready');
+    if (reading.kind !== 'ready') return;
+    expect(reading.promotions).toEqual([good]);
+  });
+
+  it('promotions 存在但不是数组 → malformed', async () => {
+    const { impl } = recordingFetch(okJson({ campaigns: [], promotions: {} }));
+    expect(await fetchActivityFeed({ ...BASE, fetchImpl: impl })).toEqual({
+      kind: 'unavailable',
+      cause: 'malformed',
+    });
+  });
 });

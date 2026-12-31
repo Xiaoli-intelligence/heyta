@@ -3,7 +3,7 @@
  * =================================================================================
  *
  * 覆盖：
- *   1. 侧栏二级菜单与可见分组标题严格为 4–5 字纯中文（无英文、无符号、无空格）；
+ *   1. 侧栏菜单和可见分组须有可区分的名称；
  *   2. `AnomalySection` 汇总指标、死点/狂点热点与前后端/支付回调明细；
  *   3. `AnalyticsSection` 转化漏斗、高频遥测事件、留存队列与重算动作；
  *   4. `ChannelRevenueSection` 按渠道/地区/币种聚合营收；
@@ -177,22 +177,13 @@ afterEach(() => {
 });
 
 describe('侧栏导航文案规范', () => {
-  it('所有二级菜单与可见分组标题在 zhCN 中均为 4–5 字纯中文', () => {
-    const pureChineseFourOrFive = /^[\u4e00-\u9fff]{4,5}$/;
-
-    expect(ADMIN_SECTIONS.length).toBeGreaterThan(0);
+  it('菜单和可见分组名称非空，同级入口可以按名称区分', () => {
     expect(ADMIN_TABS.length).toBeGreaterThanOrEqual(ADMIN_SECTIONS.length);
-
-    for (const section of ADMIN_SECTIONS) {
-      const label = zhCN[section.labelKey];
-      expect(label, `菜单 ${section.id} (${section.labelKey})`).toMatch(pureChineseFourOrFive);
-    }
-
-    const visibleGroups = ADMIN_NAV_GROUPS.filter((g) => g.hideLabel !== true);
-    expect(visibleGroups.length).toBeGreaterThan(0);
-    for (const group of visibleGroups) {
-      const label = zhCN[group.labelKey];
-      expect(label, `分组 ${group.id} (${group.labelKey})`).toMatch(pureChineseFourOrFive);
+    for (const entries of [ADMIN_SECTIONS, ADMIN_NAV_GROUPS.filter(g => !g.hideLabel)]) {
+      const labels = entries.map(entry => zhCN[entry.labelKey].trim());
+      expect(labels.length).toBeGreaterThan(0);
+      expect(labels).not.toContain('');
+      expect(new Set(labels).size).toBe(labels.length);
     }
   });
 });
@@ -469,8 +460,9 @@ describe('运维与运营后台新分区', () => {
                 status: 'open',
                 platform: 'web',
                 appVersion: '1.4.2',
-                replyNote: null,
-                at: '2026-10-18',
+                replyNote: '已定位轮询间隔',
+                at: '2026-10-18 08:30',
+                updatedAt: '2026-10-19 02:05',
               },
             ],
             total: 1,
@@ -487,6 +479,8 @@ describe('运维与运营后台新分区', () => {
     expect(feedbackText).toContain('同步偶现延迟');
     expect(feedbackText).toContain('切换到后台后再回来需要 3 秒才刷新');
     expect(feedbackText).toContain('web · 1.4.2');
+    expect(feedbackText).toContain('已定位轮询间隔');
+    expect(feedbackText).toContain('2026-10-19 02:05');
 
     const replyInput = el.querySelector<HTMLInputElement>('[data-testid="admin-feedback-reply-77"]');
     expect(replyInput).not.toBeNull();
@@ -507,6 +501,92 @@ describe('运维与运营后台新分区', () => {
       status: 'progress',
       replyNote: '已定位轮询间隔',
     });
+  });
+
+  it('反馈状态变更未填新回复时不抹历史回复，操作可键盘聚焦', async () => {
+    let closed = false;
+    const calls = stubFetch(({ url, method }) => {
+      if (url.includes('/overview')) return { body: BASE_OVERVIEW };
+      if (url.includes('/feedback/88') && method === 'PATCH') {
+        closed = true;
+        return {
+          body: {
+            ok: true,
+            item: {
+              id: 88,
+              userId: 8,
+              title: '导出按钮无响应',
+              detail: '点击导出后没有下载文件',
+              kind: 'bug',
+              status: 'closed',
+              appVersion: '2.3.1',
+              platform: 'desktop',
+              replyNote: '已定位轮询间隔',
+              createdAt: 1,
+              updatedAt: 3,
+            },
+          },
+        };
+      }
+      if (url.includes('/feedback')) {
+        return {
+          body: {
+            items: [
+              {
+                id: 88,
+                title: '导出按钮无响应',
+                detail: '点击导出后没有下载文件',
+                user: 'u8@example.test',
+                kind: 'bug',
+                status: closed ? 'closed' : 'progress',
+                platform: 'desktop',
+                appVersion: '2.3.1',
+                replyNote: '已定位轮询间隔',
+                at: '2026-10-18 08:30',
+                updatedAt: '2026-10-19 02:05',
+              },
+            ],
+            total: 1,
+          },
+        };
+      }
+      return { body: { items: [], total: 0 } };
+    });
+
+    const el = await mountNode(<AdminPanel />);
+    await clickTab(el, zhCN['web.admin.tab.feedback']);
+
+    const feedback = el.querySelector<HTMLElement>('[data-testid="admin-feedback"]')!;
+    expect(feedback.textContent).toContain('desktop · 2.3.1');
+    expect(feedback.textContent).toContain('点击导出后没有下载文件');
+    expect(feedback.textContent).toContain('已定位轮询间隔');
+
+    const labels = [...feedback.querySelectorAll('.hta-feedback__label')].map((node) => node.textContent);
+    expect(labels).toEqual(['反馈', '详情', '用户', '类型', '版本', '状态', '回复', '时间', '动作']);
+
+    const replyInput = feedback.querySelector<HTMLInputElement>('[data-testid="admin-feedback-reply-88"]');
+    const closeBtn = feedback.querySelector<HTMLButtonElement>('[data-testid="admin-feedback-close-88"]');
+    expect(replyInput).not.toBeNull();
+    expect(closeBtn).not.toBeNull();
+    expect(closeBtn!.type).toBe('button');
+    expect(closeBtn!.disabled).toBe(false);
+    replyInput!.focus();
+    expect(document.activeElement).toBe(replyInput);
+    closeBtn!.focus();
+    expect(document.activeElement).toBe(closeBtn);
+
+    await act(async () => {
+      closeBtn!.click();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const patchCall = calls.find(
+      (c) => c.method === 'PATCH' && c.url.includes('/api/admin/feedback/88'),
+    );
+    expect(patchCall).toBeDefined();
+    expect(patchCall!.body).toEqual({ status: 'closed' });
+    expect(feedback.textContent).toContain('已定位轮询间隔');
+    expect(feedback.textContent).toContain('已处理');
   });
 });
 

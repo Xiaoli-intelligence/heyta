@@ -883,7 +883,7 @@ export interface AdminStoreState {
     active?: boolean;
   }) => Promise<boolean>;
   updateAutoDiscount: (id: number, active: boolean) => Promise<boolean>;
-  createPushTask: (input: { title: string; target?: string }) => Promise<boolean>;
+  createPushTask: (input: { title: string; target: string }) => Promise<boolean>;
   sendPushTask: (id: number) => Promise<boolean>;
   decideModeration: (
     id: number,
@@ -899,7 +899,7 @@ export interface AdminStoreState {
   updateExperiment: (id: number, input: { status?: string; lift?: string }) => Promise<boolean>;
   createExportTask: (input: {
     kind: 'users' | 'orders' | 'anomalies' | 'audit' | 'feedback';
-    scope?: string;
+    scope: string;
   }) => Promise<boolean>;
   downloadExportCsv: (id: number) => Promise<string | null>;
   loadPlans: () => Promise<void>;

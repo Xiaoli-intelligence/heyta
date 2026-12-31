@@ -202,6 +202,7 @@ export function DataTable<T>({
                 {columns.map((column) => (
                   <td
                     key={column.key}
+                    data-label={typeof column.header === 'string' ? column.header : undefined}
                     className={`hta-table__cell${column.align === 'end' ? ' hta-table__cell--end' : ''}`}
                   >
                     {column.opensRow && onRowClick ? (

@@ -33,6 +33,19 @@ const runDailyCleanup = async (): Promise<void> => {
   const syncService = getSyncService();
   const cutoffTime = Date.now() - DEFAULT_SYNC_CONFIG.retentionMs;
 
+  // The download handler enforces expiry even when the daily sweep is delayed.
+  try {
+    await prisma.exportTask.updateMany({
+      where: { createdAt: { lte: BigInt(Date.now() - MS_PER_DAY) }, snapshotCsv: { not: null } },
+      data: { snapshotCsv: null, status: 'expired' },
+    });
+    await prisma.telemetryEvent.deleteMany({
+      where: { eventName: 'sync_quality', receivedAt: { lt: BigInt(Date.now() - 2 * MS_PER_DAY) } },
+    });
+  } catch {
+    Logger.warn('Admin snapshot or sync quality cleanup deferred');
+  }
+
   // 1. Delete old operations (covered by snapshots)
   try {
     const { totalDeleted, affectedUserIds } =

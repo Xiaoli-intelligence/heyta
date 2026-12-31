@@ -40,6 +40,10 @@ import {
   type AmountBreakdown,
   type Currency,
 } from './money';
+import {
+  selectAutoDiscount,
+  type AutoDiscountRuleDefinition,
+} from './auto-discount';
 import { resolveEffectivePrice, type PriceBookEntry } from './price-book';
 
 /**
@@ -86,6 +90,11 @@ export interface QuoteRequest {
    * （见 `coupon.ts` 里 coupon / promotion code 的分工）。
    */
   readonly usageByCouponId?: Readonly<Record<string, CouponUsage>>;
+  /**
+   * 用户历史上是否有已支付订单。`first_purchase` 自动折扣用它；
+   * 缺省视为没有（与券的 `EMPTY_COUPON_USAGE` 一致）。
+   */
+  readonly userHasPaidOrder?: boolean;
 }
 
 /** 一个候选券被拒的记录。 */
@@ -109,6 +118,8 @@ export interface OrderQuote extends AmountBreakdown {
   readonly region: Region;
   /** 冻结的券 id；`null` = 这单没用券。 */
   readonly appliedCouponId: string | null;
+  /** 生效的自动折扣规则 id；`null` = 没有自动折扣（含手工券优先的情况）。 */
+  readonly appliedAutoDiscountRuleId?: number | null;
   /** 被拒的候选项（含原因）。用来回答"我那个码为什么不能用"。 */
   readonly rejectedCoupons: readonly RejectedCoupon[];
   /** 报价生成时间（epoch 毫秒）。 */
@@ -160,6 +171,8 @@ export const quoteOrder = (
     readonly overrides: readonly PriceBookEntry[];
     /** 码 → 券。键必须是**已归一化**的码。 */
     readonly couponsByCode: ReadonlyMap<string, CouponDefinition>;
+    /** 已通过 v1 严格校验且处于启用态的自动折扣规则。 */
+    readonly autoDiscountRules?: readonly AutoDiscountRuleDefinition[];
     readonly now: number;
     readonly paymentWindowMs?: number;
   },
@@ -249,7 +262,17 @@ export const quoteOrder = (
     );
   }
 
-  const discountMinor = applied?.discountMinor ?? 0;
+  // 手工券优先且不叠加：只有没有可用手工券时才评估自动折扣。
+  const autoSelection =
+    applied === null
+      ? selectAutoDiscount(deps.autoDiscountRules ?? [], {
+          priceId: request.priceId,
+          originalAmountMinor: price.amountMinor,
+          userHasPaidOrder: request.userHasPaidOrder ?? true,
+        })
+      : { ruleId: null, discountMinor: 0 };
+
+  const discountMinor = applied?.discountMinor ?? autoSelection.discountMinor;
   const finalAmountMinor = price.amountMinor - discountMinor;
 
   if (finalAmountMinor < MIN_CHARGEABLE_AMOUNT_MINOR) {
@@ -269,6 +292,7 @@ export const quoteOrder = (
     discountMinor,
     finalAmountMinor,
     appliedCouponId: applied?.couponId ?? null,
+    appliedAutoDiscountRuleId: autoSelection.ruleId,
     rejectedCoupons: rejected,
     quotedAt: deps.now,
     expiresAt: deps.now + (deps.paymentWindowMs ?? DEFAULT_PAYMENT_WINDOW_MS),

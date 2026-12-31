@@ -1,14 +1,14 @@
 {
- "generated_at": "2026-12-31 17:01:27",
+ "generated_at": "2026-12-31 17:01:35",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "4a6176d25cdcdd3c66fac4d5f716dd1f58a4dbe8ab99dd71d881602170daec61",
- "file_count": 3910,
- "total_bytes": 49517976,
+ "tree_hash": "06e3e3c8484c8a0ecacf4cc3cebf82ec9d4705fff50996b58f7b9a7cbd9c1b0c",
+ "file_count": 3913,
+ "total_bytes": 49619253,
  "lang_counts": {
-  "TS": 2315,
-  "TSX": 634,
+  "TS": 2317,
+  "TSX": 635,
   "Shell": 196,
   "C": 20,
   "Swift": 72,
@@ -21,20 +21,20 @@
  "dirs": [
   {
    "dir": "apps",
-   "files": 1368,
-   "bytes": 13448447,
+   "files": 1369,
+   "bytes": 13467412,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1076,
-   "bytes": 13868691,
+   "bytes": 13879452,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
-   "files": 459,
-   "bytes": 6900239,
+   "files": 461,
+   "bytes": 6971790,
    "can_edit": "查项目约定"
   },
   {
@@ -114,11 +114,11 @@
   },
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 516
+   "imported_by": 517
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 318
+   "imported_by": 319
   },
   {
    "file": "packages/ui/src/index.ts",
@@ -126,7 +126,7 @@
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 244
+   "imported_by": 245
   },
   {
    "file": "packages/sync-core/src/index.ts",
@@ -154,7 +154,7 @@
   },
   {
    "file": "server/src/db.ts",
-   "imported_by": 104
+   "imported_by": 105
   },
   {
    "file": "apps/web/src/components/hta/index.ts",
