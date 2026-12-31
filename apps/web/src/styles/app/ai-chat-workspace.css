@@ -260,7 +260,7 @@
 .ht-app[data-assistant-workspace] {
   grid-template-columns: var(--ht-layout-rail-width) minmax(0, 1fr);
 }
-.ht-app[data-assistant-workspace] > .ht-sidebar,
+.ht-app[data-assistant-workspace] > .ht-scope-slot,
 .ht-app[data-assistant-workspace] > .ht-main { display: none; }
 .ht-app[data-assistant-workspace] > .ht-app__detail {
   display: flex;

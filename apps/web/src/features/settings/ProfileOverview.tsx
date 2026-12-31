@@ -13,6 +13,7 @@ import { ICON_SIZE } from '@heyta/design-system';
 import { useI18n } from '@heyta/i18n';
 
 import { useTaskStore } from '../tasks/store.js';
+import { hasSyncSession } from '../sync/session-visible.js';
 import { useSyncStore } from '../sync/store.js';
 import { useAccountIdentity } from './useAccountIdentity.js';
 import { selectMilestones, selectWeeklyReview } from '../motivation/selectors.js';
@@ -39,7 +40,7 @@ export function ProfileOverview({
 }): React.JSX.Element {
   const { t } = useI18n();
   const identity = useAccountIdentity();
-  const token = useSyncStore((state) => state.token);
+  const signedIn = useSyncStore((state) => hasSyncSession(state.baseUrl, state.token));
   const entities = useTaskStore((state) => state.entities);
   const now = useTaskStore((state) => state.now);
   const review = useMemo(() => selectWeeklyReview(entities, now), [entities, now]);
@@ -47,8 +48,6 @@ export function ProfileOverview({
   const labels = useMemo(() => growthBoardLabels(t), [t]);
   const reachedMilestones = milestones.filter((milestone) => milestone.reached).length;
   const nextMilestone = milestones.find((milestone) => !milestone.reached);
-
-  const signedIn = token !== undefined && token !== '';
 
   return (
     <div className="ht-settings__profile" data-testid="profile-center">
@@ -60,19 +59,17 @@ export function ProfileOverview({
         </div>
         <div className="ht-settings__profile-identity-copy">
           <h2 className="ht-type-section-title" id="profile-center-identity-title">
-            {identity.displayName ?? identity.email ?? t('web.profile.overview.local')}
-            {/*
-              这句解释的是这一节本身（"这台设备上的资料不会上传"），所以挂在节标题旁 ——
-              原来它排在状态行之后当独立一块，屏幕上是一枚没有归属的问号。
-            */}
+            {identity.displayName ?? identity.email ?? t(signedIn ? 'web.profile.overview.signedIn' : 'web.profile.overview.local')}
           </h2>
           {identity.displayName && identity.email ? (
             <p className="ht-settings__profile-note" role="status">{identity.email}</p>
           ) : null}
-          <p className="ht-settings__profile-status">
-            <LockKeyhole size={ICON_SIZE.xs} aria-hidden="true" />
-            {signedIn ? t('web.profile.overview.signedIn') : t('web.profile.overview.local')}
-          </p>
+          {signedIn && (identity.displayName || identity.email) ? (
+            <p className="ht-settings__profile-status">
+              <LockKeyhole size={ICON_SIZE.xs} aria-hidden="true" />
+              {t('web.profile.overview.signedIn')}
+            </p>
+          ) : null}
           {identity.status === 'loading' ? (
             <p className="ht-settings__profile-note" role="status">
               {t('web.profile.overview.identityLoading')}

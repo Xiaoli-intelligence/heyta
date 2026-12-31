@@ -4,37 +4,23 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ht-space-4);
-  padding: var(--ht-space-4);
-  border: 0;
-  border-radius: var(--ht-radius-md);
-  background: var(--ht-color-surface-sunken);
+  flex-wrap: wrap;
+  gap: var(--ht-space-2) var(--ht-space-4);
 }
 
-.ht-settings__account-gate-content {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--ht-space-3);
-  min-inline-size: 0;
+.ht-settings__account-gate > .ht-settings__hint {
+  flex: 1 1 var(--ht-layout-sidebar-min-width);
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
-.ht-settings__account-gate-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  width: var(--ht-touch-target-min);
-  height: var(--ht-touch-target-min);
-  border-radius: var(--ht-radius-full);
-  background: var(--ht-color-surface);
+.ht-settings__account-gate .ht-btn {
+  margin-inline-start: auto;
   color: var(--ht-color-primary);
+  background: transparent;
 }
 
-.ht-settings__account-gate-title {
-  margin: 0 0 var(--ht-space-1);
-  color: var(--ht-color-foreground);
-  /* 字号/字重/行高/字距整条来自 `.ht-type-headline`（JSX 成对）。 */
-}
+.ht-settings__account-gate .ht-btn:hover { background: var(--ht-color-hover); }
 
 .ht-settings__credential {
   gap: var(--ht-space-4);
@@ -84,15 +70,4 @@
   color: var(--ht-color-foreground);
   font-size: var(--ht-font-size-sm);
   font-weight: var(--ht-font-weight-medium);
-}
-
-@media (max-width: 48rem) {
-  .ht-settings__account-gate {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .ht-settings__account-gate .ht-btn {
-    align-self: flex-start;
-  }
 }

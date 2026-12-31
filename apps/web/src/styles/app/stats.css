@@ -56,6 +56,26 @@
   gap: var(--ht-space-3);
 }
 
+.ht-app__summary__periods .ht-app__detail-cards {
+  display: grid;
+  gap: var(--ht-space-2);
+  margin: var(--ht-space-2) 0 0;
+}
+
+.ht-app__summary__periods .ht-app__detail-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--ht-space-1) var(--ht-space-2);
+}
+
+.ht-app__summary__periods dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
 .ht-app__summary__text {
   margin: 0;
   padding: var(--ht-space-3);

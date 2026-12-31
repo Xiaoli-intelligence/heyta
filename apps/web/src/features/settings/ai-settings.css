@@ -223,3 +223,18 @@
   padding: 0;
   margin: 0;
 }
+
+.ht-ai-settings__privacy {
+  font-size: var(--ht-font-size-sm);
+  line-height: var(--ht-line-height-normal);
+  color: var(--ht-color-foreground-muted);
+  overflow-wrap: anywhere;
+}
+
+.ht-ai-settings__privacy summary {
+  align-content: center;
+  min-block-size: var(--ht-touch-target-min);
+  cursor: pointer;
+}
+
+.ht-ai-settings__privacy p { margin: 0 0 var(--ht-space-2); }

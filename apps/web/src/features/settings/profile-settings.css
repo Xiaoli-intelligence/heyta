@@ -1,4 +1,5 @@
 #settings-group-profile {
+  gap: 0;
   --profile-target: var(--ht-touch-target-min);
   --profile-gap: var(--ht-space-3);
   --profile-pad: var(--ht-space-2);
@@ -56,13 +57,11 @@
   transform: rotate(90deg);
 }
 #settings-group-profile .ht-security-setting { padding-block: var(--ht-space-2); }
-.ht-security-setting .pk-profile-label { font-size: var(--ht-font-size-sm); font-weight: var(--ht-font-weight-semibold); }
-.ht-profile-scope { margin-inline-start: var(--ht-space-2); font-weight: var(--ht-font-weight-regular); color: var(--ht-color-foreground-muted); font-size: var(--ht-font-size-xs); }
+.ht-profile-scope { margin-inline-start: var(--ht-space-2); color: var(--ht-color-foreground-muted); font-size: var(--ht-font-size-xs); }
 .ht-settings.ht-totp:has([data-testid="totp-add"]) { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; }
 .ht-profile .pk-profile-line[aria-disabled="true"] { cursor: default; }
 
 /* 连续的账号设置共用一条列线。仅在资料、设备和账号管理之间分组。 */
-#settings-group-profile { gap: 0; }
 #settings-group-profile > .ht-settings,
 #settings-group-profile > #settings-profile > .ht-settings {
   border: 0;
@@ -71,11 +70,7 @@
 }
 #settings-group-profile > .ht-settings { border-block-start: var(--ht-border-width-thin) solid var(--ht-color-border); }
 #settings-group-profile > #settings-profile > .ht-settings { padding-block-start: 0; padding-block-end: var(--ht-space-4); }
-#settings-group-profile .ht-settings__title,
-#settings-group-profile .ht-security-setting .pk-profile-label {
-  font-size: var(--ht-font-size-sm);
-  font-weight: var(--ht-font-weight-medium);
-}
+#settings-group-profile .ht-settings__title { font-size: var(--ht-font-size-sm); }
 #settings-group-profile .ht-passkeys > .ht-settings__hint { margin-block: 0 var(--ht-space-2); }
 #settings-group-profile .ht-profile-link { color: var(--ht-color-primary); }
 #settings-group-profile .ht-security-setting .ht-settings,

@@ -1,4 +1,5 @@
 .ht-category-colors {
+  container: category-colors / inline-size;
   min-inline-size: 0;
   border: 0;
   margin: 0;
@@ -12,9 +13,13 @@
   margin-block-end: var(--ht-space-1);
 }
 
+.ht-create__panel:not(.ht-create__panel--expanded):has(.ht-category-colors) {
+  inline-size: min(100%, calc(9 * var(--ht-touch-target-min) + 2 * var(--ht-space-4)));
+}
+
 .ht-category-colors__palette {
   display: grid;
-  grid-template-columns: repeat(9, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
 .ht-category-colors__palette button {
@@ -45,8 +50,8 @@
   outline-offset: var(--ht-space-1);
 }
 
-@media (pointer: coarse), (max-width: 23rem) {
-  .ht-category-colors__palette { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@container category-colors (min-width: 24.75rem) {
+  .ht-category-colors__palette { grid-template-columns: repeat(9, minmax(0, 1fr)); }
 }
 
 .ht-category-parent { position: relative; }

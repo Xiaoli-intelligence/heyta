@@ -201,7 +201,7 @@
 .ht-settings__sub-plan-features {
   display: flex;
   flex-direction: column;
-  font-size: var(--ht-font-size-md);
+  font-size: var(--ht-font-size-sm);
   line-height: var(--ht-line-height-normal);
   gap: var(--ht-space-1);
   margin: 0;

@@ -1,5 +1,5 @@
 {
- "total": 48,
+ "total": 45,
  "files": {
   "AiSettings.tsx": 8,
   "CalendarSubscriptionsCard.tsx": 3,
@@ -14,7 +14,7 @@
   "PasskeyPanel.tsx": 1,
   "PasswordPanel.tsx": 2,
   "SessionsPanel.tsx": 1,
-  "SettingsAccountGate.tsx": 4,
+  "SettingsAccountGate.tsx": 1,
   "TickTickImportPanel.tsx": 4
  }
 }

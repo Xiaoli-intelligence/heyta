@@ -23,6 +23,7 @@ import {
   privacyConsent,
   subscribePrivacyConsent,
 } from '../privacy/consent-gate.js';
+import { hasSyncSession } from '../sync/session-visible.js';
 import { useSyncStore } from '../sync/store.js';
 
 export type AccountIdentityStatus = 'idle' | 'loading' | 'ready' | 'error';
@@ -70,7 +71,7 @@ function accountScope(baseUrl: string, token: string | undefined): string {
 export function useAccountIdentity(): AccountIdentity {
   const baseUrl = useSyncStore((state) => state.baseUrl);
   const token = useSyncStore((state) => state.token);
-  const email = useSyncStore((state) => state.email);
+  const email = useSyncStore((state) => hasSyncSession(state.baseUrl, state.token) ? state.email : undefined);
   // 头像明文（ADR-0079）：读它只需要令牌，不需要口令或 vault 钥匙。
   const [consentRevision, setConsentRevision] = useState(0);
   const [profileRevision, setProfileRevision] = useState(0);

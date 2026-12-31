@@ -8,19 +8,12 @@
   margin-inline: auto;
 }
 
-.ht-sheet[data-account-surface='profile'] > .ht-settings__header {
-  max-inline-size: var(--ht-layout-modal-max);
-  margin-inline: auto;
-}
-
 .ht-settings__profile-identity {
   display: flex;
   align-items: center;
   gap: var(--ht-space-4);
-  padding: var(--ht-space-4);
-  border: 0;
-  border-radius: var(--ht-radius-lg);
-  background: var(--ht-color-surface);
+  padding-inline-end: var(--ht-touch-target-min);
+  min-block-size: var(--ht-touch-target-min);
 }
 
 .ht-settings__profile-avatar {
@@ -39,7 +32,8 @@
 
 .ht-settings__profile-identity-copy {
   min-inline-size: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
 }
 
 .ht-settings__profile-avatar img {
@@ -182,7 +176,7 @@
   }
 
   .ht-settings__profile-identity {
-    align-items: flex-start;
+    align-items: center;
     flex-wrap: wrap;
   }
 

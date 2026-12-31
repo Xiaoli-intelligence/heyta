@@ -17,7 +17,12 @@
 
 .lp-docs-site #main { padding-block: var(--ht-space-8); }
 .lp-docs-site .lp-docs { column-gap: var(--ht-space-8); }
-.lp-docs-site .lp-docs__body { max-inline-size: var(--ht-layout-prose-max); align-content: start; }
+.lp-docs-site .lp-docs__body {
+  max-inline-size: var(--ht-layout-prose-max);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
 .lp-docs__page-head { margin-block-end: var(--ht-space-4); }
 .lp-docs__page-head h1 { margin: 0; }
 .lp-docs__page-head p { text-wrap: balance; margin-block: var(--ht-space-3) 0; color: var(--ht-color-foreground-muted); }
@@ -42,11 +47,6 @@
 .lp-docs__drawer-close { display: flex; align-items: center; justify-content: center; margin-inline-start: auto; min-block-size: var(--ht-touch-target-min); min-inline-size: var(--ht-touch-target-min); color: var(--ht-color-foreground); background: transparent; border: 0; border-radius: var(--ht-radius-md); }
 .lp-docs__drawer-close:hover { background: var(--ht-color-hover); }
 
-/* 长命令和仓库地址在正文宽度内换行，保留完整可复制的内容。 */
-.lp-docs-site .lp-docs__body {
-  grid-template-columns: minmax(0, 1fr);
-  overflow-wrap: anywhere;
-}
 @media (max-width: 40rem) {
   .lp-docs-site .lp-list { gap: var(--ht-space-4); }
   .lp-docs-site :is(.lp-prose, .lp-list li) { line-height: 1.8; }

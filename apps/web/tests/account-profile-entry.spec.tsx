@@ -148,12 +148,16 @@ describe('「我的」页最后两位：版本与退出（R13a）', () => {
     expect(el.querySelector('[data-testid="profile-center-signout"]')).not.toBeNull();
   });
 
-  it('未登录时「我的」页不出现退出登录（语义上不存在，不是暂时没用）', async () => {
+  it('退出后只出现一次本机状态，忽略残留邮箱并移除退出入口', async () => {
+    useSyncStore.setState({ email: 'previous@example.test' });
     const el = await render();
     click(el.querySelector('[data-testid="account-menu-avatar"]')!);
     click(document.querySelector('[data-testid="account-menu-profile-center"]')!);
     expect(el.querySelector('[data-testid="profile-center-version"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-center-signout"]')).toBeNull();
+    const text = el.querySelector('[data-testid="profile-center"]')?.textContent;
+    expect(text).not.toContain('previous@example.test');
+    expect(text?.match(/仅在本机使用/g)).toHaveLength(1);
   });
 });
 
@@ -166,7 +170,8 @@ describe('头像菜单里的「个人中心」', () => {
     click(document.querySelector('[data-testid="account-menu-profile-center"]')!);
 
     expect(el.querySelector('[data-testid="profile-center"]')).not.toBeNull();
-    expect(el.querySelector('.ht-settings__page-title')?.textContent).toContain('个人中心');
+    expect(el.querySelector('.ht-header__title')?.textContent).toContain('个人中心');
+    expect(el.querySelectorAll('h1')).toHaveLength(1);
     expect(el.querySelector('#profile-center-identity-title')).not.toBeNull();
     expect(el.querySelector('#profile-center-recent-title')).not.toBeNull();
     expect(el.querySelector('[data-testid="profile-achievements"]')).not.toBeNull();

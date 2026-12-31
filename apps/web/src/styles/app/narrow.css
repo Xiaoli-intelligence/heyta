@@ -459,6 +459,16 @@
   /* 日历工具栏在窄屏正好两行：第 1 行大标题 + `‹ 今天 ›`，第 2 行
      `日/周/月/年` 分段 + `＋` + `⋯`。桌面那条单行规则（main-area.css）
      在这里被覆盖回换行，避免 375px 折成三行。 */
+  .ht-header--calendar {
+    position: relative;
+  }
+
+  .ht-header--calendar .ht-header__calendar-sidebar-toggle {
+    position: absolute;
+    inset-inline-start: var(--ht-screen-gutter);
+    inset-block-start: var(--ht-space-2);
+  }
+
   .ht-header--calendar .ht-header__actions {
     inline-size: 100%;
     flex-direction: column;
@@ -475,6 +485,9 @@
   }
 
   .ht-header--calendar .ht-content__cal-band--title {
+    min-block-size: var(--ht-touch-target-min);
+    padding-inline-start: calc(var(--ht-touch-target-min) + var(--ht-space-2));
+    box-sizing: border-box;
     flex: 1 1 100%;
     order: -1;
   }

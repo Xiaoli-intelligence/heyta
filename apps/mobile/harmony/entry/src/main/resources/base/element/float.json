@@ -54,15 +54,15 @@
     },
     {
       "name": "heyta_radius_md",
-      "value": "8vp"
+      "value": "4vp"
     },
     {
       "name": "heyta_radius_lg",
-      "value": "12vp"
+      "value": "6vp"
     },
     {
       "name": "heyta_radius_xl",
-      "value": "16vp"
+      "value": "8vp"
     }
   ]
 }

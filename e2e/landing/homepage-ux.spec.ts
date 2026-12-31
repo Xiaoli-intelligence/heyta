@@ -177,7 +177,8 @@ test('离开故事后停在当前进度，回来续播，键盘可以逐幕回�
   const position = () => meter.evaluate(el => el.style.getPropertyValue('--lp-played'));
   await page.locator('#sync').scrollIntoViewIfNeeded();
   await expect.poll(position).not.toBe('');
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  // 首屏能看见下一节开头，移到定价区才会真正离开演示。
+  await page.locator('#pricing').scrollIntoViewIfNeeded();
   await expect(stage).not.toBeInViewport();
   await page.waitForTimeout(250);
   const saved = await position();

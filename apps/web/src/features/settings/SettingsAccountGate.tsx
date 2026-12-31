@@ -22,19 +22,9 @@ export function SettingsAccountGate(props: {
 
   return (
     <div className="ht-settings__account-gate" data-testid={`${props.testId}-gate`} role="status">
-      <div className="ht-settings__account-gate-content">
-        <span className="ht-settings__account-gate-icon" aria-hidden="true">
-          <LogIn size={ICON_SIZE.sm} />
-        </span>
-        <div>
-          <p className="ht-settings__account-gate-title ht-type-headline">{t('common.auth.form.signIn')}</p>
-          <p className="ht-settings__hint" role="status" data-testid={props.testId}>
-            {t(props.messageKey)}
-          </p>
-        </div>
-      </div>
+      <p className="ht-settings__hint" data-testid={props.testId}>{t(props.messageKey)}</p>
       <Button
-        tone="primary"
+        tone="ghost"
         data-testid={`${props.testId}-action`}
         onClick={() => openSignIn()}
         leadingIcon={<LogIn size={ICON_SIZE.xs} aria-hidden="true" />}

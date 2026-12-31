@@ -452,7 +452,7 @@
 .hta-table {
   inline-size: 100%;
   border-collapse: collapse;
-  font-size: var(--ht-font-size-md);
+  font-size: var(--ht-font-size-sm);
   color: var(--ht-color-foreground);
   font-variant-numeric: tabular-nums;
 }

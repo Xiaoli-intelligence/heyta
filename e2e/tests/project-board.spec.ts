@@ -176,3 +176,35 @@ test('看板整张卡片响应悬停与选中，切换时不留白边也不挤�
   await expect(row).toHaveCSS('background-color', surface);
   expect(await ring()).toEqual(selected);
 });
+
+test('新建清单遇到重名，侧栏切换为抽屉再展开仍保留输入和焦点', async ({ page }) => {
+  await openReturningApp(page);
+  const create = page.getByRole('button', { name: '新建清单', exact: true });
+  const dialog = page.getByTestId('category-create-dialog');
+  const name = dialog.locator('#ht-category-create-name');
+  await create.click();
+  await name.fill('交付复核');
+  await name.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await create.click();
+  await name.fill('交付复核');
+  await name.press('Enter');
+  await expect(name).toHaveAttribute('aria-invalid', 'true');
+  for (const width of [390, 820, 320, 1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(page.locator('.ht-scope-drawer[open]')).toHaveCount(width <= 768 ? 1 : 0);
+    await expect(name).toBeVisible();
+    await expect(name).toBeFocused();
+    await expect(name).toHaveValue('交付复核');
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    const targets = dialog.locator('.ht-category-colors__palette button');
+    await expect(targets.first()).toBeVisible();
+    expect(await targets.evaluateAll(items => items.every(item =>
+      item.clientWidth >= 44 && item.clientHeight >= 44))).toBe(true);
+  }
+  await name.fill('下周复核');
+  await name.press('Enter');
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId('task-scope-toggle')).toBeFocused();
+  await expect(page.getByRole('heading', { name: '下周复核', exact: true })).toBeVisible();
+});

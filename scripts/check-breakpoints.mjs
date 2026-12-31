@@ -137,6 +137,11 @@ const ALL_TIERS = [...WIDTH_TIERS, ...HEIGHT_TIERS];
  * 而且它**不会红**。B6 就是钉这一条：`@container` 必须带容器名。
  */
 const CONTAINER_TIERS = [
+  { container: 'creation', rem: 34, why: '展开面板 32rem 加两侧各 1rem 的空间不足时贴底' },
+  { container: 'category-colors', rem: 24.75, why: '容纳九个 44px 的选色目标才并排' },
+  { container: 'record-tools', rem: 26, why: '批量工具栏将操作放在所选数量和退出的下一行' },
+  { container: 'record-grid', rem: 52, why: '多字段记录在窄栏逐行展示字段名和值' },
+  { container: 'board', rem: 32, why: '规则编辑器将第三个字段换行，保留删除操作' },
   { container: 'settings', rem: 38, why: '设置正文须容纳控件，导航与正文并排空间不足时改为横向导航' },
   { container: 'appearance', rem: 40, why: '主题预览：八枚色样可在同一排展示' },
   { container: 'appearance', rem: 17, why: '主题预览：窄栏每排两枚，给名称留出换行空间' },

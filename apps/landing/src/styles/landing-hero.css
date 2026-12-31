@@ -345,9 +345,7 @@
   max-inline-size: var(--ht-layout-content-max);
   margin-inline: auto;
   padding-inline: var(--ht-space-6);
-  /* 顶部：让开固定导航，但**不超过 pt-24 的精神**（内容不漂到视口中间） */
-  padding-block: calc(var(--ht-layout-header-height) + var(--ht-space-8)) var(--ht-space-12);
-  min-block-size: 100dvh;
+  padding-block: calc(var(--ht-layout-header-height) + var(--ht-space-16)) var(--ht-space-12);
 }
 
 .lp-hero__copy {
@@ -373,7 +371,7 @@
 }
 
 .lp-h1 {
-  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
   font-weight: var(--ht-font-weight-bold);
   line-height: 1.08;
   /* 大字号收紧字距（Apple 规则：字距随字号变） */
@@ -440,11 +438,6 @@
   transform-style: preserve-3d;
 }
 
-.lp-hero__card {
-  position: relative;
-  z-index: var(--ht-z-base);
-}
-
 /* 产品窗口与底部行动区共用点阵背景。 */
 .lp-hero__stage::before, .lp-cta::before {
   content: '';
@@ -465,6 +458,8 @@
   overflow: visible;
 }
 .lp-hero__card {
+  position: relative;
+  z-index: var(--ht-z-base);
   aspect-ratio: 16 / 10;
   overflow: clip;
   border-radius: var(--ht-radius-xl);

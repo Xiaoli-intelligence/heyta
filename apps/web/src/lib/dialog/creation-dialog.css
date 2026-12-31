@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   grid-template-columns: minmax(0, 1fr);
-  padding: var(--ht-space-4);
+  container: creation / inline-size;
   background: color-mix(in srgb, var(--ht-color-overlay) 68%, transparent);
 }
 
@@ -86,10 +86,10 @@
 .ht-create__actions { margin-inline-start: auto; }
 .ht-create__actions button { border-radius: var(--ht-radius-md); }
 
-@media (max-width: 34rem) {
-  .ht-create { align-items: end; padding: 0; }
+@container creation (max-width: 34rem) {
   .ht-create__panel {
-    inline-size: 100%;
+    align-self: end;
+    min-inline-size: 100%;
     border-end-start-radius: 0;
     border-end-end-radius: 0;
     padding-block-end: env(safe-area-inset-bottom);

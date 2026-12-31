@@ -9,7 +9,7 @@ import {
   switchTheme,
 } from './helpers';
 
-const OUT = '../apps/web/evidence/global-responsive-ux';
+const OUT = process.env['HEYTA_RESPONSIVE_EVIDENCE'] ?? '../apps/web/evidence/global-responsive-ux';
 const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
@@ -65,6 +65,11 @@ async function navigateView(page: Page, id: string, label: string): Promise<void
   const direct = page.getByTestId(`rail-view-${id}`);
   if (await direct.count() > 0 && await direct.first().isVisible().catch(() => false)) {
     await direct.first().click();
+    // 窄屏重复点击「任务」会展开范围抽屉。检查任务本身前先收起。
+    if (id === 'tasks' && await page.locator('.ht-scope-drawer[open]').isVisible()) {
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.ht-scope-drawer[open]')).toHaveCount(0);
+    }
     return;
   }
   /*
@@ -127,7 +132,7 @@ async function setLanguage(page: Page, target: 'zh-CN' | 'en'): Promise<void> {
 
 /**
  * 设置内容会在某些窄视口触发异步面板重绘；逐次重新取 button，避免把一次重绘
- * 误判成产品卡死。事件仍然走真实 DOM button.click()，随后仍断言可见分组。
+ * 误判成产品卡死。按实际指针点击，验证滚动后分组仍可见。
  */
 async function selectSettingsSectionStable(
   page: Page,
@@ -135,7 +140,7 @@ async function selectSettingsSectionStable(
 ): Promise<void> {
   const button = page.locator(`button[aria-controls="settings-group-${section}"]`);
   await expect(button, `设置分类 ${section} 必须存在`).toHaveCount(1);
-  await button.evaluate((element) => (element as HTMLButtonElement).click());
+  await button.click();
   await expect(page.locator(`button[aria-controls="settings-group-${section}"]`)).toHaveAttribute('aria-current', 'page');
   await expect(page.locator(`#settings-group-${section}`)).toBeVisible();
 }
@@ -242,6 +247,13 @@ async function inspect(page: Page, surface: Surface, viewport: (typeof VIEWPORTS
 
 async function capture(page: Page, surface: Surface, viewport: (typeof VIEWPORTS)[number], theme: 'light' | 'dark', locale: string, rows: unknown[]): Promise<void> {
   await page.waitForTimeout(80);
+  if (surface.kind === 'settings' || surface.kind === 'profile') {
+    await expect(page.locator('.ht-header__title')).toBeVisible();
+    await expect(page.locator('.ht-header__actions button:visible')).toHaveCount(0);
+    expect(await page.locator('.ht-settings__preference-label:visible').evaluateAll((labels) =>
+      labels.filter((label) => label.scrollWidth > label.clientWidth + 1).map((label) => label.textContent),
+    )).toEqual([]);
+  }
   const name = `${locale}-${theme}-${surface.id}-${viewport.width}x${viewport.height}`;
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
   rows.push(await inspect(page, surface, viewport, theme, locale));
@@ -251,6 +263,9 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
   test.setTimeout(1_200_000);
   await mkdir(OUT, { recursive: true });
   const rows: unknown[] = [];
+  await page.addLocatorHandler(page.getByTestId('welcome-tour-scrim'), async () => {
+    await page.getByTestId('welcome-skip').click();
+  });
   await openApp(page, '/?lang=zh-CN');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await addTask(page, '响应式审计任务');
@@ -260,6 +275,7 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
     if (theme === 'dark') await switchTheme(page, 'dark');
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
+      await page.waitForTimeout(260);
       for (const [id, label] of VIEWS) {
         await navigateView(page, id, label);
         // Some view buttons are anchor-backed and can finish their SPA
@@ -270,7 +286,7 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
         await page.locator('.ht-main').evaluate((element) => { element.scrollTop = 0; });
         await capture(page, { kind: 'view', id, label }, viewport, theme, 'zh-CN', rows);
       }
-      await page.getByTestId('account-menu-avatar').click();
+      await page.getByTestId(await page.getByTestId('compact-rail-more').isVisible() ? 'compact-rail-more' : 'account-menu-avatar').click();
       await page.getByTestId('account-menu-profile-center').click();
       await capture(page, { kind: 'profile', id: 'profile-center', label: '个人中心' }, viewport, theme, 'zh-CN', rows);
       await page.getByTestId('settings-sheet-close').click();
@@ -289,6 +305,7 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
     if (theme === 'dark') await switchTheme(page, 'dark');
     for (const viewport of VIEWPORTS) {
       await page.setViewportSize(viewport);
+      await page.waitForTimeout(260);
       for (const [id, zh, en] of VIEWS.filter(([id]) => ['tasks', 'search'].includes(id))) {
         await navigateView(page, id, en);
         await capture(page, { kind: 'view', id, label: en }, viewport, theme, 'en', rows);
@@ -302,7 +319,7 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
       await selectSettingsSectionStable(page, 'appearance');
       await capture(page, { kind: 'settings', id: 'settings-appearance', label: 'Settings/Appearance' }, viewport, theme, 'en', rows);
       await closeSettingsSheet(page);
-      await page.getByTestId('account-menu-avatar').click();
+      await page.getByTestId(await page.getByTestId('compact-rail-more').isVisible() ? 'compact-rail-more' : 'account-menu-avatar').click();
       await page.getByTestId('account-menu-profile-center').click();
       await capture(page, { kind: 'profile', id: 'profile-center', label: 'Profile' }, viewport, theme, 'en', rows);
       await page.getByTestId('settings-sheet-close').click();
@@ -320,6 +337,7 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
     const desktopRailDrift = item.viewport.width >= 1024 && item.rail.centerSpread > 1;
     return item.globalOverflow || item.offscreen.length > 0 || item.wraps.length > 0 || item.layoutOverflow.length > 0 || desktopRailDrift;
   });
+  expect(rows.filter((row) => (row as { globalOverflow: boolean }).globalOverflow)).toEqual([]);
   console.log(`GLOBAL_RESPONSIVE_ROWS=${String(rows.length)}`);
   console.log(`GLOBAL_RESPONSIVE_FINDINGS=${String(findings.length)}`);
 });

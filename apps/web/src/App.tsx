@@ -2556,8 +2556,8 @@ export function App(): React.JSX.Element {
     [t],
   );
 
+  const headerView = view === 'settings' ? view : contentView;
   const title = useMemo(() => {
-    const headerView = view === 'settings' ? view : contentView;
     if (view === 'settings' && secondaryAccountSurface === 'profile') {
       return t('web.profile.overview.title');
     }
@@ -2621,7 +2621,7 @@ export function App(): React.JSX.Element {
     // `projects.projects` 同理 —— 清单改名后标题不该还是旧名字。
     const tab = VIEW_TABS.find((v) => v.key === headerView);
     return tab === undefined ? t('web.shell.nav.tasks') : t(tab.labelKey);
-  }, [store.filter, projects.projects, projects.tags, view, contentView, secondaryAccountSurface, t]);
+  }, [store.filter, projects.projects, projects.tags, view, headerView, secondaryAccountSurface, t]);
 
   /**
    * 快速捕获的**落点**：筛选真的停在某个清单时，新任务就留在那个清单。
@@ -3481,7 +3481,7 @@ export function App(): React.JSX.Element {
         其余视图（四象限 / 习惯 / 时间线 / 便签 / 回收站 / 设置…）没有范围，主区吃满。
       */}
       {contentView === 'tasks' ? (
-        <ScopeDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)}>
+        <ScopeDrawer open={scopeDrawerOpen} onOpenChange={setScopeDrawerOpen}>
         <SidebarFrame variant="tasks" label={t('web.shell.nav.scopeAria')}>
             <div className="ht-nav ht-sidebar__primary">
               {visiblePrimaryNav.map((entry) => (
@@ -3568,7 +3568,7 @@ export function App(): React.JSX.Element {
 
       {/* 日历那一列自己带 `SidebarResizer`（同一份宽度状态，所以两端拖哪边都一样）。 */}
       {contentView === 'calendar' && (narrowLayout || calendarSidebarOpen) ? (
-        <ScopeDrawer open={scopeDrawerOpen} onClose={() => setScopeDrawerOpen(false)}>
+        <ScopeDrawer open={scopeDrawerOpen} onOpenChange={setScopeDrawerOpen}>
           <CalendarSidebar />
         </ScopeDrawer>
       ) : null}
@@ -3589,10 +3589,10 @@ export function App(): React.JSX.Element {
         <AppUpdateNotice />
         <WebTopBar
           title={title}
-          className={contentView === 'calendar' ? 'ht-header--calendar' : undefined}
+          className={headerView === 'calendar' ? 'ht-header--calendar' : undefined}
           leading={
             <>
-              {contentView === 'tasks' ? (
+              {headerView === 'tasks' ? (
                 <Button
                   tone="ghost"
                   className="ht-scope-trigger"
@@ -3604,7 +3604,7 @@ export function App(): React.JSX.Element {
                   leadingIcon={<PanelLeft size={ICON_SIZE.md} aria-hidden="true" />}
                 />
               ) : null}
-              {contentView === 'calendar' ? (
+              {headerView === 'calendar' ? (
                 <Button
                   tone="ghost"
                   className="ht-header__calendar-sidebar-toggle"
@@ -3622,7 +3622,7 @@ export function App(): React.JSX.Element {
               ) : null}
             </>
           }
-          trailing={contentView === 'habits' ? <div className="ht-header__habits-slot" data-habits-header-slot /> : null}
+          trailing={headerView === 'habits' ? <div className="ht-header__habits-slot" data-habits-header-slot /> : null}
         >
 
           {/*
@@ -3661,7 +3661,7 @@ export function App(): React.JSX.Element {
               于是用户在任何时刻都在看一组自己没在用的控件，而每加一个功能页头就更长一寸。
               现在非模式态这里什么都没有；进入模式的动作在 `⋯` 里（`task-select-open`）。
             */}
-            {contentView === 'tasks' && bulkSelecting ? (
+            {headerView === 'tasks' && bulkSelecting ? (
               <div className="pk-record-tools" data-testid="bulk-toolbar" role="group" aria-label={t('web.shell.bulk.select')}>
                 <TaskPriorityRule
                   rows={selectedRows.length === selectedTaskIds.size ? selectedRows : []}
@@ -3776,7 +3776,7 @@ export function App(): React.JSX.Element {
               排序仍**不进 op-log**（§3.4：阅读偏好不是用户意图），
               落盘仍走 `features/tasks/sort-pref.ts`。
             */}
-            {contentView === 'calendar' ? (
+            {headerView === 'calendar' ? (
               <CalendarHeaderToolbar />
             ) : null}
             {/*
@@ -3807,7 +3807,7 @@ export function App(): React.JSX.Element {
               只有「选择任务」按 `visible.length` 禁用 —— 没有任务时选不出东西，
               禁用态仍然说明"这里有这个能力"。
             */}
-            {contentView === 'tasks' && !bulkSelecting ? (
+            {headerView === 'tasks' && !bulkSelecting ? (
               <>
                 <Button
                   ref={taskMenuTriggerRef}
@@ -3929,7 +3929,7 @@ export function App(): React.JSX.Element {
                 </AnchoredMenu>
               </>
             ) : null}
-            {canToggleDetailPane ? <Button
+            {headerView !== 'settings' && canToggleDetailPane ? <Button
               tone="ghost"
               className="ht-app__detail-toggle"
               data-testid="detail-pane-toggle"
@@ -4427,7 +4427,7 @@ export function App(): React.JSX.Element {
               }}
             >
 
-            <header className={`ht-settings__header${secondaryAccountSurface === 'settings' && settingsReturnSurface !== 'profile' ? ' ht-settings__header--compact' : ''}`}>
+            <header className={`ht-settings__header${secondaryAccountSurface === 'profile' || settingsReturnSurface !== 'profile' ? ' ht-settings__header--compact' : ''}`}>
               <div>
                 {secondaryAccountSurface === 'settings' && settingsReturnSurface === 'profile' ? (
                   <Button
@@ -4443,26 +4443,6 @@ export function App(): React.JSX.Element {
                     {t('web.profile.overview.back')}
                   </Button>
                 ) : null}
-                {secondaryAccountSurface === 'profile' ? (
-                  <>
-                    <h1 className="ht-settings__page-title ht-type-screen-title">
-                      {t('web.profile.overview.title')}
-                    </h1>
-                  </>
-                ) : null}
-                {/*
-                  🔴 这一屏原来有一句常驻副句（"昵称和头像只保存在本机…"），
-                  2026-10-24 之后它也进了 `?`（挂在下面的 `h1` 上）——
-                  设置里**一句常驻说明都不留**，这是那条禁令的字面意思。
-                */}
-                {/*
-                  🔴 **2026-11-08 删掉了一枚问号**（J2）：它的正文是
-                  「查看你的身份、近期状态和成长进度。」—— 这不是信息，
-                  是**把这一屏已经摆出来的东西再说一遍**。
-                  J2 归出的第二类靶子：**背景知识 / 复述界面**。
-                  ⚠️ 判断标准是"用户此刻要不要知道"，不是"这句话对不对"：它对，但没用。
-                */}
-                {null}
               </div>
               <button
                 type="button"

@@ -371,7 +371,7 @@
   color: var(--ht-color-foreground);
 }
 
-.hta-subtab--active {
+.hta-subtab[aria-selected="true"] {
   background: var(--ht-color-surface);
   color: var(--ht-color-foreground);
   border-color: var(--ht-color-border-subtle);
@@ -1666,7 +1666,6 @@
 .hta-quality dt, .hta-quality small, .hta-quality details {
   font-size: var(--ht-font-size-sm);
   color: var(--ht-color-foreground-muted);
-  font-weight: var(--ht-font-weight-regular);
 }
 .hta-quality small { white-space: nowrap; }
 .hta-quality summary { cursor: pointer; }
@@ -1675,18 +1674,18 @@
 }
 
 @media (max-width: 64rem) {
-  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) .hta-table-wrap {
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"], [data-testid="admin-announcements"]) .hta-table-wrap {
     max-block-size: none;
   }
-  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) .hta-table__head {
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"], [data-testid="admin-announcements"]) .hta-table__head {
     display: none;
   }
-  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) .hta-table__row {
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"], [data-testid="admin-announcements"]) .hta-table__row {
     display: block;
     padding: var(--ht-space-3);
     border-block-end: var(--ht-border-width-thin) solid var(--ht-color-border);
   }
-  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) td.hta-table__cell {
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"], [data-testid="admin-announcements"]) td.hta-table__cell {
     display: grid;
     grid-template-columns: minmax(22%, max-content) minmax(0, 1fr);
     align-items: center;
@@ -1696,7 +1695,7 @@
     overflow-wrap: anywhere;
     justify-items: start;
   }
-  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"]) td.hta-table__cell::before {
+  :is([data-testid="admin-push"], [data-testid="admin-export"], [data-testid="admin-autodiscount"], [data-testid="admin-announcements"]) td.hta-table__cell::before {
     content: attr(data-label);
     color: var(--ht-color-foreground-muted);
   }

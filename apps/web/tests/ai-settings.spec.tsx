@@ -1171,7 +1171,11 @@ describe('AI 供给模式开关（我自己的端点 / 落定托管）', () => {
       managedServerReady: false,
     });
 
-    expect(c.querySelector('[data-testid="ai-supply-managed-pending"]')).not.toBeNull();
+    const gate = c.querySelector('[data-testid="ai-supply-managed-pending-gate"]');
+    expect(gate?.querySelector('button')?.textContent).toContain('登录');
+    expect(gate?.querySelectorAll('button')).toHaveLength(1);
+    expect(c.querySelector('[data-testid="ai-card-gates"] .ht-settings__tip-trigger')).toBeNull();
+    expect(c.querySelector('[data-testid="ai-card-gates"] details')?.textContent).toContain('本机');
   });
 
   it('有服务器时那条提示**不**出现（别把正常状态也说成缺东西）', () => {

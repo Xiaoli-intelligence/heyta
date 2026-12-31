@@ -125,6 +125,7 @@ import { InboundAutomationSettings } from './InboundAutomationSettings.js';
 import { Button } from '../../components/hta/index.js';
 import { FormField } from '../../lib/form/FormField.js';
 import { DangerConfirmDialog } from '../../lib/dialog/DangerConfirmDialog.js';
+import { SettingsAccountGate } from './SettingsAccountGate.js';
 import { SettingsInfoTip } from './SettingsInfoTip.js';
 import { aiSettingsResetUsesModalCommitment } from './resetAiDanger.js';
 
@@ -713,7 +714,7 @@ export function AiSettings({
       <Toggle
         id="ai-enabled"
         label={t('web.ai.settings.enabled.label')}
-        tip={t('web.ai.settings.enabled.note')}
+        describedBy="ai-enabled-description"
         checked={routing.enabled}
         onChange={(v) => updateRouting({ ...routing, enabled: v })}
       />
@@ -728,7 +729,7 @@ export function AiSettings({
         <Toggle
           id="ai-auto-capture"
           label={t('web.capture.auto')}
-          tip={t('web.capture.unavailable')}
+          describedBy="ai-auto-capture-description"
           checked={settings.capture?.enabled !== false}
           onChange={enabled => update({ ...settings, capture: { enabled } })}
         />
@@ -736,13 +737,20 @@ export function AiSettings({
       <Toggle
         id="ai-memory-enabled"
         label={t('web.ai.settings.memory.label')}
-        tip={t('web.ai.settings.memory.note')}
+        describedBy="ai-memory-enabled-description"
         checked={settings.memoryEnabled}
         onChange={(v) => update({ ...settings, memoryEnabled: v })}
       />
 
       {/* 记忆面板紧跟在开关下面 —— 开关说"要不要"，面板说"记住了什么"。 */}
       {memorySlot}
+      <details className="ht-ai-settings__privacy">
+        <summary>{t('web.ai.settings.privacy')}</summary>
+        <p data-settings-disclosure id="ai-enabled-description">{t('web.ai.settings.enabled.note')}</p>
+        {routing.enabled && <p data-settings-disclosure id="ai-auto-capture-description">{t('web.capture.unavailable')}</p>}
+        <p data-settings-disclosure id="ai-memory-enabled-description">{t('web.ai.settings.memory.note')}</p>
+        {routing.enabled && <p data-settings-disclosure id="ai-supply-description">{t('web.ai.settings.supply.note')}</p>}
+      </details>
 
       {routing.enabled && (
         <>
@@ -757,6 +765,7 @@ export function AiSettings({
           */}
           <fieldset
             className="ht-settings__options ht-ai-settings__reset-fieldset"
+            aria-describedby="ai-supply-description"
             data-testid="ai-supply-mode"
           >
             {/*
@@ -770,11 +779,6 @@ export function AiSettings({
             */}
             <legend className="ht-settings__h3 ht-type-row-title">
               {t('web.ai.settings.supply.title')}
-              <SettingsInfoTip
-                testId="tip-ai-supply"
-                label={t('web.ai.settings.supply.title')}
-                text={t('web.ai.settings.supply.note')}
-              />
             </legend>
             {(
               [
@@ -792,12 +796,11 @@ export function AiSettings({
                 <span>{t(option.labelKey)}</span>
               </label>
             ))}
-            {routing.mode === 'managed' && !managedServerReady && (
-              /* 选了托管但**没有可打的服务器** —— 与其让用户按下 AI 再拿一句
-                 "AI 不可用"，不如在这里就说清下一步该去哪（「同步」）。 */
-              <p className="ht-settings__hint" role="note" data-testid="ai-supply-managed-pending">
-                <span>{t('web.capture.hosted')}</span>
-              </p>
+            {(routing.mode ?? 'managed') === 'managed' && !managedServerReady && (
+              <SettingsAccountGate
+                testId="ai-supply-managed-pending"
+                messageKey="web.ai.settings.supply.managedPending"
+              />
             )}
 
             {/*
@@ -1528,12 +1531,14 @@ function Toggle({
   id,
   label,
   tip,
+  describedBy,
   checked,
   onChange,
 }: {
   id: string;
   label: string;
-  tip: string;
+  tip?: string;
+  describedBy?: string;
   checked: boolean;
   onChange: (value: boolean) => void;
 }) {
@@ -1543,13 +1548,14 @@ function Toggle({
         <label className="ht-settings__toggle-label" htmlFor={id}>
           {label}
         </label>
-        <SettingsInfoTip label={label} text={tip} testId={`tip-${id}`} />
+        {tip && <SettingsInfoTip label={label} text={tip} testId={`tip-${id}`} />}
       </div>
       <span className="ht-settings__switch-cell">
         <input
           id={id}
           type="checkbox"
           role="switch"
+          aria-describedby={describedBy}
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
         />

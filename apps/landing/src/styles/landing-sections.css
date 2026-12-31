@@ -5,8 +5,8 @@
 @media (max-width: 1024px) {
   .lp-hero {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ht-space-10);
-    padding-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-6));
+    gap: var(--ht-space-6);
+    padding-block-start: calc(var(--ht-layout-header-height) + var(--ht-space-12));
     min-block-size: auto;
   }
 
@@ -177,13 +177,15 @@
 /* 迷你四象限 */
 .lp-mini-quad {
   display: grid;
+  align-self: stretch;
+  grid-auto-rows: 1fr;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--ht-space-2);
   inline-size: 100%;
 }
 
 .lp-bento__cell--tall .lp-bento__visual { flex: 1; }
-.lp-mini-quad { align-self: stretch; grid-auto-rows: 1fr; }
+
 .lp-mini-quad__name { display: flex; align-items: center; gap: var(--ht-space-2); }
 .lp-mini-quad__task {
   display: flex;
@@ -236,7 +238,7 @@
     transform-box: fill-box;
     transform-origin: center;
     animation: lp-place var(--ht-duration-splash-enter) var(--ht-ease-standard) backwards;
-    animation-delay: calc(var(--ht-duration-slow) + var(--lp-order) * var(--ht-duration-instant) / 2);
+    animation-delay: calc(var(--ht-duration-slow) + var(--lp-order, 0) * var(--ht-duration-instant) / 2);
   }
   .lp-bento__cell[data-revealed] .lp-mini-ring circle:last-child {
     animation: lp-fill-ring calc(var(--ht-duration-slow) * 4) var(--ht-ease-standard) var(--ht-duration-slow) backwards;
@@ -253,9 +255,9 @@
    同步：全宽 WebGL 场景
    ════════════════════════════════════════════════════════════ */
 
-/* 舞台预留一屏。换幕只移动画布和字幕，不改变页面位置。 */
+/* 加载前按画布和留白预留空间，换幕时保持同一高度。 */
 #sync .lp-deferred:empty, .lp-sync-loading, .lp-sync__stage {
-  min-block-size: min(95svh, 56rem);
+  min-block-size: calc(clamp(18rem, 46svh, 28rem) + 2 * var(--ht-space-12));
 }
 .lp-sync {
   position: relative;
@@ -267,7 +269,7 @@
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
   align-items: center;
-  padding-block: calc(var(--ht-layout-header-height) + var(--ht-space-8)) var(--ht-space-12);
+  padding-block: var(--ht-space-12);
 }
 .lp-sync[data-animated='true'] .lp-sync__stage { touch-action: pan-y pinch-zoom; }
 .lp-sync__head { min-inline-size: 0; }
@@ -368,7 +370,7 @@
 }
 .lp-sync__holder {
   position: relative;
-  block-size: clamp(20rem, 58svh, 34rem);
+  block-size: clamp(18rem, 46svh, 28rem);
   min-inline-size: 0;
   overflow: clip;
 }
@@ -412,13 +414,13 @@
 .lp-sync__task[data-done='true'] { text-decoration: line-through; }
 .lp-sync__task[data-done='true'] span { background: var(--ht-color-primary); }
 @media (max-width: 48rem) {
-  #sync .lp-deferred:empty, .lp-sync-loading, .lp-sync__stage { min-block-size: min(94svh, 48rem); }
+  #sync .lp-deferred:empty, .lp-sync-loading, .lp-sync__stage { min-block-size: calc(clamp(15rem, 36svh, 24rem) + 22rem); }
   .lp-sync__stage {
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: var(--ht-space-5);
     padding-inline: var(--ht-space-6);
-    padding-block: calc(var(--ht-layout-header-height) + var(--ht-space-6)) var(--ht-space-8);
+    padding-block: var(--ht-space-8);
   }
   .lp-sync .lp-h2 { font-size: var(--ht-font-size-2xl); }
   .lp-sync__controls { margin-block: var(--ht-space-5); gap: var(--ht-space-3); }
