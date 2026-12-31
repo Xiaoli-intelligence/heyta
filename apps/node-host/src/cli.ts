@@ -329,7 +329,7 @@ const USAGE = `heyta node-host —— 非 Web 宿主（真实 SQLite + 真实同
   --token <jwt>        访问令牌（或 HEYTA_TOKEN）
   --password <口令>    **端到端加密口令**（或 HEYTA_PASSWORD）—— 与「auth」收的那条登录口令**不是同一个秘密**
   --account-id <id>    认证账号 id（或 HEYTA_ACCOUNT_ID）—— 启用 Vault key-package / payload codec
-  --client-id <id>     覆盖设备 id（或 HEYTA_CLIENT_ID）
+  --client-id <id>     初始化设备 id，已有库须与原值一致（或 HEYTA_CLIENT_ID）
   --json               机器可读输出
 
 命令：

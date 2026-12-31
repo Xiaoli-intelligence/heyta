@@ -80,6 +80,18 @@ describe('R7 数据状态读数', () => {
     expect(textOf('sync-pending-count')).toContain('都已经上传');
   });
 
+  it('退出后仍分清本地未上传的总数和停止重传的部分，并保留登录入口', () => {
+    act(() => {
+      useSyncStore.setState({ token: '', pendingUpload: 8, rejectedUpload: 6 });
+      root.render(<I18nProvider locale="zh-CN"><SyncBar /></I18nProvider>);
+    });
+    const action = container.querySelector<HTMLButtonElement>('[data-testid="sync-rail-action"]')!;
+    expect(action.getAttribute('aria-label')).toContain('登录');
+    expect(action.getAttribute('aria-label')).toContain('8 项还没上传');
+    expect(action.getAttribute('aria-label')).toContain('6 项被拒绝');
+    expect(action.disabled).toBe(false);
+  });
+
   it('拒绝项在侧栏有可见反馈、可打开详情，离线时不会承诺重传', () => {
     act(() => {
       useSyncStore.setState({ pendingUpload: 1, rejectedUpload: 1, status: { kind: 'synced', at: 1 } });

@@ -271,6 +271,20 @@ describe('openAppHost：真实 SQLite 文件', () => {
       clientId: 'device-fixed',
     });
     expect(host.clientId).toBe('device-fixed');
+    host.close();
+    host = await openAppHost({ dbPath, driverFactory: driverFor(dbPath) });
+    expect(host.clientId).toBe('device-fixed');
+  });
+
+  it('已有设备绑定的库不能借另一个身份写入，拒绝后原绑定保持不变', async () => {
+    host = await openAppHost({ dbPath, driverFactory: driverFor(dbPath) });
+    const bound = host.clientId;
+    host.close();
+    await expect(openAppHost({
+      dbPath, driverFactory: driverFor(dbPath), clientId: 'unrelated-writer',
+    })).rejects.toThrow(/clientId/);
+    host = await openAppHost({ dbPath, driverFactory: driverFor(dbPath), clientId: bound });
+    expect(host.clientId).toBe(bound);
   });
 
   it('同一个库文件两次打开拿到同一个 clientId（persist 在 meta store）', async () => {

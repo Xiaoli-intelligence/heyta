@@ -212,7 +212,7 @@ export interface AppHostOptions {
    */
   getSyncConfig?: () => SyncConfig | undefined;
   /**
-   * 覆盖设备 id。
+   * 为首次初始化的库指定设备 id。已有绑定不可覆盖。
    *
    * 默认 persist 在 meta store 里：同一台「设备」跨重启必须拿到**同一个**
    * clientId，否则 LWW 决胜依据会漂移。只有测试需要固定值时才传。
@@ -444,18 +444,21 @@ export interface VaultRootRotationOptions {
  * ⚠️ 回退路径**不是密码学随机**（见 `ids.ts` 文件头的取舍说明）。
  * 对 clientId 这是有代价的，但"起不来"是确定发生的坏结果，两害相权取此。
  */
-export async function resolveClientId(adapter: DbAdapter): Promise<string> {
-  const existing = await adapter.get<{ key: string; value: string }>(
-    STORES.META,
-    META_KEYS.CLIENT_ID,
-  );
-  if (existing !== undefined && typeof existing.value === 'string') {
-    return existing.value;
-  }
-
-  const fresh = randomId();
-  await adapter.put(STORES.META, { key: META_KEYS.CLIENT_ID, value: fresh });
-  return fresh;
+export async function resolveClientId(adapter: DbAdapter, initialId?: string): Promise<string> {
+  // A CLI and the desktop shell can open the same library. Bind once, before
+  // either can create an op that a later request would submit as another device.
+  return adapter.transaction([STORES.META], 'readwrite', async (tx) => {
+    const existing = await tx.get<{ key: string; value: string }>(STORES.META, META_KEYS.CLIENT_ID);
+    if (existing !== undefined && typeof existing.value === 'string') {
+      if (initialId !== undefined && initialId !== existing.value) {
+        throw new Error('clientId 与本地库的设备标识不一致，请移除设备标识覆盖或使用独立数据库');
+      }
+      return existing.value;
+    }
+    const fresh = initialId ?? randomId();
+    await tx.put(STORES.META, { key: META_KEYS.CLIENT_ID, value: fresh });
+    return fresh;
+  });
 }
 
 /**
@@ -495,8 +498,13 @@ export async function openOpLogStore<
   await adapter.init();
 
   const store = new DbOpLogStore<TOperation>(adapter);
-  const clientId = options.clientId ?? (await resolveClientId(adapter));
-  return { adapter, store, clientId };
+  try {
+    const clientId = await resolveClientId(adapter, options.clientId);
+    return { adapter, store, clientId };
+  } catch (error) {
+    adapter.close();
+    throw error;
+  }
 }
 
 export async function openAppHost(options: AppHostOptions): Promise<AppHost> {

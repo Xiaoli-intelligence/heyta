@@ -73,7 +73,7 @@ export function SyncBar({ hideAction = false, onOpenPanel }: {
   const shareConflicts = useShareConflicts();
   const signedIn = hasSyncSession(sync.baseUrl, sync.token);
   const upload = describeUploadState(sync, t);
-  const uploadAttention = signedIn && upload.showRejection;
+  const uploadAttention = upload.showRejection;
   const baseSeverity = syncStatusSeverity(sync.status);
   /**
    * 🔴 **第二个"要人来定"的来源**（ADR-0067 裁决三）。
@@ -121,7 +121,7 @@ export function SyncBar({ hideAction = false, onOpenPanel }: {
         { count: sync.pendingUpload },
       )}`
     : '';
-  const statusText = [`${baseStatusText}${pendingSuffix}`, signedIn && upload.rejected].filter(Boolean).join(' · ');
+  const statusText = [`${baseStatusText}${pendingSuffix}`, upload.rejected].filter(Boolean).join(' · ');
   const severity = shareAttention || uploadAttention || fixAction !== undefined ? 'attention' : baseSeverity;
   const Glyph = GLYPH_COMPONENTS[shareAttention || uploadAttention ? 'alert' : syncStatusGlyph(sync.status)];
   /**
