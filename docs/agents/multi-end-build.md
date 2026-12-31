@@ -64,7 +64,7 @@ pnpm reinstall:mobile           # 只 android + ios
 
 | 端 | 同步 | 清 | 打包 | 装 | 判据 |
 |----|------|----|------|----|------|
-| mac | 不需要（本机） | `/tmp/heyta-macos-dist` + `/Applications/Heyta.app` | `package-app.sh`（.app+.dmg+web-dist 进包+自截屏） | 拷进 /Applications（并清壳的 WebKit 存储） | **安装副本**启动自截屏：非空白 **且主蓝命中**（错误屏“非空白”，见 §7 第 82 条） |
+| mac | 不需要（本机） | `/tmp/heyta-macos-dist` + `/Applications/Heyta.app` | `package-app.sh`（.app+.dmg+web-dist 进包+自截屏） | 覆盖 /Applications 中的应用，保留登录和本地数据。仅自检进程使用临时数据库和一次性 WebKit 存储 | **安装副本**启动自截屏：非空白 **且主蓝命中**（错误屏“非空白”，见 §7 第 82 条） |
 | windows | 🔴 **本机工作树 → `C:\src\heyta`，且 sha256 对账** | `dist/windows` | `package-msix.sh`（远端 `windows-pc`，含 Remove+Add Appx） | 远端交互会话 | `ADD_APPX=OK` + `RESULT=OK` + `PAYLOAD_WEBDIST=True` + `M2D=OK`（壳自己的身份菜单判据） |
 | android | 不需要（本机） | 旧 APK + `adb uninstall` | `pnpm build:android` | 模拟器全新安装 | install 输出 `Success` + 启动截图非空白且主蓝命中 |
 | ios | 不需要（本机） | `simctl uninstall` + 旧 DerivedData | `xcodebuild Release` | `simctl install` | **新鲜度**（已装 main.jsbundle 比源码新）+ 截图非空白且主蓝命中 |
@@ -218,7 +218,7 @@ Team `V5S2LT9YV8`，有效期到 2044）；Android 的 release keystore 在
 - Mac 与 `linux-dev` 都用这把（各自 `~/.gradle/gradle.properties` 的 `HEYTA_RELEASE_*` 指向它）。
 - 构建后必须核对：`apksigner verify --print-certs <apk>` 的 DN=`CN=heyta`、SHA-256 与上一致。
 - 禁止：改 `signingConfigs`、回退 debug keystore、换 keystore、重签名。
-- 🔴 **严禁在 Android 真机执行 `adb uninstall`**（会触发 ColorOS 首装校验 / 要密码）；真机一律 `adb install -r` 原地更新同一固定签名。
+- 🔴 **严禁在 Android 真机执行 `adb uninstall`**（会触发 ColorOS 首装校验 / 要密码）；真机一律 `adb install -r` 原地更新同一固定签名，保留登录和本地数据。遇到签名冲突时停止安装，禁止清数据或卸载重试。
 - 手机安装若弹「输密码 / 安全验证」，那是 ColorOS「应用安全检测 / 纯净模式」的安装校验，**不是签名问题**；在手机「设置 → 安全」里关掉该开关即可，之后安装不再弹。
 - Android 真机 adb / 安装也在 `linux-dev` 上做（本机 Mac 的 adb 只连模拟器）。首次把已受信任的 `~/.android/adbkey`+`adbkey.pub` 同步到 `linux-dev:~/.android/`，手机即视为同一台受信任电脑。
 

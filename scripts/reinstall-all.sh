@@ -302,7 +302,7 @@ PNPM="$(resolve_pnpm)"
 #    真正的 UI 特征：heyta 界面必带主蓝（rail 激活项/主按钮/链接），
 #    错误屏、空白屏、桌面底色都没有。判据 = 非空白 且 主蓝采样命中 ≥ 20。
 # 🔴 2026-09-30 第二轮实测：主蓝**只数浅色的 `#2563EB` 会把正确的安装判成红的**。
-#    mac 段启动前清掉壳的 WebKit 存储（全新安装的一部分），应用回落到**系统外观**，
+#    mac 安装自检用临时 WebKit 存储，应用回落到**系统外观**，
 #    这台机器晚上是深色 ⇒ `[data-theme='dark']` 的主蓝是 `--ht-blue-400` `#60A5FA`，
 #    截图里人眼看着就是真共享 UI，而旧判据命中 0 ⇒ 🔴。
 #    所以走 `countBrandBlue`（两套主题相加）：错误屏两个值都是 0，阈值 20 不变。
@@ -542,12 +542,7 @@ if printf '%s' "$WANT" | grep -q "mac"; then
         echo "  🔴 安装对账失败：.app 里的 web-dist 与本机 apps/web/dist **不是同一次构建**"
         diff <(assets_of "$APP_ASSETS") <(assets_of "$DIST_ASSETS") | head -8 | sed 's/^/     /'
       fi
-      # 🔴 清壳的 WKWebView 存储（重装 = 首次运行态）。不清的话上一轮的
-      #    localStorage（比如“最后停留在设置页”）会把应用带进别的视图，
-      #    判据截图就不是冷启动第一屏（实测：曾因此对着设置 sheet 打分）。
-      #    只清**验证机**这份；真实用户升级走的是 App 数据迁移，与本流程无关。
-      rm -rf "$HOME/Library/WebKit/cloud.finlaw.heyta.desktop" \
-             "$HOME/Library/Caches/cloud.finlaw.heyta.desktop" 2>/dev/null || true
+      # 覆盖安装保留登录、隐私选择和本地数据。仅下方自检进程使用临时 WebKit 存储。
       # 判据用**安装副本**本身：能起来、能自截屏、截出来非空白。
       # 🔴 主蓝数的是 `.webview.png` 那一份（壳自己的规定，见 shot_ok 文件头）。
       MAC_SELFIE="$RT/heyta-reinstall-mac-installed.png"
@@ -556,8 +551,11 @@ if printf '%s' "$WANT" | grep -q "mac"; then
       # 🔴 安装自检用**隔离库**跑第二份进程：既避开与用户正在运行的实例抢同一份真库
       #    （那是「无法初始化本地存储」的根源），也不碰用户的真数据。
       #    HEYTA_ALLOW_SECOND_INSTANCE 是给单实例守卫的显式逃生门（见 HeytaMacApp.swift）。
-      MAC_INSTALLED_DB="$(mktemp -d "${TMPDIR:-/tmp}/heyta-reinstall-smoke.XXXXXX")"
-      HEYTA_ALLOW_SECOND_INSTANCE=1 HEYTA_SHELL_DB_DIR="$MAC_INSTALLED_DB" \
+      MAC_INSTALLED_DB="$(mktemp -d "${TMPDIR:-/tmp}/heyta-reinstall-smoke.XXXXXX")" || {
+        echo "无法创建安装自检的隔离库，停止自检以保护本地数据" >&2
+        exit 1
+      }
+      HEYTA_WEBKIT_EPHEMERAL=1 HEYTA_ALLOW_SECOND_INSTANCE=1 HEYTA_SHELL_DB_DIR="$MAC_INSTALLED_DB" \
         HEYTA_NO_FOCUS=1 HEYTA_SELF_CAPTURE="$MAC_SELFIE" \
         "$INSTALLED_APP/Contents/MacOS/HeytaMac" >/dev/null 2>&1 || true
       if [ ! -f "$MAC_SELFIE" ] && [ -f "$MAC_SELFIE_WV" ]; then
