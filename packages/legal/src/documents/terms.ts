@@ -40,7 +40,7 @@ const zh = [
         kind: 'table',
         head: ['对象', '是否受本条款约束', '费用'],
         rows: [
-          ['heyta 应用本体（全部功能）', '❌ 不受，MIT 许可', '❌ 免费'],
+          ['落定应用本体（全部功能）', '❌ 不受，MIT 许可', '❌ 免费'],
           ['用户自行部署的服务器', '❌ 不适用，不属于本公司提供的服务', '❌ 不涉及本公司收费'],
           ['本公司提供的托管同步服务', '✅ 适用', '见《订阅、计费与退款》'],
         ],
@@ -114,7 +114,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '**同步数据在离开用户设备前完成加密。** 本公司的服务器收到的、保存的、转发给用户其他设备的均为密文。本公司不具备读取、检索或分析用户任务标题、清单名称及备注文字的能力；本公司不要求用户上传明文数据。任何以 heyta 名义提出该等要求的主体均非本公司。',
+        text: '**同步数据在离开用户设备前完成加密。** 本公司的服务器收到的、保存的、转发给用户其他设备的均为密文。本公司不具备读取、检索或分析用户任务标题、清单名称及备注文字的能力；本公司不要求用户上传明文数据。任何以落定名义提出该等要求的主体均非本公司。',
       },
       {
         kind: 'p',
@@ -270,7 +270,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 采用本地优先架构。因托管服务发生故障、受到攻击、被暂停或停止运营，用户设备上已经保存的本地数据仍可在应用支持的范围内读取、编辑及导出。本项说明不构成对法定责任的排除或限制。',
+        text: '落定采用本地优先架构。因托管服务发生故障、受到攻击、被暂停或停止运营，用户设备上已经保存的本地数据仍可在应用支持的范围内读取、编辑及导出。本项说明不构成对法定责任的排除或限制。',
       },
       {
         kind: 'p',
@@ -415,7 +415,7 @@ const en = [
         kind: 'table',
         head: ['Thing', 'Governed by these terms', 'Cost'],
         rows: [
-          ['The heyta application itself (all features)', '❌ Not governed; MIT licence', '❌ Free'],
+          ['The Settle application itself (all features)', '❌ Not governed; MIT licence', '❌ Free'],
           ['A server you build and self-host', '❌ Outside the scope of these terms', '❌ Not required'],
           ['The hosted sync service we provide', '✅ Governed', 'See Subscription, Billing and Refunds'],
         ],
@@ -489,7 +489,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The first half of the sentence: **sync data is encrypted before it leaves your device.** Our server receives, stores and forwards to your other devices nothing but ciphertext. We have no ability to read, search or analyse your task titles, list names or note text, and we will never ask you to upload plaintext. Anyone demanding plaintext data from you in the name of official heyta functionality is not us.',
+        text: 'The first half of the sentence: **sync data is encrypted before it leaves your device.** Our server receives, stores and forwards to your other devices nothing but ciphertext. We have no ability to read, search or analyse your task titles, list names or note text, and we will never ask you to upload plaintext. Anyone demanding plaintext data from you in the name of official Settle functionality is not us.',
       },
       {
         kind: 'p',
@@ -645,7 +645,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: '**We begin with the obligation we accept.** heyta is a local-first application: **a server outage, an attack on it, its shutdown, or our own decision to discontinue the service will never make the data on your devices unavailable.** You can always view, edit and export it. This undertaking is not conditioned on any compensation and is not affected by any limitation below — it is an architectural promise, not an exclusion clause.',
+        text: '**We begin with the obligation we accept.** Settle is a local-first application: **a server outage, an attack on it, its shutdown, or our own decision to discontinue the service will never make the data on your devices unavailable.** You can always view, edit and export it. This undertaking is not conditioned on any compensation and is not affected by any limitation below — it is an architectural promise, not an exclusion clause.',
       },
       {
         kind: 'p',
@@ -783,8 +783,8 @@ export const terms: LegalDocument = {
   status: 'draft',
   updatedDate: '2026-10-09',
   title: {
-    'zh-CN': 'heyta 服务条款',
-    en: 'heyta Terms of Service',
+    'zh-CN': 'Settle 服务条款',
+    en: 'Settle Terms of Service',
   },
   summary: {
     'zh-CN':

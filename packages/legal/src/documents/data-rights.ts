@@ -63,11 +63,11 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '《个人信息保护法》给了你一串权利，但一份把权利清单抄一遍的文件对你没有用处 —— 你真正需要知道的是**每一项在 heyta 里具体怎么做到、做不到的是什么、做不到时找谁**。这张表就是为这个问题写的，每一行都对照过实际代码。',
+        text: '《个人信息保护法》给了你一串权利，但一份把权利清单抄一遍的文件对你没有用处 —— 你真正需要知道的是**每一项在落定里具体怎么做到、做不到的是什么、做不到时找谁**。这张表就是为这个问题写的，每一行都对照过实际代码。',
       },
       {
         kind: 'table',
-        head: ['你主张的权利', '法律依据（《个人信息保护法》）', '在 heyta 里实际怎么做', '要不要联系我们'],
+        head: ['你主张的权利', '法律依据（《个人信息保护法》）', '在落定里实际怎么做', '要不要联系我们'],
         rows: [
           ['查阅、复制（把数据拿走）', '第 45 条第 1 款', '自助导出，三个端都有；导出的是可读的明文文件', '不需要'],
           ['转移（交给另一家服务）', '第 45 条第 3 款', '我们提供导出文件本身；跨系统搬迁由你自己完成', '需要协助时联系'],
@@ -86,7 +86,7 @@ const zh = [
       },
       {
         kind: 'callout',
-        text: '有一条贯穿本文件的事实：heyta 的同步**默认不加密**，服务器按普通云存储处理内容数据（所以我们可以协助找回）；用户在设置里**显式开启**端到端加密之后，服务器只存密文事件、不持有解密所需的口令。所以**凡是涉及"具体内容"的动作，你自己在设备上做都比我们代你做更快、更可靠**；而"我们无法读取你同步的内容"这句同时也是我们的能力边界，不是客套。',
+        text: '有一条贯穿本文件的事实：落定的同步**默认不加密**，服务器按普通云存储处理内容数据（所以我们可以协助找回）；用户在设置里**显式开启**端到端加密之后，服务器只存密文事件、不持有解密所需的口令。所以**凡是涉及"具体内容"的动作，你自己在设备上做都比我们代你做更快、更可靠**；而"我们无法读取你同步的内容"这句同时也是我们的能力边界，不是客套。',
       },
     ],
   },
@@ -96,7 +96,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这是 heyta 覆盖得最全的一项权利：导出**不是**给你看个列表，而是把整份数据交给你，包括那些界面上不再显示的部分。',
+        text: '这是落定覆盖得最全的一项权利：导出**不是**给你看个列表，而是把整份数据交给你，包括那些界面上不再显示的部分。',
       },
       {
         kind: 'ul',
@@ -126,7 +126,7 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '三处必须说清的地方：① **手机端没有"把 heyta 导出文件还原回来"的入口** —— 手机上能导出来，但还原只能在网页版或命令行版做；因此这份导出文件**不是还原点**，它是给你读、给你搬走的副本，别把它当备份用。② 手机端同一屏上还有另一件事：**从滴答清单导入**，输入方式是粘贴 CSV 文本（不是选文件），它把外部数据搬进来、与既有数据共存且不覆盖 —— 这和"还原 heyta 的导出"是两个不同的承诺。③ 还原 heyta 自己的导出文件**只支持还原到一个空库**，往已有数据里合并这件事我们不做（那会制造无法判定的冲突）。',
+        text: '三处必须说清的地方：① **手机端没有"把落定导出文件还原回来"的入口** —— 手机上能导出来，但还原只能在网页版或命令行版做；因此这份导出文件**不是还原点**，它是给你读、给你搬走的副本，别把它当备份用。② 手机端同一屏上还有另一件事：**从滴答清单导入**，输入方式是粘贴 CSV 文本（不是选文件），它把外部数据搬进来、与既有数据共存且不覆盖 —— 这和"还原落定的导出"是两个不同的承诺。③ 还原落定自己的导出文件**只支持还原到一个空库**，往已有数据里合并这件事我们不做（那会制造无法判定的冲突）。',
       },
     ],
   },
@@ -155,7 +155,7 @@ const zh = [
       },
       {
         kind: 'callout',
-        text: '**换绑邮箱：自助，但要两边都点。** heyta 的账号就是那个邮箱地址，它现在**可以在应用里自己换绑**。发起后我们同时给**当前地址**与**新地址**各发一封信，**两边各点一次才生效**（先后无关）；任何一边没点，账号、地址与登录都原样不动。链接 **24 小时**内有效，过期或被撤销后要重新发起，而且同一个账号同时**只允许一张**在途请求。生效的那一刻：新地址成为登录标识且视为已验证，**所有设备上的登录同时失效**（在途的重置口令与魔法登录链接一并作废），两个地址**各**收到一封完成通知。库里**不保留历史地址** —— 只有那张在途请求行临时存着新地址的明文，用完即删。🔴 仍然真实的一条限制：这套流程要求你**同时控制两个收件箱**。旧地址已经收不到信（注册时填错、停用、被服务商回收）就没有自助通道，只能走下面的邮箱受理渠道，或者用正确的地址重新注册并请我们注销旧的账号。',
+        text: '**换绑邮箱：自助，但要两边都点。** 落定的账号就是那个邮箱地址，它现在**可以在应用里自己换绑**。发起后我们同时给**当前地址**与**新地址**各发一封信，**两边各点一次才生效**（先后无关）；任何一边没点，账号、地址与登录都原样不动。链接 **24 小时**内有效，过期或被撤销后要重新发起，而且同一个账号同时**只允许一张**在途请求。生效的那一刻：新地址成为登录标识且视为已验证，**所有设备上的登录同时失效**（在途的重置口令与魔法登录链接一并作废），两个地址**各**收到一封完成通知。库里**不保留历史地址** —— 只有那张在途请求行临时存着新地址的明文，用完即删。🔴 仍然真实的一条限制：这套流程要求你**同时控制两个收件箱**。旧地址已经收不到信（注册时填错、停用、被服务商回收）就没有自助通道，只能走下面的邮箱受理渠道，或者用正确的地址重新注册并请我们注销旧的账号。',
       },
       {
         kind: 'p',
@@ -173,7 +173,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 的删除有三段，语义各不相同。把它们混成"删除"一个词，是这类文本最常见的失真来源，所以我们分开写。',
+        text: '落定的删除有三段，语义各不相同。把它们混成"删除"一个词，是这类文本最常见的失真来源，所以我们分开写。',
       },
       {
         kind: 'ol',
@@ -235,7 +235,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 的隐私开关不是"设置项"而是**真的闸门**：与隐私相关的每一处，出厂都不是"开着"的 —— 联网那一处出厂是**还没问过**（问过、你没答应，它就一路关着），其余开关出厂是关闭；而关掉之后被改变的是**当下正在发生的行为**，不是一份内部记录。这就是撤回同意在这里可以立即生效的原因。',
+        text: '落定的隐私开关不是"设置项"而是**真的闸门**：与隐私相关的每一处，出厂都不是"开着"的 —— 联网那一处出厂是**还没问过**（问过、你没答应，它就一路关着），其余开关出厂是关闭；而关掉之后被改变的是**当下正在发生的行为**，不是一份内部记录。这就是撤回同意在这里可以立即生效的原因。',
       },
       {
         kind: 'table',
@@ -309,7 +309,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 条文', '它要求什么', 'heyta 对应的事实', '对不上的部分'],
+        head: ['GDPR 条文', '它要求什么', '落定对应的事实', '对不上的部分'],
         rows: [
           ['第 13、14 条 透明度', '处理目的、类别、保留、接收方逐项告知', '这一套对外文本本身就是告知载体：数据清单、保留与备份、第三方、权限逐项列开', '本套文本没有公布数据保护专员或欧盟代表（第 27、37 条）的联系方式；受理渠道只有邮箱'],
           ['第 15 条 访问', '告知并复制其个人数据', '导出是**自助**的，而且只有你解得开：服务端存的是端到端加密的事件，我们没有口令就还原不出明文', '正因为你给的从来不是明文，我们无法替你查出"你的任务标题是什么"——这一条由你的设备行使，不由我们代查'],
@@ -323,7 +323,7 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '**谁是控制者要分两种部署说。** 官方托管实例里，heyta 决定处理目的与方式，因此我们是控制者；**自建部署**里，服务器是你自己的，数据落在你的机器上，我们是软件而不是处理者 —— 我们既拿不到你的数据，也没有一把能替你解密的密钥。跨境那一条同样按这两种说：官方托管的服务器在中国大陆，对来自欧盟的访问而言这构成向第三国的传输，而**本节不声称已有任何转移机制**（标准合同条款、充分性决定或转移影响评估）—— 那一层今天既没有代码也没有文档支撑；能确定的一件事是自建部署把数据留在你自己的机器上。',
+        text: '**谁是控制者要分两种部署说。** 官方托管实例里，落定决定处理目的与方式，因此我们是控制者；**自建部署**里，服务器是你自己的，数据落在你的机器上，我们是软件而不是处理者 —— 我们既拿不到你的数据，也没有一把能替你解密的密钥。跨境那一条同样按这两种说：官方托管的服务器在中国大陆，对来自欧盟的访问而言这构成向第三国的传输，而**本节不声称已有任何转移机制**（标准合同条款、充分性决定或转移影响评估）—— 那一层今天既没有代码也没有文档支撑；能确定的一件事是自建部署把数据留在你自己的机器上。',
       },
       {
         kind: 'ul',
@@ -397,11 +397,11 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The Personal Information Protection Law (PIPL) gives you a list of rights, but a document that merely restates that list is useless to you. What you actually need is **how each one works in heyta, which ones do not work, and who to go to when they do not**. This table was written against the code as it exists.',
+        text: 'The Personal Information Protection Law (PIPL) gives you a list of rights, but a document that merely restates that list is useless to you. What you actually need is **how each one works in Settle, which ones do not work, and who to go to when they do not**. This table was written against the code as it exists.',
       },
       {
         kind: 'table',
-        head: ['The right you assert', 'Legal basis (PIPL)', 'How it actually works in heyta', 'Do you need us'],
+        head: ['The right you assert', 'Legal basis (PIPL)', 'How it actually works in Settle', 'Do you need us'],
         rows: [
           ['Access and copy (take your data with you)', 'Article 45(1)', 'Self-service export, available on all three clients, as a readable plaintext file', 'No'],
           ['Portability (hand it to another service)', 'Article 45(3)', 'We provide the export file itself; moving it to another system is yours to do', 'Only if you need help'],
@@ -425,7 +425,7 @@ const en = [
       },
       {
         kind: 'callout',
-        text: 'One fact runs through this entire document: heyta syncs end-to-end encrypted, so our server stores only ciphertext events and does not hold the passphrase. **Anything that involves the actual content is faster and more reliable for you to do on your own device than for us to do on your behalf.** "We cannot read your synced content" is a description of our capability, not a courtesy.',
+        text: 'One fact runs through this entire document: Settle syncs end-to-end encrypted, so our server stores only ciphertext events and does not hold the passphrase. **Anything that involves the actual content is faster and more reliable for you to do on your own device than for us to do on your behalf.** "We cannot read your synced content" is a description of our capability, not a courtesy.',
       },
     ],
   },
@@ -435,7 +435,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'This is the right heyta covers most completely: exporting is **not** a readout of what the interface happens to show. It hands you the whole dataset, including parts the interface no longer displays.',
+        text: 'This is the right Settle covers most completely: exporting is **not** a readout of what the interface happens to show. It hands you the whole dataset, including parts the interface no longer displays.',
       },
       {
         kind: 'ul',
@@ -465,7 +465,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: 'Three things have to be said clearly. (i) **Mobile has no way to restore a heyta export back in** — you can export from the phone, but restoring can only be done on the Web or the command-line client. A heyta export file is therefore **not a restore point**: it is a copy for you to read and to move elsewhere, and treating it as a backup is a mistake. (ii) The same mobile screen offers a **different** thing: importing from TickTick, where you paste CSV text rather than pick a file. That brings external data in, coexists with what you already have, and overwrites nothing — it is a separate promise from "restore a heyta export". (iii) Restoring a heyta export **only works into an empty store**; we deliberately do not merge into existing data, because that creates conflicts nobody can adjudicate.',
+        text: 'Three things have to be said clearly. (i) **Mobile has no way to restore a Settle export back in** — you can export from the phone, but restoring can only be done on the Web or the command-line client. A Settle export file is therefore **not a restore point**: it is a copy for you to read and to move elsewhere, and treating it as a backup is a mistake. (ii) The same mobile screen offers a **different** thing: importing from TickTick, where you paste CSV text rather than pick a file. That brings external data in, coexists with what you already have, and overwrites nothing — it is a separate promise from "restore a Settle export". (iii) Restoring a Settle export **only works into an empty store**; we deliberately do not merge into existing data, because that creates conflicts nobody can adjudicate.',
       },
     ],
   },
@@ -494,7 +494,7 @@ const en = [
       },
       {
         kind: 'callout',
-        text: '**Rebinding the e-mail address: self-service, but both sides have to click.** Your heyta account *is* that address, and you can now change it inside the app. Starting a change sends one letter to the **current** address and one to the **new** one; the change takes effect only after **both** have been clicked (in any order) - while either is outstanding, nothing about the account, the address or your sessions changes. Each link is valid for **24 hours**; once it expires or is withdrawn you have to start again, and an account can hold **one** in-flight request at a time. The moment it takes effect: the new address becomes the sign-in identifier and counts as verified, **sign-ins on every device stop working at once** (a reset-password or magic-link token in flight is voided with them), and **both** addresses receive a completion notice. We **keep no history of addresses** - only that in-flight request row holds the new address in cleartext, and it is deleted when the change lands. 🔴 One limitation that remains true: the flow requires you to control **both** mailboxes. If the old address no longer receives mail (typed wrong at registration, closed, reclaimed by the provider), there is no self-service path - the e-mail channel below is the route, or register again with the right address and ask us to close the account holding the wrong one.',
+        text: '**Rebinding the e-mail address: self-service, but both sides have to click.** Your Settle account *is* that address, and you can now change it inside the app. Starting a change sends one letter to the **current** address and one to the **new** one; the change takes effect only after **both** have been clicked (in any order) - while either is outstanding, nothing about the account, the address or your sessions changes. Each link is valid for **24 hours**; once it expires or is withdrawn you have to start again, and an account can hold **one** in-flight request at a time. The moment it takes effect: the new address becomes the sign-in identifier and counts as verified, **sign-ins on every device stop working at once** (a reset-password or magic-link token in flight is voided with them), and **both** addresses receive a completion notice. We **keep no history of addresses** - only that in-flight request row holds the new address in cleartext, and it is deleted when the change lands. 🔴 One limitation that remains true: the flow requires you to control **both** mailboxes. If the old address no longer receives mail (typed wrong at registration, closed, reclaimed by the provider), there is no self-service path - the e-mail channel below is the route, or register again with the right address and ask us to close the account holding the wrong one.',
       },
       {
         kind: 'p',
@@ -512,7 +512,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta has three distinct stages of deletion. Collapsing them into the single word "delete" is the most common source of dishonesty in documents like this one, so we keep them apart.',
+        text: 'Settle has three distinct stages of deletion. Collapsing them into the single word "delete" is the most common source of dishonesty in documents like this one, so we keep them apart.',
       },
       {
         kind: 'ol',
@@ -574,7 +574,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta\'s privacy switches are **actual gates**, not settings rows: nowhere that touches privacy ships in the "on" state — for the one that governs going online the factory state is **never having asked** (once asked and you did not agree, it stays off), and the remaining switches ship off; switching one off changes **what is happening right now**, not a note in our records. That is why withdrawal of consent can take effect immediately.',
+        text: 'Settle\'s privacy switches are **actual gates**, not settings rows: nowhere that touches privacy ships in the "on" state — for the one that governs going online the factory state is **never having asked** (once asked and you did not agree, it stays off), and the remaining switches ship off; switching one off changes **what is happening right now**, not a note in our records. That is why withdrawal of consent can take effect immediately.',
       },
       {
         kind: 'table',
@@ -648,7 +648,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['GDPR article', 'What it requires', 'The corresponding fact in heyta', 'Where it does not line up'],
+        head: ['GDPR article', 'What it requires', 'The corresponding fact in Settle', 'Where it does not line up'],
         rows: [
           ['Arts. 13, 14 transparency', 'Purposes, categories, retention and recipients disclosed item by item', 'This set of documents **is** the disclosure vehicle: the data inventory, retention and backups, third parties and permissions are each listed out', 'These texts publish no data-protection-officer or EU-representative contact (Arts. 27, 37); the only channel is the mailbox'],
           ['Art. 15 access', 'Inform and provide a copy of the personal data', 'Export is **self-service**, and only you can open it: the server stores end-to-end-encrypted events, which cannot be turned back into plaintext without your passphrase', 'Precisely because what you hold is never our plaintext, we cannot look up "what your task titles are" on your behalf — this right is exercised by your device, not by us querying for you'],
@@ -662,7 +662,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: '**Who the controller is depends on which deployment.** On the officially hosted instance heyta decides the purposes and means, so we are the controller. Under a **self-hosted** deployment the server is yours and the data sits on your machine, which makes us the software rather than a processor — we neither reach your data nor hold a key that could decrypt it for you. Cross-border follows the same split: the officially hosted server is in mainland China, so access from the European Union is a transfer to a third country, and **this section claims no transfer mechanism** (standard contractual clauses, an adequacy decision or a transfer impact assessment) — at that layer there is neither code nor documentation today. The one thing that can be stated is that a self-hosted deployment keeps the data on your own machine.',
+        text: '**Who the controller is depends on which deployment.** On the officially hosted instance Settle decides the purposes and means, so we are the controller. Under a **self-hosted** deployment the server is yours and the data sits on your machine, which makes us the software rather than a processor — we neither reach your data nor hold a key that could decrypt it for you. Cross-border follows the same split: the officially hosted server is in mainland China, so access from the European Union is a transfer to a third country, and **this section claims no transfer mechanism** (standard contractual clauses, an adequacy decision or a transfer impact assessment) — at that layer there is neither code nor documentation today. The one thing that can be stated is that a self-hosted deployment keeps the data on your own machine.',
       },
       {
         kind: 'ul',
@@ -744,9 +744,9 @@ export const dataRights: LegalDocument = {
   },
   summary: {
     'zh-CN':
-      '查阅、复制、更正、删除、注销、撤回同意逐项在 heyta 里怎么做；哪些能自助、哪些只能走邮件、答复时限 15 个工作日，以及"删除"在这个架构里到底意味着什么。',
+      '查阅、复制、更正、删除、注销、撤回同意逐项在 Settle 里怎么做；哪些能自助、哪些只能走邮件、答复时限 15 个工作日，以及"删除"在这个架构里到底意味着什么。',
     en:
-      'Access, copy, correction, deletion, account closure and withdrawal of consent — what is self-service in heyta, what is email-only, the 15-working-day response window, and what "deletion" actually means in this architecture.',
+      'Access, copy, correction, deletion, account closure and withdrawal of consent — what is self-service in Settle, what is email-only, the 15-working-day response window, and what "deletion" actually means in this architecture.',
   },
   sections: { 'zh-CN': zh, en },
 };

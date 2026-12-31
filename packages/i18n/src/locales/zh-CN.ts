@@ -29,7 +29,7 @@ export const zhCN = {
   // ── 三端共用 ──────────────────────────────────────────────
   'mobile.tasks.feedback.dismiss': '知道了',
   'common.sync.signIn': '登录以同步',
-  'common.sync.hosted.title': 'heyta 云同步',
+  'common.sync.hosted.title': '落定云同步',
   'common.sync.hosted.hint': '登录后，你的任务会在设备间自动同步。无需填写服务器地址。',
   // 设置页里每一枚「?」的无障碍名字。给读屏器一句"这是什么"，不是"点我"。
   'common.tip.label': '更多说明',
@@ -54,7 +54,7 @@ export const zhCN = {
   'mobile.appUpdate.later': '稍后',
   'common.sync.advanced': '高级：自托管与手动连接',
   'common.sync.account.connected': '已登录',
-  'common.brand': 'heyta',
+  'common.brand': '落定',
   'common.a11y.toLightTheme': '切换到亮色主题',
   'common.a11y.toDarkTheme': '切换到暗色主题',
   'common.ai.generatedLabel': 'AI 生成合成内容',
@@ -71,7 +71,7 @@ export const zhCN = {
    */
   'common.feedback.label': '投诉与举报',
   'common.feedback.hint': '打开邮件应用，把情况发到我们的受理邮箱',
-  'common.feedback.subject': 'heyta 算法服务投诉/举报',
+  'common.feedback.subject': '落定算法服务投诉/举报',
   'mobile.settings.feedback.section': '帮助与反馈',
   'mobile.settings.feedback.failed': '这台设备没有可用的邮件应用，写信界面没有打开。请把要反映的情况手动发到 {email}。',
 
@@ -106,7 +106,7 @@ export const zhCN = {
   // 两个壳各自处理（web 把它当参数插进 `web.sync.status.errorRetryable`）。
   'common.sync.error.notConfigured': '登录后即可开始同步',
   'common.sync.error.notSignedIn': '还没登录，无法同步',
-  'common.sync.error.noPassword': '还没设置端到端加密口令，同步已停止 —— heyta 不会以明文上传',
+  'common.sync.error.noPassword': '还没设置端到端加密口令，同步已停止 —— 落定不会以明文上传',
   'common.sync.error.localOpMissing': '那条本地改动已经不在队列里了，请重新同步',
   'common.sync.error.remoteVersionUnavailable': '取不到对端版本，没法保留远端 —— 请选择保留本地',
   'common.sync.error.undecryptableOps': '有部分历史数据用当前口令解不开（可能是在另一个口令下写入的），已跳过 —— 其余数据已同步',
@@ -144,7 +144,7 @@ export const zhCN = {
    * 这句不许写成"还没配置同步服务"或"当前离线"：那两种的用户动作是"填地址"和"查网络"，
    * 而这里的动作是"去同意"。写错的那一侧会让用户改一遍地址、回来还是不同步。
    */
-  'common.sync.error.consentRequired': '还没有同意隐私规则，heyta 不会向任何服务器发出请求 —— 在设置里作出选择后，同步才会开始',
+  'common.sync.error.consentRequired': '还没有同意隐私规则，落定不会向任何服务器发出请求 —— 在设置里作出选择后，同步才会开始',
   'common.sync.error.legalReconfirmRequired': '条款文本已经更新，而这个账号还没有重新确认，所以数据没有同步出去 —— 它完整地留在本机，读完确认后即可恢复',
   'common.legal.reconfirm.title': '条款文本已经更新',
   'common.legal.reconfirm.intro': '这套对外文本在你上次确认之后有了新版本。请读完再确认 —— 服务端会记下你确认的正是现在这一版。',
@@ -166,9 +166,9 @@ export const zhCN = {
   // "发出去的是什么、发给谁、不同意会少掉什么"—— 那是 PIPL 第 14 条
   // "充分知情"的最小要求，不是文案风格。
   'common.privacy.consent.title': '在使用联网功能之前',
-  'common.privacy.consent.intro': 'heyta 是本地优先的：你的任务、清单、笔记与历史先写在这台设备上。这个选择只决定一件事 —— 这台设备能不能与服务器通信。',
+  'common.privacy.consent.intro': '落定是本地优先的：你的任务、清单、笔记与历史先写在这台设备上。这个选择只决定一件事 —— 这台设备能不能与服务器通信。',
   'common.privacy.consent.localOnlyGuarantee': '选「只用本机」时，所有功能照常可用：新建、编辑、日历、四象限、番茄钟、习惯、导出，一个都不少。不会同步、不会登录，也不会接收服务器推送；移动端本地提醒仍可在授予系统通知权限后使用。',
-  'common.privacy.consent.acceptedGuarantee': '选「同意并联网」后，可以登录 heyta 并跨设备同步。任务数据默认以明文上传（我们因此能帮你找回），想要更强隐私可以在设置里打开端到端加密 —— 打开之后服务器只经手密文。',
+  'common.privacy.consent.acceptedGuarantee': '选「同意并联网」后，可以登录落定并跨设备同步。任务数据默认以明文上传（我们因此能帮你找回），想要更强隐私可以在设置里打开端到端加密 —— 打开之后服务器只经手密文。',
   'common.privacy.consent.termsLink': '服务条款',
   'common.privacy.consent.privacyLink': '隐私政策',
   'common.privacy.consent.readFirst': '作出选择前，可以先读完整文本：',
@@ -177,7 +177,7 @@ export const zhCN = {
    * 一种是"你刚点了个要联网的功能"，另一种是"你刚撤回过"。
    * 少了这句，面板看起来就像每次点按钮都弹一下的广告。
    */
-  'common.privacy.consent.whyRequiredForAction': '刚才那一步需要与服务器通信，而还没有同意隐私规则，所以 heyta 一个请求都没有发。',
+  'common.privacy.consent.whyRequiredForAction': '刚才那一步需要与服务器通信，而还没有同意隐私规则，所以落定一个请求都没有发。',
   'common.privacy.consent.whyRevoked': '已撤回同意。现在这台设备不会对外发出任何请求 —— 包括刚才建立的实时连接。',
   'common.privacy.consent.accept': '同意并联网',
   'common.privacy.consent.localOnly': '只用本机',
@@ -204,7 +204,7 @@ export const zhCN = {
   // 而一个找不到、看不懂的入口不算便捷。
   'common.privacy.settings.title': '隐私同意',
   'common.privacy.settings.statusTitle': '联网权限状态',
-  'common.privacy.settings.statusHint': '这项选择只控制本机是否允许 heyta 与服务器通信，不会删除或改变本地数据。',
+  'common.privacy.settings.statusHint': '这项选择只控制本机是否允许落定与服务器通信，不会删除或改变本地数据。',
   'common.privacy.settings.actionTitle': '更改选择',
   'common.privacy.settings.accepted': '已同意与服务器通信',
   'common.privacy.settings.localOnly': '只用本机（未同意联网）',
@@ -301,7 +301,7 @@ export const zhCN = {
   // ── 落地页 · 能力（bento）─────────────────────────────────
   'landing.capabilities.title': '清单写好了，先做哪件？',
   'landing.capabilities.lede': '用四象限排轻重，留一段时间专心做。每天都要做的事，可以设成习惯或重复任务。',
-  'landing.capabilities.quadrant.body': '标记重要的事，heyta 根据截止时间判断紧急程度，帮你分清先后。',
+  'landing.capabilities.quadrant.body': '标记重要的事，落定根据截止时间判断紧急程度，帮你分清先后。',
   'landing.capabilities.habits.title': '习惯打卡',
   'landing.capabilities.habits.body': '每次打卡都点亮一格，回头看就知道哪些天坚持了下来。',
   'landing.capabilities.focus.body': '专注会话记进本地日志，和任务关联。',
@@ -366,7 +366,7 @@ export const zhCN = {
   'landing.pricing.free.name': '开源自建',
   'landing.pricing.free.price': '免费',
   'landing.pricing.free.period': '永久',
-  'landing.pricing.free.body': '在自己的服务器上运行 heyta，自己管理备份和升级。使用自己的 AI 服务时，heyta 不收取调用费。',
+  'landing.pricing.free.body': '在自己的服务器上运行落定，自己管理备份和升级。使用自己的 AI 服务时，落定不收取调用费。',
   'landing.pricing.free.feature1': '除云端 AI 外的全部功能，永久免费',
   'landing.pricing.free.feature2': '设备数不限',
   'landing.pricing.free.feature3': '数据与密钥都留在你手里',
@@ -414,7 +414,7 @@ export const zhCN = {
 
   // ── 落地页 · 收尾 CTA ─────────────────────────────────────
   'landing.cta.title': '先记下今天的一件事',
-  'landing.cta.lede': '用网页版开始，或在自己的服务器上运行 heyta。',
+  'landing.cta.lede': '用网页版开始，或在自己的服务器上运行落定。',
   // 与英雄区同一个意图，共用一条词条 —— 换标签会让人以为它们是两件事。
   'landing.cta.selfHost': '开始自建',
   // 「开始使用」这一个意图的**上层**说法。应用真的部署起来之后，
@@ -423,7 +423,7 @@ export const zhCN = {
   'landing.cta.useApp': '立即使用',
 
   // ── 落地页 · 页脚 ─────────────────────────────────────────
-  'landing.footer.tagline': '本地优先的任务管理。数据先落本地，云端只是同步通道。',
+  'landing.footer.tagline': '事在加载，心先落定。本地优先的任务管理：数据先落本地，云端只是同步通道。',
   'landing.footer.disclaimer': '个人项目，与滴答清单 / TickTick 及其关联公司无任何关系。',
   'landing.footer.group.product': '产品',
   'landing.footer.group.gettingStarted': '上手',
@@ -431,7 +431,7 @@ export const zhCN = {
   'landing.footer.syncHow': '同步怎么工作',
   'landing.footer.privacy': '隐私',
   'landing.footer.selfHostServer': '自建服务端',
-  'landing.footer.licenseNote': 'heyta 采用 MIT 许可证；所用第三方代码的授权要求已逐项履行。',
+  'landing.footer.licenseNote': '落定采用 MIT 许可证；所用第三方代码的授权要求已逐项履行。',
   'landing.cta.viewCode': '在 GitHub 看源码',
   'landing.footer.viewOnGithub': '在 GitHub 上查看',
   'landing.footer.group.docs': '文档',
@@ -516,7 +516,7 @@ export const zhCN = {
   // 外壳（`App.tsx`）是**第一次进入就看见**的东西：侧栏、视图 tab、空状态。
   // 🔴 导航标签在源码里存的是**键**（`NavEntry.labelKey`）而不是句子，
   // 渲染时才 `t(...)` —— 语言一换它们自动跟着换，不需要重建数组。
-  'web.auth.desktop.return': '返回 heyta',
+  'web.auth.desktop.return': '返回落定',
   'web.shell.nav.aria': '主导航',
   'web.shell.nav.quadrantSection': '四象限',
   'web.shell.nav.scopeAria': '当前视图的范围',
@@ -839,7 +839,7 @@ export const zhCN = {
   // 而侧栏标签已经把"你在哪一节"说完了。见 `App.tsx` 的 `isSettingsSectionId` 下那段注释。
   'web.settings.dataUx.backupTitle': '备份与还原',
   'web.settings.dataUx.migrationTitle': '从其他应用迁移',
-  'web.settings.dataUx.migrationLead': '先查看预览，再把滴答清单 CSV 合并到现有的 heyta 数据中。',
+  'web.settings.dataUx.migrationLead': '先查看预览，再把滴答清单 CSV 合并到现有的落定数据中。',
   'web.profile.overview.title': '个人中心',
   'web.profile.overview.back': '返回个人中心',
   'web.profile.overview.identity': '我的身份',
@@ -1292,9 +1292,9 @@ export const zhCN = {
   // 下面两种的用户动作完全不同（一种能自己解决，一种只能反馈给我们），
   // 而来源给的结构化原因就在 `StorageError.failure.kind` 里（见 packages/storage/src/errors.ts）。
   'web.error.storage.blockedHint': '被其它标签页挡住了：关掉这个应用的其它窗口或标签页，再刷新重试。',
-  'web.error.storage.bugHint': '这看起来是 heyta 自己的问题，不是你操作错了。重启应用再试；一直这样的话，请把下面的详情发给我们。',
+  'web.error.storage.bugHint': '这看起来是落定自己的问题，不是你操作错了。重启应用再试；一直这样的话，请把下面的详情发给我们。',
   'web.error.crash.title': '这个界面出错了',
-  'web.error.crash.hint': '这是 heyta 自己的问题，不是你操作错了。可以先点下面的重试；一直这样的话，请把技术详情发给我们。',
+  'web.error.crash.hint': '这是落定自己的问题，不是你操作错了。可以先点下面的重试；一直这样的话，请把技术详情发给我们。',
   'web.error.crash.retry': '重试',
   'web.error.details': '技术详情',
 
@@ -1316,7 +1316,7 @@ export const zhCN = {
   'web.sync.settings.close': '关闭同步设置',
   // H9 第 3 刀：这一节说明"同步到底把什么送出去"。原来的「关闭同步设置」随着
   // 那层同级浮层一起删掉了 —— 一节设置没有"关闭"这个动作，退出设置就有出口。
-  'web.settings.sync.note': '任务先保存在本机。登录 heyta 后可在设备间自动同步；默认明文传输（服务器可读），开启端到端加密后只经手密文。',
+  'web.settings.sync.note': '任务先保存在本机。登录落定后可在设备间自动同步；默认明文传输（服务器可读），开启端到端加密后只经手密文。',
   'web.sync.serverUrl.label': '服务端地址',
   'web.sync.token.label': '访问令牌',
   'web.sync.password.label': '端到端加密口令',
@@ -1485,7 +1485,7 @@ export const zhCN = {
   // 分组不存在，句子就没有指代对象；词表里不留无主文案。
   // 这条是"预填不是让你填"的说明。⚠️ 2026-10-02 起地址栏默认**收起来了**，
   // 所以这句改成交代替址：它现在指的是"下面那个入口"，不是"这个框"。
-  'web.auth.server.prefilled': '默认连的是 heyta 官方服务，不用你填地址。自己部署的话，展开下面的「我自己部署」。',
+  'web.auth.server.prefilled': '默认连的是落定官方服务，不用你填地址。自己部署的话，展开下面的「我自己部署」。',
   // 🔴 自建与"已有令牌"两条路各自一个展开入口 —— 它们面向的是**不同的人**，
   // 合成一个开关会让自建用户以为"粘贴令牌"也是自建的必要步骤。
   'web.auth.selfHost.open': '我自己部署（填服务端地址）',
@@ -1498,7 +1498,7 @@ export const zhCN = {
   'web.auth.server.label': '服务端地址',
   'web.auth.server.placeholder': '例如 https://sync.example.com',
   // 透明性：认证动作真的发去哪台服务端，得看得见（尤其自建与官方托管并存时）。
-  'web.auth.server.official': 'heyta 官方服务',
+  'web.auth.server.official': '落定官方服务',
   'web.auth.server.custom': '自定义服务端',
   'web.auth.server.address': '地址：{baseUrl}',
   'web.auth.server.at': '这次会连到 {baseUrl}',
@@ -1793,16 +1793,16 @@ export const zhCN = {
   'mobile.widgetJourney.card.focus': '今日专注',
   'mobile.widgetJourney.intro': '今日任务、四象限、习惯、专注 —— 四张卡片可以把它们放在桌面上。',
   'mobile.widgetJourney.howTo': '如何添加',
-  'mobile.widgetJourney.openOnce': '内容未更新时，打开一次 heyta。',
+  'mobile.widgetJourney.openOnce': '内容未更新时，打开一次落定。',
   'mobile.widgetJourney.cannotAutoAdd': '系统不允许应用替你把小组件放上桌面，所以只能按下面的步骤自己加一次。',
   'mobile.widgetJourney.ios.step1': '长按主屏幕空白处，直到图标晃动。',
   'mobile.widgetJourney.ios.step2': '轻点左上角的编辑按钮，选「添加小组件」。旧版系统直接点「+」。',
-  'mobile.widgetJourney.ios.step3': '搜索 heyta，左右滑动选择卡片和尺寸。',
+  'mobile.widgetJourney.ios.step3': '搜索落定，左右滑动选择卡片和尺寸。',
   'mobile.widgetJourney.ios.step4': '轻点「添加小组件」，再点「完成」。',
   'mobile.widgetJourney.android.step1': '长按主屏幕空白处。',
   'mobile.widgetJourney.android.step2': '选择「小组件」，部分桌面叫「小部件」或「微件」。',
-  'mobile.widgetJourney.android.step3': '找到 heyta，长按卡片并拖到主屏幕。',
-  'mobile.widgetJourney.other.step1': '长按桌面空白处，从小组件列表里找到 Heyta',
+  'mobile.widgetJourney.android.step3': '找到落定，长按卡片并拖到主屏幕。',
+  'mobile.widgetJourney.other.step1': '长按桌面空白处，从小组件列表里找到落定',
   'mobile.widgetJourney.other.step2': '把它拖到桌面上',
   'mobile.widgetJourney.privacyTitle': '锁屏时不显示任务标题',
   'mobile.widgetJourney.privacyHint': '开启后，锁屏与锁屏相关的小组件只显示任务数量，不显示标题。',
@@ -1812,6 +1812,8 @@ export const zhCN = {
   // 🔴 manifest 是**构建期单语言产物** —— 打包时按 `DEFAULT_LOCALE` 渲染一次，
   //    运行时没有换语言的通道（浏览器只在安装时读它）。所以这里的值只能是默认语言，
   //    但**必须来自词条表**，不许在生成脚本里再抄一份中文。
+'web.pwa.name': '落定 · 待办清单与日历',
+'web.pwa.shortName': '落定',
   'web.pwa.description': '本地优先、可选端到端加密的待办与习惯应用',
 
   // ── 小组件卡片上的文案（iOS / Android / Windows 三端同一份）──────────
@@ -1819,7 +1821,7 @@ export const zhCN = {
   //    Windows 的 Adaptive Card 模板是**静态文件**，宿主自己去取，不经过我们的 JS
   //    —— 所以模板里不许有一个字的文案，全部由数据绑定（`${titleText}`…）。
   //    判据在 `packages/widget-core/tests/adaptive-card.spec.ts`："模板里不许出现汉字"。
-  'widget.placeholder.openApp': '打开 Heyta 以显示小组件',
+  'widget.placeholder.openApp': '打开落定以显示小组件',
   'widget.preview.more': '另有 {count} 项',
   'widget.task.pending': '待办',
   'widget.task.completed': '完成',
@@ -1838,7 +1840,7 @@ export const zhCN = {
   'widget.habits.empty': '还没有习惯',
   'widget.habits.doneToday': '今天已完成',
   'widget.focus.title': '专注',
-  'widget.focus.stale': '数据已过期，打开 Heyta 刷新',
+  'widget.focus.stale': '数据已过期，打开落定刷新',
   'widget.focus.idle': '没有进行中的专注',
   'widget.focus.target': '目标 {duration}',
   'widget.focus.minutes': '{minutes} 分钟',
@@ -1859,33 +1861,33 @@ export const zhCN = {
   'web.widgetJourney.note.nativeAvailable': '今日任务、四象限、今日习惯、今日专注',
   'web.widgetJourney.native.macos.step1': '右键点按桌面空白处，选择「编辑小组件」。',
   'web.widgetJourney.native.windows.step1': '按 Win+W 打开小组件面板，进入添加小组件。',
-  'web.widgetJourney.native.choose': '搜索 heyta，选择卡片和尺寸，点按「+」添加。',
+  'web.widgetJourney.native.choose': '搜索落定，选择卡片和尺寸，点按「+」添加。',
   'web.widgetJourney.support': '支持情况',
   'web.widgetJourney.sectionTitle': '桌面小组件',
-  'web.widgetJourney.intro': '在 Windows 上通过 Edge 安装网页版后，可在系统小组件面板中检查是否支持添加 heyta。',
+  'web.widgetJourney.intro': '在 Windows 上通过 Edge 安装网页版后，可在系统小组件面板中检查是否支持添加落定。',
   'web.widgetJourney.intro.native': '查看此桌面应用的小组件支持情况。',
   'web.widgetJourney.intro.unsupported': '在桌面或主屏幕快速查看任务与进度。',
   'web.widgetJourney.status.native': '正在原生桌面应用中运行',
   'web.widgetJourney.status.standalone': '已作为应用运行',
   'web.widgetJourney.status.browser': '正在浏览器标签页里运行',
   'web.widgetJourney.howToInstall': '如何装成应用',
-  'web.widgetJourney.windows.step1': '用 Microsoft Edge 打开 heyta，点按地址栏右侧的「…」。',
+  'web.widgetJourney.windows.step1': '用 Microsoft Edge 打开落定，点按地址栏右侧的「…」。',
   'web.widgetJourney.windows.step2': '在「应用」中将网站安装为应用。',
-  'web.widgetJourney.windows.step3': '按 Win+W，打开小组件库。若能搜到 heyta，选择卡片并固定。',
-  'web.widgetJourney.macos.step1': '在地址栏右侧点「安装 heyta」图标',
+  'web.widgetJourney.windows.step3': '按 Win+W，打开小组件库。若能搜到落定，选择卡片并固定。',
+  'web.widgetJourney.macos.step1': '在地址栏右侧点「安装落定」图标',
   'web.widgetJourney.macos.step2': '装好后从「应用程序」里打开它',
   'web.widgetJourney.other.step1': '在浏览器菜单里找「安装应用」或「添加到主屏幕」',
   'web.widgetJourney.other.step2': '装好后从应用列表里打开它',
-  'web.widgetJourney.note.widgetSource': '能否添加取决于 Windows 小组件库是否列出 heyta。',
+  'web.widgetJourney.note.widgetSource': '能否添加取决于 Windows 小组件库是否列出落定。',
   'web.widgetJourney.note.nativeShell': '此版本暂不支持系统小组件。',
   'web.widgetJourney.note.unsupportedPlatform': '当前环境无法直接添加系统小组件。',
-  'web.widgetPush.description': '开启后，任务在别的设备上发生变化时，Windows 上 pin 的 heyta 小组件会自动更新；关闭时只有打开 Heyta 才会刷新。',
+  'web.widgetPush.description': '开启后，任务在别的设备上发生变化时，Windows 上 pin 的落定小组件会自动更新；关闭时只有打开落定才会刷新。',
   'web.widgetPush.rowLabel': '允许后台刷新小组件',
   'web.widgetPush.status.subscribed': '已开启',
   'web.widgetPush.status.off': '未开启',
   'web.widgetPush.status.working': '处理中…',
   'web.widgetPush.status.denied': '浏览器已拒绝通知权限。请到浏览器的网站设置里允许通知后重试。',
-  'web.widgetPush.status.disabled': '这台服务器没有配置 Web Push，小组件只会在打开 Heyta 时刷新。',
+  'web.widgetPush.status.disabled': '这台服务器没有配置 Web Push，小组件只会在打开落定时刷新。',
   'web.widgetPush.status.failed': '开启失败：{reason}',
   'web.widgetPush.status.failedOff': '关闭失败：{reason}',
   // 🔴 下面这组是**原因码**，不是"开启失败"后面那半句的拼接素材 ——
@@ -1925,7 +1927,7 @@ export const zhCN = {
   'web.conflict.title': '这 {count} 处改动两边都改过',
   // 中文无单复数，刻意与复数版逐字相同（en 侧才会不同）。
   'web.conflict.titleOne': '这 {count} 处改动两边都改过',
-  'web.conflict.bodyLead': 'heyta 不会替你决定保留哪一版 —— 自动挑一个会',
+  'web.conflict.bodyLead': '落定不会替你决定保留哪一版 —— 自动挑一个会',
   'web.conflict.bodyStrong': '悄悄丢掉',
   'web.conflict.bodyTail': '另一边的改动。每一处都请你看一眼再选。没选的那些会一直留在本地，不会丢。',
   'web.conflict.newer': '较新',
@@ -2655,7 +2657,7 @@ export const zhCN = {
   // 那两句兼容句仍然留在 `packages/ai`（零依赖的包，CLI 与 check-ai-coverage 在用），
   // 只是 web 壳里没有生产消费者了。
   'web.ai.disclosure.retentionNotApplicable': '未离开设备，不涉及服务端保留。',
-  'web.ai.disclosure.retentionThirdParty': '保留策略由你自己的端点决定，heyta 无从知晓。',
+  'web.ai.disclosure.retentionThirdParty': '保留策略由你自己的端点决定，落定无从知晓。',
   // 托管档（ADR-0054 定案）。🔴 `{metadataDays}` 的取值**只能来自 `packages/ai` 的常量**
   // （`MANAGED_AI_METADATA_RETENTION_DAYS`，壳从披露对象里取）—— 词条表里不许写死天数，
   // 否则改了常量而这里没改，界面就会报出一个不存在的保留期。
@@ -2963,7 +2965,7 @@ export const zhCN = {
   // 可以承载它的词条形态（`common.brand` 那种白名单是按 key 开的，不给新词条）。
   'web.ai.settings.title': 'AI 设置',
   'web.ai.settings.enabled.label': '启用 AI 功能',
-  'web.ai.settings.enabled.note': '关着的时候 heyta 不会向任何地方发送数据。',
+  'web.ai.settings.enabled.note': '关着的时候落定不会向任何地方发送数据。',
   'web.ai.settings.memory.label': '让 AI 记住我的偏好',
   'web.ai.settings.memory.note': '从你自己的历史里推断（任务拆解粒度、表达习惯、估时偏差等）。推断只在本机进行、不上传；关掉后 AI 照常工作，只是它不认识你。',
   'web.ai.settings.allowRemote.label': '允许远程端点',
@@ -2973,7 +2975,7 @@ export const zhCN = {
   'web.ai.settings.remote.tail': '，与任务同步是不同的通道。每个功能需要单独授权。',
   'web.ai.settings.supply.title': 'AI 服务',
   'web.ai.settings.supply.own': '自定义服务',
-  'web.ai.settings.supply.managed': 'heyta 托管（需订阅）',
+  'web.ai.settings.supply.managed': '落定托管（需订阅）',
   'web.ai.settings.supply.note': '托管档的地址来自你在「同步」里填的服务器 —— 换服务器，这一档跟着换，不用在这里改。⚠️ 走托管时你的任务内容会在我们的服务器上解开明文再送模型（端到端加密不覆盖这条路）；我自己的端点则完全不经过我们。',
   'web.ai.settings.supply.managedPending': '登录后可使用云端助手。',
   'web.ai.settings.usage.used': '本周期已用 {used} / {limit} 次。',
@@ -2988,7 +2990,7 @@ export const zhCN = {
   //    也不许出现「没有」（同文件用 `not.toContain('没有')` 挡"我们不提供托管 AI"的回潮 ——
   //    那条判据粗，所以文案绕开它；想动文案先弄清那条测试为什么在那）。
   'web.ai.settings.managed.lead': '走托管时，你的任务内容会',
-  'web.ai.settings.managed.strongPlain': '以明文到达 heyta 的服务器',
+  'web.ai.settings.managed.strongPlain': '以明文到达落定的服务器',
   'web.ai.settings.managed.mid': '，所以它',
   'web.ai.settings.managed.strongNot': '不是',
   'web.ai.settings.managed.tail': '端到端加密 —— 我们会把它当例外单独标注。',
@@ -3038,7 +3040,7 @@ export const zhCN = {
   // （MCP / 本机 HTTP，逐工具默认关，ADR-0011）。内置助手如果共用那张表，
   // 用户为了"让 AI 帮我看看今天有什么"就得去开一个他并不想给别的进程的口子。
   // 两档都汇到同一个判据 `isToolGranted()` —— 授权只有一份，变的是谁来勾。
-  'web.ai.assistant.title': '小黑',
+  'web.ai.assistant.title': '小定',
   'web.ai.assistant.tier.readOnly.label': '只读',
   'web.ai.assistant.tier.readOnly.note': '只查询和回答，不会写入数据。',
   'web.ai.assistant.tier.readAndPropose.label': '执行',
@@ -3050,8 +3052,8 @@ export const zhCN = {
   'web.ai.assistant.maxBytes': '单次请求最多 {n} 字节',
   'web.ai.assistant.mcpSplit': '这里只管内置助手。「本机 API」下面那些开关管的是外部程序能不能调用工具，两边互不影响。',
   // ── 对话助手界面（W12 / ADR-0045）──────────────────────────────────
-  'web.ai.chat.title': '小黑',
-  'web.ai.chat.welcome.title': '你好，我是小黑',
+  'web.ai.chat.title': '小定',
+  'web.ai.chat.welcome.title': '你好，我是小定',
   'web.ai.chat.tierLabel': '助手权限',
   'web.ai.chat.suggestion.today': '看看今天有什么任务',
   'web.ai.chat.suggestion.today.label': '今天有什么',
@@ -3061,7 +3063,7 @@ export const zhCN = {
   'web.ai.chat.suggestion.summary.label': '总结待办',
   'web.ai.chat.suggestion.plan': '帮我安排一下今天',
   'web.ai.chat.suggestion.plan.label': '安排今天',
-  'web.ai.chat.inputAria': '要对小黑说的话',
+  'web.ai.chat.inputAria': '要对小定说的话',
   'web.ai.chat.mentionAria': '提及任务',
   'web.ai.chat.placeholder': '描述一件任务，或问点什么…',
   'web.ai.chat.send': '发送',
@@ -3101,7 +3103,7 @@ export const zhCN = {
   'web.ai.change.deleted': '“{title}”将被删除。',
   'web.ai.change.missing': '找不到对应的内容。',
   'web.ai.chat.agree': '同意并继续',
-  'web.ai.chat.imageUnavailable': '小黑暂时无法识别图片。',
+  'web.ai.chat.imageUnavailable': '小定暂时无法识别图片。',
   'web.ai.chat.disabled': 'AI 已关闭。',
   'web.ai.chat.importDone': '已导入',
   'web.ai.chat.undo': '撤销',
@@ -3109,8 +3111,8 @@ export const zhCN = {
   'web.ai.chat.screenClipped': '部分文字被截断，已保留可见内容。',
   'web.ai.chat.screenDuplicate': '这张图已经导入过了。',
   'web.ai.chat.screenFailed': '未能完整识别清单，未导入。',
-  'web.ai.chat.unavailable': '小黑暂时不可用，请稍后重试。',
-  'web.ai.chat.disclosureHeading': '使用小黑',
+  'web.ai.chat.unavailable': '小定暂时不可用，请稍后重试。',
+  'web.ai.chat.disclosureHeading': '使用小定',
   'web.ai.chat.disclosureLead': '为完成你的请求，{service} 会处理你发送的内容、附件和相关任务数据。',
   'web.ai.chat.fieldsTitle': '字段：',
   'web.ai.chat.limits': '一轮最多 {requests} 次模型调用，单次请求最多 {messages} 条消息、{bytes} 字节。',
@@ -3160,7 +3162,7 @@ export const zhCN = {
   'web.ai.chat.proposal.badge.complete': '完成',
   'web.ai.chat.proposal.badge.create': '新建',
   'web.ai.chat.proposal.badge.update': '变更',
-  'web.ai.chat.resultAria': '小黑的回答',
+  'web.ai.chat.resultAria': '小定的回答',
   'web.ai.assistant.failure.emptyText': '还没有输入内容。',
   'web.ai.assistant.failure.textTooLong': '这句话太长了，助手只处理短命令。',
   'web.ai.assistant.failure.noToolsAvailable': '没有可用的工具，助手什么也做不了。',
@@ -3252,11 +3254,11 @@ export const zhCN = {
   'web.ai.settings.endpointError.unparseable': '端点地址无法解析：{url}',
   'web.ai.settings.endpointError.badScheme': '端点必须是 http 或 https，当前是 {protocol}',
   'web.ai.settings.endpointError.credentialsInUrl': '端点地址里不要写用户名/密码，请用独立的凭据字段。',
-  'web.ai.settings.endpointError.plaintextRemote': '远端端点必须是 https。用明文 http 发到远端，意味着你的任务内容会以明文经过网络 —— 这与 heyta 的端到端加密承诺冲突。（本机端点不受此限制：http://localhost:11434/v1 是允许的。）',
+  'web.ai.settings.endpointError.plaintextRemote': '远端端点必须是 https。用明文 http 发到远端，意味着你的任务内容会以明文经过网络 —— 这与落定的端到端加密承诺冲突。（本机端点不受此限制：http://localhost:11434/v1 是允许的。）',
   // 同上，来自 `@heyta/local-api` 的 `validateLocalApiConfig()`（`reason` 三种）。
   'web.ai.settings.localApi.error.badPort': '端口必须是 1–65535 的整数，当前是 {port}。',
   'web.ai.settings.localApi.error.tokenRequired': '打开本机 API 必须设置一个访问 token。没有 token 的话，这台机器上的任何程序都能读走你的全部任务。',
-  'web.ai.settings.localApi.error.notLoopback': '只允许监听回环地址（127.0.0.1 / ::1 / localhost），拒绝了「{address}」。监听其他地址会把你的任务暴露给同一网络里的其他人 —— 如果你确实想这样，正确的做法是用你自己的反向代理，而不是让 heyta 直接对外监听。',
+  'web.ai.settings.localApi.error.notLoopback': '只允许监听回环地址（127.0.0.1 / ::1 / localhost），拒绝了「{address}」。监听其他地址会把你的任务暴露给同一网络里的其他人 —— 如果你确实想这样，正确的做法是用你自己的反向代理，而不是让落定直接对外监听。',
 
   // ── Web · AI · 记忆面板 ───────────────────────────────────
   // ── Web · 偏好（我了解到的你）──────────────────────────────
@@ -3295,7 +3297,7 @@ export const zhCN = {
   // ⚠️ 2026-11-09：删掉开头的「记忆已关闭 —— 」。它与**同一 `<p>` 里的可见文字**
   // 是逐字重复（J2 §1.2 第一类靶子：同一句在同一位置渲染两遍）。现在这句只承担额外信息，
   // 可见那句 `offShort` 仍由 `<p>` 直接渲染。
-  'web.memory.off': 'heyta 不会推断你的偏好，AI 也收不到任何与「你是谁」有关的信息。AI 功能本身照常可用。',
+  'web.memory.off': '落定不会推断你的偏好，AI 也收不到任何与「你是谁」有关的信息。AI 功能本身照常可用。',
   'web.memory.offShort': '记忆已关闭',
   'web.memory.known.title': '我了解到的你',
   'web.memory.known.empty': '我还不太了解你。用一段时间之后，这里会出现我从你自己数据里总结出的习惯。',
@@ -3353,7 +3355,7 @@ export const zhCN = {
   //（JT 只在 JSX 属性 / JSX 文本节点里找候选，而它是被变量渲染的），
   // 于是 en 漏翻、中文抄进英文都不会有人发现。
   'web.subscription.notice.expired.title': '官方托管同步已到期',
-  'web.subscription.notice.expired.body': '这台设备不再通过 heyta 官方托管服务同步。你的任务、清单和设置都还在，没有被改动 —— 你随时可以改用你自己的服务器，同步会立刻恢复。',
+  'web.subscription.notice.expired.body': '这台设备不再通过落定官方托管服务同步。你的任务、清单和设置都还在，没有被改动 —— 你随时可以改用你自己的服务器，同步会立刻恢复。',
   'web.subscription.notice.refused.title': '官方托管同步暂不可用',
   'web.subscription.notice.refused.body': '服务端没有放行这台设备的托管同步。你的任务、清单和设置都还在，没有被改动。',
   'web.subscription.notice.localData': '这台设备上的全部数据仍然可以正常查看、编辑和导出，不需要续费。',
@@ -3406,7 +3408,7 @@ export const zhCN = {
   'web.subscription.renew.copied': '已复制',
   'web.subscription.renew.rejected': '这个码没有生效：{code}',
   'web.subscription.renew.fail.provider': '这台实例没有配置收款通道，现在买不了。',
-  'web.subscription.renew.fail.unauthorized': '先登录你的 heyta 账号，才能下单。',
+  'web.subscription.renew.fail.unauthorized': '先登录你的落定账号，才能下单。',
   'web.subscription.renew.fail.unconfigured': '还没有填写同步服务器地址，先在同步设置里配好。',
   'web.subscription.renew.fail.sellable': '这一档现在还不能卖，服务端拒绝了这笔下单。',
   // 🔴 比错误码更细的那一层：`PRICE_NOT_SELLABLE` 同时盖着"这一档要的能力本机没有"
@@ -3444,7 +3446,7 @@ export const zhCN = {
   'mobile.entitlement.renew.copy': '复制',
   'mobile.entitlement.renew.copied': '已复制',
   'mobile.entitlement.renew.fail.provider': '这台实例没有配置收款通道，现在买不了。',
-  'mobile.entitlement.renew.fail.unauthorized': '先登录你的 heyta 账号，才能下单。',
+  'mobile.entitlement.renew.fail.unauthorized': '先登录你的落定账号，才能下单。',
   'mobile.entitlement.renew.fail.network': '连不上服务端，这一单没有下成。',
   'mobile.entitlement.renew.fail.sellable': '这一档现在还不能卖，服务端拒绝了这笔下单。',
   'mobile.entitlement.renew.fail.managedAi': '这一档要交付我们的云端 AI，而这台实例没有开通托管 AI 上游 —— 只买官方托管的那一档仍然可以买。',
@@ -3490,7 +3492,7 @@ export const zhCN = {
   // 多一个斜杠、少一个端口都对不上白名单。
   'web.ai.failure.cause.networkOriginRejected': '端点在你自己的机器上，但它拒绝了当前页面的来源。这通常不是网络故障：需要你把下面这个来源加进该端点的允许列表（Ollama 对应 OLLAMA_ORIGINS）。',
   'web.ai.failure.originToAllow': '要放行的来源',
-  'web.ai.failure.originToAllowNote': '这个值是浏览器实际发出去的 Origin，请原样复制。heyta 不会替你改本机端点的设置。',
+  'web.ai.failure.originToAllowNote': '这个值是浏览器实际发出去的 Origin，请原样复制。落定不会替你改本机端点的设置。',
   'web.ai.failure.cause.httpError': '请求失败，请稍后重试。',
   'web.ai.failure.cause.emptyResponse': '没有收到回复，请重试。',
   'web.ai.failure.details': '技术详情',
@@ -3765,7 +3767,7 @@ export const zhCN = {
   'web.export.failed': '导出失败，请重试。',
   // Markdown 文件内部的结构文字。**格式由 `packages/app-host` 决定，措辞由这里决定** ——
   // 与 AI 失败态「返回 reason、壳取词条」是同一条纪律。
-  'web.export.markdown.heading': '# heyta 任务清单',
+  'web.export.markdown.heading': '# 落定任务清单',
   'web.export.markdown.generatedAt': '导出时间：{at}',
   'web.export.markdown.empty': '（没有任务）',
   'web.export.markdown.open': '未完成',
@@ -3786,7 +3788,7 @@ export const zhCN = {
   //    界面必须直说这件事：一句看起来万能的"导入"会让用户以为它能合并两份数据，
   //    而合并会在 id 冲突与时钟顺序上**静默丢数据**。
   'web.import.title': '导入 / 还原',
-  'web.import.intro': '从一份 heyta 导出的 JSON 还原数据。还原在本机完成，不经过任何服务器。',
+  'web.import.intro': '从一份落定导出的 JSON 还原数据。还原在本机完成，不经过任何服务器。',
   'web.import.emptyOnly': '只支持还原到空库：本机已经有数据时会直接拒绝，不会清空或覆盖任何现有数据。',
   'web.import.fileLabel': '选择导出的 JSON 文件',
   'web.import.button': '读取并还原',
@@ -3799,8 +3801,8 @@ export const zhCN = {
   //（packages 只回 reason，壳取词条；不把文案写进 packages）。
   'web.import.reason.tooLarge': '这个文件太大了，已拒绝读取（避免占满内存把应用拖垮）。',
   'web.import.reason.invalidJson': '这个文件不是合法 JSON。',
-  'web.import.reason.invalidDocument': '这个文件不是一份完整的 heyta 导出。',
-  'web.import.reason.wrongApplication': '这个文件不是 heyta 导出的。',
+  'web.import.reason.invalidDocument': '这个文件不是一份完整的落定导出。',
+  'web.import.reason.wrongApplication': '这个文件不是落定导出的。',
   'web.import.reason.unsupportedFormatVersion': '导出格式版本不认识 —— 文件可能来自更新的版本。',
   'web.import.reason.unsupportedSchemaVersion': '这份导出与本机的 op 版本不同，暂不支持跨版本还原。',
   'web.import.reason.inconsistentDocument': '文件自相矛盾：重放它的操作日志得不到它自己声称的数据。没有写入任何内容。',
@@ -3831,7 +3833,7 @@ export const zhCN = {
   'web.ticktick.previewCounts': '将新建 {projects} 个清单、{tags} 个标签、{tasks} 条任务（{ops} 条操作）。',
   'web.ticktick.previewRows': '文件里有 {rows} 行数据：{checklist} 条清单项、{recurring} 条重复任务、{completed} 条已完成。',
   'web.ticktick.skippedTitle': '这些行没有导入：',
-  'web.ticktick.unmappedTitle': '这些内容 heyta 目前带不进来（原值保留在导入报告里，不会静默丢掉）：',
+  'web.ticktick.unmappedTitle': '这些内容落定目前带不进来（原值保留在导入报告里，不会静默丢掉）：',
   'web.ticktick.confirm': '确认导入',
   'web.ticktick.doneNoop': '导入完成：没有写入任何数据 —— 这份文件已经导过了。',
   'web.ticktick.done': '导入完成：新增 {projects} 个清单、{tags} 个标签、{tasks} 条任务（写了 {ops} 条操作）。',
@@ -3919,7 +3921,7 @@ export const zhCN = {
   'web.reminder.notify.denied': '通知已被浏览器拒绝。要重新开启，请在浏览器的站点设置里改。',
   'web.reminder.notify.unsupported': '当前浏览器或连接不支持系统通知。',
   'web.reminder.notify.requestFailed': '浏览器没有完成通知权限申请。请重试，或检查站点设置。',
-  'web.reminder.notify.limit': '通知只在 heyta 开着的时候发得出来。应用关掉后不会响 —— 后台唤醒需要另一套协议，目前还没有。',
+  'web.reminder.notify.limit': '通知只在落定开着的时候发得出来。应用关掉后不会响 —— 后台唤醒需要另一套协议，目前还没有。',
   'web.reminder.notify.body': '该做「{title}」了',
   // ── 通知的**行为默认值**（#57）：新建任务 / 提醒时的初值 ──
   'web.reminder.defaults.title': '提醒默认值',
@@ -4053,7 +4055,7 @@ export const zhCN = {
   'mobile.tab.focus': '专注',
   'mobile.tab.profile': '我的',
   'mobile.tab.categories': '统计',
-  'mobile.tab.ai': '小黑',
+  'mobile.tab.ai': '小定',
 
   // ── 移动端 · 分类时长 ──────────────────────────────────────
   // 🔴 这一组里**只许有事实句**：某类做了多久、这些时间怎么算出来的。
@@ -4748,7 +4750,7 @@ export const zhCN = {
   'mobile.settings.section.featureModules': '功能模块',
   'mobile.settings.section.smartLists': '智能清单',
   'mobile.settings.section.features': '功能与 AI',
-  'mobile.settings.section.aiOnly': '小黑',
+  'mobile.settings.section.aiOnly': '小定',
   'mobile.settings.section.integrations': '集成与自动化',
   /*
    * 🔴 2026-11-15 新增：「我的 → 全部功能」与「设置 → AI 设置」是两个不同的页，
@@ -4839,12 +4841,12 @@ export const zhCN = {
   'mobile.profile.account.offlineHint': '不登录也能使用任务、专注和本地回顾。',
   // 手动路径是**兜底**，不是主路径：从别的设备复制令牌过来时才用它。
   'mobile.profile.sync.manualHint': '下面是手动填写凭据的兜底路径：已经有令牌（比如从别的设备复制过来）时才需要用它。',
-  'mobile.profile.sync.officialTitle': 'heyta 官方同步',
-  'mobile.profile.sync.officialHint': '登录 heyta 后，任务会自动在设备间同步，不需要填写服务器地址或手抄令牌。',
+  'mobile.profile.sync.officialTitle': '落定官方同步',
+  'mobile.profile.sync.officialHint': '登录落定后，任务会自动在设备间同步，不需要填写服务器地址或手抄令牌。',
   'mobile.profile.sync.advancedTitle': '自托管同步',
-  'mobile.profile.sync.advancedHint': '只有在你运行自己的 heyta 服务端并已有访问令牌时，才使用这条路径。',
+  'mobile.profile.sync.advancedHint': '只有在你运行自己的落定服务端并已有访问令牌时，才使用这条路径。',
   'mobile.profile.sync.advancedOpen': '使用自托管服务器',
-  'mobile.profile.sync.advancedClose': '返回 heyta 官方同步',
+  'mobile.profile.sync.advancedClose': '返回落定官方同步',
   // ⚠️ 必须明说"重开会回到设备语言"：不说的话用户会以为选择被记住了，
   // 下次打开发现变回英文/中文时，会以为是自己点错了。
   'mobile.profile.language.hint': '这台设备会记住你的选择，重开应用仍然用它；系统小组件读同一份偏好。',
@@ -4858,7 +4860,7 @@ export const zhCN = {
   'mobile.profile.password.hint': '只存在内存里，应用重启后需要重新输入。服务端看不到明文。',
   'mobile.profile.sync.busy': '正在同步…',
   'mobile.profile.sync.now': '立即同步',
-  'mobile.profile.sync.notConfigured': '登录 heyta，让任务在设备间自动同步。',
+  'mobile.profile.sync.notConfigured': '登录落定，让任务在设备间自动同步。',
   'mobile.profile.sync.slowKdf': '这台设备没有 WebAssembly，密钥派生要用纯 JS 逐批计算：首次同步可能要等数十秒到数分钟（历史数据越多越久）。同一会话内之后的同步就会很快。任务内容不受影响，照常可离线使用。',
   'mobile.profile.pending.label': '待上传',
   'mobile.profile.pending.loading': '读取中…',
@@ -4933,14 +4935,14 @@ export const zhCN = {
   // 现在只剩**标签**还没有管理界面（`createTag` 在 app-host 里有，
   // 但移动端没有入口，而且 `tagIds` 连"指派"的动作都还没有）。
   'mobile.profile.footnote': '凭据只保留在内存中，应用完全退出后需要重新输入。',
-  'mobile.profile.conflict.body': '这几处两边都改过，heyta 不会替你挑——自动挑一个会悄悄丢掉另一边的改动。数据没有丢，但选完之前它们不会上传。',
+  'mobile.profile.conflict.body': '这几处两边都改过，落定不会替你挑——自动挑一个会悄悄丢掉另一边的改动。数据没有丢，但选完之前它们不会上传。',
   'mobile.profile.conflict.open': '逐条处理',
 
   // ── 移动端 · 冲突面板 ─────────────────────────────────────
   'mobile.conflict.title': '这 {count} 处改动两边都改过',
   // 同 `mobile.common.badge.countOne`：中文无单复数，刻意逐字相同。
   'mobile.conflict.titleOne': '这 {count} 处改动两边都改过',
-  'mobile.conflict.body': 'heyta 不会替你决定保留哪一版——自动挑一个会悄悄丢掉另一边的改动。每一处都请你看一眼再选；没选的那些会一直留在本地，不会丢。',
+  'mobile.conflict.body': '落定不会替你决定保留哪一版——自动挑一个会悄悄丢掉另一边的改动。每一处都请你看一眼再选；没选的那些会一直留在本地，不会丢。',
   'mobile.conflict.close': '稍后再处理',
   'mobile.conflict.newer': '较新',
   'mobile.conflict.remoteUnavailable': '取不到这一侧的版本',
@@ -5153,7 +5155,7 @@ export const zhCN = {
   'mobile.inbox.invite.codeLabel': '邀请码',
   'mobile.inbox.invite.codeAria': '邀请码 {code}',
   'mobile.inbox.invite.share': '分享邀请码',
-  'mobile.inbox.invite.shareMessage': '我的 heyta 邀请码：{code}',
+  'mobile.inbox.invite.shareMessage': '我的落定邀请码：{code}',
   'mobile.inbox.invite.shareFailed': '分享不可用 —— 邀请码就在上方，可以手动复制。',
   'mobile.inbox.invite.stats': '已邀请 {invited} · 已激活 {activated} · 已得 {days} 天',
   'mobile.inbox.invite.remaining': '本窗口还可邀请 {count} 人',
@@ -5175,9 +5177,9 @@ export const zhCN = {
   'mobile.restore.done': '还原成功：写入 {ops} 条操作，共 {entities} 条数据。这批数据只在这台设备上 —— 备份里的操作带着原设备的身份，服务端不认第二个设备的署名，所以它们不会同步到你的其他设备；你之后在这台上新写的照常同步。',
   'mobile.restore.error.tooLarge': '这个文件太大了，已拒绝读取（避免占满内存把应用拖垮）',
   'mobile.restore.error.invalidJson': '这不是有效的 JSON 文本',
-  'mobile.restore.error.invalidDocument': '这不是 heyta 的备份文件',
+  'mobile.restore.error.invalidDocument': '这不是落定的备份文件',
   'mobile.restore.error.formatVersion': '备份版本不受支持：{detail}',
-  'mobile.restore.error.wrongApp': '这不是 heyta 导出的文件',
+  'mobile.restore.error.wrongApp': '这不是落定导出的文件',
   'mobile.restore.error.schemaVersion': '备份的数据版本与当前应用不同：{detail}。请使用与备份版本兼容的应用还原。',
   'mobile.restore.error.targetNotEmpty': '本机已有数据 —— 还原只支持空库，不会清空或覆盖现有数据',
   'mobile.restore.error.inconsistent': '备份文件自洽校验失败（文件可能已损坏或被改动），未写入任何数据',
@@ -5304,7 +5306,7 @@ export const zhCN = {
   'mobile.import.pastePlaceholder': '从滴答清单导出的文件里选中全部文字',
   'mobile.import.preview': '预览',
   'mobile.import.pasteNotFile': '粘贴滴答清单导出的 CSV；先预览，确认后才会添加到任务清单。',
-  'mobile.export.shareTitle': 'heyta 导出',
+  'mobile.export.shareTitle': '落定导出',
   'mobile.export.shareFailed': '系统分享面板没有打开，导出内容没有送出。',
 
   // ══════════════════════════════════════════════════════════════════
@@ -5353,7 +5355,7 @@ export const zhCN = {
   //   这一页在正常浏览里根本不出现，它出现的那一次正是有人转错了地址。
   // ⚠️ `otherLanguage` 是**按当前语言写的另一语言**的链接文字（中文表里指英文站、
   //   英文表里指中文站），所以它只在"恰好两种语言"时成立 —— 生成器对此有硬检查。
-  'site.notfound.seo.title': '页面未找到 —— heyta',
+  'site.notfound.seo.title': '页面未找到 —— 落定',
   'site.notfound.heading': '这个地址下没有页面',
   'site.notfound.body': '它可能改过名字、已经下线，或者链接里多了一个字符。可以从下面的入口接着走。',
   'site.notfound.home': '回首页',
@@ -5380,8 +5382,8 @@ export const zhCN = {
   // 加词条必须和接上它的界面同时发生。
 
   // ── 首页 SEO（原写在 index.html 里，现在进词条表以便逐页生成）──
-  'site.home.seo.title': 'heyta：本地优先的任务管理，可自建自托管',
-  'site.home.seo.description': 'heyta 是一个本地优先的任务管理应用：任务、清单、习惯与专注。数据先存在你自己的设备上，可以开启端到端加密同步，还能用自己的服务器。',
+  'site.home.seo.title': '落定：本地优先的任务管理，可自建自托管',
+  'site.home.seo.description': '落定是一个本地优先的任务管理应用：任务、清单、习惯与专注。数据先存在你自己的设备上，可以开启端到端加密同步，还能用自己的服务器。',
 
   // ── 功能介绍 ──
   // ⚠️ 2026-10-19 SEO 审计改的标题（只动 `seo.title`，**不动可见文案** `site.features.title`）：
@@ -5389,10 +5391,10 @@ export const zhCN = {
   //    品牌被搜到。现在的标题把这一页真正讲的东西写成查询词形状
   //    （任务管理 / 四象限 / 番茄钟 / 习惯打卡）。
   //    🔴 描述**没改**：原文已经逐项列全了模块名，比新写一句更容易核对。
-  'site.features.seo.title': 'heyta 功能：任务管理、四象限、番茄钟与习惯打卡',
-  'site.features.seo.description': 'heyta 能做什么：任务与清单、四象限、习惯打卡、番茄专注、时间线、成长体系、加密同步、AI 助手接入。只列已经上线的功能。',
+  'site.features.seo.title': '落定功能：任务管理、四象限、番茄钟与习惯打卡',
+  'site.features.seo.description': '落定能做什么：任务与清单、四象限、习惯打卡、番茄专注、时间线、成长体系、加密同步、AI 助手接入。只列已经上线的功能。',
   'site.features.title': '功能介绍',
-  'site.features.lede': 'heyta **已经上线**的功能，按模块一览。想看最新进展与下一步，去「更新动态」。',
+  'site.features.lede': '落定 **已经上线**的功能，按模块一览。想看最新进展与下一步，去「更新动态」。',
   'site.features.section.tasks': '任务与清单',
   'site.features.section.views': '视图',
   'site.features.section.habits': '习惯打卡',
@@ -5440,10 +5442,10 @@ export const zhCN = {
    */
   'site.download.unavailable': '当前没有可下载的版本。',
   'site.download.webMissing': '此站点未提供网页版入口。',
-  'site.download.title': '下载 heyta',
+  'site.download.title': '下载落定',
   'site.download.lede': '打开网页版就能开始，也可以在下方查看各平台的安装方式。',
-  'site.download.seo.title': '下载 heyta —— macOS、Windows、Linux、Android、iOS',
-'site.download.seo.description': 'heyta 各端安装包的真实状态：能给的直接给文件与校验值，不能给的写清楚差在哪一步。数据先落在你自己的设备上，端到端加密可以自己开。',
+  'site.download.seo.title': '下载落定 —— macOS、Windows、Linux、Android、iOS',
+'site.download.seo.description': '落定各端安装包的真实状态：能给的直接给文件与校验值，不能给的写清楚差在哪一步。数据先落在你自己的设备上，端到端加密可以自己开。',
   'site.download.finder.unknown': '选择你要使用的设备。',
   'site.download.finder.sure': '已标出当前系统，你也可以选择其他设备。',
   'site.download.finder.ask': '如果使用的是 Mac，请在“关于本机”中确认芯片型号。',
@@ -5468,7 +5470,7 @@ export const zhCN = {
   'site.download.row.web.name': '网页版',
   'site.download.row.web.body': '在浏览器里打开，直接添加第一条任务。',
   'site.download.row.macos.name': 'macOS 版',
-  'site.download.row.macos.body': '打开 DMG，将 heyta 拖到“应用程序”文件夹。',
+  'site.download.row.macos.body': '打开 DMG，将落定拖到“应用程序”文件夹。',
   'site.download.row.macos.arch': 'Apple Silicon 芯片（M 系列）',
   'site.download.row.macos.caveat': '暂时没有 Intel Mac 的构建；那类机器请先用网页版。',
   'site.download.row.macos.gap': '暂未提供 macOS 正式版下载。',
@@ -5521,7 +5523,7 @@ export const zhCN = {
   // ⚠️ 2026-10-19 SEO 审计改的标题（理由同 `site.features.seo.title`）：
   //    原标题「平台状态 —— heyta」把六个平台名全丢了，而"电脑版 / 手机版 / 多端同步"
   //    正是这个页面唯一能接住的那类查询。**描述没改**：它就是各端真实进度本身。
-  'site.platforms.seo.title': 'heyta 支持的平台：Web、Windows、macOS、Linux、Android、iOS 的真实进度',
+  'site.platforms.seo.title': '落定支持的平台：Web、Windows、macOS、Linux、Android、iOS 的真实进度',
   // ⚠️ 2026-10-19 SEO 审计把这条**缩短**了（163 → 63 字符）。理由不是"越长越差"，
   //    而是它**在两种语言里都是唯一离群值**：同级九个页面中文描述的中位数是 63 字符，
   //    次长的一条 85，而它是 163 —— 逾出搜索结果摘要能显示的长度，
@@ -5529,7 +5531,7 @@ export const zhCN = {
   //    ⇒ 被截断的是最该被看到的那半边。逐端细节**没有丢**：它们本来就在这一页的
   //    状态表里逐条列着（这一页的存在意义就是那张表），meta 只负责把人带过去。
   //    复量命令见 `docs/plans/seo-program.md` §2.6。
-  'site.platforms.seo.description': 'heyta 各平台的真实进度：Web 已上线，Android 实机可用，iOS 在内测，桌面三端可下载，鸿蒙还跑不起来。逐端如实标注。',
+  'site.platforms.seo.description': '落定各平台的真实进度：Web 已上线，Android 实机可用，iOS 在内测，桌面三端可下载，鸿蒙还跑不起来。逐端如实标注。',
   'site.platforms.title': '平台状态',
   'site.platforms.lede': '每个平台现在到哪了，如实说：能用就说能用，没好就说没好。',
   'site.platforms.status.available': '可用',
@@ -5553,8 +5555,8 @@ export const zhCN = {
   'site.platforms.note': '⚠️ 「签名」为什么值得单独说：macOS 上未签名、未公证的应用**双击会被系统拦下**，需要右键打开 —— 把这句省掉，用户会以为包坏了。今天 macOS 那份已经过了公证，但 Windows 与 Linux 仍各自有装不上的理由，而这一页不把没验过的东西说成能用。',
 
   // ── 价格 ──
-  'site.pricing.seo.title': '价格 —— heyta',
-  'site.pricing.seo.description': 'heyta 的价格：自建永久免费，官方托管 ¥5 / 月，官方托管加云端 AI ¥12 / 月。不按功能收费 —— 免费档就是全部功能。',
+  'site.pricing.seo.title': '价格 —— 落定',
+  'site.pricing.seo.description': '落定的价格：自建永久免费，官方托管 ¥5 / 月，官方托管加云端 AI ¥12 / 月。不按功能收费 —— 免费档就是全部功能。',
   'site.pricing.title': '价格',
   'site.pricing.lede': '只有两件事收费：**我们替你运维那台同步服务器**，以及**我们的云端 AI**。功能不收费 —— 免费那一栏就是全部功能。',
   'site.pricing.compare.title': '自建 vs 我们托管',
@@ -5589,10 +5591,10 @@ export const zhCN = {
   // ⚠️ 2026-10-19 SEO 审计改的标题（理由同 `site.features.seo.title`）：
   //    原标题「数据在你手里 —— heyta」是**主张**不是**查询词**：没有人搜"数据在你手里"。
   //    描述里本来就有的两个真词（端到端加密 / 可自建服务器）提到了标题上。
-  'site.integrations.seo.title': 'heyta 的差别：端到端加密、可自建服务器、数据在你手里',
-  'site.integrations.seo.description': 'heyta 与众不同的地方：可选端到端加密同步、可自建服务器、AI 助手接入、自带 AI 端点、完整导出，以及不按功能收费。',
+  'site.integrations.seo.title': '落定的差别：端到端加密、可自建服务器、数据在你手里',
+  'site.integrations.seo.description': '落定与众不同的地方：可选端到端加密同步、可自建服务器、AI 助手接入、自带 AI 端点、完整导出，以及不按功能收费。',
   'site.integrations.title': '数据在你手里',
-  'site.integrations.lede': '多数工具默认把你的数据存在他们的服务器上。heyta 反过来：**数据在你手里**，我们只在你允许时碰它。这一页讲这种差别具体落在哪。',
+  'site.integrations.lede': '多数工具默认把你的数据存在他们的服务器上。落定反过来：**数据在你手里**，我们只在你允许时碰它。这一页讲这种差别具体落在哪。',
   'site.integrations.e2ee.title': '端到端加密（可选）',
   'site.integrations.e2ee.body': '**默认不加密**：任务直接同步到服务器，我们按普通云存储处理，也因此可以帮你找回。你在设置里打开端到端加密之后，任务才会先在你设备上加密再上传 —— 那时服务器只经手密文。',
   'site.integrations.e2ee.item.ingress': '默认收明文，我们读得到；打开加密后服务器只收密文，明文一律拒绝。**这是你自己开的开关**',
@@ -5602,7 +5604,7 @@ export const zhCN = {
   'site.integrations.selfhost.item.compose': '一条命令起全套服务，数据落在你自己的磁盘上',
   'site.integrations.selfhost.item.free': '不按用量收费，也没有"自建版少一个功能"这回事',
   'site.integrations.localApi.title': 'AI 助手接入：默认关，逐工具授权',
-  'site.integrations.localApi.body': 'heyta 内置一个只接受本机连接的接口，Claude 这类 AI 助手可以通过它读任务、建任务、改任务。默认关闭；开启后每个工具都要你单独授权 —— 不想要的功能，助手就拿不到。',
+  'site.integrations.localApi.body': '落定内置一个只接受本机连接的接口，Claude 这类 AI 助手可以通过它读任务、建任务、改任务。默认关闭；开启后每个工具都要你单独授权 —— 不想要的功能，助手就拿不到。',
   'site.integrations.localApi.item.tools': '六个动作：列任务、看任务、列清单、建任务、改任务、完成任务',
   'site.integrations.localApi.item.gate': '默认关闭，只接受本机连接；每个工具由你逐个授权',
   'site.integrations.byok.title': 'AI 用你自己的端点',
@@ -5622,7 +5624,7 @@ export const zhCN = {
   'site.integrations.quadrant.item.derived': '象限由截止日期与优先级算出来，任务上没有多余的字段',
   'site.integrations.quadrant.item.nodrift': '因此不存在"看起来有、其实没同步上"的第二份状态',
   'site.integrations.resilience.title': '习惯韧性：冻结、续接、修复',
-  'site.integrations.resilience.body': '连续打卡总会断，而断一次就清零几周记录是最伤人的设计。heyta 允许你**冻结**缺口、**续接**被打断的连续，数据出问题时还能**修复** —— 三件事都不发行积分，也不卖"后悔药"。',
+  'site.integrations.resilience.body': '连续打卡总会断，而断一次就清零几周记录是最伤人的设计。落定允许你**冻结**缺口、**续接**被打断的连续，数据出问题时还能**修复** —— 三件事都不发行积分，也不卖"后悔药"。',
   'site.integrations.resilience.item.states': '冻结有上限：它是保险，不是免打卡通行证',
   'site.integrations.resilience.item.nocurrency': '全部状态由你的打卡记录算出来 —— 没有可以拿去卖的虚拟货币',
   'site.integrations.conflict.title': '冲突看得见，选哪个由你定',
@@ -5632,8 +5634,8 @@ export const zhCN = {
   'site.integrations.note': '这一页只讲已经做到的事。还没做的，在「功能介绍」的「还没做的」那一条里如实列着。',
 
   // ── 帮助 ──
-  'site.help.seo.title': '帮助中心 —— heyta',
-  'site.help.seo.description': 'heyta 帮助中心：怎么建任务、怎么同步、忘了加密口令怎么办、通行密钥怎么用、四象限怎么归类、重复任务怎么设、专注怎么用、怎么导出数据、怎么自建服务器、数据到底放在哪。',
+  'site.help.seo.title': '帮助中心 —— 落定',
+  'site.help.seo.description': '落定帮助中心：怎么建任务、怎么同步、忘了加密口令怎么办、通行密钥怎么用、四象限怎么归类、重复任务怎么设、专注怎么用、怎么导出数据、怎么自建服务器、数据到底放在哪。',
   'site.help.title': '帮助中心',
   'site.help.lede': '从第一条任务开始，找到日常使用、账号同步与数据管理的答案。',
   'site.help.topics.title': '从这里开始',
@@ -5651,7 +5653,7 @@ export const zhCN = {
   'site.help.q.passkey': '通行密钥怎么用？',
   'site.help.a.passkey': '登录时选「通行密钥」，用设备本身的人脸 / 指纹 / 系统 PIN 确认即可，没有密码可记，也没有密码可撞库。丢了的话，应用里的登录面板有「丢失了通行密钥？发一封找回链接」，会发一封找回邮件，点进去可以注册一条新的。⚠️ **最后一条凭据不允许被删除** —— 删掉就进不去了。',
   'site.help.q.rebind': '怎么换绑登录邮箱？',
-  'site.help.a.rebind': '在设置页的「账号」里点「更换登录邮箱」并填新地址。heyta 会同时给**当前邮箱**和**新邮箱**各发一封信，**两边各点一次**才生效 —— 任何一边没点，什么都不会变。链接 24 小时内有效，生效时其他设备上的登录会一起失效，你要用新邮箱重新登录。如果当前邮箱已经收不到信（注册时填错、停用），这条路走不通：双侧确认正是这件事安全的地方，那种情况只能联系那台服务器的运营方。',
+  'site.help.a.rebind': '在设置页的「账号」里点「更换登录邮箱」并填新地址。落定会同时给**当前邮箱**和**新邮箱**各发一封信，**两边各点一次**才生效 —— 任何一边没点，什么都不会变。链接 24 小时内有效，生效时其他设备上的登录会一起失效，你要用新邮箱重新登录。如果当前邮箱已经收不到信（注册时填错、停用），这条路走不通：双侧确认正是这件事安全的地方，那种情况只能联系那台服务器的运营方。',
   'site.help.q.sessions': '怎么退出某一台设备？',
   'site.help.a.sessions': '设置页的「账号」里有一张「登录设备」列表：每条会话写着什么时候登录、最近一次使用、来自哪个浏览器标识，每条都能单独登出。**「退出这一台」只撤销那一枚令牌**，别的设备继续用；要一次清掉就点「退出所有设备」。修改口令与换绑邮箱也会把其它设备的登录一并作废。',
   'site.help.q.quadrant': '四象限是怎么归类的？',
@@ -5703,25 +5705,25 @@ export const zhCN = {
   // 分类页（`/help/<分类>`）：标题复用 `site.help.module.*`，这里只补引言与 SEO 标题 ——
   // 同一件事在两处各起一个名字，就成了两个中心。
   // ⚠️ **只有建了分类页的分类才需要这一对词条**：没文章的分类不该出现入口，也就不该有引言。
-  'site.docs.cat.start.seo.title': '文档中心 · 开始使用 —— heyta',
+  'site.docs.cat.start.seo.title': '文档中心 · 开始使用 —— 落定',
   'site.docs.cat.start.sum': '这一组回答两件事：装完不注册能不能直接用，以及任务·清单·标签·习惯这几个词在数据上各指什么。',
-  'site.docs.cat.sync.seo.title': '文档中心 · 同步与账号 —— heyta',
+  'site.docs.cat.sync.seo.title': '文档中心 · 同步与账号 —— 落定',
   'site.docs.cat.sync.sum': '这一组回答三件事：数据在各端之间到底怎么过去、登录凭据从哪来、端到端加密的口令丢了会发生什么。',
-  'site.docs.cat.organize.seo.title': '文档中心 · 组织与节奏 —— heyta',
+  'site.docs.cat.organize.seo.title': '文档中心 · 组织与节奏 —— 落定',
   'site.docs.cat.organize.sum': '这一组回答三件事：重复任务勾掉之后下一次怎么算、四个视图各解决什么问题、提醒在什么条件下才会真的响。',
-  'site.docs.cat.data.seo.title': '文档中心 · 数据与自建 —— heyta',
+  'site.docs.cat.data.seo.title': '文档中心 · 数据与自建 —— 落定',
   'site.docs.cat.data.sum': '这一组回答两件事：自己搭一套要准备什么、数据怎么带走和带回来 —— 后者目前不是每个端都能做。',
-  'site.docs.cat.trust.seo.title': '文档中心 · 隐私 —— heyta',
+  'site.docs.cat.trust.seo.title': '文档中心 · 隐私 —— 落定',
   'site.docs.cat.trust.sum': '这一组回答两件事：数据到底有哪些路子会离开这台设备，以及丢了三样东西时哪样找得回、哪样找不回。',
 
   // 同步是怎么工作的
   'site.docs.how.title': '设置与检查同步',
-  'site.docs.how.seo.title': '同步是怎么工作的 —— heyta',
+  'site.docs.how.seo.title': '同步是怎么工作的 —— 落定',
   'site.docs.how.sum': '连接设备，查看同步状态，并处理离线后的改动。',
   'site.docs.how.fig.sync': '在数据与同步中找到登录入口和联网权限。',
   'site.docs.how.fig.sync.alt': '数据与同步页的云同步登录按钮、手动连接选项和联网权限状态',
   'site.docs.how.s1': '本地优先：云端不是事实源',
-  'site.docs.how.s1p1': '你在 heyta 里写的每一条任务，**先写进这台设备自己的数据库**，然后才谈上传。断网、服务端停机，应用照常读写。',
+  'site.docs.how.s1p1': '你在落定里写的每一条任务，**先写进这台设备自己的数据库**，然后才谈上传。断网、服务端停机，应用照常读写。',
   'site.docs.how.s1p2': '同步服务把改动传到同一账号下的其他设备。默认情况下，服务器可以读取同步内容。',
   'site.docs.how.s1p3': '如果有改动尚未上传，请保留这台设备上的数据，直到确认同步成功。',
   'site.docs.how.s2': '确认改动已上传',
@@ -5740,7 +5742,7 @@ export const zhCN = {
 
   // 账号、令牌与登录方式
   'site.docs.account.title': '账号与登录',
-  'site.docs.account.seo.title': '账号、令牌与登录方式 —— heyta',
+  'site.docs.account.seo.title': '账号、令牌与登录方式 —— 落定',
   'site.docs.account.sum': '注册账号，选择登录方式，管理访问凭据。',
   'site.docs.account.s1': '同步设置与数据解锁',
   'site.docs.account.s1p1': '同步设置包含服务端连接信息，以及独立的加密数据钥匙管理。登录后可以创建钥匙、保存恢复码或解锁已有数据。',
@@ -5755,11 +5757,11 @@ export const zhCN = {
   'site.docs.account.s3': '桌面壳里为什么要跳到浏览器',
   'site.docs.account.s3p1': 'macOS 与 Windows 的桌面壳里通行密钥不可用（实测：内嵌 WebView 不提供平台认证器）。所以壳会把你送到**系统浏览器**里完成登录，成功后再自动回到壳里；万一系统没有把地址交回来，那个页面上另有一条可以直接点的回跳链接。',
   'site.docs.account.s4': '条款是「该服务端」的',
-  'site.docs.account.s4p1': '注册时勾选的同意书写的是「**该服务端**提供的服务条款与隐私政策」。因为 heyta 的部署方可以是任何人 —— 你连的那台服务器由谁运营、适用哪套条款，由那台服务器决定。',
+  'site.docs.account.s4p1': '注册时勾选的同意书写的是「**该服务端**提供的服务条款与隐私政策」。因为落定的部署方可以是任何人 —— 你连的那台服务器由谁运营、适用哪套条款，由那台服务器决定。',
   'site.docs.account.s5': '为什么登录发生在应用里，不在网站上',
   'site.docs.account.s5p1': '登录要用的服务器地址，**就是**同步设置里那个地址 —— 两者必须是同一个，否则会出现「对着 A 服务器登录、令牌却存进 B」这种极难排查的错位。所以网站上那个登录页只做一件事：把你送进应用里的登录面板，它自己不复制一套表单。通行密钥还多一条限制：它必须绑定一个确定的域名，那一步只能在真实浏览器里完成。',
   'site.docs.account.s6': '换绑登录邮箱：两边都点才生效',
-  'site.docs.account.s6p1': '设置页「账号」里点「更换登录邮箱」，填上新地址。heyta 会**同时**给当前邮箱与新邮箱各发一封信，**两边各点一次**换绑才生效 —— 先后无关，任何一边没点就什么都不变。链接 24 小时内有效；同一时间只允许一张在途请求，要重发得等那张过期或先撤销它。',
+  'site.docs.account.s6p1': '设置页「账号」里点「更换登录邮箱」，填上新地址。落定会**同时**给当前邮箱与新邮箱各发一封信，**两边各点一次**换绑才生效 —— 先后无关，任何一边没点就什么都不变。链接 24 小时内有效；同一时间只允许一张在途请求，要重发得等那张过期或先撤销它。',
   'site.docs.account.s6i1': '生效的那一刻：所有设备上的登录同时失效，在途的重置口令与魔法登录链接一并作废，你要用**新邮箱**重新登录。',
   'site.docs.account.s6i2': '两个地址各收到一封完成通知。旧邮箱那一封是给你的安全网 —— 如果那不是本人，那是你唯一能知道的方式。',
   'site.docs.account.s6i3': '旧邮箱已经收不到信（注册时填错、停用）就没有自助通道：双侧确认正是这件事安全的地方，那种情况只能联系那台服务器的运营方。',
@@ -5772,7 +5774,7 @@ export const zhCN = {
 
   // 端到端加密口令
   'site.docs.passphrase.title': '加密与恢复码',
-  'site.docs.passphrase.seo.title': '端到端加密口令 —— heyta',
+  'site.docs.passphrase.seo.title': '端到端加密口令 —— 落定',
   'site.docs.passphrase.sum': '了解加密口令与登录密码的区别，妥善保存恢复码。',
   'site.docs.passphrase.s1': '口令是什么',
   'site.docs.passphrase.s1p1': '加密口令在你的设备上解锁数据钥匙，数据在上传前加密。口令、恢复码和解锁后的钥匙**不发给服务端**；服务器保存的是加密的钥匙包与数据。',
@@ -5788,10 +5790,10 @@ export const zhCN = {
 
   // 冲突
   'site.docs.conflict.title': '处理同步冲突',
-  'site.docs.conflict.seo.title': '当两台设备改了同一条 —— heyta',
+  'site.docs.conflict.seo.title': '当两台设备改了同一条 —— 落定',
   'site.docs.conflict.sum': '两台设备修改同一条任务时，选择保留的内容。',
   'site.docs.conflict.s1': '为什么会有冲突',
-  'site.docs.conflict.s1p1': 'heyta 不是"所有设备实时共享一个数据库"，而是每台设备先写自己的流水，再把流水递给对方。所以两台设备各自离线改了同一条任务时，**两边都合法** —— 没有一台中心机器在场当场说谁不算。',
+  'site.docs.conflict.s1p1': '落定不是"所有设备实时共享一个数据库"，而是每台设备先写自己的流水，再把流水递给对方。所以两台设备各自离线改了同一条任务时，**两边都合法** —— 没有一台中心机器在场当场说谁不算。',
   'site.docs.conflict.s2': '怎么判断这算不算冲突',
   'site.docs.conflict.s2p1': '每条记录都带着"我见过哪些改动"的版本信息。只有两边互相都不领先时才算真的撞上；如果 B 是在看过 A 之后写的，那只是普通的先后关系，不会被当成冲突。真的撞上时，谁胜出用"最后写入 + 设备标识"确定性地裁决，所以两台设备会挑出**同一个**答案，不会各裁一半然后越差越远。',
   'site.docs.conflict.s3': '你会看到什么',
@@ -5799,7 +5801,7 @@ export const zhCN = {
 
   // 自建
   'site.docs.selfhost.title': '自托管同步服务',
-  'site.docs.selfhost.seo.title': '自建一套同步服务器 —— heyta',
+  'site.docs.selfhost.seo.title': '自建一套同步服务器 —— 落定',
   'site.docs.selfhost.sum': '部署自己的服务，配置连接，并维护备份与升级。',
   'site.docs.selfhost.s1': '部署前的准备',
   'site.docs.selfhost.s1p1': '首次部署时，在服务器上取回源码并创建配置文件。后续命令都在 server 目录执行。`git clone https://github.com/Xaiver03/heyta.git\ncd heyta/server\ncp env.example .env`',
@@ -5829,7 +5831,7 @@ export const zhCN = {
   'site.docs.selfhost.s6p3': '**同域这一档先查这三件**：一是用浏览器直接打开 **`https://你的域名/health`** 看通不通 —— 不通多半是证书或域名记录没到位，而这一处**容器全 `healthy` 也照样是坏的**：网关签不到证书时不退出、它自己的健康检查照旧通过，然后按六十秒一次安静重试，最长重试三十天。二是在服务日志里找 `[web-app] 共享 UI 挂在 /app/` 那一行；没有这一行说明这台实例只跑 API（镜像里没有产物目录，那是合法的部署形态，不是报错）。三是挂载旋钮有没有被单独动过：`WEB_APP_PATH`（对外前缀）与 `WEB_APP_DIR`（镜像内产物路径）只改了一个，或者前缀与这份产物构建时用的 base 不一致 —— 症状是界面**空白**而接口照常工作，且没有任何一层会在运行时拦你。',
   'site.docs.selfhost.s6i1': '放行哪些前端来源由服务端的 `CORS_ORIGINS` 决定，多个来源用逗号分开写；生产环境下"全都放行"会被直接拒绝启动。',
   'site.docs.selfhost.s7': '构建、启动和验证',
-  'site.docs.selfhost.s7p1': '从 heyta 源码构建，记录所用的提交号。上游项目的镜像使用不同的数据库结构，不能直接替代。',
+  'site.docs.selfhost.s7p1': '从落定源码构建，记录所用的提交号。上游项目的镜像使用不同的数据库结构，不能直接替代。',
   'site.docs.selfhost.s7p2': '首次部署可在 `server` 目录运行 `docker compose -f docker-compose.yml -f docker-compose.build.yml -f docker-compose.migrate-once.yml up -d --build`。这会从源码构建镜像、初始化数据库并启动服务。升级前请先备份，再按下文的步骤运行迁移。',
   'site.docs.selfhost.s7p3': '加 `--build` 可以在部署机上自己构建镜像，但那是把整个仓库在部署机上完整编译一遍：峰值内存要额外 1.5 GB 以上（容器本身已占约 2.5 GB），构建缓存每构建一次涨约 1.4 GB 且**不会自动清理**。小机器的正确姿势是在别处构建好再推过去，或者直接钉住现成标签。`--build` 还会拒绝在源码不干净时构建 —— 构建产物必须能对回到某一份确切的源码。',
   'site.docs.selfhost.s7p4': '在浏览器中检查 **`https://你的域名/health`**，再打开 **`https://你的域名/app/`**。网页版已包含在镜像中。若健康检查通过但页面空白，请查看下方的连接排查步骤。',
@@ -5863,7 +5865,7 @@ export const zhCN = {
 
   // 导出与导入
   "site.docs.automation.title": "自动化与外部数据接入",
-  "site.docs.automation.seo.title": "JSON 与 AI 自动收集 —— heyta",
+  "site.docs.automation.seo.title": "JSON 与 AI 自动收集 —— 落定",
   "site.docs.automation.sum": "了解现有本机 API、MCP 与 JSON 导入；查看规划中的付费回调、AI 自动收集与适用场景。",
   "site.docs.automation.s1": "应用内 AI：从描述到待办",
   "site.docs.automation.s1p1": "可以在助手中描述任务、日期和优先级。执行模式下，已授权的普通创建会直接保存；高风险改动需要确认。只读模式不会改动任务。",
@@ -5871,7 +5873,7 @@ export const zhCN = {
   "site.docs.automation.s2": "JSON 接入：本机 API 与 MCP",
   "site.docs.automation.s2p1": "仓库中的 Node 宿主提供回环 HTTP JSON-RPC 2.0 和 MCP stdio。脚本可按工具契约提交 JSON，例如用 create_task 创建任务；这不是接收任意内容后自动理解的公网地址。",
   "site.docs.automation.s2p2": "需要运行对应宿主、启用入口、配置访问令牌并授权工具。授权范围内的本机写工具可直接执行，共用应用的任务写入路径。浏览器设置开关本身不会启动监听。",
-  "site.docs.automation.s2p3": "JSON 备份导入是另一种能力：只接受 heyta 的固定备份格式，并要求目标库为空。任意 JSON、邮件和 CSV 不能直接当备份导入。",
+  "site.docs.automation.s2p3": "JSON 备份导入是另一种能力：只接受落定的固定备份格式，并要求目标库为空。任意 JSON、邮件和 CSV 不能直接当备份导入。",
   "site.docs.automation.s3": "付费自动收集",
   "site.docs.automation.s3p1": "在“设置 → AI 与集成 → 自动收集”里创建规则：外部服务提交 JSON 或文本，规则决定由谁抽取——默认由你自己的设备领取后调用 AI 提取任务、时间和目标清单；也可以在规则上开启“由我们当场抽取”，内容到达我们服务器的那一瞬间由 AI 读取并抽取，抽取后原文不保留。首版只接收 JSON 与文本；附件、OCR 与任意网页抓取不在首版范围。开启“当场抽取”后，这条内容不能再重抽第二遍，因为原文已经不在我们手上。",
   "site.docs.automation.s3p2": "规则默认只创建任务。时间明确的进入日历，没有日期的进入收集箱，有歧义的等待确认。设备离线时显示“等待设备处理”；接收成功不等于任务已创建。来源事件编号用于防止重复添加。",
@@ -5890,10 +5892,10 @@ export const zhCN = {
   "site.docs.automation.s5p2": "规划包含可撤销凭据、轮换密钥、暂停规则和可查看的失败状态。外部内容只作为数据解析，不能指挥助手扩大权限。保留期、额度、删除与隐私条款将在功能上线前明确。",
 
   'site.docs.transfer.title': '导出与恢复数据',
-  'site.docs.transfer.seo.title': '把数据带走、带回来 —— heyta',
+  'site.docs.transfer.seo.title': '把数据带走、带回来 —— 落定',
   'site.docs.transfer.sum': '备份与恢复、JSON 与本机 API 接入的边界；把外部数据自动变成任务的规划见「自动化与外部数据接入」一篇。',
   "site.docs.transfer.diyTitle": "JSON 与 DIY 接入：当前能力",
-  "site.docs.transfer.diyCurrent": "当前导入支持符合 heyta 导出格式的 JSON 备份，并要求目标库为空；不能把任意 JSON、CSV 或一封邮件当作备份文件直接导入。导入前先导出一份当前数据。",
+  "site.docs.transfer.diyCurrent": "当前导入支持符合落定导出格式的 JSON 备份，并要求目标库为空；不能把任意 JSON、CSV 或一封邮件当作备份文件直接导入。导入前先导出一份当前数据。",
   "site.docs.transfer.diyApi": "开发者可使用仓库里的 Node 宿主接入本机 HTTP API 或 MCP，将数据按工具契约转换为任务。它需要运行对应宿主、启用入口并授权工具；只在浏览器设置中打开开关不会启动监听服务。不要把本机接口直接暴露到公网。",
   'site.docs.transfer.s1': '导出',
   'site.docs.transfer.s1p1': 'Web：设置页 →「导出数据」。移动端：我的 →「导出数据」，走系统的分享面板。另外还有一个命令行入口也能导出导入，写法见「自建一套同步服务器」里的命令行一节。',
@@ -5913,7 +5915,7 @@ export const zhCN = {
   'site.docs.transfer.s5p2': '所以你看到的规则很硬：目标必须是空库。它在写任何东西之前先读一遍本地流水，判断这算不算空；被拒绝的时候，你已有的数据一个字都不会变。',
   'site.docs.transfer.s5w1': '"空库"指的是**这台设备还没有操作流水**，不是"应用刚装上"。一台已经同步过的设备早就有历史了，对它点导入会被拒。',
   'site.docs.transfer.s6': '导进去之后核对什么',
-  'site.docs.transfer.s6p1': '文件自己带着计数，导入会先校验再写：不是 heyta 导出的、格式版本不认、计数自己对不上，都会整份拒绝 —— 它不会"能导多少算多少"。',
+  'site.docs.transfer.s6p1': '文件自己带着计数，导入会先校验再写：不是落定导出的、格式版本不认、计数自己对不上，都会整份拒绝 —— 它不会"能导多少算多少"。',
   'site.docs.transfer.s6p2': '收尾动作是拿导出时那份计数对一遍，再在界面上扫一眼：清单、标签、回收站。回收站里应当还能看见你删掉的那些条目 —— 它们在备份里是内容，不是可以被顺手清理掉的噪声。',
   'site.docs.transfer.s6i1': '这份 JSON 不是一条同步通道：它只代表导出它的那一台设备。要让别的设备也变成这样，走同步。',
 
@@ -5953,8 +5955,8 @@ export const zhCN = {
   'site.docs.account.subscriptionp2': '已开通时，**选择续费方案**下方的选项用于下一次购买。仅切换选项不会更改当前权益。若状态暂时无法获取，请先刷新确认。',
   'site.docs.account.fig.subscription': '未登录时，订阅管理页会显示登录入口。',
   'site.docs.account.fig.subscription.alt': '订阅管理顶部的当前订阅状态与右侧刷新按钮',
-  'site.docs.first-run.title': '开始使用 heyta',
-  'site.docs.first-run.seo.title': '添加任务、设置日期和调整外观 · heyta',
+  'site.docs.first-run.title': '开始使用落定',
+  'site.docs.first-run.seo.title': '添加任务、设置日期和调整外观 · 落定',
   'site.docs.first-run.sum': '添加第一条任务，了解本地使用与账号同步。',
   'site.docs.first-run.s1': '只在本机使用',
   'site.docs.first-run.s1p1': '无需账号也能添加和完成任务，改动先保存在当前设备。',
@@ -5980,7 +5982,7 @@ export const zhCN = {
 
   // 概念模型
   'site.docs.concepts.title': '任务、清单与标签',
-  'site.docs.concepts.seo.title': '任务、清单、标签、习惯各指什么 —— heyta',
+  'site.docs.concepts.seo.title': '任务、清单、标签、习惯各指什么 —— 落定',
   'site.docs.concepts.sum': '了解任务的组织方式，以及习惯与任务的区别。',
   'site.docs.concepts.s1': '设置优先级和完成任务',
   'site.docs.concepts.s1p1': '点标题打开详情，点右上角的旗帜选择高、中、低或无优先级。',
@@ -6015,7 +6017,7 @@ export const zhCN = {
 
   // 重复任务
   'site.docs.repeat.title': '设置重复任务',
-  'site.docs.repeat.seo.title': '重复任务勾掉之后下一次怎么算 —— heyta',
+  'site.docs.repeat.seo.title': '重复任务勾掉之后下一次怎么算 —— 落定',
   'site.docs.repeat.sum': '设置重复规则，了解完成后的日期顺延方式。',
   'site.docs.repeat.s1': '让任务每天或每周重复',
   'site.docs.repeat.s1p1': '先给任务设置第一次截止日期，再点详情顶部的重复图标。',
@@ -6035,7 +6037,7 @@ export const zhCN = {
 
   // 视图
   'site.docs.views.title': '选择任务视图',
-  'site.docs.views.seo.title': '四象限、日历、时间线、搜索各解决什么 —— heyta',
+  'site.docs.views.seo.title': '四象限、日历、时间线、搜索各解决什么 —— 落定',
   'site.docs.views.sum': '用日历安排日期，用四象限判断优先级，再用时间线与搜索回看。',
   'site.docs.views.s1': '四象限回答"现在该做哪条"',
   'site.docs.views.s1p1': '两条轴：**重要**（任务上单独的字段）与**紧急**（有截止时间、落在两天以内、或已经过期）。已完成与已删除的不进图。',
@@ -6062,7 +6064,7 @@ export const zhCN = {
 
   // 提醒
   'site.docs.reminders.title': '提醒与通知',
-  'site.docs.reminders.seo.title': '提醒与通知什么时候会响 —— heyta',
+  'site.docs.reminders.seo.title': '提醒与通知什么时候会响 —— 落定',
   'site.docs.reminders.sum': '开启提醒，并检查系统权限与各端通知限制。',
   'site.docs.reminders.s1': '添加到点或提前提醒',
   'site.docs.reminders.s1p1': '给任务设置日期和时间，打开详情顶部的铃铛。',
@@ -6086,7 +6088,7 @@ export const zhCN = {
 
   // 回收站
   'site.docs.trash.title': '回收站与删除',
-  'site.docs.trash.seo.title': '回收站与彻底删除为什么删不掉历史 —— heyta',
+  'site.docs.trash.seo.title': '回收站与彻底删除为什么删不掉历史 —— 落定',
   'site.docs.trash.sum': '恢复误删任务，了解彻底删除与历史记录的边界。',
   'site.docs.trash.s1': '回收站里有什么',
   'site.docs.trash.s1p1': '任务、便签、清单、习惯删掉之后都会先进回收站，还原与彻底删除的入口都在同一块面板上。标签、提醒和专注记录**不进**回收站，这不是遗漏：标签随时可以重新建一个，提醒的删除语义是「取消」，跟「这条东西我不要了」不是同一件事，而专注记录是统计的事实源 —— 能删它就等于允许改写成长历史。',
@@ -6113,7 +6115,7 @@ export const zhCN = {
 
   // 数据出境路径
   'site.docs.privacy.title': '隐私与数据流向',
-  'site.docs.privacy.seo.title': '数据离开这台设备的所有路径 —— heyta',
+  'site.docs.privacy.seo.title': '数据离开这台设备的所有路径 —— 落定',
   'site.docs.privacy.sum': '了解同步、AI 与外部服务各自使用哪些数据。',
   'site.docs.privacy.s1': '先说清楚"本地优先"管到哪一段',
   'site.docs.privacy.s1p1': '写入先落本地，这是一条**顺序**，不是"数据永远不出去"的保证。真正决定它去哪的，是你有没有开下面这几条路。',
@@ -6134,11 +6136,11 @@ export const zhCN = {
   'site.docs.privacy.s5p1': '产品只发五种邮件，而且每一种都是**你刚才那个动作**触发的：验证邮箱、登录链接、重置口令、口令已被改的通知、找回通行密钥。没有营销邮件，没有"给你推荐了几篇文章"。',
   'site.docs.privacy.s5p2': '邮件由你配的那台服务器发出（托管时是我们的）。自建时它是**该配**的一项 —— 但不配也不会把人锁在门外：账号照样建得起来，界面会明说那封信没发出去，而不是假装发了。',
   'site.docs.privacy.s6': '开源不等于你可以省事地相信',
-  'site.docs.privacy.s6p1': 'heyta 是 MIT 许可，代码公开。上面这四条路**各有自己的开关，默认都关着**：同步要你亲手配了服务器才开，出站 AI 有总开关加逐项授权，本机接口整个默认关闭。这一页的职责是告诉你**每条路由谁开关**，而不是替它们背书。',
+  'site.docs.privacy.s6p1': '落定是 MIT 许可，代码公开。上面这四条路**各有自己的开关，默认都关着**：同步要你亲手配了服务器才开，出站 AI 有总开关加逐项授权，本机接口整个默认关闭。这一页的职责是告诉你**每条路由谁开关**，而不是替它们背书。',
 
   // 丢了东西
   'site.docs.loss.title': '账号与数据恢复',
-  'site.docs.loss.seo.title': '丢了设备、通行密钥、加密口令会怎样 —— heyta',
+  'site.docs.loss.seo.title': '丢了设备、通行密钥、加密口令会怎样 —— 落定',
   'site.docs.loss.sum': '设备、登录凭据或加密口令丢失时，找到相应的恢复方式。',
   'site.docs.loss.s1': '一、丢了设备',
   'site.docs.loss.s1p1': '换一台设备重新登录，再用加密口令或已保存的恢复码解锁，已同步的数据才能从服务器**回放**回来。登录本身不提供解密能力；没有上传的数据也不在服务器上。',
@@ -6158,8 +6160,8 @@ export const zhCN = {
   'site.docs.loss.s4p3': '恢复码由你自己保管，它提供另一条端上解锁路径，不会让服务端获得解密能力。口令和恢复码都无法取得时，仍需依靠可读的本地副本或之前的导出。',
 
   // ── 更新动态 ──
-  'site.changelog.seo.title': '更新动态 —— heyta',
-  'site.changelog.seo.description': 'heyta 的更新动态：按日期记录实际发生了什么，含实测证据与被明确判定「不做」的条目。',
+  'site.changelog.seo.title': '更新动态 —— 落定',
+  'site.changelog.seo.description': '落定的更新动态：按日期记录实际发生了什么，含实测证据与被明确判定「不做」的条目。',
   'site.changelog.title': '更新动态',
   'site.changelog.lede': '按日期倒序，只记**真的发生了什么**。包含被判定「不做」的条目 —— 一个只长功能不做减法的路线图不值得相信。',
   'site.changelog.20261005.title': '便签与提醒在两端都可用了',
@@ -6184,8 +6186,8 @@ export const zhCN = {
   //   **邮箱 + 口令**（`site.docs.account.s2` 与应用里的口令接口都是这么做的）。
   //   那是**对外说错话**，不是措辞风格问题，所以 2026-10-03 整段撤掉：
   //   解释搬进文档中心「账号、令牌与登录方式」的 s5，这一页只留能点的两个出口。
-  'site.signin.seo.title': '登录 —— heyta',
-  'site.signin.seo.description': '登录 heyta：邮箱 + 口令、通行密钥、邮件链接三种方式，都在应用里完成。',
+  'site.signin.seo.title': '登录 —— 落定',
+  'site.signin.seo.description': '登录落定：邮箱 + 口令、通行密钥、邮件链接三种方式，都在应用里完成。',
   'site.signin.title': '登录',
   'site.signin.lede': '登录在应用里完成：邮箱 + 口令、通行密钥、邮件链接三种方式都支持。',
   'site.signin.cta': '去应用登录',
@@ -6238,7 +6240,7 @@ export const zhCN = {
   // ── 分享卡片（og:image）的替代文字 ──
   //    🔴 它不是装饰：图加载不出来时（弱网、平台不抓图）这就是卡片上唯一的说明，
   //    而读屏软件读的也是它。
-  'site.og.imageAlt': 'heyta 分享卡片：本地优先的任务管理，数据先落你自己的设备；可选端到端加密同步、可自建自托管、不按功能收费。',
+  'site.og.imageAlt': '落定分享卡片：本地优先的任务管理，数据先落你自己的设备；可选端到端加密同步、可自建自托管、不按功能收费。',
   // 🔴 R16：卡片**分语言生成**（`og-card.png` / `og-card-en.png`），
   //    所以这三条是**卡片上真的印着的字**，不是译给 alt 看的描述。
   //    它们与 `site.og.imageAlt` 必须描述同一张图 —— 否则英文页的无障碍文本
@@ -6497,8 +6499,8 @@ export const zhCN = {
   'reminder.settings.notAsked': '还没问过你',
   'reminder.settings.exempted': '已豁免',
   'reminder.settings.optimized': '受省电限制',
-  'reminder.settings.note': '这三个开关都在你的系统里，heyta 改不了；点开这一行是让系统把它摊开给你调。拒绝任何一项都不影响创建、编辑和查看任务——提醒仍然在应用里，只是可能不响或迟到。',
-  'reminder.settings.batteryLanding': '这台设备的系统里没有「忽略电池优化」这一页，已为你打开 heyta 的应用信息页。',
+  'reminder.settings.note': '这三个开关都在你的系统里，落定改不了；点开这一行是让系统把它摊开给你调。拒绝任何一项都不影响创建、编辑和查看任务——提醒仍然在应用里，只是可能不响或迟到。',
+  'reminder.settings.batteryLanding': '这台设备的系统里没有「忽略电池优化」这一页，已为你打开落定的应用信息页。',
   'reminder.settings.batteryFailed': '系统设置页没能打开。',
   'reminder.settings.exactAlarmFailed': '系统的「闹钟和提醒」页没能打开（部分机型没有这一页）。',
   'reminder.settings.notificationFailed': '系统通知设置没能打开。',
@@ -6546,7 +6548,7 @@ export const zhCN = {
   // `check:ui-language` 的 MIGRATED 名单里，用户可见字面量必须走 `t()`。
   'web.admin.title': '管理后台',
   'web.admin.lead': '只读为主：用户、订阅、订单、优惠码、邀请。会动数据的是五处：用户详情里的解锁/配额/强制登出、调休补班、退款审批、公告、订阅发放。只有退款真的动钱；发放动的是权益，不进营收看板。',
-  'web.admin.console.title': 'heyta 管理后台',
+  'web.admin.console.title': '落定管理后台',
   'web.admin.console.back': '返回应用',
   'web.admin.console.navLabel': '后台分区',
   'web.admin.console.expand': '展开菜单',
@@ -6630,7 +6632,7 @@ export const zhCN = {
   'web.admin.analytics.dau': '日活跃用户',
   'web.admin.analytics.wau': '周活跃用户',
   'web.admin.analytics.mau': '月活跃用户',
-  'web.admin.console.brand': 'heyta',
+  'web.admin.console.brand': '落定',
   'web.admin.analytics.newUsers': '新增用户',
   'web.admin.analytics.retention': '留存队列',
   'web.admin.analytics.col.cohort': '队列',
@@ -7095,33 +7097,34 @@ export const zhCN = {
 
   // ── 服务端（邮件 / 凭据页）—— 见 server/src/email.ts 与 pages.ts ──
   'server.email.common.autoNote': '这封邮件由系统自动发送，请勿直接回复。',
+  'server.email.common.brand': '落定',
   'server.email.common.fallbackIntro': '如果按钮点不动，请把下面的链接复制到浏览器打开：',
   'server.email.common.tagline': '本地优先的任务与习惯管理',
-  'server.email.verify.subject': '验证你的 heyta 账号',
-  'server.email.verify.title': '欢迎使用 heyta',
+  'server.email.verify.subject': '验证你的落定账号',
+  'server.email.verify.title': '欢迎使用落定',
   'server.email.verify.body': '请点击下面的按钮验证你的邮箱，完成账号注册。',
   'server.email.verify.button': '验证邮箱',
   'server.email.verify.expiry': '这个链接 24 小时内有效。',
-  'server.email.registerCode.subject': '你的 heyta 注册验证码',
-  'server.email.registerCode.title': '完成 heyta 注册',
+  'server.email.registerCode.subject': '你的落定注册验证码',
+  'server.email.registerCode.title': '完成落定注册',
   'server.email.registerCode.body': '请输入下面的验证码，完成邮箱验证并激活你的账号。',
   'server.email.registerCode.codeLabel': '注册验证码',
   'server.email.registerCode.expiry': '验证码 10 分钟内有效，最多可尝试 5 次。',
   'server.email.registerCode.ignore': '如果这不是你本人发起的，忽略这封邮件即可。',
-  'server.email.loginCode.subject': '你的 heyta 登录验证码',
-  'server.email.loginCode.title': '登录 heyta',
+  'server.email.loginCode.subject': '你的落定登录验证码',
+  'server.email.loginCode.title': '登录落定',
   'server.email.loginCode.body': '请输入下面的验证码完成登录。如果这不是你本人发起的，请不要把验证码给任何人。',
   'server.email.loginCode.codeLabel': '登录验证码',
   'server.email.loginCode.expiry': '验证码 10 分钟内有效，最多可尝试 5 次。',
   'server.email.loginCode.ignore': '如果这不是你本人发起的，忽略这封邮件即可，你的账号不会有任何变化。',
-  'server.email.recover.subject': '恢复你的 heyta 通行密钥',
+  'server.email.recover.subject': '恢复你的落定通行密钥',
   'server.email.recover.title': '通行密钥恢复',
   'server.email.recover.body': '你申请了恢复通行密钥。点击下面的按钮，为账号注册一个新的通行密钥——它会替换掉原来那一个。',
   'server.email.recover.button': '注册新通行密钥',
   'server.email.recover.ignore': '如果这不是你本人发起的，忽略这封邮件即可，你的账号不会有任何变化。',
   'server.email.recover.expiry': '这个链接 1 小时内有效。',
-  'server.email.login.subject': '你的 heyta 登录链接',
-  'server.email.login.title': '登录 heyta',
+  'server.email.login.subject': '你的落定登录链接',
+  'server.email.login.title': '登录落定',
   'server.email.login.body': '点击下面的按钮完成登录。',
   'server.email.login.button': '登录',
   'server.email.login.ignore': '如果这不是你本人发起的，忽略这封邮件即可。',
@@ -7129,40 +7132,40 @@ export const zhCN = {
   // 🔴 这里一律说「密码」（登录口令），不说「口令」—— 后者在本项目里专指
   // 端到端加密那把钥匙（见 `web.sync.password.*`）。两件事在同一种语言里只差一个字，
   // 混了会让人以为忘了加密密码也能靠这封邮件找回来 —— 那是不成立的承诺。
-  'server.email.reset.subject': '重置你的 heyta 登录密码',
+  'server.email.reset.subject': '重置你的落定登录密码',
   'server.email.reset.title': '重置登录密码',
   'server.email.reset.body': '你申请了重置登录密码。点击下面的按钮设置一个新密码 —— 设置成功后，其他设备上的登录都会失效。',
   'server.email.reset.button': '设置新密码',
   'server.email.reset.ignore': '如果这不是你本人发起的，忽略这封邮件即可，你的密码不会有任何变化。',
   'server.email.reset.expiry': '这个链接 15 分钟内有效，且只能使用一次。',
-  'server.email.passwordChanged.subject': '你的 heyta 登录密码已被更改',
+  'server.email.passwordChanged.subject': '你的落定登录密码已被更改',
   'server.email.passwordChanged.title': '登录密码已更改',
-  'server.email.passwordChanged.body': '你的 heyta 账号刚刚设置了新的登录密码，其他设备上的登录都已失效。',
-  'server.email.passwordChanged.button': '打开 heyta',
+  'server.email.passwordChanged.body': '你的落定账号刚刚设置了新的登录密码，其他设备上的登录都已失效。',
+  'server.email.passwordChanged.button': '打开落定',
   'server.email.passwordChanged.notYou': '如果这不是你本人操作的，请立刻用「忘记密码？」重新拿回账号，并确认你的邮箱有没有被别人读到。',
   // ── 换绑登录邮箱（ADR-0063）：两半确认 + 一封完成通知 ──
-  'server.email.changeConfirm.subject': '确认这个邮箱要成为你的 heyta 登录标识',
+  'server.email.changeConfirm.subject': '确认这个邮箱要成为你的落定登录标识',
   'server.email.changeConfirm.title': '确认新的登录邮箱',
-  'server.email.changeConfirm.body': '有人正在把这个邮箱设为 heyta 账号的登录标识。只有你本人点了这里的链接，这一步才算完成。',
+  'server.email.changeConfirm.body': '有人正在把这个邮箱设为落定账号的登录标识。只有你本人点了这里的链接，这一步才算完成。',
   'server.email.changeConfirm.button': '确认这个邮箱',
   'server.email.changeConfirm.expiry': '这个链接 24 小时后失效。如果你没有发起过这件事，不用理会这封信。',
-  'server.email.changeAuthorize.subject': '有人请求更改你 heyta 账号的登录邮箱',
+  'server.email.changeAuthorize.subject': '有人请求更改你落定账号的登录邮箱',
   'server.email.changeAuthorize.title': '要换成这个邮箱吗',
-  'server.email.changeAuthorize.body': '你的 heyta 账号请求把登录邮箱改成 {email}。登录邮箱是你找回这个账号的唯一凭据，所以需要你在这一封信里也点一次。',
+  'server.email.changeAuthorize.body': '你的落定账号请求把登录邮箱改成 {email}。登录邮箱是你找回这个账号的唯一凭据，所以需要你在这一封信里也点一次。',
   'server.email.changeAuthorize.button': '同意这次更改',
   'server.email.changeAuthorize.warning': '如果你没有发起过这次更改，请不要点上面的链接，并立刻修改你的登录密码。',
-  'server.email.changed.subject': '你的 heyta 登录邮箱已经更改',
+  'server.email.changed.subject': '你的落定登录邮箱已经更改',
   'server.email.changed.title': '登录邮箱已更改',
-  'server.email.changed.body': '你的 heyta 账号现在用这个邮箱登录。其他设备上的登录都已失效，要用新的邮箱重新登录一次。',
-  'server.email.changed.button': '打开 heyta',
+  'server.email.changed.body': '你的落定账号现在用这个邮箱登录。其他设备上的登录都已失效，要用新的邮箱重新登录一次。',
+  'server.email.changed.button': '打开落定',
   'server.email.changed.notYou': '如果这不是你本人操作的，说明有人同时读到了你的两个邮箱，请立刻用「忘记密码？」拿回账号。',
   // ── 账号新增了一种登录方式（兑现 email-password-auth.md 缺口 13）──
-  'server.email.authenticatorAdded.title': '你的 heyta 账号多了一种登录方式',
-  'server.email.authenticatorAdded.password.subject': '你的 heyta 账号设置了登录密码',
-  'server.email.authenticatorAdded.password.body': '你的 heyta 账号刚刚设置了一个登录密码。在此之前它只能靠通行密钥或邮件链接登录。',
-  'server.email.authenticatorAdded.passkey.subject': '你的 heyta 账号新增了一条通行密钥',
-  'server.email.authenticatorAdded.passkey.body': '你的 heyta 账号刚刚添加了一条通行密钥。多一条登录方式意味着多一个能进到这个账号的入口。',
-  'server.email.authenticatorAdded.button': '打开 heyta',
+  'server.email.authenticatorAdded.title': '你的落定账号多了一种登录方式',
+  'server.email.authenticatorAdded.password.subject': '你的落定账号设置了登录密码',
+  'server.email.authenticatorAdded.password.body': '你的落定账号刚刚设置了一个登录密码。在此之前它只能靠通行密钥或邮件链接登录。',
+  'server.email.authenticatorAdded.passkey.subject': '你的落定账号新增了一条通行密钥',
+  'server.email.authenticatorAdded.passkey.body': '你的落定账号刚刚添加了一条通行密钥。多一条登录方式意味着多一个能进到这个账号的入口。',
+  'server.email.authenticatorAdded.button': '打开落定',
   'server.email.authenticatorAdded.notYou': '如果这不是你本人添加的，请到设置里「账号与安全」的「通行密钥」那一栏把它删掉，并修改你的登录密码。',
   // 🔴 第四张凭据页：**设置新密码**那一页。这一页只设密码、**不发登录态** ——
   //    能走到这里只说明他持有收件箱，而收件箱是可以被旁观的（共享电脑、被转发的邮件）。
@@ -7235,46 +7238,46 @@ export const zhCN = {
   // <<<generated:packages/legal/scripts/gen-site-copy.mjs>>>
   // Generated by packages/legal/scripts/gen-site-copy.mjs - do not edit by hand.
   // Source of truth: the titles and summaries in src/documents/*.ts.
-  "site.legal.terms.title": "heyta 服务条款",
+  "site.legal.terms.title": "Settle 服务条款",
   "site.legal.terms.lede": "本条款界定托管同步服务的适用范围、MIT 许可证授予的权利、服务器处理的操作元数据、订阅到期后的影响及责任边界；本文件不载明具体价格或服务期限。",
-  "site.legal.terms.seo.title": "heyta 服务条款 —— heyta",
+  "site.legal.terms.seo.title": "Settle 服务条款 —— 落定",
   "site.legal.terms.seo.description": "本条款界定托管同步服务的适用范围、MIT 许可证授予的权利、服务器处理的操作元数据、订阅到期后的影响及责任边界；本文件不载明具体价格或服务期限。",
   "site.legal.privacy.title": "隐私政策",
-  "site.legal.privacy.lede": "heyta 官方托管服务（账号、同步、订阅）处理哪些个人信息、存在哪里、谁能看到、留多久，以及你怎么行使自己的权利。端到端加密只覆盖同步通道、不覆盖你的设备磁盘，也不覆盖那 11 项明文元数据 —— 这一点本政策写得比多数产品更直白。",
-  "site.legal.privacy.seo.title": "隐私政策 —— heyta",
-  "site.legal.privacy.seo.description": "heyta 官方托管服务（账号、同步、订阅）处理哪些个人信息、存在哪里、谁能看到、留多久，以及你怎么行使自己的权利。端到端加密只覆盖同步通道、不覆盖你的设备磁盘，也不覆盖那 11 项明文元数据 —— 这一点本政策写得比多数产品更直白。",
+  "site.legal.privacy.lede": "Settle 官方托管服务（账号、同步、订阅）处理哪些个人信息、存在哪里、谁能看到、留多久，以及你怎么行使自己的权利。端到端加密只覆盖同步通道、不覆盖你的设备磁盘，也不覆盖那 11 项明文元数据 —— 这一点本政策写得比多数产品更直白。",
+  "site.legal.privacy.seo.title": "隐私政策 —— 落定",
+  "site.legal.privacy.seo.description": "Settle 官方托管服务（账号、同步、订阅）处理哪些个人信息、存在哪里、谁能看到、留多久，以及你怎么行使自己的权利。端到端加密只覆盖同步通道、不覆盖你的设备磁盘，也不覆盖那 11 项明文元数据 —— 这一点本政策写得比多数产品更直白。",
   "site.legal.personal-info-list.title": "个人信息收集清单",
-  "site.legal.personal-info-list.lede": "heyta 逐项收集哪些与你有关的信息、每项的目的与方式、存在哪里（仅本机明文／服务器密文／服务器明文）、存多久 —— 按数据类别拆成五张表，包含服务端以明文保存的全部 11 项同步元数据。",
-  "site.legal.personal-info-list.seo.title": "个人信息收集清单 —— heyta",
-  "site.legal.personal-info-list.seo.description": "heyta 逐项收集哪些与你有关的信息、每项的目的与方式、存在哪里（仅本机明文／服务器密文／服务器明文）、存多久 —— 按数据类别拆成五张表，包含服务端以明文保存的全部 11 项同步元数据。",
+  "site.legal.personal-info-list.lede": "Settle 逐项收集哪些与你有关的信息、每项的目的与方式、存在哪里（仅本机明文／服务器密文／服务器明文）、存多久 —— 按数据类别拆成五张表，包含服务端以明文保存的全部 11 项同步元数据。",
+  "site.legal.personal-info-list.seo.title": "个人信息收集清单 —— 落定",
+  "site.legal.personal-info-list.seo.description": "Settle 逐项收集哪些与你有关的信息、每项的目的与方式、存在哪里（仅本机明文／服务器密文／服务器明文）、存多久 —— 按数据类别拆成五张表，包含服务端以明文保存的全部 11 项同步元数据。",
   "site.legal.permissions.title": "应用权限清单",
-  "site.legal.permissions.lede": "heyta 在各端系统里申请了哪些权限、每项对应什么功能、拒绝之后哪些还能用 —— 逐项对照清单文件写成，没有一项是提前占位。",
-  "site.legal.permissions.seo.title": "应用权限清单 —— heyta",
-  "site.legal.permissions.seo.description": "heyta 在各端系统里申请了哪些权限、每项对应什么功能、拒绝之后哪些还能用 —— 逐项对照清单文件写成，没有一项是提前占位。",
+  "site.legal.permissions.lede": "Settle 在各端系统里申请了哪些权限、每项对应什么功能、拒绝之后哪些还能用 —— 逐项对照清单文件写成，没有一项是提前占位。",
+  "site.legal.permissions.seo.title": "应用权限清单 —— 落定",
+  "site.legal.permissions.seo.description": "Settle 在各端系统里申请了哪些权限、每项对应什么功能、拒绝之后哪些还能用 —— 逐项对照清单文件写成，没有一项是提前占位。",
   "site.legal.third-parties.title": "第三方与共享清单",
-  "site.legal.third-parties.lede": "数据离开 heyta 的全部去向：由我们服务器发出的四类对外请求与承载它们的云基础设施，由你的设备直接发出的四条，以及逐项列明为「否」的未接入清单 —— 按目的地写，不按服务商名单写。",
-  "site.legal.third-parties.seo.title": "第三方与共享清单 —— heyta",
-  "site.legal.third-parties.seo.description": "数据离开 heyta 的全部去向：由我们服务器发出的四类对外请求与承载它们的云基础设施，由你的设备直接发出的四条，以及逐项列明为「否」的未接入清单 —— 按目的地写，不按服务商名单写。",
+  "site.legal.third-parties.lede": "数据离开 Settle 的全部去向：由我们服务器发出的四类对外请求与承载它们的云基础设施，由你的设备直接发出的四条，以及逐项列明为「否」的未接入清单 —— 按目的地写，不按服务商名单写。",
+  "site.legal.third-parties.seo.title": "第三方与共享清单 —— 落定",
+  "site.legal.third-parties.seo.description": "数据离开 Settle 的全部去向：由我们服务器发出的四类对外请求与承载它们的云基础设施，由你的设备直接发出的四条，以及逐项列明为「否」的未接入清单 —— 按目的地写，不按服务商名单写。",
   "site.legal.ai-and-transfer.title": "AI 功能与数据流向",
-  "site.legal.ai-and-transfer.lede": "AI 功能默认全部关闭；每个功能出境哪些字段、发出去的是原文而不是摘要；目的地默认是你自己填的端点、heyta 服务器不中转。由我们提供的云端 AI 现在可以订阅，但它只在运营方配好上游的实例上可用、要你在设置里选托管、并对每个功能单独授权，且不含对话式助手。",
-  "site.legal.ai-and-transfer.seo.title": "AI 功能与数据流向 —— heyta",
-  "site.legal.ai-and-transfer.seo.description": "AI 功能默认全部关闭；每个功能出境哪些字段、发出去的是原文而不是摘要；目的地默认是你自己填的端点、heyta 服务器不中转。由我们提供的云端 AI 现在可以订阅，但它只在运营方配好上游的实例上可用、要你在设置里选托管、并对每个功能单独授权，且不含对话式助手。",
+  "site.legal.ai-and-transfer.lede": "AI 功能默认全部关闭；每个功能出境哪些字段、发出去的是原文而不是摘要；目的地默认是你自己填的端点、Settle 服务器不中转。由我们提供的云端 AI 现在可以订阅，但它只在运营方配好上游的实例上可用、要你在设置里选托管、并对每个功能单独授权，且不含对话式助手。",
+  "site.legal.ai-and-transfer.seo.title": "AI 功能与数据流向 —— 落定",
+  "site.legal.ai-and-transfer.seo.description": "AI 功能默认全部关闭；每个功能出境哪些字段、发出去的是原文而不是摘要；目的地默认是你自己填的端点、Settle 服务器不中转。由我们提供的云端 AI 现在可以订阅，但它只在运营方配好上游的实例上可用、要你在设置里选托管、并对每个功能单独授权，且不含对话式助手。",
   "site.legal.algorithm-disclosure.title": "算法机制机理公示",
-  "site.legal.algorithm-disclosure.lede": "heyta 的 AI 辅助功能用了什么算法、能做什么、不能做什么，以及你手上有哪些控制。",
-  "site.legal.algorithm-disclosure.seo.title": "算法机制机理公示 —— heyta",
-  "site.legal.algorithm-disclosure.seo.description": "heyta 的 AI 辅助功能用了什么算法、能做什么、不能做什么，以及你手上有哪些控制。",
+  "site.legal.algorithm-disclosure.lede": "Settle 的 AI 辅助功能用了什么算法、能做什么、不能做什么，以及你手上有哪些控制。",
+  "site.legal.algorithm-disclosure.seo.title": "算法机制机理公示 —— 落定",
+  "site.legal.algorithm-disclosure.seo.description": "Settle 的 AI 辅助功能用了什么算法、能做什么、不能做什么，以及你手上有哪些控制。",
   "site.legal.minors.title": "未成年人保护",
   "site.legal.minors.lede": "面向成年人的效率工具如何处理未成年人：我们不核验年龄、依赖监护人声明；不满十四周岁信息的专门规则、条例义务逐条判定适用性，以及监护人的行使渠道与退款入口。",
-  "site.legal.minors.seo.title": "未成年人保护 —— heyta",
+  "site.legal.minors.seo.title": "未成年人保护 —— 落定",
   "site.legal.minors.seo.description": "面向成年人的效率工具如何处理未成年人：我们不核验年龄、依赖监护人声明；不满十四周岁信息的专门规则、条例义务逐条判定适用性，以及监护人的行使渠道与退款入口。",
   "site.legal.subscription-refund.title": "订阅、计费与退款规则",
   "site.legal.subscription-refund.lede": "托管同步与云端 AI 两件**各有各的条款**的收费服务（今天能买到云端 AI 的那一档同时含托管同步）各自怎么计价、怎么到期、怎么退、怎么开票 —— 包括一条刻意的不做：我们没有任何自动扣款。",
-  "site.legal.subscription-refund.seo.title": "订阅、计费与退款规则 —— heyta",
+  "site.legal.subscription-refund.seo.title": "订阅、计费与退款规则 —— 落定",
   "site.legal.subscription-refund.seo.description": "托管同步与云端 AI 两件各有各的条款的收费服务（今天能买到云端 AI 的那一档同时含托管同步）各自怎么计价、怎么到期、怎么退、怎么开票 —— 包括一条刻意的不做：我们没有任何自动扣款。",
   "site.legal.data-rights.title": "个人权利行使与请求响应",
-  "site.legal.data-rights.lede": "查阅、复制、更正、删除、注销、撤回同意逐项在 heyta 里怎么做；哪些能自助、哪些只能走邮件、答复时限 15 个工作日，以及\"删除\"在这个架构里到底意味着什么。",
-  "site.legal.data-rights.seo.title": "个人权利行使与请求响应 —— heyta",
-  "site.legal.data-rights.seo.description": "查阅、复制、更正、删除、注销、撤回同意逐项在 heyta 里怎么做；哪些能自助、哪些只能走邮件、答复时限 15 个工作日，以及\"删除\"在这个架构里到底意味着什么。",
+  "site.legal.data-rights.lede": "查阅、复制、更正、删除、注销、撤回同意逐项在 Settle 里怎么做；哪些能自助、哪些只能走邮件、答复时限 15 个工作日，以及\"删除\"在这个架构里到底意味着什么。",
+  "site.legal.data-rights.seo.title": "个人权利行使与请求响应 —— 落定",
+  "site.legal.data-rights.seo.description": "查阅、复制、更正、删除、注销、撤回同意逐项在 Settle 里怎么做；哪些能自助、哪些只能走邮件、答复时限 15 个工作日，以及\"删除\"在这个架构里到底意味着什么。",
   // <<<end:generated:packages/legal/scripts/gen-site-copy.mjs>>>
   // ── 倒数日/纪念日（批次二 W5；文案唯一事实源在这里，界面里不许出现硬编码串）──
   'web.countdown.title': '倒数纪念日',
@@ -7404,7 +7407,7 @@ export const zhCN = {
   'web.admin.refund.code.notCheckoutOrder': '这一单不是收银台那一路下的，库里没有可对账的那一段，所以不退。',
   'web.admin.refund.code.notDecidable': '这一条已经决定过或者已经走完了，决定只能做一次。',
   'web.admin.refund.code.providerNotRegistered': '批准已经落库，但这台实例没有注册这一单当初的那条通道，钱一分都没发；要等通道接回来或改走人工。',
-  'mobile.countdown.export.noModule': '这台设备上的 heyta 没有带导出组件 —— 不是数据问题，重装这个版本就能用。',
+  'mobile.countdown.export.noModule': '这台设备上的落定没有带导出组件 —— 不是数据问题，重装这个版本就能用。',
   'mobile.countdown.export.rasterize': '系统没能把卡片画成图。倒数日没有丢，也没有发出任何请求。',
   'mobile.countdown.export.write': '图已经画好了，但没能写进这台设备的存储。',
   'mobile.countdown.export.share': '分享面板拒绝了这张图。',
@@ -7412,7 +7415,7 @@ export const zhCN = {
   // ── AI Agent（移动端只有一个入口，能力隐藏在同一助手体验里）──────────────
   //    🔴 口径：全文只说"离开本机"，不写监管定性词（见 check:ui-language 规则 7）。
   //    数字（字数上限、条数）一律由代码插值进来，不写进词条 —— 那是第二套取值。
-  'mobile.ai.entry': '小黑',
+  'mobile.ai.entry': '小定',
   'mobile.ai.entry.hint': '让一个助手帮你记录、安排、拆解或回顾任务',
   'mobile.ai.toolbox.entry': 'AI 工具',
   'mobile.ai.toolbox.entry.hint': '捕获 · 拆解 · 排序 · 耗时四枚 AI 快捷面板',
@@ -7441,11 +7444,11 @@ export const zhCN = {
   'mobile.ai.toolbox.openSettings': '打开 AI 设置',
   'mobile.ai.toolbox.due': '截止',
   'mobile.ai.toolbox.priority': '优先级',
-  'mobile.ai.title': '小黑',
+  'mobile.ai.title': '小定',
   'mobile.ai.back': '返回',
   'mobile.ai.section.mode': '快捷开始',
   'mobile.ai.hostFailed.title': '读不到这台设备上的数据',
-  'mobile.ai.hostFailed.hint': '没有发出任何请求。退回上一页再进来一次；还是不行就重启 heyta。',
+  'mobile.ai.hostFailed.hint': '没有发出任何请求。退回上一页再进来一次；还是不行就重启落定。',
   'mobile.ai.notConfigured.title': '先从本机任务开始',
   'mobile.ai.notConfigured': '可以直接查询本机任务。配置 AI 后，还能整理想法和安排计划。',
   'mobile.ai.notConfiguredShort': '未配置 AI',
@@ -7520,11 +7523,11 @@ export const zhCN = {
   'web.ai.inbound.status.noKeyOnThisDevice': '这台设备还没有收件密钥，所以它不会处理任何内容；密钥要先在一台已解锁的设备上建一次（例如网页版）。',
   // 这一句现在是"两条腿"的说法：规则可以选由服务器在到达时抽取（ADR-0077），
   // 于是"只在设备开着时处理"不再是全部事实 —— 两枚壳渲染同一句，措辞必须两边都真。
-  'web.ai.inbound.boundary.foregroundOnly': '每条规则自己决定由谁来处理：没有勾选"由我们的服务器在内容到达时抽取"的规则，只在这台设备开着 heyta 时处理 —— 应用退到后台、浏览器关掉页面都不领新内容。',
+  'web.ai.inbound.boundary.foregroundOnly': '每条规则自己决定由谁来处理：没有勾选"由我们的服务器在内容到达时抽取"的规则，只在这台设备开着落定时处理 —— 应用退到后台、浏览器关掉页面都不领新内容。',
   'web.ai.inbound.hosted.label': '由我们的服务器在内容到达时抽取',
-  'web.ai.inbound.hosted.notice': '勾选后，内容一到达就由我们启用的 AI 读取并抽出标题、日期等字段；抽取完成后我们只保存加密的任务结果，原始内容随即丢弃。不勾选时，只有你打开 heyta 的那台设备会读它。',
+  'web.ai.inbound.hosted.notice': '勾选后，内容一到达就由我们启用的 AI 读取并抽出标题、日期等字段；抽取完成后我们只保存加密的任务结果，原始内容随即丢弃。不勾选时，只有你打开落定的那台设备会读它。',
   'web.ai.inbound.hosted.stateHosted': '抽取：我们这台服务器（内容到达即处理）',
-  'web.ai.inbound.hosted.stateDevice': '抽取：这台设备（需要开着 heyta）',
+  'web.ai.inbound.hosted.stateDevice': '抽取：这台设备（需要开着落定）',
   'web.ai.inbound.signIn': '先登录同步服务，才能管理自动收集规则。',
   'web.ai.inbound.formHint': '规则只允许创建新任务。字段白名单、目标清单、时区和条数上限会随规则版本冻结。',
   'web.ai.inbound.keyId': '回调密钥编号',

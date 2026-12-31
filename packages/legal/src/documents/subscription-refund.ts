@@ -56,7 +56,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 有**两件收费的服务**：① **托管同步服务** —— 我们的服务器在你各设备之间中转并保管同步数据；② **云端 AI 订阅** —— 由我们代你使用云端大模型的用量。⚠️ 先把一条现实说清：**价目表今天只有两个条目** —— ¥5 那一档只买托管同步，¥12 那一档同时买托管同步**与**云端 AI；云端 AI **没有单独定价**，"只买 AI、不买同步"这个组合不存在。但两件服务在**条款上各自成立**：各自的额度、保留与退款口径不同，互不挪用，一份的承诺不许拿来给另一份背书。',
+        text: '落定有**两件收费的服务**：① **托管同步服务** —— 我们的服务器在你各设备之间中转并保管同步数据；② **云端 AI 订阅** —— 由我们代你使用云端大模型的用量。⚠️ 先把一条现实说清：**价目表今天只有两个条目** —— ¥5 那一档只买托管同步，¥12 那一档同时买托管同步**与**云端 AI；云端 AI **没有单独定价**，"只买 AI、不买同步"这个组合不存在。但两件服务在**条款上各自成立**：各自的额度、保留与退款口径不同，互不挪用，一份的承诺不许拿来给另一份背书。',
       },
       {
         kind: 'table',
@@ -174,7 +174,7 @@ const zh = [
       },
       {
         kind: 'callout',
-        text: '我们不把数据当作人质：未按期续费的后果**仅限于停止你付的那一档所托管的那部分服务**（托管同步；如果你买的那一档含云端 AI，也含它）—— 你的数据、应用本体与自备端点的 AI 都不在其中。heyta 是本地优先的应用，你的数据先落在你自己的设备上，服务器只是一条通道 —— 通道停了，东西还在你手里。续费之后同步自动接上；你也可以把地址换成你自己搭的服务器，那条路同样**数据无损**。',
+        text: '我们不把数据当作人质：未按期续费的后果**仅限于停止你付的那一档所托管的那部分服务**（托管同步；如果你买的那一档含云端 AI，也含它）—— 你的数据、应用本体与自备端点的 AI 都不在其中。落定是本地优先的应用，你的数据先落在你自己的设备上，服务器只是一条通道 —— 通道停了，东西还在你手里。续费之后同步自动接上；你也可以把地址换成你自己搭的服务器，那条路同样**数据无损**。',
       },
     ],
   },
@@ -207,7 +207,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这个品类（包括应用商店里绝大多数订阅商品）的常见做法是**默认开启自动续费**，然后由监管要求平台"扣款前显著提示、提供便捷的取消路径"。《互联网平台价格行为规则》（2026-04-10 施行）第 20 条讲的就是这一套。heyta **不发生任何自动扣款**，因此那一套义务在本服务上**没有适用的对象** —— 不是我们免除了它，而是它的结构在这里不成立。',
+        text: '这个品类（包括应用商店里绝大多数订阅商品）的常见做法是**默认开启自动续费**，然后由监管要求平台"扣款前显著提示、提供便捷的取消路径"。《互联网平台价格行为规则》（2026-04-10 施行）第 20 条讲的就是这一套。落定 **不发生任何自动扣款**，因此那一套义务在本服务上**没有适用的对象** —— 不是我们免除了它，而是它的结构在这里不成立。',
       },
       {
         kind: 'callout',
@@ -258,7 +258,7 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '⚠️ **一句必须一起写的边界，免得这一节被读成"此刻就能用"。**收银台这一侧是开放的：价格、额度、计量、闸门、条款都已成立，下单不会被"这一档交付不了"挡回来。而"买完马上就能发请求"还差两件我们核对得到的事：**运营方要在服务器上开通这一档并配上境内的模型上游**（没有那份配置时这条路径直接回"未配置"，一个字节都不转发），以及**客户端里还没有一个把内置 AI 接到这一档的开关**（今天你在 heyta 里用到的 AI，仍然只有你自己配了端点、逐项授权过的那几个）。这两件的现状与判据写在《AI 功能与数据流向》第五节。',
+        text: '⚠️ **一句必须一起写的边界，免得这一节被读成"此刻就能用"。**收银台这一侧是开放的：价格、额度、计量、闸门、条款都已成立，下单不会被"这一档交付不了"挡回来。而"买完马上就能发请求"还差两件我们核对得到的事：**运营方要在服务器上开通这一档并配上境内的模型上游**（没有那份配置时这条路径直接回"未配置"，一个字节都不转发），以及**客户端里还没有一个把内置 AI 接到这一档的开关**（今天你在落定里用到的 AI，仍然只有你自己配了端点、逐项授权过的那几个）。这两件的现状与判据写在《AI 功能与数据流向》第五节。',
       },
       {
         kind: 'p',
@@ -271,7 +271,7 @@ const zh = [
       },
       {
         kind: 'callout',
-        text: '一条重要的边界，**一个字都不软化**：托管同步的核心承诺是"我们只中转密文"，而**云端 AI 必须看到明文**。所以这是**两份独立的条款**，各自适用、不合并解释，我们也**永远不会把 heyta 的云端 AI 描述成端到端加密** —— 这条路径**不受端到端加密**保护，那是定义，不是我们可以改进的细节。你的内容因此会**离开这台设备、交给第三方处理**（那一家由我们选定，且必须是境内的）。任务同步走的是另一条通道，它仍然是端到端加密的：同步那一份加密承诺，不适用于这一条路径，也不许被用来给它背书。',
+        text: '一条重要的边界，**一个字都不软化**：托管同步的核心承诺是"我们只中转密文"，而**云端 AI 必须看到明文**。所以这是**两份独立的条款**，各自适用、不合并解释，我们也**永远不会把落定的云端 AI 描述成端到端加密** —— 这条路径**不受端到端加密**保护，那是定义，不是我们可以改进的细节。你的内容因此会**离开这台设备、交给第三方处理**（那一家由我们选定，且必须是境内的）。任务同步走的是另一条通道，它仍然是端到端加密的：同步那一份加密承诺，不适用于这一条路径，也不许被用来给它背书。',
       },
     ],
   },
@@ -285,7 +285,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 5(1)(c) 条（数据最小化）',
@@ -364,7 +364,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta charges for **two services**: ① **Hosted sync** — our server relays and holds the sync data between your devices; ② **Cloud AI subscription** — usage of a cloud large language model that we operate on your behalf. ⚠️ One fact about the catalogue comes first: **the price book has exactly two entries today** — ¥5 buys hosted sync alone, ¥12 buys hosted sync **and** cloud AI together. Cloud AI is **not priced separately**, and an "AI without sync" combination does not exist. The two services still hold **separate terms**: their quota, retention and refund rules differ, are never borrowed from one another, and a promise made in one is not used to vouch for the other.',
+        text: 'Settle charges for **two services**: ① **Hosted sync** — our server relays and holds the sync data between your devices; ② **Cloud AI subscription** — usage of a cloud large language model that we operate on your behalf. ⚠️ One fact about the catalogue comes first: **the price book has exactly two entries today** — ¥5 buys hosted sync alone, ¥12 buys hosted sync **and** cloud AI together. Cloud AI is **not priced separately**, and an "AI without sync" combination does not exist. The two services still hold **separate terms**: their quota, retention and refund rules differ, are never borrowed from one another, and a promise made in one is not used to vouch for the other.',
       },
       {
         kind: 'table',
@@ -485,7 +485,7 @@ const en = [
       },
       {
         kind: 'callout',
-        text: 'We do not hold your data hostage: the only consequence of not renewing on time is **that the hosted part of the tier you paid for stops** (hosted sync, plus cloud AI if your tier includes it) — your data, the app itself and AI on your own endpoint are not among the things that stop. heyta is local-first — your data is written to your own device first, and the server is only a channel. When the channel stops, what you have is still in your hands. After you renew, sync reconnects on its own; you may equally switch the address to a server you run yourself, and that route is likewise **lossless**.',
+        text: 'We do not hold your data hostage: the only consequence of not renewing on time is **that the hosted part of the tier you paid for stops** (hosted sync, plus cloud AI if your tier includes it) — your data, the app itself and AI on your own endpoint are not among the things that stop. Settle is local-first — your data is written to your own device first, and the server is only a channel. When the channel stops, what you have is still in your hands. After you renew, sync reconnects on its own; you may equally switch the address to a server you run yourself, and that route is likewise **lossless**.',
       },
     ],
   },
@@ -518,7 +518,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The usual practice in this product category — including most subscription items in the app stores — is to **enable auto-renewal by default**, after which regulators require platforms to "give prominent notice before charging and provide an easy way to cancel". Article 20 of the Internet Platform Pricing Conduct Rules (effective 2026-04-10) is exactly that set of duties. heyta **never charges you automatically**, so those duties **have nothing to attach to** here. It is not that we are exempt from them; it is that the structure they regulate does not exist in our service.',
+        text: 'The usual practice in this product category — including most subscription items in the app stores — is to **enable auto-renewal by default**, after which regulators require platforms to "give prominent notice before charging and provide an easy way to cancel". Article 20 of the Internet Platform Pricing Conduct Rules (effective 2026-04-10) is exactly that set of duties. Settle **never charges you automatically**, so those duties **have nothing to attach to** here. It is not that we are exempt from them; it is that the structure they regulate does not exist in our service.',
       },
       {
         kind: 'callout',
@@ -569,7 +569,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: '⚠️ **A boundary that has to be written in the same breath, so this section is not read as "usable right now".** The checkout side is open: the price, the quota, the metering, the gates and these terms all exist, and an order is no longer bounced back with "this tier cannot be delivered yet". Two things we can verify are still missing before a purchase means a working request: **the operator has to switch this tier on and configure a domestic upstream on the server** (without that configuration the route answers "not configured" and forwards not one byte), and **the client has no switch yet that wires the built-in AI to this tier** (the AI you can use in heyta today is still only what you configured an endpoint for and authorised feature by feature). The current state of both is written in section five of AI Features and Where Your Data Goes.',
+        text: '⚠️ **A boundary that has to be written in the same breath, so this section is not read as "usable right now".** The checkout side is open: the price, the quota, the metering, the gates and these terms all exist, and an order is no longer bounced back with "this tier cannot be delivered yet". Two things we can verify are still missing before a purchase means a working request: **the operator has to switch this tier on and configure a domestic upstream on the server** (without that configuration the route answers "not configured" and forwards not one byte), and **the client has no switch yet that wires the built-in AI to this tier** (the AI you can use in Settle today is still only what you configured an endpoint for and authorised feature by feature). The current state of both is written in section five of AI Features and Where Your Data Goes.',
       },
       {
         kind: 'p',
@@ -582,7 +582,7 @@ const en = [
       },
       {
         kind: 'callout',
-        text: 'The boundary that matters most, **not softened by one word**: **hosted sync promises that we relay ciphertext only, whereas cloud AI must see plaintext.** These are therefore **two separate sets of terms**, applied independently and never read as one — and we **will never describe heyta\'s cloud AI as end-to-end encrypted**: this route is **not protected by end-to-end encryption**, and that is a definition, not a detail we could improve. Your content therefore **leaves this device and is handed to a third party** for processing (we choose that provider, and it must be one located in mainland China). Task sync runs on a different channel and remains end-to-end encrypted: the encryption promise of that one does not extend to this route, and must never be borrowed to vouch for it.',
+        text: 'The boundary that matters most, **not softened by one word**: **hosted sync promises that we relay ciphertext only, whereas cloud AI must see plaintext.** These are therefore **two separate sets of terms**, applied independently and never read as one — and we **will never describe Settle\'s cloud AI as end-to-end encrypted**: this route is **not protected by end-to-end encryption**, and that is a definition, not a detail we could improve. Your content therefore **leaves this device and is handed to a third party** for processing (we choose that provider, and it must be one located in mainland China). Task sync runs on a different channel and remains end-to-end encrypted: the encryption promise of that one does not extend to this route, and must never be borrowed to vouch for it.',
       },
     ],
   },
@@ -596,7 +596,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where in the GDPR', 'What it asks', 'What heyta can produce', 'What does not line up'],
+        head: ['Where in the GDPR', 'What it asks', 'What Settle can produce', 'What does not line up'],
         rows: [
           [
             'Article 5(1)(c) (data minimisation)',

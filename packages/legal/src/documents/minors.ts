@@ -40,7 +40,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 是一款面向成年人的效率工具：任务、清单、习惯、番茄钟、日历。它没有为任何年龄群体设计过内容，不面向儿童，也没有任何把你的任务、备注等内容展示给其他用户的场所 —— 没有动态流，没有评论区，没有协作看板，没有排行榜。需要说清的一个例外是：跨账号可见的只剩下一条账号级的关系记录 —— 使用邀请功能时，被邀请人邮箱的可识别部分会出现在邀请人那侧的记录里（第四节有完整表格）。那是关系凭证，不是内容。',
+        text: '落定是一款面向成年人的效率工具：任务、清单、习惯、番茄钟、日历。它没有为任何年龄群体设计过内容，不面向儿童，也没有任何把你的任务、备注等内容展示给其他用户的场所 —— 没有动态流，没有评论区，没有协作看板，没有排行榜。需要说清的一个例外是：跨账号可见的只剩下一条账号级的关系记录 —— 使用邀请功能时，被邀请人邮箱的可识别部分会出现在邀请人那侧的记录里（第四节有完整表格）。那是关系凭证，不是内容。',
       },
       {
         kind: 'p',
@@ -63,11 +63,11 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '为什么不核验，理由要说清，因为它不是疏忽：heyta 注册只需要一个邮箱地址。没有姓名、没有电话、没有证件、没有人脸识别，也没有任何身份要素 —— 我们的数据库里只有这一个直接标识符（另有你自己选填的昵称与一张头像图片，它们不用于识别）。要核验年龄，就必须先收集比现在多得多的个人信息，那与"数据最小化"直接冲突。**我们选择的不是"更安全"，而是"更少收集"，于是把年龄这条边界交给了声明。**',
+        text: '为什么不核验，理由要说清，因为它不是疏忽：落定注册只需要一个邮箱地址。没有姓名、没有电话、没有证件、没有人脸识别，也没有任何身份要素 —— 我们的数据库里只有这一个直接标识符（另有你自己选填的昵称与一张头像图片，它们不用于识别）。要核验年龄，就必须先收集比现在多得多的个人信息，那与"数据最小化"直接冲突。**我们选择的不是"更安全"，而是"更少收集"，于是把年龄这条边界交给了声明。**',
       },
       {
         kind: 'callout',
-        text: '这条选择有一个必须承认的后果：如果一位成年人替孩子注册并使用了 heyta，我们在技术上分辨不出来。因此监护责任的一部分是**由监护人在设备上完成配置与把关**，包括把与年龄有关的功能开关保持在他认为合适的状态。',
+        text: '这条选择有一个必须承认的后果：如果一位成年人替孩子注册并使用了落定，我们在技术上分辨不出来。因此监护责任的一部分是**由监护人在设备上完成配置与把关**，包括把与年龄有关的功能开关保持在他认为合适的状态。',
       },
       {
         kind: 'ul',
@@ -106,7 +106,7 @@ const zh = [
   },
   {
     id: 's4',
-    title: '未成年人的数据在 heyta 里实际是什么样',
+    title: '未成年人的数据在落定里实际是什么样',
     blocks: [
       {
         kind: 'p',
@@ -141,12 +141,12 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['条例里的义务', '对 heyta 是否适用', '为什么'],
+        head: ['条例里的义务', '对落定是否适用', '为什么'],
         rows: [
           [
             '第 31 条：提供信息发布、即时通讯等服务时，应要求未成年人或其监护人提供真实身份信息',
             '不适用',
-            'heyta 不提供信息发布，也没有站内私信：任务内容不向任何其他用户展示。唯一一处跨账号可见的信息是邀请记录里对方邮箱的可识别部分，而那不是用户发布的内容。如果将来加入共享清单、协作或评论，这一条立刻适用，本文件要重写。',
+            '落定不提供信息发布，也没有站内私信：任务内容不向任何其他用户展示。唯一一处跨账号可见的信息是邀请记录里对方邮箱的可识别部分，而那不是用户发布的内容。如果将来加入共享清单、协作或评论，这一条立刻适用，本文件要重写。',
           ],
           [
             '第 43 条：设置未成年人模式，在使用时段、时长、功能和内容方面按规定提供服务',
@@ -161,7 +161,7 @@ const zh = [
           [
             '第 42 条：不得向未成年人提供诱导其沉迷的产品和服务',
             '适用，且是我们的设计红线',
-            'heyta 不发行任何货币或积分，不做排行榜、联赛、段位、组队打卡；成长与统计只与自己的过去比较（在端到端加密下，跨用户比较平台也算不出来）。这一条不是被审查后补的，而是产品规则里写死的。',
+            '落定不发行任何货币或积分，不做排行榜、联赛、段位、组队打卡；成长与统计只与自己的过去比较（在端到端加密下，跨用户比较平台也算不出来）。这一条不是被审查后补的，而是产品规则里写死的。',
           ],
           [
             '第 35 条：发生或可能发生未成年人个人信息泄露、篡改、丢失时，立即启动应急预案并告知受影响者及其监护人',
@@ -231,7 +231,7 @@ const zh = [
       {
         kind: 'docRef',
         docId: 'ai-and-transfer',
-        text: '给监护人的一条具体提醒：heyta 的 AI 功能默认全部关闭，你可以让它一直保持关闭。一旦开启并授权出境，发出去的是任务标题与备注的**原文**，没有任何脱敏或摘要环节 —— 这是未成年人使用场景下最需要知道的一件事，逐项字段清单见《AI 功能与数据流向》。',
+        text: '给监护人的一条具体提醒：落定的 AI 功能默认全部关闭，你可以让它一直保持关闭。一旦开启并授权出境，发出去的是任务标题与备注的**原文**，没有任何脱敏或摘要环节 —— 这是未成年人使用场景下最需要知道的一件事，逐项字段清单见《AI 功能与数据流向》。',
       },
     ],
   },
@@ -245,7 +245,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 8 条（儿童同意的有效性）',
@@ -262,7 +262,7 @@ const zh = [
           [
             '序言第 38 条与第 6(1)(f) 条（儿童应获特别保护）',
             '产品本身有没有把儿童暴露在与成年人相同的处理强度下',
-            'heyta 没有广告、没有画像、没有动态流、没有评论区、没有协作看板，也没有排行榜 —— 那些通常构成儿童风险的机制一个都不存在',
+            '落定没有广告、没有画像、没有动态流、没有评论区、没有协作看板，也没有排行榜 —— 那些通常构成儿童风险的机制一个都不存在',
             '但这一格对得上是因为**这些功能我们根本没做**，不是因为针对儿童额外设了防护；把它读成"我们有未成年人保护机制"是本文件不允许的读法'
           ],
           [
@@ -334,7 +334,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta is an adult-oriented productivity app: tasks, lists, habits, a pomodoro timer, a calendar. It was not designed for any age group, it is not aimed at children, and there is nowhere in it where your tasks, notes or other content are displayed to another user — no feed, no comments, no shared boards, no leaderboards. The exception that has to be stated: one cross-account record remains, an account-level relationship — if the invite feature is used, the identifiable part of the invited person\'s email address appears in a record on the inviter\'s side (section four carries the full table). That is a relationship receipt, not content.',
+        text: 'Settle is an adult-oriented productivity app: tasks, lists, habits, a pomodoro timer, a calendar. It was not designed for any age group, it is not aimed at children, and there is nowhere in it where your tasks, notes or other content are displayed to another user — no feed, no comments, no shared boards, no leaderboards. The exception that has to be stated: one cross-account record remains, an account-level relationship — if the invite feature is used, the identifiable part of the invited person\'s email address appears in a record on the inviter\'s side (section four carries the full table). That is a relationship receipt, not content.',
       },
       {
         kind: 'p',
@@ -357,18 +357,18 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The reason is stated because it is a deliberate trade-off rather than an oversight: registering for heyta requires one email address and nothing else — no name, no phone number, no identity document, no face scan, no identity attribute of any kind. Our database holds exactly one direct identifier (plus the nickname and avatar image you may choose to add; neither is used to identify you). Verifying age would require collecting far more personal information than we collect today, which conflicts head-on with data minimisation. **We chose "collect less" rather than "verify more", and handed the age boundary over to declarations.**',
+        text: 'The reason is stated because it is a deliberate trade-off rather than an oversight: registering for Settle requires one email address and nothing else — no name, no phone number, no identity document, no face scan, no identity attribute of any kind. Our database holds exactly one direct identifier (plus the nickname and avatar image you may choose to add; neither is used to identify you). Verifying age would require collecting far more personal information than we collect today, which conflicts head-on with data minimisation. **We chose "collect less" rather than "verify more", and handed the age boundary over to declarations.**',
       },
       {
         kind: 'callout',
-        text: 'That choice has a consequence we have to own: if an adult registers and configures heyta on a child\'s behalf, we cannot tell the difference technically. Part of guardianship here is therefore **the guardian doing the setup and the gatekeeping on the device**, including leaving age-relevant switches wherever they judge appropriate.',
+        text: 'That choice has a consequence we have to own: if an adult registers and configures Settle on a child\'s behalf, we cannot tell the difference technically. Part of guardianship here is therefore **the guardian doing the setup and the gatekeeping on the device**, including leaving age-relevant switches wherever they judge appropriate.',
       },
       {
         kind: 'ul',
         items: [
           'We **do not** verify age: no identity authentication, no document upload, no facial recognition, and we buy no age or identity data from any third party.',
           'There is currently **no** mandatory age declaration step in the registration flow; what this document offers is commitments and a request channel, not an automated barrier we already run.',
-          'We **do not run advertising**, so "targeted ads toward minors" does not exist as a question in this product\'s structure (heyta contains no analytics, telemetry, advertising, or crash-reporting component).',
+          'We **do not run advertising**, so "targeted ads toward minors" does not exist as a question in this product\'s structure (Settle contains no analytics, telemetry, advertising, or crash-reporting component).',
           'We **do not** provide a minors\' mode; the reasoning and the uncertainty behind that judgement are in sections five and eight.',
         ],
       },
@@ -400,7 +400,7 @@ const en = [
   },
   {
     id: 's4',
-    title: 'What a minor\'s data actually looks like inside heyta',
+    title: 'What a minor\'s data actually looks like inside Settle',
     blocks: [
       {
         kind: 'p',
@@ -435,12 +435,12 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['The obligation', 'Applies to heyta?', 'Why'],
+        head: ['The obligation', 'Applies to Settle?', 'Why'],
         rows: [
           [
             'Article 31: where the service provides information publishing or instant messaging, require the minor or their guardian to provide real identity information',
             'Not applicable',
-            'heyta provides no publishing and no private messaging: task content is never displayed to any other user. The only cross-account visible item is the identifiable part of an email address inside a referral record, and that is not user-published content. Should shared lists, collaboration, or comments ever be added, this article applies immediately and this section is rewritten.',
+            'Settle provides no publishing and no private messaging: task content is never displayed to any other user. The only cross-account visible item is the identifiable part of an email address inside a referral record, and that is not user-published content. Should shared lists, collaboration, or comments ever be added, this article applies immediately and this section is rewritten.',
           ],
           [
             'Article 43: provide a minors\' mode covering time slots, duration, features and content',
@@ -455,7 +455,7 @@ const en = [
           [
             'Article 42: do not offer minors products or services designed to induce compulsive use',
             'Applicable, and one of our design red lines',
-            'heyta issues no currency and no points, and has no leaderboard, league, tier promotion, or group check-in streaks; the growth and statistics views compare you only with your own past (under end-to-end encryption the platform could not compute a cross-user comparison anyway). This was fixed in the product rules, not patched in after a review.',
+            'Settle issues no currency and no points, and has no leaderboard, league, tier promotion, or group check-in streaks; the growth and statistics views compare you only with your own past (under end-to-end encryption the platform could not compute a cross-user comparison anyway). This was fixed in the product rules, not patched in after a review.',
           ],
           [
             'Article 35: on a leak, tampering, or loss of minors\' personal information that has occurred or may occur, activate an emergency response at once and notify the affected minors and their guardians',
@@ -525,7 +525,7 @@ const en = [
       {
         kind: 'docRef',
         docId: 'ai-and-transfer',
-        text: 'One reminder addressed specifically to guardians: every AI feature in heyta is switched off by default, and you can leave them all off. Once a feature is enabled and authorised for egress, what is sent is the **original** text of task titles and notes, with no redaction or summarisation. This is the single most important thing to know when a minor uses the app; the field-by-field list is in AI Features and Where Your Data Goes.',
+        text: 'One reminder addressed specifically to guardians: every AI feature in Settle is switched off by default, and you can leave them all off. Once a feature is enabled and authorised for egress, what is sent is the **original** text of task titles and notes, with no redaction or summarisation. This is the single most important thing to know when a minor uses the app; the field-by-field list is in AI Features and Where Your Data Goes.',
       },
     ],
   },
@@ -539,7 +539,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where in the GDPR', 'What it asks', 'What heyta can produce', 'What does not line up'],
+        head: ['Where in the GDPR', 'What it asks', 'What Settle can produce', 'What does not line up'],
         rows: [
           [
             'Article 8 (validity of a child\'s consent)',
@@ -556,7 +556,7 @@ const en = [
           [
             'Recital 38 with Article 6(1)(f) (children deserve specific protection)',
             'Whether the product exposes a child to the same processing intensity as an adult',
-            'heyta has no advertising, no profiling, no activity feed, no comment area, no shared boards and no leaderboard - none of the mechanisms that usually create the risk for a child exist',
+            'Settle has no advertising, no profiling, no activity feed, no comment area, no shared boards and no leaderboard - none of the mechanisms that usually create the risk for a child exist',
             'But this row lines up because **we simply never built those features**, not because of protection added for children. Reading it as "there is a minor-protection mechanism" is a reading this document does not permit'
           ],
           [

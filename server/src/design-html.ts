@@ -143,7 +143,7 @@ export interface EmailContent {
  * **无渐变**，层次全靠 1px 边框与底色差（AGENTS §5：扁平风格用边框表达层次）。
  */
 export function renderEmail(locale: ServerLocale, content: EmailContent): string {
-  const brand = escapeHtml('heyta');
+  const brand = escapeHtml(t(locale, 'server.email.common.brand'));
   const title = escapeHtml(content.title);
   const heading = escapeHtml(content.heading);
   const body = escapeHtml(content.body);

@@ -24,7 +24,7 @@ export function captureService(input: CaptureAccess) {
   const scope = JSON.stringify(['capture-v1', input.account, first.destination, id, target.href, first.model]);
   return {
     scope,
-    label: first.destination === 'heyta-cloud' ? 'heyta' : label,
+    label: first.destination === 'heyta-cloud' ? '落定' : label,
   };
 }
 

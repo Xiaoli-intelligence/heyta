@@ -88,7 +88,7 @@ export const MANAGED_MODEL_HOSTS: readonly ManagedModelHost[] = [
   },
   {
     host: 'heyta.waytofuture.cn',
-    provider: 'heyta 自建（腾讯云国内 region 服务器）',
+    provider: '落定自建（腾讯云国内 region 服务器）',
     jurisdiction: 'cn',
     evidence:
       'docs/runbooks/deployment.md §3.7.2：主域 waytofuture.cn 已完成 ICP 备案，heyta 子域 A 记录指向境内 IP，' +
@@ -96,10 +96,10 @@ export const MANAGED_MODEL_HOSTS: readonly ManagedModelHost[] = [
   },
   {
     host: 'x-creative.team',
-    provider: '中央 AI 平台（x-creative.team，heyta 自建网关）',
+    provider: '中央 AI 平台（x-creative.team，落定自建网关）',
     jurisdiction: 'cn',
     evidence:
-      '中央 AI 平台由本项目运营方自建，与 heyta 同步服务同一主体；' +
+      '中央 AI 平台由本项目运营方自建，与落定同步服务同一主体；' +
       '上游链路 MiraclePlus → OpenCode Go → DeepSeek 官方，末端供应商为境内主体（ADR-0021）。' +
       '⚠️ 中间代理机房所在地未独立核验，见 ADR-0056 §5 第 2 条。',
   },

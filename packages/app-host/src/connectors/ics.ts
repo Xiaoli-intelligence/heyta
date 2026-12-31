@@ -397,7 +397,7 @@ export function createIcsConnector(
     metadata: {
       type: 'ics',
       name: 'iCalendar 订阅（ICS/URL）',
-      description: '订阅一个 .ics / webcal 日历链接，只读同步到 heyta 日历',
+      description: '订阅一个 .ics / webcal 日历链接，只读同步到落定日历',
       authType: 'custom',
       capabilities: ['incremental'],
       priority: 20,

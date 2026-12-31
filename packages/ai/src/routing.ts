@@ -536,7 +536,7 @@ export function validateEndpointUrl(
       message:
         '远端端点必须是 https。' +
         '用明文 http 发到远端，意味着你的任务内容会以明文经过网络 —— ' +
-        '这与 heyta 的端到端加密承诺冲突。' +
+        '这与落定的端到端加密承诺冲突。' +
         '（本机端点不受此限制：http://localhost:11434/v1 是允许的。）',
     };
   }
@@ -1021,7 +1021,7 @@ export async function invokeRouted(
         message:
           `首选端点（${tried === '' ? '无' : tried}）没有给出结果。\n` +
           `下一个备用端点在**你的设备之外** —— ${blockedByConsent.disclosureText}\n` +
-          `heyta 不会替你决定，所以停在这里。要让它作为备用，请在设置里授权这个功能。`,
+          `落定不会替你决定，所以停在这里。要让它作为备用，请在设置里授权这个功能。`,
       },
       attempts,
       health,
@@ -1406,7 +1406,7 @@ function explainNoCandidate(resolution: RouteResolution): string {
   if (reasons.includes('remote-not-allowed') && reasons.length === 1) {
     return (
       '该功能的端点全部在你的设备之外，而你没有允许远程端点。\n' +
-      '这不是故障：heyta 默认只用本机端点。要使用云端，请在设置里打开"允许远程端点"。'
+      '这不是故障：落定默认只用本机端点。要使用云端，请在设置里打开"允许远程端点"。'
     );
   }
   if (reasons.includes('circuit-open')) {
@@ -1422,7 +1422,7 @@ function explainNoCandidate(resolution: RouteResolution): string {
     return (
       '没有端点声明支持该功能需要的能力。' +
       '能力和模型不同，它必须由端点在设置里**显式声明** —— ' +
-      'heyta 不按模型名去猜（猜错的代价是静默失败）。'
+      '落定不按模型名去猜（猜错的代价是静默失败）。'
     );
   }
   if (reasons.includes('endpoint-missing')) {
@@ -1435,7 +1435,7 @@ function explainNoCandidate(resolution: RouteResolution): string {
     return (
       '这个功能的端点被停用了 —— 这是你（或当前配置）主动做的选择，不是故障，' +
       '也没有东西坏掉。要重新使用，请在设置里把该端点重新打开；' +
-      'heyta 不会自动把它改回来。'
+      '落定不会自动把它改回来。'
     );
   }
   return '没有可用的端点。检查设置里的端点与路由。';

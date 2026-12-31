@@ -215,7 +215,7 @@ export function ProfileOverview({
           </h2>
         </div>
         <p className="ht-settings__profile-note" data-testid="profile-center-version">
-          {`heyta ${HEYTA_APP_VERSION}`}
+          {`${t('common.brand')} ${HEYTA_APP_VERSION}`}
         </p>
       </section>
 

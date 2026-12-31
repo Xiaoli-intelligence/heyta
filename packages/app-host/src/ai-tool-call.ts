@@ -79,7 +79,7 @@ export const TOOL_CALL_EGRESS_FIELDS = ['text', 'tools'] as const;
 
 /** 给模型的系统提示。刻意短、只讲边界。 */
 const TOOL_CALL_SYSTEM_PROMPT = [
-  '你是 heyta 任务管理器的工具选择器。',
+  '你是落定任务管理器的工具选择器。',
   '根据用户这句话，从提供的工具里选**一个**最合适的调用；如果都不合适，就直接用一句话说明。',
   '不要编造工具名，不要一次调用多个工具。',
 ].join('\n');

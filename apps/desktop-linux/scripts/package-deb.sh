@@ -186,8 +186,8 @@ chmod 0755 "$PKG/usr/bin/heyta"
 cat >"$PKG/usr/share/applications/heyta.desktop" <<'DESK'
 [Desktop Entry]
 Type=Application
-Name=heyta
-Comment=本地优先的任务管理（原生 GTK4 壳）
+Name=落定
+Comment=落定 —— 本地优先的任务管理（原生 GTK4 壳）
 Exec=/usr/bin/heyta
 Icon=heyta
 Terminal=false
@@ -195,7 +195,7 @@ Categories=Office;Utility;
 DESK
 
 cat >"$PKG/usr/share/doc/heyta/copyright" <<'COPY'
-heyta —— 本地优先的任务管理。
+落定 —— 本地优先的任务管理。
 Desktop shell: GTK4 + JavaScriptCoreGTK + WebKitGTK（M2：壳内 WebView 载共享 UI 产物）。业务逻辑与存储由同一份 TS bundle 提供。
 COPY
 
@@ -238,7 +238,7 @@ Architecture: amd64
 Depends: ${DEPS}
 Installed-Size: ${SIZE_KB}
 Maintainer: Xiaoli Creativity Culture Industry Development (beijing) Co., Ltd.
-Description: heyta —— 本地优先的任务管理（GTK4 原生壳）
+Description: 落定 —— 本地优先的任务管理（GTK4 原生壳）
  同一份 TS bundle 驱动 web / mobile / desktop 三端；界面是 apps/web 打出的共享产物，数据落在本机 SQLite，
  端到端加密后才同步。本包是 Linux 桌面原生壳（GTK4 + JavaScriptCoreGTK + WebKitGTK）。
 CTRL

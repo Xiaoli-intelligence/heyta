@@ -19,8 +19,8 @@
     <!-- iOS 全屏安装后的状态栏样式；`default` 会变成黑底黑字 -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="apple-mobile-web-app-title" content="heyta" />
-    <title>heyta</title>
+    <meta name="apple-mobile-web-app-title" content="落定" />
+    <title>落定</title>
   </head>
   <body>
     <!--
@@ -59,6 +59,13 @@
     --heyta-boot-ease-exit: cubic-bezier(0.4, 0, 1, 1);
     /* token: z.splash —— 必须压得住首启的隐私同意面板，所以是阶梯最上一档 */
     --heyta-boot-z: 900;
+    /* token: font.sans / font-size.lg / font-weight.semibold / tracking.caption / space.4 */
+    --heyta-boot-font: 'HarmonyOS_Sans_SC', 'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system,
+    BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', sans-serif;
+    --heyta-boot-word-size: 1.125rem;
+    --heyta-boot-word-weight: 600;
+    --heyta-boot-word-tracking: 0.006em;
+    --heyta-boot-word-gap: 1rem;
     /* 一个入场循环的总时长 = enter + 2×stagger + hold（由上面四档推导，不是第五个数字） */
     --heyta-boot-cycle: calc(var(--heyta-boot-enter) + var(--heyta-boot-stagger) * 2 + var(--heyta-boot-hold));
   }
@@ -74,11 +81,28 @@
     pointer-events: none;
   }
 
+  .heyta-boot__stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--heyta-boot-word-gap);
+  }
+
   .heyta-boot__mark {
     width: var(--heyta-boot-size);
     height: var(--heyta-boot-size);
     display: block;
     overflow: visible;
+  }
+
+  .heyta-boot__word {
+    font-family: var(--heyta-boot-font);
+    font-size: var(--heyta-boot-word-size);
+    font-weight: var(--heyta-boot-word-weight);
+    letter-spacing: var(--heyta-boot-word-tracking);
+    line-height: 1;
+    color: var(--heyta-boot-plate);
+    white-space: nowrap;
   }
 
   .heyta-boot__plate {
@@ -94,7 +118,7 @@
   }
 
   /* 三道依次入场：第二道晚一个 stagger，第三道晚两个。
-     顺序就是字的书写顺序（左竖 → 右竖 → 横），读起来像"heyta 正在被写出来"。 */
+     顺序就是字的书写顺序（左竖 → 右竖 → 横），读起来像"落定 正在被写出来"。 */
   .heyta-boot__bar--1 { animation-delay: var(--heyta-boot-stagger); }
   .heyta-boot__bar--2 { animation-delay: calc(var(--heyta-boot-stagger) * 2); }
 
@@ -153,13 +177,16 @@
     }
   }
 </style>
-<div class="heyta-boot" id="heyta-boot" role="img" aria-label="heyta">
-  <svg class="heyta-boot__mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-    <rect class="heyta-boot__plate" x="0" y="0" width="512" height="512" rx="112"/>
+<div class="heyta-boot" id="heyta-boot" role="img" aria-label="落定">
+  <div class="heyta-boot__stack">
+    <svg class="heyta-boot__mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+      <rect class="heyta-boot__plate" x="0" y="0" width="512" height="512" rx="112"/>
       <rect class="heyta-boot__bar heyta-boot__bar--0" x="136" y="196" width="82" height="214" rx="41"/>
       <rect class="heyta-boot__bar heyta-boot__bar--1" x="294" y="104" width="82" height="306" rx="41"/>
       <polygon class="heyta-boot__bar heyta-boot__bar--2" points="210,302 302,232 302,304 210,374"/>
-  </svg>
+    </svg>
+    <div class="heyta-boot__word" aria-hidden="true">Loading… → 落定</div>
+  </div>
 </div>
 <!-- HEYTA-BOOT-SPLASH:END -->
     <div id="root"></div>

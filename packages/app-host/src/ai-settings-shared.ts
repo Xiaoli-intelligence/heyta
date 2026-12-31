@@ -161,7 +161,7 @@ export function assistantAccess(input: {
   if (approval) return { kind: 'ready', consents: [...other, approval] };
   return {
     kind: 'consent',
-    label: destination === 'heyta-cloud' ? 'heyta' : first.endpointConfig.label,
+    label: destination === 'heyta-cloud' ? '落定' : first.endpointConfig.label,
     scope,
     consents: [...other, { feature: 'tool-calling', destination, grantedAt: now, assistantScope: scope }],
   };

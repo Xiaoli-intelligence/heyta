@@ -248,7 +248,7 @@ describe('W7 成品图文件名', () => {
 
   it('文件系统非法字符与控制字符全部剔除；空标题不许产出空串', () => {
     expect(cardExportFileStem('a/b\\c:d*e?f"g<h>i|j')).toBe('abcdefghij');
-    expect(cardExportFileStem('   ')).toBe('heyta');
+    expect(cardExportFileStem('   ')).toBe('落定');
     expect(cardExportFileStem('\u0000\u001f坏\u0001名字')).toBe('坏名字');
   });
 

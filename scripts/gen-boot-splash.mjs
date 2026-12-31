@@ -26,15 +26,16 @@
  *    （AGENTS §9 已登记的未修项）。再开一个根绝对路径的外链就是往同一个坑里跳第二次。
  *    ⇒ 内联 = 零请求、零路径。
  *
- * ## 为什么"只有品牌、没有文案"
+ * ## 为什么 Web 启动帧只放一行固定品牌字标
  *
  * 调研结论（来源与取舍见 `docs/plans/brand-icon-and-splash.md` §3）：
  * 启动屏分两类，**加载型**遮的是真实延迟，**营销型**卖的是内容 —— 后者在
  * Android 官方指南里被明确劝退（`windowSplashScreenBrandingImage` 存在但"不推荐"），
- * Apple 也把启动屏定位为"与首屏几乎一致"的静态帧。heyta 是本地优先应用，
- * 冷启动要开 IndexedDB/SQLite、解 op-log、可能还要解锁保险库，**那些是真延迟**，
- * 所以这里做加载型：只有 mark，没有口号，也就**没有需要翻译的文案**
- * （因此本文件不产任何 i18n 词条 —— 有一条就得中英成对，那条归界面自己管）。
+ * Apple 也把启动屏定位为"与首屏几乎一致"的静态帧。落定是本地优先应用，
+ * 冷启动要开 IndexedDB/SQLite、解 op-log、可能还要解锁保险库，**那些是真延迟**。
+ * Web 启动帧在 i18n 运行前渲染，所以只放一行与产品语言无关的品牌字标
+ * `Loading… → 落定`（产品负责人 2026-12-31 确定的品牌语言），不承载需要翻译的说明；
+ * Android / iOS 的系统启动屏仍只保留 mark（平台规范与静态帧限制）。
  *
  * ## 时长不是拍的
  *
@@ -123,6 +124,11 @@ const EXIT_REDUCED = tokReduced('duration.splash-exit');
 const Z = tok('z.splash');
 const EASE_ENTER = tok('ease.enter');
 const EASE_EXIT = tok('ease.exit');
+const WORD_GAP = tok('space.4');
+const WORD_SIZE = tok('font-size.lg');
+const WORD_WEIGHT = tok('font-weight.semibold');
+const WORD_TRACKING = tok('tracking.caption');
+const WORD_FONT = tok('font.sans');
 
 /** `90ms` → `90`（Android 的主题项要的是毫秒整数，不是 CSS 时长）。 */
 function ms(value) {
@@ -188,6 +194,12 @@ const styleBlock = `${MARKUP_BEGIN}
     --heyta-boot-ease-exit: ${EASE_EXIT};
     /* token: z.splash —— 必须压得住首启的隐私同意面板，所以是阶梯最上一档 */
     --heyta-boot-z: ${Z};
+    /* token: font.sans / font-size.lg / font-weight.semibold / tracking.caption / space.4 */
+    --heyta-boot-font: ${WORD_FONT};
+    --heyta-boot-word-size: ${WORD_SIZE};
+    --heyta-boot-word-weight: ${WORD_WEIGHT};
+    --heyta-boot-word-tracking: ${WORD_TRACKING};
+    --heyta-boot-word-gap: ${WORD_GAP};
     /* 一个入场循环的总时长 = enter + 2×stagger + hold（由上面四档推导，不是第五个数字） */
     --heyta-boot-cycle: calc(var(--heyta-boot-enter) + var(--heyta-boot-stagger) * 2 + var(--heyta-boot-hold));
   }
@@ -203,11 +215,28 @@ const styleBlock = `${MARKUP_BEGIN}
     pointer-events: none;
   }
 
+  .heyta-boot__stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--heyta-boot-word-gap);
+  }
+
   .heyta-boot__mark {
     width: var(--heyta-boot-size);
     height: var(--heyta-boot-size);
     display: block;
     overflow: visible;
+  }
+
+  .heyta-boot__word {
+    font-family: var(--heyta-boot-font);
+    font-size: var(--heyta-boot-word-size);
+    font-weight: var(--heyta-boot-word-weight);
+    letter-spacing: var(--heyta-boot-word-tracking);
+    line-height: 1;
+    color: var(--heyta-boot-plate);
+    white-space: nowrap;
   }
 
   .heyta-boot__plate {
@@ -223,7 +252,7 @@ const styleBlock = `${MARKUP_BEGIN}
   }
 
   /* 三道依次入场：第二道晚一个 stagger，第三道晚两个。
-     顺序就是字的书写顺序（左竖 → 右竖 → 横），读起来像"heyta 正在被写出来"。 */
+     顺序就是字的书写顺序（左竖 → 右竖 → 横），读起来像"落定 正在被写出来"。 */
   .heyta-boot__bar--1 { animation-delay: var(--heyta-boot-stagger); }
   .heyta-boot__bar--2 { animation-delay: calc(var(--heyta-boot-stagger) * 2); }
 
@@ -282,11 +311,14 @@ const styleBlock = `${MARKUP_BEGIN}
     }
   }
 </style>
-<div class="heyta-boot" id="heyta-boot" role="img" aria-label="heyta">
-  <svg class="heyta-boot__mark" viewBox="0 0 ${BRAND_MARK_CANVAS} ${BRAND_MARK_CANVAS}" aria-hidden="true" focusable="false">
-    <rect class="heyta-boot__plate" x="0" y="0" width="${BRAND_MARK_CANVAS}" height="${BRAND_MARK_CANVAS}" rx="${BRAND_MARK_RADIUS}"/>
+<div class="heyta-boot" id="heyta-boot" role="img" aria-label="落定">
+  <div class="heyta-boot__stack">
+    <svg class="heyta-boot__mark" viewBox="0 0 ${BRAND_MARK_CANVAS} ${BRAND_MARK_CANVAS}" aria-hidden="true" focusable="false">
+      <rect class="heyta-boot__plate" x="0" y="0" width="${BRAND_MARK_CANVAS}" height="${BRAND_MARK_CANVAS}" rx="${BRAND_MARK_RADIUS}"/>
 ${barMarkup}
-  </svg>
+    </svg>
+    <div class="heyta-boot__word" aria-hidden="true">Loading… → 落定</div>
+  </div>
 </div>
 ${MARKUP_END}`;
 

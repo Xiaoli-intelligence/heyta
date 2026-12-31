@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">heyta</string>
+    <string name="app_name">落定</string>
 
     <!--
       小组件文案（W1-3）。
@@ -22,8 +22,8 @@
         - 过期             → 数据是旧的，不能当成今天
         - 今天确实没任务   → 一切正常，无事可做
     -->
-    <string name="widget_message_open_app">打开 Heyta 以显示内容</string>
-    <string name="widget_message_stale">数据已过期，打开 Heyta 刷新</string>
+    <string name="widget_message_open_app">打开落定以显示内容</string>
+    <string name="widget_message_stale">数据已过期，打开落定刷新</string>
     <string name="widget_message_no_tasks">今天没有任务</string>
     <!-- ===== 小组件（W1-3 今日任务 / W1-5 其余三款）=====
 

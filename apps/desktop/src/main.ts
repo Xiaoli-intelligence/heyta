@@ -430,7 +430,7 @@ function createResidentPanelWindow(): BrowserWindow {
     resizable: false,
     skipTaskbar: true,
     alwaysOnTop: true,
-    title: 'heyta 面板',
+    title: '落定 面板',
     webPreferences: {
       // 与主窗口同一组安全边界，不放宽任何一项（理由见 createWindow）。
       preload: join(__dirname, 'preload.cjs'),
@@ -654,7 +654,7 @@ function createWindow(): BrowserWindow {
     // 先不显示，等首帧就绪再 show —— 否则会看到一段白屏闪一下。
     show: false,
     focusable: !NO_FOCUS,
-    title: 'heyta',
+    title: '落定',
     webPreferences: {
       /**
        * 🔴 同样是 `app.getAppPath()` 那个坑（见下面 `loadFile` 的注释）：

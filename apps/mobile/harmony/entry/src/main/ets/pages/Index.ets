@@ -81,7 +81,7 @@ struct Index {
 
   build() {
     Column({ space: 12 }) {
-      Text('heyta 小组件')
+      Text('落定小组件')
         .fontSize($r('app.float.heyta_font_size_2xl'))
         .fontWeight(FontWeight.Bold)
       Text(this.status)

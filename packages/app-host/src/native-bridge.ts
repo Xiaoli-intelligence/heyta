@@ -497,7 +497,7 @@ export interface InjectedReminderPort {
 const reminderLabels: ForegroundReminderLabels = {
   // 通知标题就是产品名。本层不引 i18n（bundle 里没有 locale），
   // 而这一格与 Web 那边 `t('common.brand')` 是同一个词 —— 改动要两边一起。
-  title: 'heyta',
+  title: '落定',
   // 正文是**任务标题本身**：泛泛的"你有新提醒"等于没告诉用户任何事。
   body: (taskTitle: string) => taskTitle,
 };

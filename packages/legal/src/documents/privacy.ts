@@ -88,14 +88,14 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 同时是三样东西：一份**开源软件**、一套**你可以自己架起来的服务**、以及**我们官方运营的托管服务**。这三样的责任人完全不同，而这份政策**只约束第三样**。分清它们不是文字游戏 —— 你在注册时勾选的那句话写的是「同意**该服务端**提供的服务条款与隐私政策」，而"该服务端"可能是任何人架设的机器。',
+        text: '落定同时是三样东西：一份**开源软件**、一套**你可以自己架起来的服务**、以及**我们官方运营的托管服务**。这三样的责任人完全不同，而这份政策**只约束第三样**。分清它们不是文字游戏 —— 你在注册时勾选的那句话写的是「同意**该服务端**提供的服务条款与隐私政策」，而"该服务端"可能是任何人架设的机器。',
       },
       {
         kind: 'table',
         head: ['你拿到的东西', '你的数据由谁处理', '这份政策适用吗'],
         rows: [
           [
-            'heyta 应用本体（各端客户端与服务端**源码**，MIT 许可证，免费）',
+            '落定应用本体（各端客户端与服务端**源码**，MIT 许可证，免费）',
             '没有人替你处理。代码跑在你的设备上，数据也留在你的设备上。',
             '🔴 **不适用**。一份软件不处理任何人的数据，因而它也向你保证不了任何事。',
           ],
@@ -117,7 +117,7 @@ const zh = [
       },
       {
         kind: 'callout',
-        text: '一句一定会被问到的话：**我不用你们的服务器，还要不要读这份政策？** 不需要。装上应用、自己架服务端，约束你的是你自己写的规则和你所在地的法律；本政策只对"数据发往 `heyta.waytofuture.cn`"这件事生效。反过来说，如果你架了自己的服务端，那么**对你而言承担处理者义务的是你**，不是 heyta。',
+        text: '一句一定会被问到的话：**我不用你们的服务器，还要不要读这份政策？** 不需要。装上应用、自己架服务端，约束你的是你自己写的规则和你所在地的法律；本政策只对"数据发往 `heyta.waytofuture.cn`"这件事生效。反过来说，如果你架了自己的服务端，那么**对你而言承担处理者义务的是你**，不是落定。',
       },
     ],
   },
@@ -127,7 +127,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这一节放在第二条，因为它是整份政策里最容易被写成假话的地方。heyta 的加密**只覆盖同步通道**：一条改动在离开你的设备之前就被加密，服务器收到的是密文，而它不持有解密所需的密钥（新格式使用设备生成的随机数据密钥，由加密口令和恢复码分别加密保护；旧格式仍由加密口令派生密钥）。但这**不等于"你的数据全是加密的"** —— 下面三种位置必须分开说。',
+        text: '这一节放在第二条，因为它是整份政策里最容易被写成假话的地方。落定的加密**只覆盖同步通道**：一条改动在离开你的设备之前就被加密，服务器收到的是密文，而它不持有解密所需的密钥（新格式使用设备生成的随机数据密钥，由加密口令和恢复码分别加密保护；旧格式仍由加密口令派生密钥）。但这**不等于"你的数据全是加密的"** —— 下面三种位置必须分开说。',
       },
       {
         kind: 'p',
@@ -252,7 +252,7 @@ const zh = [
           ],
           [
             '你自填的昵称，以及（可选）一张头像',
-            '只为了在你自己的设备上认出这个账号。🔴 heyta 没有共享与协作，所以两者今天**都只有你本人读得到**，服务端也不存在"按别人身份查资料"的端点。昵称是**显示名不是实名**、不做唯一性，登录标识始终是邮箱；头像是一张你自选的展示图片，**不用于人脸识别或身份核验**。基础资料不需要端到端加密口令，换头像也不会向你索要任何密钥。',
+            '只为了在你自己的设备上认出这个账号。🔴 落定没有共享与协作，所以两者今天**都只有你本人读得到**，服务端也不存在"按别人身份查资料"的端点。昵称是**显示名不是实名**、不做唯一性，登录标识始终是邮箱；头像是一张你自选的展示图片，**不用于人脸识别或身份核验**。基础资料不需要端到端加密口令，换头像也不会向你索要任何密钥。',
             '我们的服务器（另在你本机）',
             '两者都是**明文**（头像存图片字节；另存其 SHA-256 仅用于跨设备判断"换过没有"）',
           ],
@@ -291,7 +291,7 @@ const zh = [
           '**不分析你的任务内容。** 上云的只有密文，我们既不持有解密所需的密钥，也没有任何一条"读取用户明文"的代码路径。',
           '**不投放广告、不做定向推送、没有内容型 feed。** 因此也不存在"关闭个性化推荐"这种开关的必要。',
           '**不出售、不出租、不交换**你的数据；没有任何把用户数据当作商品或营销素材的机制。',
-          '🔴 **没有接入任何第三方统计、埋点、广告或崩溃上报 SDK。** 运行时依赖与各端打包配置里没有 Sentry、PostHog、Mixpanel、Amplitude、Bugsnag、Firebase、gtag 等第三方 APM 或错误聚合服务，前端没有外部 CDN、没有远端字体。为保障服务与客户端的稳定性，产品内置了**一方自建的运维遥测与可靠性异常上报**（对应服务端 `client_anomaly_events`、`telemetry_events`、`server_anomaly_events`）：**仅发往你当前配置的 heyta 服务端**（使用官方托管实例时发往我们，使用自建实例时发往你自己的服务器，不发往任何第三方），仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台、错误码与错误消息），**不含任何任务、便签或 AI 明文内容，也不存储 IP 地址**。',
+          '🔴 **没有接入任何第三方统计、埋点、广告或崩溃上报 SDK。** 运行时依赖与各端打包配置里没有 Sentry、PostHog、Mixpanel、Amplitude、Bugsnag、Firebase、gtag 等第三方 APM 或错误聚合服务，前端没有外部 CDN、没有远端字体。为保障服务与客户端的稳定性，产品内置了**一方自建的运维遥测与可靠性异常上报**（对应服务端 `client_anomaly_events`、`telemetry_events`、`server_anomaly_events`）：**仅发往你当前配置的落定服务端**（使用官方托管实例时发往我们，使用自建实例时发往你自己的服务器，不发往任何第三方），仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台、错误码与错误消息），**不含任何任务、便签或 AI 明文内容，也不存储 IP 地址**。',
           '**不记录 HTTP 访问日志**（框架自带的访问日志是关的，`logger: false`），**IP 地址不落库** —— 整个数据库里没有一列 IP。',
           '**不发营销邮件、没有订阅列表、没有群发。** 只有第 3 条列过的那十一封纯功能性邮件，其中三封安全通知（"口令已改"、"新增认证器告知"、"换绑完成"）刻意只在成功后发（否则它们同时是骚扰接口和账号存在性探测器）。运营后台也**不能**向用户发送自由文本通知。',
           '**我们不用你的数据训练任何模型。** 你自选端点那一侧是否训练，由该服务商决定，我们无法控制（第 8 条）。',
@@ -339,7 +339,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '上一条给了四类对外请求的方向，这一条给**定性**。法律上"第三方"其实是三种不同的关系，要求的东西也不同：**委托处理**（对方只按我们的指令存与转，要在处理规则里披露，不需要单独同意）／**向其他个人信息处理者提供**（对方自己决定拿来干什么，须逐项告知接收方名称、联系方式、目的、方式、信息种类并取得**单独同意**）／**你自行向第三方提供**（那不是你与 heyta 之间的事，是你在处分自己的数据）。把它们统称"第三方"是最常见的错误写法。',
+        text: '上一条给了四类对外请求的方向，这一条给**定性**。法律上"第三方"其实是三种不同的关系，要求的东西也不同：**委托处理**（对方只按我们的指令存与转，要在处理规则里披露，不需要单独同意）／**向其他个人信息处理者提供**（对方自己决定拿来干什么，须逐项告知接收方名称、联系方式、目的、方式、信息种类并取得**单独同意**）／**你自行向第三方提供**（那不是你与落定之间的事，是你在处分自己的数据）。把它们统称"第三方"是最常见的错误写法。',
       },
       {
         kind: 'docRef',
@@ -358,7 +358,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 不申请位置、通讯录、通话记录、短信、照片、麦克风、相机、健康、日历读写权限，也不读取其他应用的数据。各端实际写进系统清单文件的项目极少，而这份政策**不复述那张表**：它必须与安装在你设备上的清单文件逐字一致，所以只在一份文件里维护、一处修改。',
+        text: '落定不申请位置、通讯录、通话记录、短信、照片、麦克风、相机、健康、日历读写权限，也不读取其他应用的数据。各端实际写进系统清单文件的项目极少，而这份政策**不复述那张表**：它必须与安装在你设备上的清单文件逐字一致，所以只在一份文件里维护、一处修改。',
       },
       {
         kind: 'docRef',
@@ -455,11 +455,11 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '**第一件：同步。** 我们官方托管实例的全部存储与处理都在中华人民共和国境内，同步数据不出境，我们也没有任何把境内数据发往境外服务器的通道。你把自己的数据同步到境外的服务器 —— 那是**你自己的部署行为**，处理者是你，不是 heyta（第 1 条第三行、第五十一条的定性同理）。',
+        text: '**第一件：同步。** 我们官方托管实例的全部存储与处理都在中华人民共和国境内，同步数据不出境，我们也没有任何把境内数据发往境外服务器的通道。你把自己的数据同步到境外的服务器 —— 那是**你自己的部署行为**，处理者是你，不是落定（第 1 条第三行、第五十一条的定性同理）。',
       },
       {
         kind: 'p',
-        text: '**第二件：AI 功能。** heyta 里的 AI 不是"我们提供的 AI 服务"，而是一种**接入能力**：模型端点由**你在设置里自己填写**（内置的两个预设都是你本机的地址，我们刻意不内置任何云端服务商，不维护服务商清单，也不判断某家在哪一个国家）；请求由**你的设备直接发往你填的那个端点**，我们的服务器不是这条链路的中转、不代发、不代持密钥、不从中收费。所以法律上这是「**你自行向第三方提供**」，不是「我们向境外提供」。而它有一个硬前提要一起说清：**发出去的是原文，不做摘要、不做脱敏** —— 任务标题与备注正文会整段照发，已授权工具的名字与参数结构也会作为"这台机器有什么能力"一起发出。AI 的三道闸（总开关、允许远程、逐功能出境授权）**出厂全部关闭**；撤回后不再发新请求，且变更数据接收方后此前的授权**不被继承**；但撤回**不溯及已经发出的那一次请求**。托管的云端 AI（由我们替你调用并计费的形态）今天仍然不是一个打得开的功能，所以我们不在这里描述它的处理过程 —— 但它的**保留裁决已经定案**，第 7 条的期限表因此为它单列条目：承载用量的那张表只装次数、那一次调用的内容不落盘、留下的运维元数据是一份封闭字段清单加一个有出处的期限。这些是提前落进库结构与判据的，为的是在它被打开之前就把「服务端不保留 AI 内容」钉成一件可核对的事，而不是等开放之后再补一句承诺。另有一句要同批写清：托管这一档的目的地**不是由客户端声明**的，而是由端点地址落在一份**境内供应商白名单**上推导出来的，保存与发送两个点各校验一次 —— 这与上面那句"不维护服务商清单"说的是两条路，那句讲的是你自己填的端点。',
+        text: '**第二件：AI 功能。** 落定里的 AI 不是"我们提供的 AI 服务"，而是一种**接入能力**：模型端点由**你在设置里自己填写**（内置的两个预设都是你本机的地址，我们刻意不内置任何云端服务商，不维护服务商清单，也不判断某家在哪一个国家）；请求由**你的设备直接发往你填的那个端点**，我们的服务器不是这条链路的中转、不代发、不代持密钥、不从中收费。所以法律上这是「**你自行向第三方提供**」，不是「我们向境外提供」。而它有一个硬前提要一起说清：**发出去的是原文，不做摘要、不做脱敏** —— 任务标题与备注正文会整段照发，已授权工具的名字与参数结构也会作为"这台机器有什么能力"一起发出。AI 的三道闸（总开关、允许远程、逐功能出境授权）**出厂全部关闭**；撤回后不再发新请求，且变更数据接收方后此前的授权**不被继承**；但撤回**不溯及已经发出的那一次请求**。托管的云端 AI（由我们替你调用并计费的形态）今天仍然不是一个打得开的功能，所以我们不在这里描述它的处理过程 —— 但它的**保留裁决已经定案**，第 7 条的期限表因此为它单列条目：承载用量的那张表只装次数、那一次调用的内容不落盘、留下的运维元数据是一份封闭字段清单加一个有出处的期限。这些是提前落进库结构与判据的，为的是在它被打开之前就把「服务端不保留 AI 内容」钉成一件可核对的事，而不是等开放之后再补一句承诺。另有一句要同批写清：托管这一档的目的地**不是由客户端声明**的，而是由端点地址落在一份**境内供应商白名单**上推导出来的，保存与发送两个点各校验一次 —— 这与上面那句"不维护服务商清单"说的是两条路，那句讲的是你自己填的端点。',
       },
       {
         kind: 'docRef',
@@ -478,7 +478,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 是一款效率工具：它不向其他用户展示你的内容（没有社区、没有共享清单、没有评论），不投放广告，也没有内容型推送。🔴 **我们不主动核实注册者的年龄，因此不能声称已经做了年龄核验** —— 这里写清规则，而不是用一句"仅供成年人使用"把自己摘出去。',
+        text: '落定是一款效率工具：它不向其他用户展示你的内容（没有社区、没有共享清单、没有评论），不投放广告，也没有内容型推送。🔴 **我们不主动核实注册者的年龄，因此不能声称已经做了年龄核验** —— 这里写清规则，而不是用一句"仅供成年人使用"把自己摘出去。',
       },
       {
         kind: 'docRef',
@@ -497,7 +497,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '第四十四至五十条给你的权利，逐项对照 heyta 的**真实实现程度**来写。下面凡属"目前只能靠邮件办"的，我们**就写成邮件** —— 把一个界面上不存在的按钮写成存在，是把承诺写成假话。',
+        text: '第四十四至五十条给你的权利，逐项对照落定的**真实实现程度**来写。下面凡属"目前只能靠邮件办"的，我们**就写成邮件** —— 把一个界面上不存在的按钮写成存在，是把承诺写成假话。',
       },
       {
         kind: 'ul',
@@ -605,7 +605,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 6(1)(a) 条与第 7 条（同意作为合法性基础、同意的条件）',
@@ -652,7 +652,7 @@ const zh = [
         kind: 'table',
         head: ['版本', '日期与变更摘要'],
         rows: [
-          ['1.15', '`2026-12-12` **补充一方运维遥测与可靠性异常上报的如实披露**：第 4 条把「没有接入任何统计、埋点、广告或崩溃上报 SDK」改写为区分第三方与一方 —— 仍**零接入任何第三方统计、广告或崩溃聚合 SDK**（无 Sentry、PostHog、Mixpanel、Amplitude、Bugsnag、Firebase、gtag、外部 CDN 或远端字体），同时如实披露产品内置的一方自建运维遥测与可靠性异常上报（`client_anomaly_events`、`telemetry_events`、`server_anomaly_events`）：仅发往用户当前配置的 heyta 服务端，仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台、错误码与错误消息），不含任务、便签或 AI 明文且不存储 IP 地址。中英同步。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
+          ['1.15', '`2026-12-12` **补充一方运维遥测与可靠性异常上报的如实披露**：第 4 条把「没有接入任何统计、埋点、广告或崩溃上报 SDK」改写为区分第三方与一方 —— 仍**零接入任何第三方统计、广告或崩溃聚合 SDK**（无 Sentry、PostHog、Mixpanel、Amplitude、Bugsnag、Firebase、gtag、外部 CDN 或远端字体），同时如实披露产品内置的一方自建运维遥测与可靠性异常上报（`client_anomaly_events`、`telemetry_events`、`server_anomaly_events`）：仅发往用户当前配置的落定服务端，仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台、错误码与错误消息），不含任务、便签或 AI 明文且不存储 IP 地址。中英同步。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.14', '`2026-11-01` **头像改为基础资料明文（ADR-0079）**：第 2、3 条把「头像密文」改成「头像图片（明文）」，并写明它不需要端到端加密口令、不用于人脸识别或身份核验；注销范围里的「头像密文」同步改成「头像图片」。中英同批。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.13', '`2026-10-29` 自动收集那一节按代码现量重写：从"预留两类明文元数据"改成逐类列举八组；新增"由我们当场抽取"这一档的披露（同一次请求内读取、抽完丢弃、结果重封给用户收件公钥、成功后不能重抽）与"未抽取/失败那一批最多 7 天"的保留句。三份法务件逐字同一份，中英同批。**状态：仍是草案，尚未经法务复核、尚未生效。**'],
           ['1.12', '`2026-10-20` 补充原生设备登录交接：待领产品会话密文最多十分钟，领取即清，未领取转撤销；同步更新定时清理和产品注销接线状态。尚未开放，中英同步，仍为草案。'],
@@ -688,14 +688,14 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta is three different things at once: **open-source software**, a **server you can run yourself**, and **the hosted service we operate**. Responsibility differs completely across the three, and this policy binds only the third. That distinction is not wordplay: the statement you accept at sign-up reads “I agree to the terms of service and privacy policy **of the server I am connecting to**”, and “that server” may be a machine anyone has put in place.',
+        text: 'Settle is three different things at once: **open-source software**, a **server you can run yourself**, and **the hosted service we operate**. Responsibility differs completely across the three, and this policy binds only the third. That distinction is not wordplay: the statement you accept at sign-up reads “I agree to the terms of service and privacy policy **of the server I am connecting to**”, and “that server” may be a machine anyone has put in place.',
       },
       {
         kind: 'table',
         head: ['What you get', 'Who processes your data', 'Does this policy apply'],
         rows: [
           [
-            'The heyta app itself (client code for every platform and the server **source code**, MIT-licensed, free of charge)',
+            'The Settle app itself (client code for every platform and the server **source code**, MIT-licensed, free of charge)',
             'No one processes anything on your behalf. The code runs on your device and your data stays on your device.',
             '🔴 **It does not apply.** Software does not process anyone’s personal information, and for the same reason it cannot make promises to you.',
           ],
@@ -717,7 +717,7 @@ const en = [
       },
       {
         kind: 'callout',
-        text: 'A question that will certainly be asked: **I do not use your server — do I still need to read this policy?** No. Install the app, run your own server, and what binds you is the set of rules you write yourself together with the law of your place; this policy takes effect only once “data is sent to `heyta.waytofuture.cn`”. The converse holds too: if you host your own server, then **the party carrying the processor’s obligations towards you is you**, not heyta.',
+        text: 'A question that will certainly be asked: **I do not use your server — do I still need to read this policy?** No. Install the app, run your own server, and what binds you is the set of rules you write yourself together with the law of your place; this policy takes effect only once “data is sent to `heyta.waytofuture.cn`”. The converse holds too: if you host your own server, then **the party carrying the processor’s obligations towards you is you**, not Settle.',
       },
     ],
   },
@@ -727,7 +727,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'This section comes second because it is where this policy would most easily turn into a false statement. heyta’s encryption **covers the sync channel only**: a change is encrypted before it leaves your device, the server receives ciphertext, and the server does not hold what would be needed to decrypt it (new-format data uses a random key generated on your device and separately wrapped with your encryption passphrase and recovery code; legacy data still uses a passphrase-derived key). That is **not** the same as “all of your data is encrypted”, and the three locations below must be kept apart.',
+        text: 'This section comes second because it is where this policy would most easily turn into a false statement. Settle’s encryption **covers the sync channel only**: a change is encrypted before it leaves your device, the server receives ciphertext, and the server does not hold what would be needed to decrypt it (new-format data uses a random key generated on your device and separately wrapped with your encryption passphrase and recovery code; legacy data still uses a passphrase-derived key). That is **not** the same as “all of your data is encrypted”, and the three locations below must be kept apart.',
       },
       {
         kind: 'p',
@@ -852,7 +852,7 @@ const en = [
           ],
           [
             'The nickname you type, and an optional avatar',
-            'Solely so you can recognise this account on your own devices. 🔴 heyta has no sharing and no collaboration, so today **only you can read either of them**, and the server exposes no endpoint that looks another user’s profile up by identity. The nickname is a **display name, not your legal name**, and is not unique — the sign-in identifier stays the email address. The avatar is a display image you choose; it is **not used for face recognition or identity verification**, and changing it never asks you for an encryption key.',
+            'Solely so you can recognise this account on your own devices. 🔴 Settle has no sharing and no collaboration, so today **only you can read either of them**, and the server exposes no endpoint that looks another user’s profile up by identity. The nickname is a **display name, not your legal name**, and is not unique — the sign-in identifier stays the email address. The avatar is a display image you choose; it is **not used for face recognition or identity verification**, and changing it never asks you for an encryption key.',
             'Our servers (and on your device)',
             'Both are **plaintext** (the avatar is stored as image bytes; its SHA-256 is kept only to tell across devices whether it changed)',
           ],
@@ -891,7 +891,7 @@ const en = [
           '**We do not analyse the content of your tasks.** Only ciphertext reaches the cloud; we hold neither the key that would decrypt it nor any code path that reads user plaintext.',
           '**No advertising, no targeted push, no content feed.** Which is also why a “turn off personalised recommendations” switch is not needed here.',
           '**We do not sell, rent or trade** your data; there is no mechanism that treats user data as a commodity or as marketing material.',
-          '🔴 **No third-party analytics, event-tracking, advertising or crash-reporting SDK is integrated.** Neither runtime dependencies nor platform bundles include Sentry, PostHog, Mixpanel, Amplitude, Bugsnag, Firebase, gtag or any third-party APM or error-aggregation service, and the front end loads no external CDN and no remote fonts. To keep the service and clients reliable, the app includes **first-party self-hosted operational telemetry and reliability anomaly reporting** (`client_anomaly_events`, `telemetry_events`, `server_anomaly_events`): events are sent **strictly to your configured heyta server** (our hosted instance when using official hosting, or your own server when self-hosting — never to any third party) and collect only scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform, error codes and messages), with **zero task, note or AI plaintext content and zero IP address storage**.',
+          '🔴 **No third-party analytics, event-tracking, advertising or crash-reporting SDK is integrated.** Neither runtime dependencies nor platform bundles include Sentry, PostHog, Mixpanel, Amplitude, Bugsnag, Firebase, gtag or any third-party APM or error-aggregation service, and the front end loads no external CDN and no remote fonts. To keep the service and clients reliable, the app includes **first-party self-hosted operational telemetry and reliability anomaly reporting** (`client_anomaly_events`, `telemetry_events`, `server_anomaly_events`): events are sent **strictly to your configured Settle server** (our hosted instance when using official hosting, or your own server when self-hosting — never to any third party) and collect only scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform, error codes and messages), with **zero task, note or AI plaintext content and zero IP address storage**.',
           '**No HTTP access logs** (the framework’s own access logging is disabled, `logger: false`) and **IP addresses are not stored** — there is no IP column anywhere in the database.',
           '**No marketing email, no subscriber list, no broadcasts.** Only the eleven purely functional emails listed in section 3. The three security notices among them (“password changed”, “authenticator added” and the “e-mail change completed” notice) are deliberately sent only on success — otherwise they would double as a harassment endpoint and as an account-existence probe. The admin console also **cannot** send free-text notices to users.',
           '**We do not use your data to train any model.** Whether the endpoint you chose does so is that provider’s decision and outside our control (section 8).',
@@ -939,7 +939,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The previous section gave the direction of the four outbound requests; this one gives the **legal characterisation**. In law, “third party” is really three different relationships with three different requirements: **entrusted processing** (the other party stores and forwards strictly on our instructions; it must be disclosed in the processing rules but needs no separate consent) / **provision to another personal information processor** (that party decides for itself what to do with the data, so the recipient’s name, contact details, purpose, method and categories of information must each be disclosed and **separate consent** obtained) / **provision you make yourself** (that is not a matter between you and heyta; you are disposing of your own data). Collapsing all three into the single word “third party” is the most common drafting error in this part of a policy.',
+        text: 'The previous section gave the direction of the four outbound requests; this one gives the **legal characterisation**. In law, “third party” is really three different relationships with three different requirements: **entrusted processing** (the other party stores and forwards strictly on our instructions; it must be disclosed in the processing rules but needs no separate consent) / **provision to another personal information processor** (that party decides for itself what to do with the data, so the recipient’s name, contact details, purpose, method and categories of information must each be disclosed and **separate consent** obtained) / **provision you make yourself** (that is not a matter between you and Settle; you are disposing of your own data). Collapsing all three into the single word “third party” is the most common drafting error in this part of a policy.',
       },
       {
         kind: 'docRef',
@@ -958,7 +958,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta does not request access to location, contacts, call logs, SMS, photos, microphone, camera, health or calendar, and it does not read other applications’ data. The items actually written into the platform manifest files are very few, and this policy **does not restate that table**: it has to match, word for word, the manifest installed on your device, so it is maintained in a single file and changed in a single place.',
+        text: 'Settle does not request access to location, contacts, call logs, SMS, photos, microphone, camera, health or calendar, and it does not read other applications’ data. The items actually written into the platform manifest files are very few, and this policy **does not restate that table**: it has to match, word for word, the manifest installed on your device, so it is maintained in a single file and changed in a single place.',
       },
       {
         kind: 'docRef',
@@ -1055,11 +1055,11 @@ const en = [
       },
       {
         kind: 'p',
-        text: '**The first: sync.** All storage and all processing on our official hosted instance take place within the territory of the People’s Republic of China; sync data does not leave the country, and we operate no channel that sends domestic data to an overseas server. If you sync your data to a server abroad, that is **your own deployment decision** — the processor is you, not heyta (the characterisation in section 1, third row, and the one flowing from Article 72(1) and Article 51, applies identically here).',
+        text: '**The first: sync.** All storage and all processing on our official hosted instance take place within the territory of the People’s Republic of China; sync data does not leave the country, and we operate no channel that sends domestic data to an overseas server. If you sync your data to a server abroad, that is **your own deployment decision** — the processor is you, not Settle (the characterisation in section 1, third row, and the one flowing from Article 72(1) and Article 51, applies identically here).',
       },
       {
         kind: 'p',
-        text: '**The second: the AI features.** AI in heyta is not “an AI service we provide” but an **integration capability**: the model endpoint is **typed in by you, in settings** (both built-in presets point at your own machine; we deliberately bundle no cloud provider, maintain no provider list, and make no determination about which country a provider happens to be in); requests go **directly from your device to the endpoint you entered**, and our server is not a relay on that path — it does not forward on your behalf, does not custody your key, and takes no margin on it. In law this is therefore “**provision you make yourself to a third party**”, not “provision abroad by us”. It has one hard premise that must be said in the same breath: **what is sent is the original text — no summarisation, no redaction** — task titles and note bodies are sent in full, and the names and parameter structures of the tools you have authorised go out as well, as “what this machine is capable of”. All three AI gates (the master switch, allow-remote, and the per-feature egress consent) **ship in the off state**; revoking one stops new requests, and a change of destination is **not inherited** by the consent previously given; but revocation **does not reach back into a request already sent**. Hosted cloud AI — the form in which we would call a model for you and bill you for it — is still not a feature that can be switched on, which is why its processing is not described here. **The retention ruling for it has been settled**, though, and the period table in section 7 carries its entries: the usage table holds a count only, the content of one such call is never persisted, and the operational metadata that is kept is a closed field list plus one period with a stated derivation. These were landed into the schema and into checks in advance, so that "the server keeps no AI content" is pinned as something you can check before the tier can be opened, rather than as a promise added after it is. One more sentence belongs in the same breath: on the managed tier the destination is **not declared by the client** — it is derived from an endpoint address matching a **whitelist of domestic providers**, validated both when the configuration is saved and again before a request is sent. That is a different path from the one described above, where “we maintain no provider list” is about the endpoint **you** type in.',
+        text: '**The second: the AI features.** AI in Settle is not “an AI service we provide” but an **integration capability**: the model endpoint is **typed in by you, in settings** (both built-in presets point at your own machine; we deliberately bundle no cloud provider, maintain no provider list, and make no determination about which country a provider happens to be in); requests go **directly from your device to the endpoint you entered**, and our server is not a relay on that path — it does not forward on your behalf, does not custody your key, and takes no margin on it. In law this is therefore “**provision you make yourself to a third party**”, not “provision abroad by us”. It has one hard premise that must be said in the same breath: **what is sent is the original text — no summarisation, no redaction** — task titles and note bodies are sent in full, and the names and parameter structures of the tools you have authorised go out as well, as “what this machine is capable of”. All three AI gates (the master switch, allow-remote, and the per-feature egress consent) **ship in the off state**; revoking one stops new requests, and a change of destination is **not inherited** by the consent previously given; but revocation **does not reach back into a request already sent**. Hosted cloud AI — the form in which we would call a model for you and bill you for it — is still not a feature that can be switched on, which is why its processing is not described here. **The retention ruling for it has been settled**, though, and the period table in section 7 carries its entries: the usage table holds a count only, the content of one such call is never persisted, and the operational metadata that is kept is a closed field list plus one period with a stated derivation. These were landed into the schema and into checks in advance, so that "the server keeps no AI content" is pinned as something you can check before the tier can be opened, rather than as a promise added after it is. One more sentence belongs in the same breath: on the managed tier the destination is **not declared by the client** — it is derived from an endpoint address matching a **whitelist of domestic providers**, validated both when the configuration is saved and again before a request is sent. That is a different path from the one described above, where “we maintain no provider list” is about the endpoint **you** type in.',
       },
       {
         kind: 'docRef',
@@ -1078,7 +1078,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta is a productivity tool: it shows none of your content to other users (there is no community, no shared list and no commenting), it serves no advertising, and it sends no content push. 🔴 **We do not verify the age of a registrant, and therefore we cannot claim that age verification is performed** — what belongs here is the rule we actually follow, not a “for adults only” line that writes us out of the picture.',
+        text: 'Settle is a productivity tool: it shows none of your content to other users (there is no community, no shared list and no commenting), it serves no advertising, and it sends no content push. 🔴 **We do not verify the age of a registrant, and therefore we cannot claim that age verification is performed** — what belongs here is the rule we actually follow, not a “for adults only” line that writes us out of the picture.',
       },
       {
         kind: 'docRef',
@@ -1097,7 +1097,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The rights conferred by Articles 44 to 50 are set out here against heyta’s **actual level of implementation**. Where something can currently be done only by email, we **write email** — describing a button that does not exist as though it did is precisely how a commitment becomes a false statement.',
+        text: 'The rights conferred by Articles 44 to 50 are set out here against Settle’s **actual level of implementation**. Where something can currently be done only by email, we **write email** — describing a button that does not exist as though it did is precisely how a commitment becomes a false statement.',
       },
       {
         kind: 'ul',
@@ -1205,7 +1205,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where GDPR sits', 'What it asks', 'What heyta can show today', 'What does not line up'],
+        head: ['Where GDPR sits', 'What it asks', 'What Settle can show today', 'What does not line up'],
         rows: [
           [
             'Articles 6(1)(a) and 7 (consent as a lawful basis, and the conditions for consent)',
@@ -1252,7 +1252,7 @@ const en = [
         kind: 'table',
         head: ['Version', 'Date and summary of changes'],
         rows: [
-          ['1.15', '`2026-12-12` **Truthful disclosure of first-party operational telemetry and reliability anomaly reporting**: section 4 replaces the blanket "no analytics or crash reporting at all" wording with a clear distinction between third-party SDKs and first-party paths — still **zero third-party analytics, advertising or crash-reporting SDKs** (no Sentry, PostHog, Mixpanel, Amplitude, Bugsnag, Firebase, gtag, external CDN or remote fonts), while disclosing first-party self-hosted operational telemetry and reliability anomaly reporting (`client_anomaly_events`, `telemetry_events`, `server_anomaly_events`) sent strictly to the user\'s configured heyta server with scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform, error codes and messages), zero task/note/AI plaintext content and zero IP address storage. Both languages updated together. **Status: draft, not yet reviewed by counsel or in effect.**'],
+          ['1.15', '`2026-12-12` **Truthful disclosure of first-party operational telemetry and reliability anomaly reporting**: section 4 replaces the blanket "no analytics or crash reporting at all" wording with a clear distinction between third-party SDKs and first-party paths — still **zero third-party analytics, advertising or crash-reporting SDKs** (no Sentry, PostHog, Mixpanel, Amplitude, Bugsnag, Firebase, gtag, external CDN or remote fonts), while disclosing first-party self-hosted operational telemetry and reliability anomaly reporting (`client_anomaly_events`, `telemetry_events`, `server_anomaly_events`) sent strictly to the user\'s configured Settle server with scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform, error codes and messages), zero task/note/AI plaintext content and zero IP address storage. Both languages updated together. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.14', '`2026-11-01` **Avatars become plaintext profile data (ADR-0079)**: sections 2 and 3 change "avatar ciphertext" to "avatar image (plaintext)", state that it needs no E2EE passphrase and is not used for face recognition or identity verification; the closure scope changes "avatar ciphertext" to "avatar image" in the same pass. Both languages updated together. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.13', '`2026-10-29` Rewrote the automatic-capture section from the code: the "two categories of plaintext metadata" sentence became an eight-group enumeration; added the "extract on our server" disclosure (read within the same request, discarded afterwards, result re-sealed to the user recipient key, no second extraction after success) and the "at most 7 days" sentence for batches that were not extracted. All three legal documents carry the same text in both languages. **Status: draft, not yet reviewed by counsel or in effect.**'],
           ['1.12', '`2026-10-20` Adds native-device login handoff: a product session awaiting collection is encrypted for at most ten minutes, cleared on collection, and an unclaimed grant is queued for revocation. Updates cleanup and product-closure wiring status. Unavailable; both languages remain draft.'],
@@ -1297,9 +1297,9 @@ export const privacy: LegalDocument = {
   },
   summary: {
     'zh-CN':
-      'heyta 官方托管服务（账号、同步、订阅）处理哪些个人信息、存在哪里、谁能看到、留多久，以及你怎么行使自己的权利。端到端加密只覆盖同步通道、不覆盖你的设备磁盘，也不覆盖那 11 项明文元数据 —— 这一点本政策写得比多数产品更直白。',
+      'Settle 官方托管服务（账号、同步、订阅）处理哪些个人信息、存在哪里、谁能看到、留多久，以及你怎么行使自己的权利。端到端加密只覆盖同步通道、不覆盖你的设备磁盘，也不覆盖那 11 项明文元数据 —— 这一点本政策写得比多数产品更直白。',
     en:
-      'What the hosted heyta service (accounts, sync, subscriptions) actually handles: which personal information, where it lives, who can read it, how long it stays, and how you exercise your rights. End-to-end encryption covers the sync channel only — not your device’s disk, and not the 11 plaintext metadata fields.',
+      'What the hosted Settle service (accounts, sync, subscriptions) actually handles: which personal information, where it lives, who can read it, how long it stays, and how you exercise your rights. End-to-end encryption covers the sync channel only — not your device’s disk, and not the 11 plaintext metadata fields.',
   },
   sections: { 'zh-CN': zh, en },
 };

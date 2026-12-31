@@ -47,7 +47,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 的同步通道是端到端加密的：服务器只收到加密后的事件，不持有解密所需的口令，因此读不到你的任务标题与备注。很多文件到这一步就写成"你的数据全程加密" —— **在本产品里这句话对 AI 这条路径不成立**，所以我们把它拆出来单说。',
+        text: '落定的同步通道是端到端加密的：服务器只收到加密后的事件，不持有解密所需的口令，因此读不到你的任务标题与备注。很多文件到这一步就写成"你的数据全程加密" —— **在本产品里这句话对 AI 这条路径不成立**，所以我们把它拆出来单说。',
       },
       {
         kind: 'p',
@@ -127,7 +127,7 @@ const zh = [
       {
         kind: 'docRef',
         docId: 'minors',
-        text: '如果你把 heyta 交给未满十四周岁的孩子使用，出境内容里可能出现其个人信息 —— 这类情形的额外约束见《未成年人保护》。',
+        text: '如果你把落定交给未满十四周岁的孩子使用，出境内容里可能出现其个人信息 —— 这类情形的额外约束见《未成年人保护》。',
       },
     ],
   },
@@ -142,11 +142,11 @@ const zh = [
       {
         kind: 'ul',
         items: [
-          '出厂不预置任何目的地。内置的两个预设**都是本机的**（本机的 Ollama 与 LM Studio）；我们刻意不做云端预设 —— 内置某个云端预设就等于 heyta 在替你做"数据发到哪"的决定。',
-          '请求由**你的设备直接**发往你填的那个地址。heyta 服务器不是这条链路的中转，也没有为它做过网关或代理。',
+          '出厂不预置任何目的地。内置的两个预设**都是本机的**（本机的 Ollama 与 LM Studio）；我们刻意不做云端预设 —— 内置某个云端预设就等于落定在替你做"数据发到哪"的决定。',
+          '请求由**你的设备直接**发往你填的那个地址。落定服务器不是这条链路的中转，也没有为它做过网关或代理。',
           '我们不做服务商白名单、不判断那个端点在哪个国家或地区、也不了解它的日志与保留策略 —— 该端点由你提供，我们无法审计。',
           '地址的校验发生在四个点：你在界面里保存时、候选端点被解析时、真正发出请求的那一刻、以及从本地存储读回配置时。远端地址必须是加密的 HTTPS，只有本机地址允许明文。',
-          'API 密钥不进配置、不进存储、也不会发给 heyta：配置里只存一个引用（`keyRef`），真正使用的密钥从设备自身的安全存储取出，只作为请求头发给你自己配置的那个端点。地址里带用户名密码会被直接拒绝。',
+          'API 密钥不进配置、不进存储、也不会发给落定：配置里只存一个引用（`keyRef`），真正使用的密钥从设备自身的安全存储取出，只作为请求头发给你自己配置的那个端点。地址里带用户名密码会被直接拒绝。',
         ],
       },
       {
@@ -155,7 +155,7 @@ const zh = [
       },
       {
         kind: 'callout',
-        text: '所以这件事的法律定性是"**你自行向第三方提供**"，而不是"heyta 向第三方提供"。请把这句话当成实际操作指引：那个第三方会不会留存、留多久、给谁看、要不要跨境，都在你的选择范围内、不在我们的控制范围内。要行使针对它的权利，请直接找它的公开联系方式；我们无法代为删除已经发出去的内容。',
+        text: '所以这件事的法律定性是"**你自行向第三方提供**"，而不是" 落定向第三方提供"。请把这句话当成实际操作指引：那个第三方会不会留存、留多久、给谁看、要不要跨境，都在你的选择范围内、不在我们的控制范围内。要行使针对它的权利，请直接找它的公开联系方式；我们无法代为删除已经发出去的内容。',
       },
     ],
   },
@@ -165,7 +165,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 里存在一条**由我们统一提供、统一计费、由我们挑选模型**的云端 AI 的路（第二段是它的数据保留定案）。**这一档现在可以订阅**：设置里的供给方式可以选"由 heyta 托管"，对应 ¥12/月 那一档。🔴 但它**有前提，而且只覆盖一部分功能**，这三件事必须一起读：',
+        text: '落定里存在一条**由我们统一提供、统一计费、由我们挑选模型**的云端 AI 的路（第二段是它的数据保留定案）。**这一档现在可以订阅**：设置里的供给方式可以选"由落定托管"，对应 ¥12/月 那一档。🔴 但它**有前提，而且只覆盖一部分功能**，这三件事必须一起读：',
       },
       {
         kind: 'ul',
@@ -200,7 +200,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这是与 AI 出境不同的一条路：把 heyta 接到**同一台设备上的其他程序**（MCP 客户端、自动化脚本）。它不会把数据送出网络，但确实让别的东西读得到你的任务，所以放在这里而不是藏在"第三方"里。',
+        text: '这是与 AI 出境不同的一条路：把落定接到**同一台设备上的其他程序**（MCP 客户端、自动化脚本）。它不会把数据送出网络，但确实让别的东西读得到你的任务，所以放在这里而不是藏在"第三方"里。',
       },
       {
         kind: 'table',
@@ -345,7 +345,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta 可以"记得你的习惯"：你估计用时与实际用时的偏差、你的高效时段、你偏好的任务粒度与标题风格。这个能力默认关闭，而且它与"用不用 AI"是**两个独立的同意**，不能合并成一个"AI 授权"。',
+        text: '落定可以"记得你的习惯"：你估计用时与实际用时的偏差、你的高效时段、你偏好的任务粒度与标题风格。这个能力默认关闭，而且它与"用不用 AI"是**两个独立的同意**，不能合并成一个"AI 授权"。',
       },
       {
         kind: 'ul',
@@ -362,7 +362,7 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '给法务的一句提醒：这一节里的同意与第三节的出境授权是**两次不同的授权**。只关掉记忆不会阻止你的任务原文出境，只批准出境也不会让 heyta 记住你的偏好。',
+        text: '给法务的一句提醒：这一节里的同意与第三节的出境授权是**两次不同的授权**。只关掉记忆不会阻止你的任务原文出境，只批准出境也不会让落定记住你的偏好。',
       },
     ],
   },
@@ -372,13 +372,13 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '如果你把端点填成位于境外的服务，数据就会从**你的设备**直接出境。我们对 heyta 在这条链路里的角色有一个初步判断：既然目的地由你填写、我们不决定目的与方式、内容也不经过我们的服务器，那么这一出境行为不是你替我们做的、也不是我们替你做的。但这个判断在我们的内部结论里属于**推理**，不是既有的监管口径。',
+        text: '如果你把端点填成位于境外的服务，数据就会从**你的设备**直接出境。我们对落定在这条链路里的角色有一个初步判断：既然目的地由你填写、我们不决定目的与方式、内容也不经过我们的服务器，那么这一出境行为不是你替我们做的、也不是我们替你做的。但这个判断在我们的内部结论里属于**推理**，不是既有的监管口径。',
       },
       {
         kind: 'ul',
         items: [
-          '这个判断成立的第一个前提：架构上必须是设备直连。任何由 heyta 服务器代发的路径（省流量的服务端代理、统一鉴权网关、把密钥存在服务器上的配置同步）都会把它变成平台自己的出境行为 —— 我们目前一条都没有，也不会加。',
-          '第二个前提：我们不从这条通道收费、也不承担服务义务。它写成"heyta 提供的接入能力"，服务本身由你选的第三方提供；合同、发票、客服边界都必须与这句话一致。',
+          '这个判断成立的第一个前提：架构上必须是设备直连。任何由落定服务器代发的路径（省流量的服务端代理、统一鉴权网关、把密钥存在服务器上的配置同步）都会把它变成平台自己的出境行为 —— 我们目前一条都没有，也不会加。',
+          '第二个前提：我们不从这条通道收费、也不承担服务义务。它写成" 落定提供的接入能力"，服务本身由你选的第三方提供；合同、发票、客服边界都必须与这句话一致。',
           '第三个前提：每一次（或首次）出境都有可举证的确认记录，出境对象的名称与字段清单在界面上展示给你，不同意也完全不影响其他功能。',
         ],
       },
@@ -398,7 +398,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 44–49 条（向第三国转移）',
@@ -429,7 +429,7 @@ const zh = [
       {
         kind: 'ul',
         items: [
-          '同意在 heyta 里是**逐功能**的（第 6(1)(a) 与第 7 条要的"特定、明确、可撤回"），不是一个总开关；关掉某一项，那一项就一个字节都不出站。',
+          '同意在落定里是**逐功能**的（第 6(1)(a) 与第 7 条要的"特定、明确、可撤回"），不是一个总开关；关掉某一项，那一项就一个字节都不出站。',
           '自建部署时控制者（controller）是运行这个实例的人，GDPR 的对外义务随之在他那一侧；我们提供的是软件。',
           '逐条的权利行使怎么落地，写在《个人权利行使与请求响应》的 GDPR 对照表里，本文件**不重复那张表** —— 两处各抄一份一定会漂，而漂掉的那一份通常是话说得更满的那一份。',
         ],
@@ -501,7 +501,7 @@ const zh = [
           [
             '1.7',
             '2026-10-25',
-            '**第五节里那句"这一档不含对话式助手"被撤掉，因为它的理由已经不再成立** —— 中央侧这条链的分配声明了 `tool_calling`（heyta 三个环境逐跳实测，判据是回包里的 `tool_calls` 而不是状态码），本仓托管端点跟着声明，服务端代理把 `tools` / `tool_choice` 原样转发。所以结论从"不含"改成"含"，**但换来的不是"订阅就送助手"**：它仍然是那三条前提加工具选择那枚授权，而且这一档上跑几轮就发几次请求、每一轮各占一次额度计数。同时补上第三节此前根本没写的一件事：助手是**多轮**形态，会把工具读回来的内容回送给模型 —— 这三句以前只能从界面上那句"最多 N 次模型调用"间接看出来，写进政策才叫披露。第五节第一段那个"只覆盖一部分功能"一并删掉（六条功能现在都有路）。⚠️ 本文件整体仍是草案，未经法务复核；**这一版的改动需要有人签**，签之前对外口径仍按 1.6 那套说。',
+            '**第五节里那句"这一档不含对话式助手"被撤掉，因为它的理由已经不再成立** —— 中央侧这条链的分配声明了 `tool_calling`（落定三个环境逐跳实测，判据是回包里的 `tool_calls` 而不是状态码），本仓托管端点跟着声明，服务端代理把 `tools` / `tool_choice` 原样转发。所以结论从"不含"改成"含"，**但换来的不是"订阅就送助手"**：它仍然是那三条前提加工具选择那枚授权，而且这一档上跑几轮就发几次请求、每一轮各占一次额度计数。同时补上第三节此前根本没写的一件事：助手是**多轮**形态，会把工具读回来的内容回送给模型 —— 这三句以前只能从界面上那句"最多 N 次模型调用"间接看出来，写进政策才叫披露。第五节第一段那个"只覆盖一部分功能"一并删掉（六条功能现在都有路）。⚠️ 本文件整体仍是草案，未经法务复核；**这一版的改动需要有人签**，签之前对外口径仍按 1.6 那套说。',
           ],
           [
             '1.8',
@@ -521,7 +521,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta syncs end-to-end encrypted: our servers receive only encrypted events, do not hold the passphrase, and therefore cannot read your task titles or notes. Many policies stop there and write "your data is encrypted throughout". **In this product that sentence does not hold for the AI path**, so we separate it out.',
+        text: 'Settle syncs end-to-end encrypted: our servers receive only encrypted events, do not hold the passphrase, and therefore cannot read your task titles or notes. Many policies stop there and write "your data is encrypted throughout". **In this product that sentence does not hold for the AI path**, so we separate it out.',
       },
       {
         kind: 'p',
@@ -601,7 +601,7 @@ const en = [
       {
         kind: 'docRef',
         docId: 'minors',
-        text: 'If heyta is used by a child under fourteen, egress content may contain their personal information — the additional constraints are in the Protection of Minors document.',
+        text: 'If Settle is used by a child under fourteen, egress content may contain their personal information — the additional constraints are in the Protection of Minors document.',
       },
     ],
   },
@@ -616,11 +616,11 @@ const en = [
       {
         kind: 'ul',
         items: [
-          'No destination is preset at install. The two built-in presets are **both local** (a local Ollama and a local LM Studio); we deliberately ship no cloud preset — building one in would mean heyta was making the "where does your data go" decision for you.',
-          'Requests go **directly from your device** to the address you typed. heyta servers are not a relay in this path, and no gateway or proxy for it has ever been built.',
+          'No destination is preset at install. The two built-in presets are **both local** (a local Ollama and a local LM Studio); we deliberately ship no cloud preset — building one in would mean Settle was making the "where does your data go" decision for you.',
+          'Requests go **directly from your device** to the address you typed. Settle servers are not a relay in this path, and no gateway or proxy for it has ever been built.',
           'We maintain no allowlist of providers, do not determine which country an endpoint sits in, and do not know its logging or retention — the endpoint is yours, and we cannot audit it.',
           'Address validation runs at four points: when you save it in the interface, when candidate endpoints are resolved, at the instant a request is actually sent, and when configuration is read back from local storage. Remote addresses must use HTTPS; only local addresses may use cleartext.',
-          'API keys are not stored in the configuration, not persisted, and never sent to heyta: the configuration holds only a reference (`keyRef`), the key itself is taken from the device\'s own secure storage, and it is presented only in the request header to the endpoint you configured. A URL containing username or password is rejected outright.',
+          'API keys are not stored in the configuration, not persisted, and never sent to Settle: the configuration holds only a reference (`keyRef`), the key itself is taken from the device\'s own secure storage, and it is presented only in the request header to the endpoint you configured. A URL containing username or password is rejected outright.',
         ],
       },
       {
@@ -629,7 +629,7 @@ const en = [
       },
       {
         kind: 'callout',
-        text: 'Legally, then, this is "**you providing information to a third party yourself**", not "heyta providing your information to a third party". Treat that as practical guidance: whether that third party retains the data, for how long, and who else sees it sits inside your choice and outside our control. To exercise rights against it, use its own published contact route; we cannot delete content that has already been sent to it on your behalf.',
+        text: 'Legally, then, this is "**you providing information to a third party yourself**", not "Settle providing your information to a third party". Treat that as practical guidance: whether that third party retains the data, for how long, and who else sees it sits inside your choice and outside our control. To exercise rights against it, use its own published contact route; we cannot delete content that has already been sent to it on your behalf.',
       },
     ],
   },
@@ -639,7 +639,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'There is a path in heyta for cloud AI **provided and billed by us, with the model chosen by us** (the second paragraph is the settled retention policy for it). **This tier can now be subscribed to**: the supply choice in Settings offers "hosted by heyta", and it corresponds to the ¥12 / month tier. 🔴 But it **has preconditions**, so these three belong together:',
+        text: 'There is a path in Settle for cloud AI **provided and billed by us, with the model chosen by us** (the second paragraph is the settled retention policy for it). **This tier can now be subscribed to**: the supply choice in Settings offers "hosted by Settle", and it corresponds to the ¥12 / month tier. 🔴 But it **has preconditions**, so these three belong together:',
       },
       {
         kind: 'ul',
@@ -674,7 +674,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'This is a different path from AI egress: connecting heyta to **other programs on the same device** (MCP clients, automation scripts). It does not send data over the network, but it does let other things read your tasks, so it belongs here rather than buried in a third-party list.',
+        text: 'This is a different path from AI egress: connecting Settle to **other programs on the same device** (MCP clients, automation scripts). It does not send data over the network, but it does let other things read your tasks, so it belongs here rather than buried in a third-party list.',
       },
       {
         kind: 'table',
@@ -807,7 +807,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: 'The two paths **share one catalogue**: the tool list used by the local interface is also the list the built-in AI uses when it composes the `tools` field of an outbound request. Every tool you enable "so a local program can access heyta" simultaneously enlarges what that request discloses. Writing these as two unrelated sections would misdescribe the code. Separately: the actual listening service exists only in the command-line host — a browser page cannot listen on a port, so the switch in the web settings screen edits configuration only, and the two sides do not sync automatically.',
+        text: 'The two paths **share one catalogue**: the tool list used by the local interface is also the list the built-in AI uses when it composes the `tools` field of an outbound request. Every tool you enable "so a local program can access Settle" simultaneously enlarges what that request discloses. Writing these as two unrelated sections would misdescribe the code. Separately: the actual listening service exists only in the command-line host — a browser page cannot listen on a port, so the switch in the web settings screen edits configuration only, and the two sides do not sync automatically.',
       },
     ],
   },
@@ -817,7 +817,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'heyta can "remember your habits": how far your time estimates drift from reality, when your productive window is, what task granularity and title style you prefer. This capability is off by default, and it is a **separate consent** from "whether AI is used" — the two must never be merged into a single "AI permission".',
+        text: 'Settle can "remember your habits": how far your time estimates drift from reality, when your productive window is, what task granularity and title style you prefer. This capability is off by default, and it is a **separate consent** from "whether AI is used" — the two must never be merged into a single "AI permission".',
       },
       {
         kind: 'ul',
@@ -834,7 +834,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: 'A note for anyone checking this against the law: the consent in this section and the egress authorisation in section three are **two different grants**. Turning memory off does not stop your task text from leaving; approving egress does not let heyta remember your preferences.',
+        text: 'A note for anyone checking this against the law: the consent in this section and the egress authorisation in section three are **two different grants**. Turning memory off does not stop your task text from leaving; approving egress does not let Settle remember your preferences.',
       },
     ],
   },
@@ -844,13 +844,13 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'If you enter an endpoint hosted outside mainland China, data leaves **from your device** directly. Our working view of heyta\'s role on that path is: since you type the destination, we decide neither the purpose nor the means, and the content does not pass through our servers, the export is not something you did on our behalf, nor something we did on yours. But in our own research this characterisation is recorded as **reasoning**, not as an established regulatory position.',
+        text: 'If you enter an endpoint hosted outside mainland China, data leaves **from your device** directly. Our working view of Settle\'s role on that path is: since you type the destination, we decide neither the purpose nor the means, and the content does not pass through our servers, the export is not something you did on our behalf, nor something we did on yours. But in our own research this characterisation is recorded as **reasoning**, not as an established regulatory position.',
       },
       {
         kind: 'ul',
         items: [
-          'The first premise holding that view up is architectural: it must be a direct device-to-endpoint connection. Any path where heyta\'s server sends the request for you (a proxy to save bandwidth, a gateway to centralise authentication, configuration sync that stores keys on our server) turns this into the platform\'s own export. We have none today and will not add one.',
-          'The second premise: we take no fee and assume no service obligation on this channel. It is described as an access capability heyta provides, while the service itself is provided by the third party you chose — contracts, invoices, and support boundaries must all match that sentence.',
+          'The first premise holding that view up is architectural: it must be a direct device-to-endpoint connection. Any path where Settle\'s server sends the request for you (a proxy to save bandwidth, a gateway to centralise authentication, configuration sync that stores keys on our server) turns this into the platform\'s own export. We have none today and will not add one.',
+          'The second premise: we take no fee and assume no service obligation on this channel. It is described as an access capability Settle provides, while the service itself is provided by the third party you chose — contracts, invoices, and support boundaries must all match that sentence.',
           'The third premise: every send (or the first, per feature) leaves an evidence-grade confirmation record, the recipient and the field list are shown to you in the interface, and refusing has no effect whatsoever on any other feature.',
         ],
       },
@@ -870,7 +870,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where in the GDPR', 'What it asks', 'What heyta can produce', 'What does not line up'],
+        head: ['Where in the GDPR', 'What it asks', 'What Settle can produce', 'What does not line up'],
         rows: [
           [
             'Articles 44-49 (transfers to a third country)',
@@ -901,7 +901,7 @@ const en = [
       {
         kind: 'ul',
         items: [
-          'Consent in heyta is **per feature** (the "specific, informed, withdrawable" that Articles 6(1)(a) and 7 ask for), not one master switch; switch a feature off and that feature sends not a single byte.',
+          'Consent in Settle is **per feature** (the "specific, informed, withdrawable" that Articles 6(1)(a) and 7 ask for), not one master switch; switch a feature off and that feature sends not a single byte.',
           'For a self-hosted deployment the controller is the person running the instance, and the GDPR obligations travel with them; what we supply is the software.',
           'How each right is exercised is in the GDPR comparison table of the Data rights document, and this document **does not duplicate that table** - two copies of one list always drift, and the copy that drifts is usually the one that says more.',
         ],
@@ -973,7 +973,7 @@ const en = [
           [
             '1.7',
             '2026-10-25',
-            '**The sentence in section five saying this tier "does not include the conversational assistant" is withdrawn, because its premise no longer holds** - the allocation for this chain on the central side declares `tool_calling` (measured hop by hop across all three heyta environments, judged by `tool_calls` in the response body rather than by a status code), the hosted endpoint here declares it too, and the server proxy forwards `tools` / `tool_choice` verbatim. So the conclusion moves from "excluded" to "included", **which does not mean a subscription hands you the assistant**: the same three preconditions apply, plus the Tool selection grant, and on this tier it sends one request per step with each step counting once against the allowance. The change also adds something section three never said: the assistant is a **multi-step** form that returns what the tools read back to the model - until now only inferable from the "at most N model calls" line on screen, and written into the policy it becomes a disclosure. The "covers only part of the features" caveat in the first paragraph of section five is dropped as well (all six features now have a route). ⚠️ The document as a whole remains a draft that has not been reviewed by counsel; **this revision needs a signature**, and until it is signed the external line stays the one in 1.6.',
+            '**The sentence in section five saying this tier "does not include the conversational assistant" is withdrawn, because its premise no longer holds** - the allocation for this chain on the central side declares `tool_calling` (measured hop by hop across all three Settle environments, judged by `tool_calls` in the response body rather than by a status code), the hosted endpoint here declares it too, and the server proxy forwards `tools` / `tool_choice` verbatim. So the conclusion moves from "excluded" to "included", **which does not mean a subscription hands you the assistant**: the same three preconditions apply, plus the Tool selection grant, and on this tier it sends one request per step with each step counting once against the allowance. The change also adds something section three never said: the assistant is a **multi-step** form that returns what the tools read back to the model - until now only inferable from the "at most N model calls" line on screen, and written into the policy it becomes a disclosure. The "covers only part of the features" caveat in the first paragraph of section five is dropped as well (all six features now have a route). ⚠️ The document as a whole remains a draft that has not been reviewed by counsel; **this revision needs a signature**, and until it is signed the external line stays the one in 1.6.',
           ],
           [
             '1.8',
@@ -1030,9 +1030,9 @@ export const aiAndTransfer: LegalDocument = {
   },
   summary: {
     'zh-CN':
-      'AI 功能默认全部关闭；每个功能出境哪些字段、发出去的是原文而不是摘要；目的地默认是你自己填的端点、heyta 服务器不中转。由我们提供的云端 AI 现在可以订阅，但它只在运营方配好上游的实例上可用、要你在设置里选托管、并对每个功能单独授权，且不含对话式助手。',
+      'AI 功能默认全部关闭；每个功能出境哪些字段、发出去的是原文而不是摘要；目的地默认是你自己填的端点、Settle 服务器不中转。由我们提供的云端 AI 现在可以订阅，但它只在运营方配好上游的实例上可用、要你在设置里选托管、并对每个功能单独授权，且不含对话式助手。',
     en:
-      'AI features ship switched off; what each feature sends out field by field, as your original text rather than a redacted summary; by default the destination is the address you type, and heyta servers are not a relay. The cloud AI operated by us can now be subscribed to, but it only works on an instance where the operator configured an upstream, only after you choose hosted in Settings, and only per feature with your own consent, and it does not include the conversational assistant.',
+      'AI features ship switched off; what each feature sends out field by field, as your original text rather than a redacted summary; by default the destination is the address you type, and Settle servers are not a relay. The cloud AI operated by us can now be subscribed to, but it only works on an instance where the operator configured an upstream, only after you choose hosted in Settings, and only per feature with your own consent, and it does not include the conversational assistant.',
   },
   sections: { 'zh-CN': zh, en },
 };

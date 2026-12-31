@@ -60,7 +60,7 @@ test('默认助手接收截图，直接创建任务，只在删除前确认', as
     buffer: screenshot,
   });
   await expect(byId('chat-attach-chip')).toBeVisible();
-  await expect(byId('ai-assistant').locator('.ht-ai__title')).toHaveText('小黑');
+  await expect(byId('ai-assistant').locator('.ht-ai__title')).toHaveText('小定');
   await expect(byId('ai-assistant').locator('[data-assistant-mark="xiaohei"]')).toBeVisible();
   await expect(composer.getByTestId('chat-attach-chip')).toBeVisible();
   await expect(composer.locator('img')).toHaveAccessibleName('shot.png');

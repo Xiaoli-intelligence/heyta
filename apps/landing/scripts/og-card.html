@@ -47,13 +47,13 @@
 
       /* 品牌那条蓝：与 design tokens 的 primary 同一个色相，
          卡片是"同一个产品"的第一眼，不该出现第二种蓝。 */
-      /* 字标就是这一格的品牌标识：它替换了原来那枚装饰圆点。
-         几何**不手抄** —— 由 gen-og-card.mjs 从 BrandMark.tsx 导出
-         （那个组件的注释里写着"将来若真的需要静态 SVG，从本组件导出"）。 */
-      .mark {
+      /* 字标文字来自词条表 `common.brand`，与站点导航、页脚同一份品牌真源。 */
+      .brandmark {
         display: block;
-        block-size: 56px;
-        inline-size: auto;
+        font-size: 56px;
+        line-height: 1.05;
+        font-weight: 700;
+        letter-spacing: -0.02em;
         margin-block-end: 34px;
         color: {{PAPER_INK}};
       }
@@ -118,12 +118,12 @@
   </head>
   <body>
     <div>
-      {{WORDMARK_SVG}}
+      <span class="brandmark">{{BRAND}}</span>
       <h1 class="title">{{CARD_TITLE1}}<br />{{CARD_TITLE2}}</h1>
       <p class="lede">{{CARD_LEDE}}</p>
     </div>
     <div class="footer">
-      <span class="brand">heyta</span>
+      <span class="brand">{{BRAND}}</span>
       <span class="sep"></span>
       <span>{{SITE_HOST}}</span>
     </div>

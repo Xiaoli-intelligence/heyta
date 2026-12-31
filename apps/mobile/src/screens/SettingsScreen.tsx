@@ -800,7 +800,7 @@ export function SettingsScreen({
           testID: 'settings-check-update',
           label: t(updateState === 'checking' ? 'common.update.checking' : 'common.update.check'),
           hint: updateState === 'failed' ? t('common.update.failed')
-            : `heyta ${nativeVersion || HEYTA_APP_VERSION}${updateState === 'current' ? ' · ' + t('common.update.current') : ''}`,
+            : `${t('common.brand')} ${nativeVersion || HEYTA_APP_VERSION}${updateState === 'current' ? ' · ' + t('common.update.current') : ''}`,
           onPress: () => { if (updateState !== 'checking') void checkVersion(); },
         }]}
       />

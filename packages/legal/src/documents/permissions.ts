@@ -25,15 +25,15 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '「权限」指操作系统替你把守的开关：一个应用要读某类东西（位置、通讯录、照片…），必须先向你所在的系统申请，系统再问你。**你在这里看到的每一项，都是 heyta 真的在系统清单文件里写进去的项**，没有一项是"以防万一先写上"的。',
+        text: '「权限」指操作系统替你把守的开关：一个应用要读某类东西（位置、通讯录、照片…），必须先向你所在的系统申请，系统再问你。**你在这里看到的每一项，都是落定真的在系统清单文件里写进去的项**，没有一项是"以防万一先写上"的。',
       },
       {
         kind: 'p',
-        text: 'heyta 不申请位置、通讯录、通话记录、短信、照片、麦克风、相机、健康、日历读写权限、提醒事项，也不读取其他应用的存储数据。',
+        text: '落定不申请位置、通讯录、通话记录、短信、照片、麦克风、相机、健康、日历读写权限、提醒事项，也不读取其他应用的存储数据。',
       },
       {
         kind: 'callout',
-        text: '你创建提醒时，heyta 会申请系统通知授权；Android 精确闹钟授权影响提醒的准点性。拒绝通知授权不影响创建、编辑和查看任务，提醒仍保留在应用内。',
+        text: '你创建提醒时，落定会申请系统通知授权；Android 精确闹钟授权影响提醒的准点性。拒绝通知授权不影响创建、编辑和查看任务，提醒仍保留在应用内。',
       },
     ],
   },
@@ -43,7 +43,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '下表按**你实际会看到的系统弹窗**排列。"拒绝后哪些功能仍可用"这一列不是客套：这些功能在你拒绝之后**照常工作**，heyta 不会因为你不给某个权限而不让你用应用。',
+        text: '下表按**你实际会看到的系统弹窗**排列。"拒绝后哪些功能仍可用"这一列不是客套：这些功能在你拒绝之后**照常工作**，落定不会因为你不给某个权限而不让你用应用。',
       },
       {
         kind: 'table',
@@ -73,22 +73,22 @@ const zh = [
           [
             'Android',
             '开机后重算排程（RECEIVE_BOOT_COMPLETED）',
-            '设备重启会让系统清掉全部已排闹钟。这一项让 heyta 在开机时被系统叫醒一次，把本机那份"这些闹钟我已经排过了"的缓存忘掉',
+            '设备重启会让系统清掉全部已排闹钟。这一项让落定在开机时被系统叫醒一次，把本机那份"这些闹钟我已经排过了"的缓存忘掉',
             '安装时由系统授予，不会弹窗；它在开机时**不启动界面、不读任何个人信息、不上传任何东西**，只清本机那一份排程缓存',
-            '🔴 系统不提供拒绝这一项的入口（normal 级）。⚠️ 真实边界：因为数据是端到端加密的，**只有应用被打开、数据解密之后才排得出闹钟**，所以重启后的提醒会在你下次打开 heyta 时补齐，而不是在关屏状态下自己响',
+            '🔴 系统不提供拒绝这一项的入口（normal 级）。⚠️ 真实边界：因为数据是端到端加密的，**只有应用被打开、数据解密之后才排得出闹钟**，所以重启后的提醒会在你下次打开落定时补齐，而不是在关屏状态下自己响',
           ],
           [
             'Android',
             '忽略电池优化（REQUEST_IGNORE_BATTERY_OPTIMIZATIONS）',
             '让系统在长时间休眠时不要冻结本应用，从而让提醒按点送达',
-            '🔴 **只在你于设置页里主动点下"提醒不受省电限制"那一条之后**才跳转系统页面索取；启动时、创建提醒时都不索取。部分机型没有那个系统页面，此时改为打开 heyta 的应用信息页，我们不会把它说成"已向你要过授权"',
-            '拒绝后提醒仍会排程并保留在应用内，只是可能被系统省电推迟几分钟到几小时；heyta 不会因此不让你用应用',
+            '🔴 **只在你于设置页里主动点下"提醒不受省电限制"那一条之后**才跳转系统页面索取；启动时、创建提醒时都不索取。部分机型没有那个系统页面，此时改为打开落定的应用信息页，我们不会把它说成"已向你要过授权"',
+            '拒绝后提醒仍会排程并保留在应用内，只是可能被系统省电推迟几分钟到几小时；落定不会因此不让你用应用',
           ],
           [
             'iOS / iPadOS',
             '系统选图（NSPhotoLibraryUsageDescription）',
             '在与 AI 助手对话时选取并发送图片，例如清单截图',
-            '点按添加图片时打开系统选图器。heyta 只接收你选中的图片，不申请浏览整个相册的权限',
+            '点按添加图片时打开系统选图器。落定只接收你选中的图片，不申请浏览整个相册的权限',
             '取消选择后，可以继续发送文字消息',
           ],
           [
@@ -164,7 +164,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 5(1)(c) 条与第 25(2) 条（数据最小化、默认即最小）',
@@ -219,15 +219,15 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'A "permission" is a gate your operating system holds for you: before an app can read a certain kind of thing (location, contacts, photos…), it must ask your system, and your system asks you. **Every row below is something heyta actually writes into its manifest file.** Nothing here is listed "just in case".',
+        text: 'A "permission" is a gate your operating system holds for you: before an app can read a certain kind of thing (location, contacts, photos…), it must ask your system, and your system asks you. **Every row below is something Settle actually writes into its manifest file.** Nothing here is listed "just in case".',
       },
       {
         kind: 'p',
-        text: 'heyta does not request location, contacts, call log, SMS, photos, microphone, camera, health, calendar write access, or reminders, and does not read other apps\' storage.',
+        text: 'Settle does not request location, contacts, call log, SMS, photos, microphone, camera, health, calendar write access, or reminders, and does not read other apps\' storage.',
       },
       {
         kind: 'callout',
-        text: 'When you create a reminder, heyta requests notification authorisation. Exact-alarm access on Android affects punctual delivery. Declining notifications does not prevent creating, editing or viewing tasks; reminders remain available inside the app.',
+        text: 'When you create a reminder, Settle requests notification authorisation. Exact-alarm access on Android affects punctual delivery. Declining notifications does not prevent creating, editing or viewing tasks; reminders remain available inside the app.',
       },
     ],
   },
@@ -237,7 +237,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'The table is ordered by **the system prompts you will actually see**. The column "what still works if you decline" is not politeness: those features keep working after you decline, and heyta does not withhold basic functionality because you refused a permission.',
+        text: 'The table is ordered by **the system prompts you will actually see**. The column "what still works if you decline" is not politeness: those features keep working after you decline, and Settle does not withhold basic functionality because you refused a permission.',
       },
       {
         kind: 'table',
@@ -267,22 +267,22 @@ const en = [
           [
             'Android',
             'Recompute schedules after boot (RECEIVE_BOOT_COMPLETED)',
-            'A reboot wipes every alarm the system held for us. This lets heyta be woken once at boot to drop its local "these alarms are already armed" cache',
+            'A reboot wipes every alarm the system held for us. This lets Settle be woken once at boot to drop its local "these alarms are already armed" cache',
             'Granted at install, no prompt. At boot it **starts no screen, reads no personal information and sends nothing** — it clears one local cache entry',
-            '🔴 The OS offers no way to decline this one (normal level). ⚠️ The real boundary: because data is end-to-end encrypted, **an alarm can only be scheduled once the app is open and the data decrypted**, so reminders missed across a reboot are re-armed the next time you open heyta rather than ringing with the screen off'
+            '🔴 The OS offers no way to decline this one (normal level). ⚠️ The real boundary: because data is end-to-end encrypted, **an alarm can only be scheduled once the app is open and the data decrypted**, so reminders missed across a reboot are re-armed the next time you open Settle rather than ringing with the screen off'
           ],
           [
             'Android',
             'Ignore battery optimisation (REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)',
             'Stop the system from freezing the app during long sleep, so reminders arrive on time',
-            '🔴 Asked **only after you tap the battery-saving row in settings ("提醒不受省电限制")**; never on startup or when creating a reminder. Some devices have no such system page — there we open the app info page for heyta instead, and we do not describe that as "we asked you for the exemption"',
-            'If you decline, reminders are still scheduled and stay in the app; the system may delay them by minutes to hours. heyta does not withhold the app for this'
+            '🔴 Asked **only after you tap the battery-saving row in settings ("提醒不受省电限制")**; never on startup or when creating a reminder. Some devices have no such system page — there we open the app info page for Settle instead, and we do not describe that as "we asked you for the exemption"',
+            'If you decline, reminders are still scheduled and stay in the app; the system may delay them by minutes to hours. Settle does not withhold the app for this'
           ],
           [
             'iOS / iPadOS',
             'System photo picker (NSPhotoLibraryUsageDescription)',
             'Select and send images, such as a checklist screenshot, in a conversation with the AI assistant',
-            'Tapping Add image opens the system picker. heyta receives only the images you select and does not request access to your entire photo library',
+            'Tapping Add image opens the system picker. Settle receives only the images you select and does not request access to your entire photo library',
             'If you cancel, you can still send text messages',
           ],
           [
@@ -358,7 +358,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where GDPR sits', 'What it asks', 'What heyta can show today', 'What does not line up'],
+        head: ['Where GDPR sits', 'What it asks', 'What Settle can show today', 'What does not line up'],
         rows: [
           [
             'Articles 5(1)(c) and 25(2) (data minimisation, minimal by default)',
@@ -417,9 +417,9 @@ export const permissions: LegalDocument = {
   },
   summary: {
     'zh-CN':
-      'heyta 在各端系统里申请了哪些权限、每项对应什么功能、拒绝之后哪些还能用 —— 逐项对照清单文件写成，没有一项是提前占位。',
+      'Settle 在各端系统里申请了哪些权限、每项对应什么功能、拒绝之后哪些还能用 —— 逐项对照清单文件写成，没有一项是提前占位。',
     en:
-      'Every permission heyta actually declares on each platform, the feature behind it, and what still works if you decline — transcribed from the manifest files, nothing pre-declared.',
+      'Every permission Settle actually declares on each platform, the feature behind it, and what still works if you decline — transcribed from the manifest files, nothing pre-declared.',
   },
   sections: { 'zh-CN': zh, en },
 };

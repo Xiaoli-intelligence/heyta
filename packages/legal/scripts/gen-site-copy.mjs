@@ -49,7 +49,7 @@ function stripMarkup(text) {
 }
 
 /** 站点侧的 `<title>` 后缀。两版各用自己那一种破折号，与既有 `site.*.seo.title` 一致。 */
-const BRAND = { 'zh-CN': ' —— heyta', en: ' — heyta' };
+const BRAND = { 'zh-CN': ' —— 落定', en: ' — Settle' };
 
 /**
  * 一份文档 → 四条站点文案。**页脚标签不在这里** —— 那是界面文案，手写。

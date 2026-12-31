@@ -212,8 +212,8 @@ const WIDGET_UPDATE_SECONDS = 1800;
  * 那样会把它们弄坏，而 W3-1/W3-2 的验收正是在那两种形态上跑的。
  */
 const manifest = {
-  name: 'heyta',
-  short_name: 'heyta',
+  name: t('web.pwa.name'),
+  short_name: t('web.pwa.shortName'),
   description: t('web.pwa.description'),
   // `.` = manifest 所在目录。见上面那段注释：这是子路径部署能对的唯一写法。
   id: '.',

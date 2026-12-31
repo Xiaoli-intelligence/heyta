@@ -13,7 +13,7 @@
  * 🔴 而**目的地由谁算**：不是本文件。`classifyDestination`（`@heyta/ai`）按端点地址算出
  * `none | user-endpoint | heyta-cloud`，`requiresEgressConsent` 决定这一刻要不要那句显式的词。
  * 本文件只做两件事：把算出来的结论**如实转成入参**，以及**拒绝**操作者写一个与它对不上的词。
- * 理由不是洁癖：把一台不在托管白名单上的服务器说成"明文到了 heyta 手里"是一句假披露
+ * 理由不是洁癖：把一台不在托管白名单上的服务器说成"明文到了落定手里"是一句假披露
  * （ADR-0056 §3.3 点名的正是这个洞），而给外壳留一条"命令行上可以改口"的例外，
  * 等于让 `apps/*` 推翻共享层的隐私判定（AGENTS §3.5）。
  *
@@ -120,11 +120,11 @@ export function planWorkerRun(request: WorkerRunRequest): WorkerRunPlan {
     destination = classifyDestination({ mode: 'managed', endpoint: managed.endpoint });
     if (destination !== 'heyta-cloud') {
       return reject(`--server 那个地址（${managed.endpoint}）按 @heyta/ai 的判定不是托管目的地，算出来是「${destination}」。\n`
-        + '🔴 这一格不许本壳改口：把不在托管白名单上的服务器说成"明文到了 heyta 手里"是一句假披露'
+        + '🔴 这一格不许本壳改口：把不在托管白名单上的服务器说成"明文到了落定手里"是一句假披露'
         + '（ADR-0056 §3.3 点名的就是这个洞）。\n'
         + '要在这台服务器上跑自动收集，走自带端点那一档：--ai-endpoint <url> --ai-model <id> --ai-key-id <端点 id>。');
     }
-    label = `heyta 托管（${managed.endpoint}，模型由服务端决定）`;
+    label = `落定托管（${managed.endpoint}，模型由服务端决定）`;
   } else {
     const url = request.endpointUrl?.trim() ?? '';
     const model = request.endpointModel?.trim() ?? '';
@@ -173,7 +173,7 @@ export function planWorkerRun(request: WorkerRunRequest): WorkerRunPlan {
     if (approval !== destination) {
       return reject(`--approve-egress 写的是「${approval}」，而这条路真正的目的地是「${destination}」（${label}）。\n`
         + '🔴 错配就是拿一句假披露送真字节：批准的那句话与实际发出去的对象不一致时，'
-        + '界面上"该端点由你提供、heyta 不参与"（或反过来）立刻变成谎话。\n'
+        + '界面上"该端点由你提供、落定不参与"（或反过来）立刻变成谎话。\n'
         + `改对：--approve-egress ${destination}`);
     }
     // 授权时刻 = 操作者敲下这条命令的这一刻。它不是"上次在界面上点过的记录"，

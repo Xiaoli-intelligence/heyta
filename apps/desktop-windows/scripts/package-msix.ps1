@@ -37,7 +37,7 @@ $facts = @()
 
 $identityName = 'cloud.finlaw.heyta.desktop'
 $publisher    = 'CN=heyta local build'
-$displayName  = 'heyta'
+$displayName  = "$([char]0x843D)$([char]0x5B9A)"
 # Product version is shared by desktop clients. The MSIX deployment identity below advances independently.
 $productVersion = '1.0.0'
 # Give each local development package a monotonic version for in-place updates.
@@ -212,7 +212,7 @@ $definitions = foreach ($kind in 'today','quadrant','habits','focus') {
     Copy-Item $src (Join-Path $public $image) -ErrorAction Stop
   }
   @"
-              <Definition Id="$kind" DisplayName="heyta - $title" Description="$description" AllowMultiple="true">
+              <Definition Id="$kind" DisplayName="$displayName - $title" Description="$description" AllowMultiple="true">
                 <Capabilities>$($capabilities -join '')</Capabilities>
                 <ThemeResources>
                   <Icons><Icon Path="Assets\StoreLogo.png" /></Icons>
@@ -242,7 +242,7 @@ $manifest = @"
 
   <Properties>
     <DisplayName>$displayName</DisplayName>
-    <PublisherDisplayName>heyta</PublisherDisplayName>
+    <PublisherDisplayName>$displayName</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
@@ -259,7 +259,7 @@ $manifest = @"
     <Application Id="App" Executable="HeytaWindows.exe" EntryPoint="Windows.FullTrustApplication">
       <uap:VisualElements
         DisplayName="$displayName"
-        Description="heyta - local-first task manager (native WinUI 3 shell)"
+        Description="$displayName - local-first task manager (native WinUI 3 shell)"
         BackgroundColor="transparent"
         Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png"
@@ -269,13 +269,13 @@ $manifest = @"
       <Extensions>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:ExeServer Executable="$widgetExe" DisplayName="heyta">
-              <com:Class Id="$widgetClass" DisplayName="heyta" />
+            <com:ExeServer Executable="$widgetExe" DisplayName="$displayName">
+              <com:Class Id="$widgetClass" DisplayName="$displayName" />
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="heyta" Id="HeytaWidgets" PublicFolder="Public">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="$displayName" Id="HeytaWidgets" PublicFolder="Public">
             <uap3:Properties>
               <WidgetProvider>
                 <ProviderIcons><Icon Path="Assets\StoreLogo.png" /></ProviderIcons>

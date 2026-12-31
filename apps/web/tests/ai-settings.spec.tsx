@@ -1103,7 +1103,7 @@ describe('🔴🔴 必须说清"我们只提供两种供给方式中的哪一种
 });
 
 /**
- * 供给模式开关：`own`（我自己配的端点）/ `managed`（heyta 托管）。
+ * 供给模式开关：`own`（我自己配的端点）/ `managed`（落定托管）。
  *
  * 🔴 这一组钉的是"开关**真的存在**"以及它的**两种副作用**：
  * 1. 选托管会回传 `routing.mode = 'managed'` —— 少了这一步就是"选了不生效"，
@@ -1111,7 +1111,7 @@ describe('🔴🔴 必须说清"我们只提供两种供给方式中的哪一种
  * 2. 托管档的端点来自**同步服务器**，所以没配服务器时要在**这里**就说清下一步去哪。
  *    否则用户按下 AI 只会拿到一句"AI 不可用"，而他能做的其实是去「同步」填地址。
  */
-describe('AI 供给模式开关（我自己的端点 / heyta 托管）', () => {
+describe('AI 供给模式开关（我自己的端点 / 落定托管）', () => {
   const enabledSettings = (mode?: 'own' | 'managed') => {
     const base = defaultAiSettings();
     return {
@@ -1121,25 +1121,25 @@ describe('AI 供给模式开关（我自己的端点 / heyta 托管）', () => {
   };
 
   /**
-   * 🔴 2026-10-24 改的**产品默认值**：没写过 `mode` 时默认「heyta 托管」。
+   * 🔴 2026-10-24 改的**产品默认值**：没写过 `mode` 时默认「落定托管」。
    *
    * 产品负责人的原话：「我们现在主要是卖中央托管的……怎么搞成自托管是主叙事了呀？」
    * 原来默认是「我自己配置的端点」—— 那等于把我们卖的那一档写成第二选项。
    * 安全侧不变：发不发出去仍由「允许远程端点」那道闸裁决（关着就不发）。
    */
-  it('默认（没写过 mode）⇒「heyta 托管」选中，且它排在第一位', () => {
+  it('默认（没写过 mode）⇒「落定托管」选中，且它排在第一位', () => {
     const c = render({ initial: enabledSettings(), secrets: createSessionSecretStore() });
 
     const group = c.querySelector('[data-testid="ai-supply-mode"]');
     expect(group).not.toBeNull();
     const checked = group!.querySelector('input[type="radio"]:checked');
-    expect(checked?.closest('label')?.textContent).toContain('heyta 托管');
+    expect(checked?.closest('label')?.textContent).toContain('落定托管');
     // 顺序也是产品结论：托管在前。反过来就等于把自托管当主叙事。
     const first = group!.querySelector('input[type="radio"]')?.closest('label')?.textContent ?? '';
-    expect(first).toContain('heyta 托管');
+    expect(first).toContain('落定托管');
   });
 
-  it('🔴 选「heyta 托管」⇒ 回传 `routing.mode = managed`（否则选了不生效）', () => {
+  it('🔴 选「落定托管」⇒ 回传 `routing.mode = managed`（否则选了不生效）', () => {
     const seen: (string | undefined)[] = [];
     // 从「我自己的端点」起步 —— 托管现在**已是默认值**，从默认值点它不会再触发 onChange
     // （那个"点了没反应"是正确行为，但也让这条断言什么都没测到）。
@@ -1154,7 +1154,7 @@ describe('AI 供给模式开关（我自己的端点 / heyta 托管）', () => {
       ...c.querySelectorAll('[data-testid="ai-supply-mode"] input[type="radio"]'),
     ];
     const managed = radios.find((r) =>
-      r.closest('label')?.textContent?.includes('heyta 托管'),
+      r.closest('label')?.textContent?.includes('落定托管'),
     );
     expect(managed).toBeTruthy();
     act(() => {

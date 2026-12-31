@@ -51,7 +51,7 @@ function loadConfig(path: string): LocalApiConfig {
   } catch {
     throw new Error(
       `找不到本地 API 配置：${path}\n` +
-        '先在 heyta 的「设置 → 本机 API」里打开总开关并逐个授权工具，' +
+        '先在落定的「设置 → 本机 API」里打开总开关并逐个授权工具，' +
         '或设置环境变量 HEYTA_LOCAL_API_CONFIG 指向配置文件。',
     );
   }
@@ -99,7 +99,7 @@ async function main(): Promise<void> {
   if (!config.enabled) {
     process.stderr.write(
       '[heyta-mcp] 本地 API 总开关是关着的，拒绝启动。\n' +
-        '  去 heyta 的「设置 → 本机 API」打开它，并逐个授权你要暴露的工具。\n',
+        '  去落定的「设置 → 本机 API」打开它，并逐个授权你要暴露的工具。\n',
     );
     process.exit(1);
   }

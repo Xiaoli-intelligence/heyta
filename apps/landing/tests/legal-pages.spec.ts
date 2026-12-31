@@ -62,7 +62,7 @@ const TABLES: Record<Locale, Record<string, string>> = { 'zh-CN': zhCN, en };
 const LOCALE_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../../packages/i18n/src/locales');
 
 /** 与 `scripts/gen-site-copy.mjs` 同一套品牌后缀（两处不一致就是漂移）。 */
-const BRAND: Record<Locale, string> = { 'zh-CN': ' —— heyta', en: ' — heyta' };
+const BRAND: Record<Locale, string> = { 'zh-CN': ' —— 落定', en: ' — Settle' };
 
 /** 去掉行内标记 —— 投影进词条表时是这么做的，这里用同一个函数口径。 */
 const strip = (text: string): string =>

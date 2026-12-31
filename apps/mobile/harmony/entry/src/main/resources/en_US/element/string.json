@@ -2,19 +2,19 @@
   "string": [
     {
       "name": "module_desc",
-      "value": "Heyta widget host"
+      "value": "Settle widget host"
     },
     {
       "name": "EntryAbility_desc",
-      "value": "Heyta"
+      "value": "Settle"
     },
     {
       "name": "EntryAbility_label",
-      "value": "Heyta"
+      "value": "Settle"
     },
     {
       "name": "form_ability_label",
-      "value": "Heyta widget"
+      "value": "Settle widget"
     },
     {
       "name": "form_ability_desc",

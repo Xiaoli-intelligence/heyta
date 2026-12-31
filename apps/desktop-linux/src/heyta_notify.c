@@ -18,7 +18,7 @@
  * 动作按钮要在页侧路由回 op-log，那是另一条线，这里不假装支持。 */
 #define BUS_DEST "org.freedesktop.Notifications"
 #define BUS_PATH "/org/freedesktop/Notifications"
-#define APP_NAME "heyta"
+#define APP_NAME "落定"
 /* 6h 上限是 JS 的 MAX_WAKE_SLEEP_MS 已经裁过的；这里是**防御性下限收口**，
  * 不是第二次业务判定 —— 真漂开了，症状只会是"睡过头"，挡它一眼的成本比低。 */
 #define WAKE_CAP_MS (6 * 60 * 60 * 1000)

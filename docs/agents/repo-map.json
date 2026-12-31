@@ -1,64 +1,82 @@
 {
- "generated_at": "2026-12-31 11:46:34",
+ "generated_at": "2026-12-31 12:13:04",
  "root": ".",
  "schema": 3,
  "command": "python3 \"$CTX_KIT/bin/ctx\" map --root . --out docs/agents",
- "tree_hash": "8f5a0cbd11769258fe479077f081f01dc8821de8f94e67f4d6172d49975f9821",
- "file_count": 4737,
- "total_bytes": 55565958,
+ "tree_hash": "081997fae152599ac875f3331dbbd0435d58f24cc6a0e200e563954bf377598e",
+ "file_count": 4147,
+ "total_bytes": 54694118,
  "lang_counts": {
-  "TS": 2726,
+  "Shell": 228,
+  "TS": 2347,
   "TSX": 634,
-  "Shell": 196,
+  "JS": 551,
   "C": 20,
   "Swift": 73,
-  "JS": 904,
-  "Python": 105,
-  "C#": 23,
+  "Python": 196,
+  "C#": 42,
   "Kotlin": 55,
   "Ruby": 1
  },
  "dirs": [
   {
    "dir": "apps",
-   "files": 2195,
-   "bytes": 17717536,
+   "files": 1528,
+   "bytes": 15975868,
    "can_edit": "查项目约定"
   },
   {
    "dir": "packages",
    "files": 1077,
-   "bytes": 15667007,
+   "bytes": 15666078,
    "can_edit": "查项目约定"
   },
   {
    "dir": "server",
    "files": 458,
-   "bytes": 6891093,
+   "bytes": 6891249,
    "can_edit": "查项目约定"
   },
   {
    "dir": "scripts",
    "files": 388,
-   "bytes": 7448406,
+   "bytes": 7449594,
    "can_edit": "查项目约定"
   },
   {
    "dir": "research",
-   "files": 372,
-   "bytes": 4972458,
+   "files": 376,
+   "bytes": 4974887,
    "can_edit": "查项目约定"
   },
   {
    "dir": "e2e",
-   "files": 242,
-   "bytes": 2829812,
+   "files": 257,
+   "bytes": 2880962,
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "品牌资料",
+   "files": 42,
+   "bytes": 483785,
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "docs",
+   "files": 16,
+   "bytes": 310135,
    "can_edit": "查项目约定"
   },
   {
    "dir": "design-system",
    "files": 2,
    "bytes": 36072,
+   "can_edit": "查项目约定"
+  },
+  {
+   "dir": "(root)",
+   "files": 1,
+   "bytes": 22268,
    "can_edit": "查项目约定"
   },
   {
@@ -72,12 +90,6 @@
    "files": 1,
    "bytes": 832,
    "can_edit": "查项目约定"
-  },
-  {
-   "dir": "docs",
-   "files": 1,
-   "bytes": 354,
-   "can_edit": "查项目约定"
   }
  ],
  "entry_points": [
@@ -87,7 +99,6 @@
   "apps/mobile/index.js",
   "apps/mobile/src/App.tsx",
   "apps/node-host/src/index.ts",
-  "apps/web/dist-types/components/hta/index.js",
   "apps/web/dist-types/main.js",
   "apps/web/src/App.tsx",
   "apps/web/src/components/hta/index.ts",
@@ -105,52 +116,49 @@
   "packages/shared-schema/src/index.ts",
   "packages/shared-schema/src/migrations/index.ts",
   "packages/storage/src/index.ts",
-  "packages/storage/src/indexeddb/index.ts"
+  "packages/storage/src/indexeddb/index.ts",
+  "packages/storage/src/sqlite/index.ts"
  ],
  "hubs": [
   {
    "file": "packages/i18n/src/index.ts",
-   "imported_by": 737
+   "imported_by": 547
   },
   {
    "file": "packages/domain/src/index.ts",
-   "imported_by": 696
+   "imported_by": 534
   },
   {
    "file": "packages/app-host/src/index.ts",
-   "imported_by": 467
+   "imported_by": 335
   },
   {
    "file": "packages/ui/src/index.ts",
-   "imported_by": 389
+   "imported_by": 265
   },
   {
    "file": "packages/design-system/src/index.ts",
-   "imported_by": 373
+   "imported_by": 264
   },
   {
    "file": "packages/sync-core/src/index.ts",
-   "imported_by": 210
+   "imported_by": 207
   },
   {
    "file": "packages/shared-schema/src/index.ts",
-   "imported_by": 181
+   "imported_by": 169
   },
   {
    "file": "e2e/tests/helpers.ts",
-   "imported_by": 163
+   "imported_by": 165
   },
   {
    "file": "packages/op-log/src/index.ts",
-   "imported_by": 162
-  },
-  {
-   "file": "packages/storage/src/index.ts",
    "imported_by": 155
   },
   {
-   "file": "packages/ai/src/index.ts",
-   "imported_by": 111
+   "file": "packages/storage/src/index.ts",
+   "imported_by": 142
   },
   {
    "file": "apps/web/src/features/sync/store.ts",
@@ -161,12 +169,16 @@
    "imported_by": 103
   },
   {
-   "file": "apps/web/dist-types/components/hta/index.js",
+   "file": "apps/web/src/components/hta/index.ts",
    "imported_by": 100
   },
   {
-   "file": "apps/web/src/components/hta/index.ts",
+   "file": "apps/web/src/features/tasks/store.ts",
    "imported_by": 100
+  },
+  {
+   "file": "apps/web/src/lib/oplog.ts",
+   "imported_by": 95
   }
  ],
  "key_file_symbols": {
@@ -180,7 +192,6 @@
   "e2e/tests/helpers.ts": [],
   "packages/op-log/src/index.ts": [],
   "packages/storage/src/index.ts": [],
-  "packages/ai/src/index.ts": [],
   "apps/web/src/features/sync/store.ts": [
    "SyncStoreState",
    "writeEncryptionModeFor",
@@ -202,8 +213,58 @@
    "prisma",
    "disconnectDb"
   ],
-  "apps/web/dist-types/components/hta/index.js": [],
   "apps/web/src/components/hta/index.ts": [],
+  "apps/web/src/features/tasks/store.ts": [
+   "TaskState",
+   "initOpLog",
+   "__resetOpLogForTests",
+   "TaskActionFailureCode",
+   "withActionFailure",
+   "createTaskWithId",
+   "widgetDrainTasks",
+   "createAiToolHost",
+   "initialTaskScope",
+   "useTaskStore",
+   "selectVisibleTasks",
+   "selectQuadrantCounts",
+   "selectTrashedTasks"
+  ],
+  "apps/web/src/lib/oplog.ts": [
+   "StorageBackend",
+   "hostWindow",
+   "resolveStorageBackend",
+   "onEngineChange",
+   "notify",
+   "openStorage",
+   "releaseStorageWorker",
+   "destroyLiveStorage",
+   "migrateLegacyIndexedDb",
+   "migrateLegacyOpfsSqlite",
+   "importIntoEmptyTarget",
+   "awaitWorkerReady",
+   "initOpLog",
+   "hasEngine",
+   "requireEngine",
+   "requireStore",
+   "currentState",
+   "emitEngineChange",
+   "ShareWiring",
+   "attachShareWiring",
+   "MEMORY_OP_WINDOW",
+   "readRecentOps",
+   "dispatchIntent",
+   "dispatchChecked",
+   "applyRemoteOps",
+   "readSnapshot",
+   "persistHistory",
+   "restoreHistoryFromSession",
+   "clearPersistedHistory",
+   "undoLast",
+   "redoLast",
+   "currentHistoryState",
+   "restoreFromExport",
+   "__resetOpLogForTests"
+  ],
   "apps/desktop/src/index.ts": [],
   "apps/desktop/src/main.ts": [
    "reportFatal",
@@ -267,7 +328,7 @@
    "onKey",
    "clock"
   ],
-  "packages/app-host/src/connectors/index.ts": [],
-  "packages/inbound-core/src/index.ts": []
+  "packages/ai/src/index.ts": [],
+  "packages/app-host/src/connectors/index.ts": []
  }
 }

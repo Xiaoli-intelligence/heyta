@@ -552,10 +552,10 @@ describe('🔴 助手请求竞态：一次发送、一次运行、一次会话',
 });
 
 describe('Chatbot IA：历史列与中央空态', () => {
-  it('空会话显示小黑与紧凑建议，点建议把整句填进输入框', async () => {
+  it('空会话显示小定与紧凑建议，点建议把整句填进输入框', async () => {
     const el = await render({ host: fakeHost(), fetchImpl: scriptedFetch([{ kind: 'text', text: '好。' }]).impl });
     expect(el.querySelector('[data-testid="ai-assistant-history"]')).not.toBeNull();
-    expect(el.querySelector('[data-testid="ai-assistant-greeting"]')?.textContent).toContain('你好，我是小黑');
+    expect(el.querySelector('[data-testid="ai-assistant-greeting"]')?.textContent).toContain('你好，我是小定');
     expect(el.querySelector('[data-testid="ai-assistant-new-session"]')).not.toBeNull();
     expect(el.querySelectorAll('[data-testid^="ai-assistant-suggestion-"]')).toHaveLength(4);
     expect(el.querySelector('[data-testid="ai-assistant-input"]')).not.toBeNull();

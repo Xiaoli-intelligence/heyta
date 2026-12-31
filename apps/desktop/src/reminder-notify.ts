@@ -284,6 +284,6 @@ export async function readReminderStatus(
  * 这条债写进交付说明，不在投递路径上打洞。
  */
 export const REMINDER_NOTIFICATION_LABELS: ForegroundReminderLabels = {
-  title: 'heyta',
+  title: '落定',
   body: (taskTitle: string) => taskTitle,
 };

@@ -402,7 +402,7 @@ export const submitRefundToChannel = async (
       // 库里那一列是字符串，而端口收的是 `Currency` 联合类型 —— 中间必须有**一次**
       // 运行时判定。直接 `as` 会让一个陌生币种静默进到通道请求里。
       currency: refundCurrencyOf(parsed.currency),
-      reason: 'heyta 托管同步退款',
+      reason: '落定托管同步退款',
     });
   } catch (error) {
     // 只记**错误类的名字**，不记 message：通道报错的 message 里可能带响应体，

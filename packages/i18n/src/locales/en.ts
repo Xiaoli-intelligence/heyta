@@ -19,7 +19,7 @@ export const en = {
   // ── Shared ────────────────────────────────────────────────
   'mobile.tasks.feedback.dismiss': 'Dismiss',
   'common.sync.signIn': 'Sign in to sync',
-  'common.sync.hosted.title': 'heyta cloud sync',
+  'common.sync.hosted.title': 'Settle cloud sync',
   'common.sync.hosted.hint': 'Sign in to sync tasks automatically across devices. No server address needed.',
   'common.tip.label': 'More about this',
   // Auto-update (web): optional and forced prompt titles/actions.
@@ -43,7 +43,7 @@ export const en = {
   'mobile.appUpdate.later': 'Later',
   'common.sync.advanced': 'Advanced: self-hosting and manual connection',
   'common.sync.account.connected': 'Signed in',
-  'common.brand': 'heyta',
+  'common.brand': 'Settle',
   'common.a11y.toLightTheme': 'Switch to light theme',
   'common.a11y.toDarkTheme': 'Switch to dark theme',
   'common.ai.generatedLabel': 'AI-generated content',
@@ -58,7 +58,7 @@ export const en = {
    */
   'common.feedback.label': 'Complaints and reports',
   'common.feedback.hint': 'Opens your mail app with a message to our intake mailbox',
-  'common.feedback.subject': 'heyta algorithm service complaint/report',
+  'common.feedback.subject': 'Settle algorithm service complaint/report',
   'mobile.settings.feedback.section': 'Help and feedback',
   'mobile.settings.feedback.failed': 'No mail app is available on this device, so the draft did not open. Please send it to {email} yourself.',
 
@@ -90,7 +90,7 @@ export const en = {
   // Known sync failures. Both shells share these sentences on purpose - see zh file.
   'common.sync.error.notConfigured': 'Sign in to start syncing',
   'common.sync.error.notSignedIn': 'You are not signed in, so syncing cannot start',
-  'common.sync.error.noPassword': 'No end-to-end encryption password was set, so syncing stopped — heyta will not upload anything unencrypted',
+  'common.sync.error.noPassword': 'No end-to-end encryption password was set, so syncing stopped — Settle will not upload anything unencrypted',
   'common.sync.error.localOpMissing': 'That local change is no longer queued; sync again',
   'common.sync.error.remoteVersionUnavailable': 'The other version is unavailable, so keeping the remote copy is not possible — keep the local one instead',
   'common.sync.error.undecryptableOps': 'Some older data could not be decrypted with the current password (it may have been written under a different one) and was skipped — everything else synced',
@@ -118,7 +118,7 @@ export const en = {
   // reason === 'consent-required': no consent yet, so not a single request was sent.
   // Do not fold this into "not configured" or "offline": those tell the user to fill in
   // an address or check the network, while the only useful action here is to decide.
-  'common.sync.error.consentRequired': 'You have not agreed to the privacy terms yet, so heyta will not send any request to a server — syncing starts once you choose in settings',
+  'common.sync.error.consentRequired': 'You have not agreed to the privacy terms yet, so Settle will not send any request to a server — syncing starts once you choose in settings',
   'common.sync.error.legalReconfirmRequired': 'The terms text was updated and this account has not re-confirmed it, so nothing synced — your data stays intact on this device and resumes once you confirm',
   'common.legal.reconfirm.title': 'The terms text has been updated',
   'common.legal.reconfirm.intro': 'This set of published texts has a new version since you last confirmed. Read it and confirm — the server records that what you confirmed is exactly this version.',
@@ -139,16 +139,16 @@ export const en = {
   // "collect". Each sentence answers what leaves the device, to whom, and what you lose
   // by declining - that is the minimum "fully informed" requires, not a style choice.
   'common.privacy.consent.title': 'Before any network feature runs',
-  'common.privacy.consent.intro': 'heyta is local-first: your tasks, lists, notes and history are written to this device first. This choice decides one thing only — whether this device may talk to a server.',
+  'common.privacy.consent.intro': 'Settle is local-first: your tasks, lists, notes and history are written to this device first. This choice decides one thing only — whether this device may talk to a server.',
   'common.privacy.consent.localOnlyGuarantee': 'With “This device only”, everything still works: creating, editing, calendar, quadrants, focus timer, habits and export. Nothing is synced, no account is used, and no server push notifications are received. Local reminders on mobile remain available after you grant system notification permission.',
-  'common.privacy.consent.acceptedGuarantee': 'Allow networking to sign in to heyta and sync across devices. Task data is uploaded as plaintext by default, which is also what lets us help you recover it; you can turn on end-to-end encryption in settings, and from then on the server only handles ciphertext.',
+  'common.privacy.consent.acceptedGuarantee': 'Allow networking to sign in to Settle and sync across devices. Task data is uploaded as plaintext by default, which is also what lets us help you recover it; you can turn on end-to-end encryption in settings, and from then on the server only handles ciphertext.',
   'common.privacy.consent.termsLink': 'Terms of Service',
   'common.privacy.consent.privacyLink': 'Privacy Policy',
   'common.privacy.consent.readFirst': 'Read the full text before deciding:',
   // Why the panel came back. The two reasons carry different information and must not
   // collapse into one sentence: "you just pressed a network feature" vs "you just
   // withdrew". Without it the panel reads like an ad that pops up on every click.
-  'common.privacy.consent.whyRequiredForAction': 'That step needs to talk to the server, and the privacy terms have not been agreed to — so heyta sent nothing.',
+  'common.privacy.consent.whyRequiredForAction': 'That step needs to talk to the server, and the privacy terms have not been agreed to — so Settle sent nothing.',
   'common.privacy.consent.whyRevoked': 'Consent withdrawn. This device will not send any request now, including the live sync connection it had opened.',
   'common.privacy.consent.accept': 'Agree and connect',
   'common.privacy.consent.localOnly': 'This device only',
@@ -167,7 +167,7 @@ export const en = {
   // withdraw consent, and an entry nobody can find or read is not convenient.
   'common.privacy.settings.title': 'Privacy consent',
   'common.privacy.settings.statusTitle': 'Network permission',
-  'common.privacy.settings.statusHint': 'This choice controls whether heyta may contact a server from this device. It does not delete or change local data.',
+  'common.privacy.settings.statusHint': 'This choice controls whether Settle may contact a server from this device. It does not delete or change local data.',
   'common.privacy.settings.actionTitle': 'Change your choice',
   'common.privacy.settings.accepted': 'You allowed this device to talk to the server',
   'common.privacy.settings.localOnly': 'This device only (network not agreed to)',
@@ -259,7 +259,7 @@ export const en = {
   // ── Landing · capabilities ────────────────────────────────
   'landing.capabilities.title': 'What comes first?',
   'landing.capabilities.lede': 'Sort tasks by importance and urgency, then start a focus session. Use habits or recurring tasks for daily routines.',
-  'landing.capabilities.quadrant.body': 'Mark what matters. heyta uses due dates to sort urgent work from tasks that can wait.',
+  'landing.capabilities.quadrant.body': 'Mark what matters. Settle uses due dates to sort urgent work from tasks that can wait.',
   'landing.capabilities.habits.title': 'Habit tracking',
   'landing.capabilities.habits.body': 'Each check-in lights up a square. See the days you kept going.',
   'landing.capabilities.focus.body': 'Focus sessions are written to a local log and linked to tasks.',
@@ -327,7 +327,7 @@ export const en = {
   'landing.pricing.free.name': 'Open-source self-host',
   'landing.pricing.free.price': 'Free',
   'landing.pricing.free.period': 'forever',
-  'landing.pricing.free.body': 'Run heyta on your server and manage backups and updates yourself. heyta does not charge for calls to your own AI service.',
+  'landing.pricing.free.body': 'Run Settle on your server and manage backups and updates yourself. Settle does not charge for calls to your own AI service.',
   'landing.pricing.free.feature1': 'Every feature except cloud AI, free forever',
   'landing.pricing.free.feature2': 'Unlimited devices',
   'landing.pricing.free.feature3': 'Your data and your keys stay with you',
@@ -357,14 +357,14 @@ export const en = {
 
   // ── Landing · final CTA ───────────────────────────────────
   'landing.cta.title': 'What’s one thing to do today?',
-  'landing.cta.lede': 'Start on the web or run heyta on your own server.',
+  'landing.cta.lede': 'Start on the web or run Settle on your own server.',
   'landing.cta.selfHost': 'Self-host now',
   // Same intent, the "it is live" state — swapped in at build time when
   // `VITE_APP_URL` is set (see lib/app-url.ts). Not a second feature.
   'landing.cta.useApp': 'Use it now',
 
   // ── Landing · footer ──────────────────────────────────────
-  'landing.footer.tagline': 'Local-first task management. Data lands on your device first; the cloud is only a sync channel.',
+  'landing.footer.tagline': 'From Loading to Settled. Local-first task management: data lands on your device first; the cloud is only a sync channel.',
   'landing.footer.disclaimer': 'A personal project, not affiliated with TickTick or its affiliates.',
   'landing.footer.group.product': 'Product',
   'landing.footer.group.gettingStarted': 'Getting started',
@@ -372,7 +372,7 @@ export const en = {
   'landing.footer.syncHow': 'How sync works',
   'landing.footer.privacy': 'Privacy',
   'landing.footer.selfHostServer': 'Self-host the server',
-  'landing.footer.licenseNote': 'heyta is MIT licensed; the license obligations of every third-party component used are fulfilled.',
+  'landing.footer.licenseNote': 'Settle is MIT licensed; the license obligations of every third-party component used are fulfilled.',
   'landing.cta.viewCode': 'View source on GitHub',
   'landing.footer.viewOnGithub': 'View on GitHub',
   'landing.footer.group.docs': 'Docs',
@@ -453,7 +453,7 @@ export const en = {
   // The shell (`App.tsx`) is the first thing a user sees: sidebar, view tabs,
   // empty states. Nav labels are stored as **keys** (`NavEntry.labelKey`), so
   // switching language re-renders them without rebuilding the arrays.
-  'web.auth.desktop.return': 'Return to heyta',
+  'web.auth.desktop.return': 'Return to Settle',
   'web.shell.nav.aria': 'Main navigation',
   'web.shell.nav.quadrantSection': 'Quadrants',
   'web.shell.nav.scopeAria': 'Scope of the current view',
@@ -743,7 +743,7 @@ export const en = {
   'web.settings.nav.help': 'About and help',
   'web.settings.dataUx.backupTitle': 'Backup and restore',
   'web.settings.dataUx.migrationTitle': 'Move from another app',
-  'web.settings.dataUx.migrationLead': 'Bring a TickTick CSV into your existing heyta data after reviewing the preview.',
+  'web.settings.dataUx.migrationLead': 'Bring a TickTick CSV into your existing Settle data after reviewing the preview.',
   'web.profile.overview.title': 'Profile',
   'web.profile.overview.back': 'Back to profile',
   'web.profile.overview.identity': 'Your identity',
@@ -1174,9 +1174,9 @@ export const en = {
   'web.error.storage.title': 'Could not initialize local storage',
   'web.error.storage.hint': 'Your browser may have disabled its local database (common in private mode). Turn off private mode or try another browser.',
   'web.error.storage.blockedHint': 'Another tab is holding the old version open. Close the other windows or tabs of this app, then reload.',
-  'web.error.storage.bugHint': 'This looks like a problem in heyta rather than something you did. Restart and try again; if it keeps happening, send us the details below.',
+  'web.error.storage.bugHint': 'This looks like a problem in Settle rather than something you did. Restart and try again; if it keeps happening, send us the details below.',
   'web.error.crash.title': 'This screen ran into a problem',
-  'web.error.crash.hint': 'This is a heyta bug, not something you did wrong. Try the retry button below; if it keeps happening, please send us the technical details.',
+  'web.error.crash.hint': 'This is a Settle bug, not something you did wrong. Try the retry button below; if it keeps happening, please send us the technical details.',
   'web.error.crash.retry': 'Retry',
   'web.error.details': 'Technical details',
 
@@ -1199,7 +1199,7 @@ export const en = {
   // Cut 3 of ticket H9: this section says what sync actually sends out.
   // "Close sync settings" went away with that sibling overlay — a settings
   // section has no "close" action; leaving settings is the exit.
-  'web.settings.sync.note': 'Tasks stay on this device first. Sign in to heyta to sync across devices; by default the payload is readable by the server, and with end-to-end encryption on it only handles ciphertext.',
+  'web.settings.sync.note': 'Tasks stay on this device first. Sign in to Settle to sync across devices; by default the payload is readable by the server, and with end-to-end encryption on it only handles ciphertext.',
   'web.sync.serverUrl.label': 'Server URL',
   'web.sync.token.label': 'Access token',
   'web.sync.password.label': 'End-to-end encryption passphrase',
@@ -1350,7 +1350,7 @@ export const en = {
   // for it has nothing to point at, and the table keeps no ownerless copy.
   // ⚠️ Since 2026-10-02 the address field is **collapsed by default**, so this line points at
   // the disclosure below rather than at a field on screen.
-  'web.auth.server.prefilled': 'This connects to the official heyta service by default — no address to type. Running your own server? Expand “I self-host” below.',
+  'web.auth.server.prefilled': 'This connects to the official Settle service by default — no address to type. Running your own server? Expand “I self-host” below.',
   // 🔴 One disclosure each for self-hosting and for "I already have a token": they face
   // **different people**, and a single switch would make self-hosters think pasting a token
   // is part of setting up their own server.
@@ -1365,7 +1365,7 @@ export const en = {
   'web.auth.server.label': 'Server address',
   'web.auth.server.placeholder': 'https://sync.example.com',
   // Transparency: which server an auth call actually goes to must be visible.
-  'web.auth.server.official': 'heyta official service',
+  'web.auth.server.official': 'Settle official service',
   'web.auth.server.custom': 'Custom server',
   'web.auth.server.address': 'Address: {baseUrl}',
   'web.auth.server.at': 'This will contact {baseUrl}',
@@ -1644,26 +1644,28 @@ export const en = {
   'mobile.widgetJourney.card.focus': 'Today’s focus',
   'mobile.widgetJourney.intro': 'Today’s tasks, quadrants, habits and focus — four cards you can keep on your home screen.',
   'mobile.widgetJourney.howTo': 'How to add',
-  'mobile.widgetJourney.openOnce': 'Open heyta if the widget hasn’t updated.',
+  'mobile.widgetJourney.openOnce': 'Open Settle if the widget hasn’t updated.',
   'mobile.widgetJourney.cannotAutoAdd': 'The system does not let an app place a widget for you, so you add it once by hand.',
   'mobile.widgetJourney.ios.step1': 'Touch and hold the Home Screen until the apps jiggle.',
   'mobile.widgetJourney.ios.step2': 'Tap Edit at the top left, then Add Widget. On older versions, tap +.',
-  'mobile.widgetJourney.ios.step3': 'Search for heyta and swipe to choose a widget and size.',
+  'mobile.widgetJourney.ios.step3': 'Search for Settle and swipe to choose a widget and size.',
   'mobile.widgetJourney.ios.step4': 'Tap Add Widget, then Done.',
   'mobile.widgetJourney.android.step1': 'Touch and hold an empty area on the Home screen.',
   'mobile.widgetJourney.android.step2': 'Choose Widgets.',
-  'mobile.widgetJourney.android.step3': 'Find heyta, then touch and drag a widget onto the Home screen.',
-  'mobile.widgetJourney.other.step1': 'Touch and hold the home screen and find Heyta in the widget list',
+  'mobile.widgetJourney.android.step3': 'Find Settle, then touch and drag a widget onto the Home screen.',
+  'mobile.widgetJourney.other.step1': 'Touch and hold the home screen and find Settle in the widget list',
   'mobile.widgetJourney.other.step2': 'Drag it onto the home screen',
   'mobile.widgetJourney.privacyTitle': 'Hide task titles on the lock screen',
   'mobile.widgetJourney.privacyHint': 'When on, lock screen and lock-screen widgets show only the number of tasks, not their titles.',
   'mobile.widgetJourney.privacyFailed': 'Could not save this setting. Try again.',
 
   // The one-line description shown by the PWA install panel (manifest `description`).
+'web.pwa.name': 'Settle · Tasks & Calendar',
+'web.pwa.shortName': 'Settle',
   'web.pwa.description': 'A local-first, end-to-end-encrypted app for tasks and habits',
 
   // ── Copy inside the widget cards (same source for iOS / Android / Windows) ──
-  'widget.placeholder.openApp': 'Open Heyta to show the widget',
+  'widget.placeholder.openApp': 'Open Settle to show the widget',
   'widget.preview.more': '{count} more',
   'widget.task.pending': 'To do',
   'widget.task.completed': 'Done',
@@ -1682,7 +1684,7 @@ export const en = {
   'widget.habits.empty': 'No habits yet',
   'widget.habits.doneToday': 'Done today',
   'widget.focus.title': 'Focus',
-  'widget.focus.stale': 'Data is out of date — open Heyta to refresh',
+  'widget.focus.stale': 'Data is out of date — open Settle to refresh',
   'widget.focus.idle': 'No focus session running',
   'widget.focus.target': 'Goal: {duration}',
   'widget.focus.minutes': '{minutes} min',
@@ -1699,33 +1701,33 @@ export const en = {
   'web.widgetJourney.note.nativeAvailable': 'Today’s tasks, quadrants, habits and focus',
   'web.widgetJourney.native.macos.step1': 'Right-click the desktop and choose Edit Widgets.',
   'web.widgetJourney.native.windows.step1': 'Press Win+W to open the widget board, then open the widget gallery.',
-  'web.widgetJourney.native.choose': 'Search for heyta, choose a widget and size, then click + to add it.',
+  'web.widgetJourney.native.choose': 'Search for Settle, choose a widget and size, then click + to add it.',
   'web.widgetJourney.support': 'Availability',
   'web.widgetJourney.sectionTitle': 'Desktop widgets',
-  'web.widgetJourney.intro': 'On Windows, install the web app in Edge, then check the system widget board to see whether heyta can be added.',
+  'web.widgetJourney.intro': 'On Windows, install the web app in Edge, then check the system widget board to see whether Settle can be added.',
   'web.widgetJourney.intro.native': 'Check widget support for this desktop app.',
   'web.widgetJourney.intro.unsupported': 'See tasks and progress on your desktop or home screen.',
   'web.widgetJourney.status.native': 'Running in the native desktop app',
   'web.widgetJourney.status.standalone': 'Running as an app',
   'web.widgetJourney.status.browser': 'Running in a browser tab',
   'web.widgetJourney.howToInstall': 'How to install it as an app',
-  'web.widgetJourney.windows.step1': 'Open heyta in Microsoft Edge and select … beside the address bar.',
+  'web.widgetJourney.windows.step1': 'Open Settle in Microsoft Edge and select … beside the address bar.',
   'web.widgetJourney.windows.step2': 'Under Apps, install this site as an app.',
-  'web.widgetJourney.windows.step3': 'Press Win+W and open the widget gallery. If heyta appears, choose a widget and pin it.',
-  'web.widgetJourney.macos.step1': 'Click the “Install heyta” icon on the right of the address bar',
+  'web.widgetJourney.windows.step3': 'Press Win+W and open the widget gallery. If Settle appears, choose a widget and pin it.',
+  'web.widgetJourney.macos.step1': 'Click the “Install Settle” icon on the right of the address bar',
   'web.widgetJourney.macos.step2': 'Then open it from your Applications folder',
   'web.widgetJourney.other.step1': 'Look for “Install app” or “Add to Home screen” in your browser menu',
   'web.widgetJourney.other.step2': 'Then open it from your app list',
-  'web.widgetJourney.note.widgetSource': 'Availability depends on whether Windows lists heyta in the widget gallery.',
+  'web.widgetJourney.note.widgetSource': 'Availability depends on whether Windows lists Settle in the widget gallery.',
   'web.widgetJourney.note.nativeShell': 'This version doesn’t support system widgets.',
   'web.widgetJourney.note.unsupportedPlatform': 'System widgets aren’t available in this environment.',
-  'web.widgetPush.description': 'When on, the heyta widget pinned on Windows updates by itself when your tasks change on another device. When off, it only refreshes after you open Heyta.',
+  'web.widgetPush.description': 'When on, the Settle widget pinned on Windows updates by itself when your tasks change on another device. When off, it only refreshes after you open Settle.',
   'web.widgetPush.rowLabel': 'Allow background widget refresh',
   'web.widgetPush.status.subscribed': 'On',
   'web.widgetPush.status.off': 'Off',
   'web.widgetPush.status.working': 'Working…',
   'web.widgetPush.status.denied': 'Your browser denied notification permission. Allow notifications for this site in your browser settings, then try again.',
-  'web.widgetPush.status.disabled': 'This server has no Web Push configured, so the widget only refreshes when you open Heyta.',
+  'web.widgetPush.status.disabled': 'This server has no Web Push configured, so the widget only refreshes when you open Settle.',
   'web.widgetPush.status.failed': 'Could not turn on: {reason}',
   'web.widgetPush.status.failedOff': 'Could not turn off: {reason}',
   'web.widgetPush.reason.insecureContext': 'This page is not on a secure connection. Open it over https or from localhost.',
@@ -1762,7 +1764,7 @@ export const en = {
   // Singular sibling. This one deliberately does not use the number:
   // "this one place" reads better than "these 1 places".
   'web.conflict.titleOne': 'Both sides changed this one place',
-  'web.conflict.bodyLead': 'heyta will not decide which version to keep for you — picking one automatically would ',
+  'web.conflict.bodyLead': 'Settle will not decide which version to keep for you — picking one automatically would ',
   'web.conflict.bodyStrong': 'silently drop',
   'web.conflict.bodyTail': ' the changes made on the other side. Look at each one before you choose. Anything you skip stays local and is never lost.',
   'web.conflict.newer': 'Newer',
@@ -2462,7 +2464,7 @@ export const en = {
   // `packages/ai` (a zero-dependency package used by the CLI and
   // check-ai-coverage); the web shell simply has no production consumer left.
   'web.ai.disclosure.retentionNotApplicable': 'Data does not leave this device, so there is no server-side retention.',
-  'web.ai.disclosure.retentionThirdParty': 'Retention is decided by your own endpoint; heyta has no way to know.',
+  'web.ai.disclosure.retentionThirdParty': 'Retention is decided by your own endpoint; Settle has no way to know.',
   // Managed tier (ADR-0054). 🔴 `{metadataDays}` must come from the disclosure
   // object (`MANAGED_AI_METADATA_RETENTION_DAYS` in `packages/ai`) — never a
   // literal here, otherwise changing the constant leaves the UI promising a
@@ -2475,7 +2477,7 @@ export const en = {
   // a scheduled deletion that does not exist).
   // ⚠️ One physical line: `check:ui-language` parses this table line by line, and
   // a key/value split across two lines is silently dropped as unparsed.
-  'web.ai.disclosure.retentionMetadataOnly': 'Your content is not retained — it exists only in the memory of a single call. heyta keeps two kinds of metadata, neither containing your content: a usage counter row (account, billing period, number of requests, last used), held for {metadataDays} days after the last request and deleted once that billing period has closed; and one operational log line per call (time, feature, outcome, byte counts, duration), which is bounded by log volume rather than by a timer.',
+  'web.ai.disclosure.retentionMetadataOnly': 'Your content is not retained — it exists only in the memory of a single call. Settle keeps two kinds of metadata, neither containing your content: a usage counter row (account, billing period, number of requests, last used), held for {metadataDays} days after the last request and deleted once that billing period has closed; and one operational log line per call (time, feature, outcome, byte counts, duration), which is bounded by log volume rather than by a timer.',
   'web.ai.health.ok': 'OK',
   'web.ai.health.failing': 'Recent failures: {failures}',
   'web.ai.health.circuitOpen': 'Temporarily stopped (recent failures: {failures}; retrying in {retryInSeconds}s)',
@@ -2764,7 +2766,7 @@ export const en = {
   // migrated file to go through `t()`.
   'web.ai.settings.title': 'AI settings',
   'web.ai.settings.enabled.label': 'Enable AI features',
-  'web.ai.settings.enabled.note': 'While this is off, heyta sends data nowhere.',
+  'web.ai.settings.enabled.note': 'While this is off, Settle sends data nowhere.',
   'web.ai.settings.memory.label': 'Let AI remember my preferences',
   'web.ai.settings.memory.note': 'Inferred from your own history (breakdown granularity, phrasing habits, time-estimate bias, and so on). Inference happens only on this device and is never uploaded; with it off, AI still works, it just does not know you.',
   'web.ai.settings.allowRemote.label': 'Allow remote endpoints',
@@ -2774,7 +2776,7 @@ export const en = {
   'web.ai.settings.remote.tail': ', and it is a different channel from task sync. Each feature needs separate consent.',
   'web.ai.settings.supply.title': 'AI service',
   'web.ai.settings.supply.own': 'Custom service',
-  'web.ai.settings.supply.managed': 'heyta cloud (subscription required)',
+  'web.ai.settings.supply.managed': 'Settle cloud (subscription required)',
   'web.ai.settings.supply.note': 'The hosted option uses the server address you entered under Sync — change the server and this follows, no need to edit it here. ⚠️ On the hosted path your task content is decrypted on our server before it reaches the model (end-to-end encryption does not cover that path); my own endpoint never goes through us.',
   'web.ai.settings.supply.managedPending': 'Sign in to use the cloud assistant.',
   'web.ai.settings.usage.used': 'Used {used} of {limit} this billing period.',
@@ -2835,7 +2837,7 @@ export const en = {
   'web.ai.settings.granted': 'Allowed to leave this device',
   'web.ai.settings.revoke': 'Revoke',
   // Conversational assistant (ADR-0045): the second authorization front.
-  'web.ai.assistant.title': 'Xiaohei',
+  'web.ai.assistant.title': 'Xiaoding',
   'web.ai.assistant.tier.readOnly.label': 'Read only',
   'web.ai.assistant.tier.readOnly.note': 'Looks things up and answers, but never writes data.',
   'web.ai.assistant.tier.readAndPropose.label': 'Execute',
@@ -2847,8 +2849,8 @@ export const en = {
   'web.ai.assistant.maxBytes': 'Up to {n} bytes per request',
   'web.ai.assistant.mcpSplit': 'This covers the built-in assistant only. The switches under On-device API control whether external programs may call tools; the two are independent.',
   // Chat assistant UI (W12 / ADR-0045)
-  'web.ai.chat.title': 'Xiaohei',
-  'web.ai.chat.welcome.title': 'Hi, I’m Xiaohei',
+  'web.ai.chat.title': 'Xiaoding',
+  'web.ai.chat.welcome.title': 'Hi, I’m Xiaoding',
   'web.ai.chat.tierLabel': 'Assistant access',
   'web.ai.chat.suggestion.today': 'What do I need to do today?',
   'web.ai.chat.suggestion.today.label': 'Today',
@@ -2858,7 +2860,7 @@ export const en = {
   'web.ai.chat.suggestion.summary.label': 'Summarize tasks',
   'web.ai.chat.suggestion.plan': 'Help me plan today',
   'web.ai.chat.suggestion.plan.label': 'Plan today',
-  'web.ai.chat.inputAria': 'Ask Xiaohei',
+  'web.ai.chat.inputAria': 'Ask Xiaoding',
   'web.ai.chat.mentionAria': 'Mention a task',
   'web.ai.chat.placeholder': 'Describe a task, or ask a question…',
   'web.ai.chat.send': 'Send',
@@ -2898,7 +2900,7 @@ export const en = {
   'web.ai.change.deleted': '“{title}” will be deleted.',
   'web.ai.change.missing': 'Item unavailable.',
   'web.ai.chat.agree': 'Agree and continue',
-  'web.ai.chat.imageUnavailable': 'Xiaohei can’t read images right now.',
+  'web.ai.chat.imageUnavailable': 'Xiaoding can’t read images right now.',
   'web.ai.chat.disabled': 'AI is off.',
   'web.ai.chat.importDone': 'Imported',
   'web.ai.chat.undo': 'Undo',
@@ -2906,8 +2908,8 @@ export const en = {
   'web.ai.chat.screenClipped': ' Only the visible part of clipped text was imported.',
   'web.ai.chat.screenDuplicate': 'This screenshot was already imported.',
   'web.ai.chat.screenFailed': 'Could not verify all rows. Nothing was imported.',
-  'web.ai.chat.unavailable': 'Xiaohei is unavailable. Try again later.',
-  'web.ai.chat.disclosureHeading': 'Use Xiaohei',
+  'web.ai.chat.unavailable': 'Xiaoding is unavailable. Try again later.',
+  'web.ai.chat.disclosureHeading': 'Use Xiaoding',
   'web.ai.chat.disclosureLead': '{service} will process your messages, attachments and relevant task data to fulfill your requests.',
   'web.ai.chat.fieldsTitle': 'Fields:',
   'web.ai.chat.limits': 'Up to {requests} model calls per turn; up to {messages} messages and {bytes} bytes per request.',
@@ -2954,7 +2956,7 @@ export const en = {
   'web.ai.chat.proposal.badge.complete': 'Done',
   'web.ai.chat.proposal.badge.create': 'New',
   'web.ai.chat.proposal.badge.update': 'Update',
-  'web.ai.chat.resultAria': 'Xiaohei’s reply',
+  'web.ai.chat.resultAria': 'Xiaoding’s reply',
   'web.ai.assistant.failure.emptyText': 'Nothing to send yet.',
   'web.ai.assistant.failure.textTooLong': 'That is too long — the assistant handles short commands.',
   'web.ai.assistant.failure.noToolsAvailable': 'No tools are available, so the assistant cannot act.',
@@ -3049,11 +3051,11 @@ export const en = {
   'web.ai.settings.endpointError.unparseable': 'The endpoint address cannot be parsed: {url}',
   'web.ai.settings.endpointError.badScheme': 'The endpoint must be http or https; it is currently {protocol}',
   'web.ai.settings.endpointError.credentialsInUrl': 'Do not put a username/password in the endpoint address — use a separate credential field.',
-  'web.ai.settings.endpointError.plaintextRemote': 'Remote endpoints must use https. Sending plaintext http to a remote endpoint means your task content crosses the network in the clear — that conflicts with the heyta end-to-end encryption promise. (On-device endpoints are exempt: http://localhost:11434/v1 is allowed.)',
+  'web.ai.settings.endpointError.plaintextRemote': 'Remote endpoints must use https. Sending plaintext http to a remote endpoint means your task content crosses the network in the clear — that conflicts with the Settle end-to-end encryption promise. (On-device endpoints are exempt: http://localhost:11434/v1 is allowed.)',
   // Same idea, from `@heyta/local-api`'s `validateLocalApiConfig()` (three reasons).
   'web.ai.settings.localApi.error.badPort': 'The port must be an integer from 1-65535; it is currently {port}.',
   'web.ai.settings.localApi.error.tokenRequired': 'Enabling the on-device API requires an access token. Without a token, any program on this machine can read all your tasks.',
-  'web.ai.settings.localApi.error.notLoopback': 'Only loopback addresses (127.0.0.1 / ::1 / localhost) may be listened on; “{address}” was rejected. Listening on other addresses exposes your tasks to others on the same network — if you really want that, the right approach is your own reverse proxy, not having heyta listen publicly.',
+  'web.ai.settings.localApi.error.notLoopback': 'Only loopback addresses (127.0.0.1 / ::1 / localhost) may be listened on; “{address}” was rejected. Listening on other addresses exposes your tasks to others on the same network — if you really want that, the right approach is your own reverse proxy, not having Settle listen publicly.',
 
   // ── Web · AI · memory panel ───────────────────────────────
   // Preference names and evidence sentences - see the zh file for why these
@@ -3087,7 +3089,7 @@ export const en = {
   'web.memory.offShort': 'Memory is off',
   // ⚠️ 2026-11-09: dropped the leading "Memory is off - ". It repeated, word for word,
   // the visible text rendered by the same <p> (J2 §1.2 duplicate target).
-  'web.memory.off': 'heyta never infers your preferences, and the AI receives nothing about who you are. AI features keep working as usual.',
+  'web.memory.off': 'Settle never infers your preferences, and the AI receives nothing about who you are. AI features keep working as usual.',
   'web.memory.known.title': 'What I have learned about you',
   'web.memory.known.empty': 'I do not know you well yet. After a while, habits I summarize from your own data will show up here.',
   'web.memory.stated.title': 'Remembered',
@@ -3132,7 +3134,7 @@ export const en = {
   'web.memory.withheld.disabled': 'This preference is turned off',
   // Subscription notice - moved here from the web shell's temporary local table (round 16).
   'web.subscription.notice.expired.title': 'Hosted sync has expired',
-  'web.subscription.notice.expired.body': 'This device no longer syncs through heyta’s hosted service. Your tasks, lists and settings are all still here and were not changed — you can point the app at your own server at any time and syncing resumes immediately.',
+  'web.subscription.notice.expired.body': 'This device no longer syncs through Settle’s hosted service. Your tasks, lists and settings are all still here and were not changed — you can point the app at your own server at any time and syncing resumes immediately.',
   'web.subscription.notice.refused.title': 'Hosted sync is unavailable',
   'web.subscription.notice.refused.body': 'The server did not allow hosted sync for this device. Your tasks, lists and settings are all still here and were not changed.',
   'web.subscription.notice.localData': 'Everything on this device can still be viewed, edited and exported — no renewal needed.',
@@ -3178,7 +3180,7 @@ export const en = {
   'web.subscription.renew.copied': 'Copied',
   'web.subscription.renew.rejected': 'That code was not applied: {code}',
   'web.subscription.renew.fail.provider': 'This instance has no payment channel configured, so nothing can be bought yet.',
-  'web.subscription.renew.fail.unauthorized': 'Sign in to your heyta account before placing an order.',
+  'web.subscription.renew.fail.unauthorized': 'Sign in to your Settle account before placing an order.',
   'web.subscription.renew.fail.unconfigured': 'No sync server address yet — set one up in the sync settings first.',
   'web.subscription.renew.fail.sellable': 'This plan cannot be sold right now; the server refused the order.',
   'web.subscription.renew.fail.managedAi': 'This plan delivers our cloud AI, and this instance has no managed AI upstream configured — the hosting-only plan is still available.',
@@ -3201,7 +3203,7 @@ export const en = {
   'mobile.entitlement.renew.copy': 'Copy',
   'mobile.entitlement.renew.copied': 'Copied',
   'mobile.entitlement.renew.fail.provider': 'This instance has no payment channel configured, so nothing can be bought yet.',
-  'mobile.entitlement.renew.fail.unauthorized': 'Sign in to your heyta account before placing an order.',
+  'mobile.entitlement.renew.fail.unauthorized': 'Sign in to your Settle account before placing an order.',
   'mobile.entitlement.renew.fail.network': 'Could not reach the server; the order was not created.',
   'mobile.entitlement.renew.fail.sellable': 'This plan cannot be sold right now; the server refused the order.',
   'mobile.entitlement.renew.fail.managedAi': 'This plan delivers our cloud AI, and this instance has no managed AI upstream configured — the hosting-only plan is still available.',
@@ -3231,7 +3233,7 @@ export const en = {
   // status code is invisible, so this sentence is inferred, not observed.
   'web.ai.failure.cause.networkOriginRejected': 'The endpoint is on your own machine, but it rejected this page’s origin. This is usually not a network failure: add the origin below to that endpoint’s allow-list (for Ollama, OLLAMA_ORIGINS).',
   'web.ai.failure.originToAllow': 'Origin to allow',
-  'web.ai.failure.originToAllowNote': 'This is the exact Origin your browser sends, so copy it verbatim. heyta will not change your local endpoint’s settings for you.',
+  'web.ai.failure.originToAllowNote': 'This is the exact Origin your browser sends, so copy it verbatim. Settle will not change your local endpoint’s settings for you.',
   'web.ai.failure.cause.httpError': 'Request failed. Try again later.',
   'web.ai.failure.cause.emptyResponse': 'No response received. Try again.',
   'web.ai.failure.details': 'Technical details',
@@ -3284,7 +3286,7 @@ export const en = {
   'web.capture.unavailable': 'Works locally offline. After sign-in, you’ll be asked before cloud recognition first runs.',
   'web.capture.allow': 'Allow and remember',
   'web.capture.local': 'Use local only',
-  'web.capture.hosted': 'Sign in to use heyta cloud without an API key.',
+  'web.capture.hosted': 'Sign in to use Settle cloud without an API key.',
   'web.capture.before': 'Before {date}',
   'web.capture.apply': 'Use {span} · {title}',
   'web.capture.keep': 'Keep original',
@@ -3490,7 +3492,7 @@ export const en = {
   // Structure text inside the Markdown file. The layout lives in
   // `packages/app-host`; the wording lives here — same discipline as the AI
   // failure states (return a reason, the shell picks the entry).
-  'web.export.markdown.heading': '# heyta task list',
+  'web.export.markdown.heading': '# Settle task list',
   'web.export.markdown.generatedAt': 'Exported at: {at}',
   'web.export.markdown.empty': '(no tasks)',
   'web.export.markdown.open': 'Open',
@@ -3512,7 +3514,7 @@ export const en = {
   //    a generic "Import" button would make users think it can merge two
   //    datasets, and merging silently loses data on id conflicts and clocks.
   'web.import.title': 'Import / restore',
-  'web.import.intro': 'Restore data from a JSON file exported by heyta. Restoring happens locally and never touches a server.',
+  'web.import.intro': 'Restore data from a JSON file exported by Settle. Restoring happens locally and never touches a server.',
   'web.import.emptyOnly': 'Restoring works into an empty database only: if this device already has data, it is refused outright and nothing is erased or overwritten.',
   'web.import.fileLabel': 'Choose an exported JSON file',
   'web.import.button': 'Read and restore',
@@ -3525,8 +3527,8 @@ export const en = {
   // the AI failure states (packages return a reason; the shell picks the entry).
   'web.import.reason.tooLarge': 'This file is too large; it was refused before reading (to avoid exhausting memory).',
   'web.import.reason.invalidJson': 'This file is not valid JSON.',
-  'web.import.reason.invalidDocument': 'This file is not a complete heyta export.',
-  'web.import.reason.wrongApplication': 'This file was not exported by heyta.',
+  'web.import.reason.invalidDocument': 'This file is not a complete Settle export.',
+  'web.import.reason.wrongApplication': 'This file was not exported by Settle.',
   'web.import.reason.unsupportedFormatVersion': 'This export format version is not recognized — the file may come from a newer version.',
   'web.import.reason.unsupportedSchemaVersion': 'This export uses a different operation version than this device; cross-version restore is not supported yet.',
   'web.import.reason.inconsistentDocument': 'The file contradicts itself: replaying its operation log does not reproduce the data it claims. Nothing was written.',
@@ -3557,7 +3559,7 @@ export const en = {
   'web.ticktick.previewCounts': 'Will create {projects} lists, {tags} tags and {tasks} tasks ({ops} operations).',
   'web.ticktick.previewRows': 'The file has {rows} data rows: {checklist} checklist items, {recurring} repeating tasks, {completed} completed tasks.',
   'web.ticktick.skippedTitle': 'These rows were not imported:',
-  'web.ticktick.unmappedTitle': 'heyta cannot bring these in yet (original values stay in the import report rather than being silently dropped):',
+  'web.ticktick.unmappedTitle': 'Settle cannot bring these in yet (original values stay in the import report rather than being silently dropped):',
   'web.ticktick.confirm': 'Confirm import',
   'web.ticktick.doneNoop': 'Import finished: nothing was written — this file has already been imported.',
   'web.ticktick.done': 'Import finished: {projects} lists, {tags} tags and {tasks} tasks added ({ops} operations written).',
@@ -3630,7 +3632,7 @@ export const en = {
   'web.reminder.notify.denied': 'Notifications are blocked by the browser. To re-enable, change it in the site settings.',
   'web.reminder.notify.unsupported': 'This browser or connection cannot show system notifications.',
   'web.reminder.notify.requestFailed': 'The browser could not finish the permission request. Try again or check the site settings.',
-  'web.reminder.notify.limit': 'Notifications only fire while heyta is open. They do not fire when the app is closed — background wake-up needs a separate protocol we do not have yet.',
+  'web.reminder.notify.limit': 'Notifications only fire while Settle is open. They do not fire when the app is closed — background wake-up needs a separate protocol we do not have yet.',
   'web.reminder.notify.body': 'Due: {title}',
   // ── Notification behavior defaults (#57): initial values for new tasks / reminders ──
   'web.reminder.defaults.title': 'Reminder defaults',
@@ -3760,7 +3762,7 @@ export const en = {
   'mobile.tab.focus': 'Focus',
   'mobile.tab.profile': 'Me',
   'mobile.tab.categories': 'Stats',
-  'mobile.tab.ai': 'Xiaohei',
+  'mobile.tab.ai': 'Xiaoding',
 
   // ── Mobile · time by category ──────────────────────────────
   // Verbatim the same as `web.categories.*` (except where the interaction differs).
@@ -4342,7 +4344,7 @@ export const en = {
   'mobile.settings.section.featureModules': 'Features',
   'mobile.settings.section.smartLists': 'Smart Lists',
   'mobile.settings.section.features': 'Features & AI',
-  'mobile.settings.section.aiOnly': 'Xiaohei',
+  'mobile.settings.section.aiOnly': 'Xiaoding',
   'mobile.settings.section.integrations': 'Integrations',
   'mobile.profile.entry.features': 'All features',
   'mobile.profile.entry.stats': 'Stats & review',
@@ -4407,12 +4409,12 @@ export const en = {
   // hunting through Profile for something that is no longer there.
   'mobile.profile.account.offlineHint': 'Use tasks, focus and local activity without an account.',
   'mobile.profile.sync.manualHint': 'The fields below are the manual fallback: you only need them when you already have a token (for example copied from another device).',
-  'mobile.profile.sync.officialTitle': 'heyta hosted sync',
-  'mobile.profile.sync.officialHint': 'Sign in to heyta and tasks sync automatically across your devices. You do not need to copy a server address or token.',
+  'mobile.profile.sync.officialTitle': 'Settle hosted sync',
+  'mobile.profile.sync.officialHint': 'Sign in to Settle and tasks sync automatically across your devices. You do not need to copy a server address or token.',
   'mobile.profile.sync.advancedTitle': 'Self-hosted sync',
-  'mobile.profile.sync.advancedHint': 'Use this only when you already run your own heyta server and have its access token.',
+  'mobile.profile.sync.advancedHint': 'Use this only when you already run your own Settle server and have its access token.',
   'mobile.profile.sync.advancedOpen': 'Use a self-hosted server',
-  'mobile.profile.sync.advancedClose': 'Back to heyta hosted sync',
+  'mobile.profile.sync.advancedClose': 'Back to Settle hosted sync',
   // Stated plainly: a choice that silently resets on restart looks like a bug.
   'mobile.profile.language.hint': 'This device remembers your choice, and it still applies after you reopen the app; the system widget reads the same preference.',
   'mobile.profile.serverUrl.label': 'Server address',
@@ -4425,7 +4427,7 @@ export const en = {
   'mobile.profile.password.hint': 'Kept in memory only; re-enter it after restarting the app. The server never sees the plaintext.',
   'mobile.profile.sync.busy': 'Syncing…',
   'mobile.profile.sync.now': 'Sync now',
-  'mobile.profile.sync.notConfigured': 'Sign in to heyta to sync tasks across devices.',
+  'mobile.profile.sync.notConfigured': 'Sign in to Settle to sync tasks across devices.',
   'mobile.profile.sync.slowKdf': 'This device has no WebAssembly, so key derivation runs in pure JS batch by batch: the first sync can take anywhere from tens of seconds to several minutes (the more history, the longer). Later syncs in the same session are fast. Task contents are unaffected and offline use still works.',
   'mobile.profile.pending.label': 'Pending upload',
   'mobile.profile.pending.loading': 'Reading…',
@@ -4510,7 +4512,7 @@ export const en = {
   'mobile.widgetCleanup.retry': 'Retry clearing widgets',
   'mobile.widgetCleanup.retrying': 'Retrying…',
   'mobile.profile.footnote': 'Credentials are kept in memory only and must be re-entered after the app fully exits.',
-  'mobile.profile.conflict.body': 'Both sides changed these places, and heyta will not choose for you — picking one automatically would silently drop the other side. Nothing is lost, but nothing uploads until you choose.',
+  'mobile.profile.conflict.body': 'Both sides changed these places, and Settle will not choose for you — picking one automatically would silently drop the other side. Nothing is lost, but nothing uploads until you choose.',
   'mobile.profile.conflict.open': 'Review one by one',
 
   // ── Mobile · conflict sheet ───────────────────────────────
@@ -4518,7 +4520,7 @@ export const en = {
   // Singular sibling. `count` is always >= 1 here, so the plural branch is
   // only correct from 2 upward -- exactly the case this key covers.
   'mobile.conflict.titleOne': 'Both sides changed this one place',
-  'mobile.conflict.body': 'heyta will not decide which version to keep for you — picking one automatically would silently drop the other side. Look at each one before choosing; anything you skip stays on this device and is not lost.',
+  'mobile.conflict.body': 'Settle will not decide which version to keep for you — picking one automatically would silently drop the other side. Look at each one before choosing; anything you skip stays on this device and is not lost.',
   'mobile.conflict.close': 'Deal with it later',
   'mobile.conflict.newer': 'Newer',
   'mobile.conflict.remoteUnavailable': 'This side is unavailable',
@@ -4710,7 +4712,7 @@ export const en = {
   'mobile.inbox.invite.codeLabel': 'Invite code',
   'mobile.inbox.invite.codeAria': 'Invite code {code}',
   'mobile.inbox.invite.share': 'Share invite code',
-  'mobile.inbox.invite.shareMessage': 'My heyta invite code: {code}',
+  'mobile.inbox.invite.shareMessage': 'My Settle invite code: {code}',
   'mobile.inbox.invite.shareFailed': 'Sharing is unavailable — the code is shown above, copy it manually.',
   'mobile.inbox.invite.stats': 'Invited {invited} · Activated {activated} · {days} days earned',
   'mobile.inbox.invite.remaining': '{count} invites left in this window',
@@ -4730,9 +4732,9 @@ export const en = {
   'mobile.restore.done': 'Restore succeeded: wrote {ops} ops, {entities} records. They live on this device only — the operations inside a backup carry the signature of the device that made them, and the server rejects a second device signing on its behalf, so they never reach your other devices. Anything you write here from now on syncs normally.',
   'mobile.restore.error.tooLarge': 'This file is too large; it was refused before reading (to avoid exhausting memory)',
   'mobile.restore.error.invalidJson': 'This is not valid JSON text',
-  'mobile.restore.error.invalidDocument': 'This is not a heyta backup file',
+  'mobile.restore.error.invalidDocument': 'This is not a Settle backup file',
   'mobile.restore.error.formatVersion': 'Backup version not supported: {detail}',
-  'mobile.restore.error.wrongApp': 'This file was not exported by heyta',
+  'mobile.restore.error.wrongApp': 'This file was not exported by Settle',
   'mobile.restore.error.schemaVersion': 'The backup data version differs from this app: {detail}. Restore it using a compatible app version.',
   'mobile.restore.error.targetNotEmpty': 'This device already has data — restore works only into an empty library; nothing existing is cleared or overwritten',
   'mobile.restore.error.inconsistent': 'Backup failed its self-consistency check (file may be corrupted or altered); nothing was written',
@@ -4864,7 +4866,7 @@ export const en = {
   'mobile.import.pastePlaceholder': 'Select all text in the file TickTick exported',
   'mobile.import.preview': 'Preview',
   'mobile.import.pasteNotFile': 'Paste the CSV exported from TickTick. Preview it first; nothing is added until you confirm.',
-  'mobile.export.shareTitle': 'heyta export',
+  'mobile.export.shareTitle': 'Settle export',
   'mobile.export.shareFailed': 'The system share sheet did not open, so nothing was sent.',
 
   // ══════════════════════════════════════════════════════════════════
@@ -4903,7 +4905,7 @@ export const en = {
   'site.footer.legal.subscription-refund': 'Billing & Refunds',
   'site.footer.legal.data-rights': 'Your Rights',
   // 与 zh-CN 表同一组：未命中地址时答的那一页（见 zh-CN 表里的同名注释）。
-  'site.notfound.seo.title': 'Page Not Found — heyta',
+  'site.notfound.seo.title': 'Page Not Found — Settle',
   'site.notfound.heading': 'There is no page at this address',
   'site.notfound.body': 'It may have been renamed or removed, or the link may contain an extra character. Continue from the links below.',
   'site.notfound.home': 'Back to home',
@@ -4929,17 +4931,17 @@ export const en = {
 
   // ── Home SEO (was hard-coded in index.html; now in the table so every page
   //    can be generated from one source) ──
-  'site.home.seo.title': 'heyta: local-first task management you can self-host',
-  'site.home.seo.description': 'heyta is a local-first task manager for tasks, lists, habits and focus. Your data stays on your device first, can sync with end-to-end encryption turned on, and can run on your own server.',
+  'site.home.seo.title': 'Settle: local-first task management you can self-host',
+  'site.home.seo.description': 'Settle is a local-first task manager for tasks, lists, habits and focus. Your data stays on your device first, can sync with end-to-end encryption turned on, and can run on your own server.',
 
   // ── Features ──
   // ⚠️ SEO audit 2026-10-19: `seo.title` only — the visible copy (`site.features.title`) is
   //    untouched. "Features — heyta" carried no query term at all; the words a reader would
   //    actually search for are the modules this page documents.
-  'site.features.seo.title': 'heyta features: task management, four quadrants, focus timer and habits',
-  'site.features.seo.description': 'What heyta can do: tasks and lists, four quadrants, habits, a focus timer, timeline, growth system, encrypted sync, and AI assistant access. Shipped features only.',
+  'site.features.seo.title': 'Settle features: task management, four quadrants, focus timer and habits',
+  'site.features.seo.description': 'What Settle can do: tasks and lists, four quadrants, habits, a focus timer, timeline, growth system, encrypted sync, and AI assistant access. Shipped features only.',
   'site.features.title': 'Features',
-  'site.features.lede': 'What heyta can **already do**, module by module. For the latest progress, see the changelog.',
+  'site.features.lede': 'What Settle can **already do**, module by module. For the latest progress, see the changelog.',
   'site.features.section.tasks': 'Tasks and lists',
   'site.features.section.views': 'Views',
   'site.features.section.habits': 'Habits',
@@ -4983,10 +4985,10 @@ export const en = {
   /* ── /download (see zh-CN for why there are no URLs in here) ─────────────── */
   'site.download.unavailable': 'No download is available for this platform yet.',
   'site.download.webMissing': 'This site has no web app link.',
-  'site.download.title': 'Get heyta',
+  'site.download.title': 'Get Settle',
   'site.download.lede': 'Start in your browser or choose your platform below.',
-  'site.download.seo.title': 'Download heyta — macOS, Windows, Linux, Android, iOS',
-'site.download.seo.description': 'The real state of every heyta build: what is available comes with the file and its checksum, what is not says which step is missing. End-to-end encrypted, stored on your own device.',
+  'site.download.seo.title': 'Download Settle — macOS, Windows, Linux, Android, iOS',
+'site.download.seo.description': 'The real state of every Settle build: what is available comes with the file and its checksum, what is not says which step is missing. End-to-end encrypted, stored on your own device.',
   'site.download.finder.unknown': 'Choose the device you want to use.',
   'site.download.finder.sure': 'Your system is highlighted. You can choose another device.',
   'site.download.finder.ask': 'On a Mac, check the chip in About This Mac.',
@@ -5011,7 +5013,7 @@ export const en = {
   'site.download.row.web.name': 'Web app',
   'site.download.row.web.body': 'Open your browser and add your first task.',
   'site.download.row.macos.name': 'macOS',
-  'site.download.row.macos.body': 'Open the DMG and drag heyta to Applications.',
+  'site.download.row.macos.body': 'Open the DMG and drag Settle to Applications.',
   'site.download.row.macos.arch': 'Apple Silicon (M series)',
 'site.download.row.macos.caveat': 'There is no Intel Mac build yet; on that hardware use the web app for now.',
   'site.download.row.macos.gap': 'No stable macOS download is available yet.',
@@ -5062,14 +5064,14 @@ export const en = {
   // ⚠️ SEO audit 2026-10-19: `seo.title` only, same reason as `site.features.seo.title`.
   //    "Platform status — heyta" dropped all six platform names, which are the only queries
   //    this page can realistically answer. The description is untouched.
-  'site.platforms.seo.title': 'Platforms heyta runs on: web, Windows, macOS, Linux, Android, iOS',
+  'site.platforms.seo.title': 'Platforms Settle runs on: web, Windows, macOS, Linux, Android, iOS',
   // ⚠️ SEO audit 2026-10-19 shortened this one (363 → 168 characters) for the same reason as
   //    the Chinese side: it is the sole outlier among nine sibling pages in **both** languages
   //    (zh median 63, this one 163), so the truncation lands exactly on the honest half —
   //    "the Linux .deb still needs one real install", "HarmonyOS does not run yet".
   //    Per-end detail is not lost: it is in this page's own status table, which is what the
   //    page exists for. Re-measure with the command in `docs/plans/seo-program.md` §2.6.
-  'site.platforms.seo.description': 'Where heyta really stands, end by end: web is live, Android works on a real device, iOS is in TestFlight, the desktop builds are downloadable, HarmonyOS does not run yet.',
+  'site.platforms.seo.description': 'Where Settle really stands, end by end: web is live, Android works on a real device, iOS is in TestFlight, the desktop builds are downloadable, HarmonyOS does not run yet.',
   'site.platforms.title': 'Platform status',
   'site.platforms.lede': 'Where each platform really stands, stated plainly: working is working, not ready is not ready.',
   'site.platforms.status.available': 'Available',
@@ -5093,8 +5095,8 @@ export const en = {
   'site.platforms.note': '⚠️ Why signing deserves its own line: on macOS an unsigned, unnotarised app **is refused on double-click**, and has to be opened via the context menu. Leave that out and people think the download is broken. The macOS build has been notarised since 2026-10-07, but Windows and Linux each still have their own reason not to install — and this page does not call something untested usable.',
 
   // ── Pricing ──
-  'site.pricing.seo.title': 'Pricing — heyta',
-  'site.pricing.seo.description': 'heyta pricing: self-hosting is free forever, official hosting is ¥5/month, official hosting with cloud AI is ¥12/month. Nothing is charged per feature — the free tier is the whole product.',
+  'site.pricing.seo.title': 'Pricing — Settle',
+  'site.pricing.seo.description': 'Settle pricing: self-hosting is free forever, official hosting is ¥5/month, official hosting with cloud AI is ¥12/month. Nothing is charged per feature — the free tier is the whole product.',
   'site.pricing.title': 'Pricing',
   'site.pricing.lede': 'Exactly two things cost money: **us running the sync server for you**, and **our cloud AI**. Features are not for sale — the free column is every feature.',
   'site.pricing.compare.title': 'Self-hosting vs our hosting',
@@ -5129,10 +5131,10 @@ export const en = {
   //    carries a reproducible verification.
   // ⚠️ SEO audit 2026-10-19: `seo.title` only. "Your data, in your hands" is a claim, not a
   //    query; the two real terms already used in the description moved up into the title.
-  'site.integrations.seo.title': 'What sets heyta apart: end-to-end encryption and self-hosting',
-  'site.integrations.seo.description': 'What sets heyta apart: optional end-to-end encrypted sync, a self-hostable server, AI assistant access, bring-your-own AI endpoints, complete export, and no feature gating.',
+  'site.integrations.seo.title': 'What sets Settle apart: end-to-end encryption and self-hosting',
+  'site.integrations.seo.description': 'What sets Settle apart: optional end-to-end encrypted sync, a self-hostable server, AI assistant access, bring-your-own AI endpoints, complete export, and no feature gating.',
   'site.integrations.title': 'Your data, in your hands',
-  'site.integrations.lede': 'Most tools keep your data on their servers by default. heyta is the other way round: **your data stays in your hands**, and it is only touched when you allow it. This page is where that difference becomes concrete.',
+  'site.integrations.lede': 'Most tools keep your data on their servers by default. Settle is the other way round: **your data stays in your hands**, and it is only touched when you allow it. This page is where that difference becomes concrete.',
   'site.integrations.e2ee.title': 'End-to-end encryption (optional)',
   'site.integrations.e2ee.body': '**Off by default**: tasks sync straight to the server, so we handle them like ordinary cloud storage — and that is also why we can help you recover them. Once you turn end-to-end encryption on in settings, tasks are encrypted on your device before upload, and the server only handles ciphertext.',
   'site.integrations.e2ee.item.ingress': 'By default the server accepts plaintext, which we can read; with encryption on it accepts ciphertext only and refuses plaintext. **The switch is yours**',
@@ -5142,7 +5144,7 @@ export const en = {
   'site.integrations.selfhost.item.compose': 'One command brings up the whole stack; data lands on your own disk',
   'site.integrations.selfhost.item.free': 'No usage-based pricing, and no self-hosted tier that quietly lacks features',
   'site.integrations.localApi.title': 'AI assistant access: off by default, per-tool consent',
-  'site.integrations.localApi.body': 'heyta ships a local-only interface that AI assistants like Claude can use to read, create and update tasks. Off by default; even when on, every tool needs your individual consent — whatever you did not allow, the assistant cannot reach.',
+  'site.integrations.localApi.body': 'Settle ships a local-only interface that AI assistants like Claude can use to read, create and update tasks. Off by default; even when on, every tool needs your individual consent — whatever you did not allow, the assistant cannot reach.',
   'site.integrations.localApi.item.tools': 'Six actions: list tasks, view a task, list lists, create, update, complete',
   'site.integrations.localApi.item.gate': 'Off by default, local connections only; you authorize each tool individually',
   'site.integrations.byok.title': 'Bring your own AI endpoint',
@@ -5162,7 +5164,7 @@ export const en = {
   'site.integrations.quadrant.item.derived': 'Quadrants derive from the due date and priority; tasks carry no extra field',
   'site.integrations.quadrant.item.nodrift': 'So there is no second copy of state that looks present but never synced',
   'site.integrations.resilience.title': 'Habit resilience: freeze, resume, repair',
-  'site.integrations.resilience.body': 'Streaks break, and wiping out weeks of progress over one missed day is the cruellest design. heyta lets you **freeze** a gap, **resume** an interrupted streak, and **repair** damaged data — none of it minted as points, none of it for sale.',
+  'site.integrations.resilience.body': 'Streaks break, and wiping out weeks of progress over one missed day is the cruellest design. Settle lets you **freeze** a gap, **resume** an interrupted streak, and **repair** damaged data — none of it minted as points, none of it for sale.',
   'site.integrations.resilience.item.states': 'Freezes are capped: insurance, not a free pass to skip days',
   'site.integrations.resilience.item.nocurrency': 'All state derives from your own check-ins — no virtual currency to sell',
   'site.integrations.conflict.title': 'Conflicts made visible, resolved by you',
@@ -5172,8 +5174,8 @@ export const en = {
   'site.integrations.note': 'This page only covers what already works. What does not is listed honestly under "Not yet" on the features page.',
 
   // ── Help ──
-  'site.help.seo.title': 'Help — heyta',
-  'site.help.seo.description': 'heyta help: creating tasks, syncing, what to do when the encryption passphrase is lost, how passkeys work, how quadrants are classified, how repeats are set, how focus works, exporting your data, self-hosting, and where your data actually lives.',
+  'site.help.seo.title': 'Help — Settle',
+  'site.help.seo.description': 'Settle help: creating tasks, syncing, what to do when the encryption passphrase is lost, how passkeys work, how quadrants are classified, how repeats are set, how focus works, exporting your data, self-hosting, and where your data actually lives.',
   'site.help.title': 'Help',
   'site.help.lede': 'Start with your first task, then find answers about everyday use, account sync and your data.',
   'site.help.topics.title': 'Start here',
@@ -5191,7 +5193,7 @@ export const en = {
   'site.help.q.passkey': 'How do passkeys work?',
   'site.help.a.passkey': 'Choose "Sign in with a passkey" when signing in and confirm with your device’s face / fingerprint / system PIN. There is no password to remember and none to breach. If you lose it, the app’s sign-in panel offers "Lost your passkey? Email me a recovery link", which sends the link you use to register a new one. ⚠️ **The last remaining credential cannot be deleted** — delete it and you are locked out.',
   'site.help.q.rebind': 'How do I change my sign-in email?',
-  'site.help.a.rebind': 'In Settings → Account, press "Change sign-in email" and type the new one. heyta mails **both** the current and the new address, and the change only lands after **both** links are clicked — while either is outstanding, nothing changes. Each link is valid for 24 hours, and when the change lands your other devices are signed out, so you sign in again with the new address. If the current mailbox no longer receives mail (typed wrong at sign-up, closed), this route cannot complete: two-sided confirmation is exactly what makes it safe, so that case needs the operator of your server.',
+  'site.help.a.rebind': 'In Settings → Account, press "Change sign-in email" and type the new one. Settle mails **both** the current and the new address, and the change only lands after **both** links are clicked — while either is outstanding, nothing changes. Each link is valid for 24 hours, and when the change lands your other devices are signed out, so you sign in again with the new address. If the current mailbox no longer receives mail (typed wrong at sign-up, closed), this route cannot complete: two-sided confirmation is exactly what makes it safe, so that case needs the operator of your server.',
   'site.help.q.sessions': 'How do I sign one device out?',
   'site.help.a.sessions': 'Settings → Account lists your sign-in sessions: when each started, when it was last used and which browser it came from, each with its own sign-out. **"Sign out this device" revokes only that token**, the others keep working; use "Sign out everywhere" to clear them in one go. Changing your password and rebinding the email also sign every other device out.',
   'site.help.q.quadrant': 'How are the four quadrants classified?',
@@ -5246,25 +5248,25 @@ export const en = {
   // Category pages (`/help/<module>`). Their headings reuse `site.help.module.*`
   // — naming the same group twice is how two centres appear. Only a module that
   // actually has a registered category page needs this pair of keys.
-  'site.docs.cat.start.seo.title': 'Documentation · Getting started — heyta',
+  'site.docs.cat.start.seo.title': 'Documentation · Getting started — Settle',
   'site.docs.cat.start.sum': 'Two questions this group answers: whether you can use the app without an account at all, and what "task", "list", "tag" and "habit" each mean as data.',
-  'site.docs.cat.sync.seo.title': 'Documentation · Sync and accounts — heyta',
+  'site.docs.cat.sync.seo.title': 'Documentation · Sync and accounts — Settle',
   'site.docs.cat.sync.sum': 'Three questions this group answers: how data actually moves between your devices, where login credentials come from, and what happens if you lose your end-to-end encryption passphrase.',
-  'site.docs.cat.organize.seo.title': 'Documentation · Organizing and rhythm — heyta',
+  'site.docs.cat.organize.seo.title': 'Documentation · Organizing and rhythm — Settle',
   'site.docs.cat.organize.sum': 'Three questions this group answers: what "next time" means once you tick off a repeating task, what each of the four views is actually for, and under which conditions a reminder really goes off.',
-  'site.docs.cat.data.seo.title': 'Documentation · Your data and self-hosting — heyta',
+  'site.docs.cat.data.seo.title': 'Documentation · Your data and self-hosting — Settle',
   'site.docs.cat.data.sum': 'Two questions this group answers: what self-hosting actually asks of you, and how your data comes with you and goes back in — the second one is not available on every end yet.',
-  'site.docs.cat.trust.seo.title': 'Documentation · Privacy — heyta',
+  'site.docs.cat.trust.seo.title': 'Documentation · Privacy — Settle',
   'site.docs.cat.trust.sum': 'Two questions this group answers: every route by which data can leave this device, and which of three lost things you can get back.',
 
   // How syncing works
   'site.docs.how.title': 'Set up and check sync',
-  'site.docs.how.seo.title': 'How syncing works — heyta',
+  'site.docs.how.seo.title': 'How syncing works — Settle',
   'site.docs.how.sum': 'Connect devices, check sync status and resume after working offline.',
   'site.docs.how.fig.sync': 'Check the sign-in option and network permission under Data & sync.',
   'site.docs.how.fig.sync.alt': 'The cloud sign-in button, manual connection and network permission in Data & sync',
   'site.docs.how.s1': 'Local-first: the cloud is not the source of truth',
-  'site.docs.how.s1p1': 'Every task you write in heyta goes **into that device’s own database first**, and only then is uploading considered. With no network, or with the server down, the app reads and writes normally.',
+  'site.docs.how.s1p1': 'Every task you write in Settle goes **into that device’s own database first**, and only then is uploading considered. With no network, or with the server down, the app reads and writes normally.',
   'site.docs.how.s1p2': 'Sync passes changes to other devices on the account. The server can read synced content by default.',
   'site.docs.how.s1p3': 'Keep local data on this device until you confirm that pending changes have synced.',
   'site.docs.how.s2': 'Check that changes have synced',
@@ -5283,7 +5285,7 @@ export const en = {
 
   // Accounts, tokens, and how you sign in
   'site.docs.account.title': 'Account and sign-in',
-  'site.docs.account.seo.title': 'Accounts, tokens, and how you sign in — heyta',
+  'site.docs.account.seo.title': 'Accounts, tokens, and how you sign in — Settle',
   'site.docs.account.sum': 'Create an account, choose a sign-in method and manage credentials.',
   'site.docs.account.s1': 'Sync settings and data unlock',
   'site.docs.account.s1p1': 'Sync settings contain the server connection and separate encrypted data key controls. After signing in, you can create a key, save its recovery code, or unlock existing data.',
@@ -5298,11 +5300,11 @@ export const en = {
   'site.docs.account.s3': 'Why the desktop shells hand off to your browser',
   'site.docs.account.s3p1': 'Passkeys do not work inside the macOS and Windows shells (measured: the embedded WebView exposes no platform authenticator). So the shell sends you to your **system browser** to sign in and takes the result back automatically; if the operating system never hands the address back, that page also shows a link you can click yourself.',
   'site.docs.account.s4': 'The terms belong to "that server"',
-  'site.docs.account.s4p1': 'The checkbox at registration reads "the terms of service and privacy policy **offered by this server**". Because anyone can deploy heyta — who runs the server you connect to, and which terms apply, is that server’s decision.',
+  'site.docs.account.s4p1': 'The checkbox at registration reads "the terms of service and privacy policy **offered by this server**". Because anyone can deploy Settle — who runs the server you connect to, and which terms apply, is that server’s decision.',
   'site.docs.account.s5': 'Why signing in happens in the app, not on the website',
   'site.docs.account.s5p1': 'The server address used for signing in is **the same one** as in your sync settings — the two have to match, or you get "signed in against server A while the token was stored for B", which is brutally hard to trace. So the sign-in page on this site does one thing: it carries you into the app’s sign-in panel instead of duplicating a form. A passkey has one more constraint — it must be bound to one specific domain, and that step can only happen in a real browser.',
   'site.docs.account.s6': 'Rebinding the sign-in email: both sides have to click',
-  'site.docs.account.s6p1': 'In Settings → Account press "Change sign-in email" and type the new one. heyta mails the **current** and the **new** address at the same time, and the change lands only after **both** links are clicked — order does not matter, and while either is outstanding nothing changes. Each link is valid for 24 hours; an account can hold one request in flight, so a resend waits for that one to expire or to be withdrawn.',
+  'site.docs.account.s6p1': 'In Settings → Account press "Change sign-in email" and type the new one. Settle mails the **current** and the **new** address at the same time, and the change lands only after **both** links are clicked — order does not matter, and while either is outstanding nothing changes. Each link is valid for 24 hours; an account can hold one request in flight, so a resend waits for that one to expire or to be withdrawn.',
   'site.docs.account.s6i1': 'The moment it lands, sign-ins on every device stop working and a reset-password or magic link already in flight is voided — you sign in again with the **new** address.',
   'site.docs.account.s6i2': 'Both addresses get a completion notice. The one to the old mailbox is your safety net: if that was not you, it is the only way you would find out.',
   'site.docs.account.s6i3': 'If the old mailbox no longer receives mail (typed wrong at sign-up, closed), there is no self-service route: two-sided confirmation is exactly what makes this safe, so that case goes to the operator of your server.',
@@ -5315,7 +5317,7 @@ export const en = {
 
   // The encryption passphrase
   'site.docs.passphrase.title': 'Encryption and recovery',
-  'site.docs.passphrase.seo.title': 'The encryption passphrase — heyta',
+  'site.docs.passphrase.seo.title': 'The encryption passphrase — Settle',
   'site.docs.passphrase.sum': 'Learn how encryption differs from your sign-in password and keep your recovery code safe.',
   'site.docs.passphrase.s1': 'What the passphrase is',
   'site.docs.passphrase.s1p1': 'The passphrase unlocks your data key on your device, and data is encrypted before upload. The passphrase, recovery code and unlocked key are **never sent to the server**; it stores only encrypted key packages and data.',
@@ -5331,10 +5333,10 @@ export const en = {
 
   // Conflicts
   'site.docs.conflict.title': 'Resolve sync conflicts',
-  'site.docs.conflict.seo.title': 'When two devices change the same thing — heyta',
+  'site.docs.conflict.seo.title': 'When two devices change the same thing — Settle',
   'site.docs.conflict.sum': 'Choose what to keep when two devices edit the same task.',
   'site.docs.conflict.s1': 'Why conflicts exist at all',
-  'site.docs.conflict.s1p1': 'heyta is not "every device sharing one live database". Each device writes its own log first and passes entries along afterwards. So when two devices each change the same task while offline, **both are legitimate** — there is no central machine on the spot to rule one of them invalid.',
+  'site.docs.conflict.s1p1': 'Settle is not "every device sharing one live database". Each device writes its own log first and passes entries along afterwards. So when two devices each change the same task while offline, **both are legitimate** — there is no central machine on the spot to rule one of them invalid.',
   'site.docs.conflict.s2': 'How it decides this is a conflict',
   'site.docs.conflict.s2p1': 'Every record carries the information about which changes it has already seen. Only when neither side is ahead of the other does it count as a real collision; if B wrote after having seen A, that is ordinary ordering and is never flagged. When they truly collide, the winner is settled deterministically by "last write plus device identifier", so both devices pick **the same** answer instead of each arbitrating half and drifting further apart.',
   'site.docs.conflict.s3': 'What you will see',
@@ -5342,7 +5344,7 @@ export const en = {
 
   // Self-hosting
   'site.docs.selfhost.title': 'Self-host your sync',
-  'site.docs.selfhost.seo.title': 'Running your own sync server — heyta',
+  'site.docs.selfhost.seo.title': 'Running your own sync server — Settle',
   'site.docs.selfhost.sum': 'Deploy your own service, connect your devices and maintain backups and upgrades.',
   'site.docs.selfhost.s1': 'Before you deploy',
   'site.docs.selfhost.s1p1': 'For a first deployment, get the source and create the configuration file on your server. Run the remaining commands in the server directory.`git clone https://github.com/Xaiver03/heyta.git\ncd heyta/server\ncp env.example .env`',
@@ -5372,7 +5374,7 @@ export const en = {
   'site.docs.selfhost.s6p3': '**In the same-origin form, check these three.** First open **`https://your-domain/health`** in the browser itself: if it does not load, the certificate or the DNS record is missing — and this is the one case where **every container can read `healthy` while the site is broken**, because the gateway does not exit when it cannot obtain a certificate, its own health check keeps passing, and it retries quietly for up to thirty days. Second, look in the server log for the `[web-app]` startup line that reports the shared UI being mounted (it names the prefix and where the artifacts came from); without it this instance serves the API only (no artifact directory in the image, which is a legitimate deployment, not an error). Third, check whether one mount knob was moved alone: changing `WEB_APP_PATH` (the URL prefix) without `WEB_APP_DIR` (the artifact path inside the image), or a prefix that does not match the base the UI was built with, shows up as a **blank page** while the API keeps working — and nothing checks that pair at runtime.',
   'site.docs.selfhost.s6i1': 'Which origins get through is the server setting `CORS_ORIGINS`, a comma-separated list; in production a wildcard there makes the service refuse to start.',
   'site.docs.selfhost.s7': 'Build, start and verify',
-  'site.docs.selfhost.s7p1': 'Build from the heyta source and record the commit. Upstream images use a different database schema and are incompatible.',
+  'site.docs.selfhost.s7p1': 'Build from the Settle source and record the commit. Upstream images use a different database schema and are incompatible.',
   'site.docs.selfhost.s7p2': 'For a first deployment, run `docker compose -f docker-compose.yml -f docker-compose.build.yml -f docker-compose.migrate-once.yml up -d --build` from the `server` directory. This builds the image, initializes the database and starts the services. Back up before upgrading and follow the migration steps below.',
   'site.docs.selfhost.s7p3': 'With `--build` the image is compiled right on the deploy host — a full build of the whole repository: expect a peak of 1.5 GB of extra RAM (the containers already reserve about 2.5 GB), and a build cache that grows by roughly 1.4 GB per build and is **never pruned for you**. On a small machine, build elsewhere and push the image, or pin a ready-made tag. `--build` also refuses to build from dirty sources — a build artifact must trace back to one exact source tree.',
   'site.docs.selfhost.s7p4': 'Check **`https://your-domain/health`**, then open **`https://your-domain/app/`**. The image includes the web app. If the health check passes but the page is blank, see the connection checks below.',
@@ -5395,7 +5397,7 @@ export const en = {
   'site.docs.selfhost.s10p1': 'The server can read synced tasks by default. With end-to-end encryption on, the device encrypts task content before upload and the server stores ciphertext.',
   'site.docs.selfhost.s10p2': 'The surrounding metadata is plaintext: action types, entity types and ids, timestamps, the ordering of devices’ versions, ciphertext sizes. A sync protocol cannot work without these — and one of the points of self-hosting is precisely that they end up in **your** hands, not a third party’s.',
   'site.docs.selfhost.s10p3': 'If you enable encryption, keep your passphrase and recovery code safe. A login password or server backup cannot replace them. Older encrypted records still require the original passphrase.',
-  'site.docs.selfhost.s11': 'The command-line host: using heyta without a browser',
+  'site.docs.selfhost.s11': 'The command-line host: using Settle without a browser',
   'site.docs.selfhost.s11p1': 'Besides the web and mobile, the repository ships a **command-line host**: it opens a real local database file and creates, lists and syncs tasks from a terminal. It speaks exactly the same sync protocol as every other end — pointed at the same server, it is just one more "device".',
   'site.docs.selfhost.s11i1': 'Configuration comes from flags or environment variables: `--db` the local database file (required), `--server` the sync server, `--token` the access token, `--password` the end-to-end encryption passphrase; uppercase environment variables (`HEYTA_DB` / `HEYTA_SERVER_URL` / `HEYTA_TOKEN` / `HEYTA_PASSWORD`) work too.',
   'site.docs.selfhost.s11i2': 'Common commands: `add` to create a task, `list` / `rename` / `complete` / `reopen` to manage them, `projects` / `tags` for lists and tags, `sync` for one sync round, `pending` for the pending-upload queue length.',
@@ -5406,7 +5408,7 @@ export const en = {
 
   // Export and import
   "site.docs.automation.title": "Automation and external data",
-  "site.docs.automation.seo.title": "JSON and AI capture — heyta",
+  "site.docs.automation.seo.title": "JSON and AI capture — Settle",
   "site.docs.automation.sum": "Explore existing local API, MCP and JSON imports, plus planned paid callbacks, AI capture and use cases.",
   "site.docs.automation.s1": "In-app AI: descriptions into tasks",
   "site.docs.automation.s1p1": "Describe a task, date and priority in the assistant. Execute mode saves authorized ordinary creations directly; higher-risk changes require confirmation. Read-only mode does not change tasks.",
@@ -5414,7 +5416,7 @@ export const en = {
   "site.docs.automation.s2": "JSON integrations: local API and MCP",
   "site.docs.automation.s2p1": "The repository’s Node host provides loopback HTTP JSON-RPC 2.0 and MCP stdio. Scripts can submit JSON matching tool contracts, such as create_task. This is not a public endpoint that understands arbitrary content.",
   "site.docs.automation.s2p2": "Run the host, enable the interface, configure an access token and grant tools. Authorized local writes run directly through the shared task write path. A browser settings toggle does not start a listener.",
-  "site.docs.automation.s2p3": "JSON backup import is separate: it accepts only the heyta backup format and requires an empty destination database. Arbitrary JSON, email and CSV are not backup files.",
+  "site.docs.automation.s2p3": "JSON backup import is separate: it accepts only the Settle backup format and requires an empty destination database. Arbitrary JSON, email and CSV are not backup files.",
   "site.docs.automation.s3": "Paid automatic capture",
   "site.docs.automation.s3p1": "Create a rule in Settings → AI & integrations → Automatic capture. External services submit JSON or text, and the rule decides who extracts it: by default your own device retrieves it and uses AI to extract tasks, times and lists; you can also turn on “extract on our server when content arrives”, where the content is read and extracted by AI the moment it reaches our server, and the original is not kept afterwards. The first version accepts JSON and text only, without attachments, OCR or arbitrary web fetching. Once that mode has extracted a payload, the content cannot be extracted again, because the original is no longer with us.",
   "site.docs.automation.s3p2": "Rules create tasks by default. Explicit schedules appear in the calendar, undated tasks go to the inbox, and ambiguous dates await confirmation. Offline devices leave requests waiting for processing. Receipt does not mean a task was created. Source event identifiers prevent duplicate tasks.",
@@ -5433,10 +5435,10 @@ export const en = {
   "site.docs.automation.s5p2": "The plan includes revocable credentials, key rotation, paused rules and visible failure states. External content is data and cannot expand assistant permissions. Retention, limits, deletion and privacy terms will be defined before launch.",
 
   'site.docs.transfer.title': 'Export and restore data',
-  'site.docs.transfer.seo.title': 'Taking your data with you — heyta',
+  'site.docs.transfer.seo.title': 'Taking your data with you — Settle',
   'site.docs.transfer.sum': 'Backup and restore, and the boundaries of JSON and local API intake; the plan for turning external data into tasks lives in the “Automation and external data” article.',
   "site.docs.transfer.diyTitle": "Automation and DIY: what works today",
-  "site.docs.transfer.diyCurrent": "Import currently accepts JSON backups in the heyta export format and requires an empty destination. Arbitrary JSON, CSV, or an email cannot be imported as a backup. Export your current data before restoring.",
+  "site.docs.transfer.diyCurrent": "Import currently accepts JSON backups in the Settle export format and requires an empty destination. Arbitrary JSON, CSV, or an email cannot be imported as a backup. Export your current data before restoring.",
   "site.docs.transfer.diyApi": "Developers can run the repository’s Node host for local HTTP API or MCP access and convert data to the tool contract. The host must be running and its tools explicitly authorized. Enabling a setting in a browser does not start a listener. Do not expose the local endpoint directly to the internet.",
   'site.docs.transfer.s1': 'Export',
   'site.docs.transfer.s1p1': 'Web: Settings → "Export data". Mobile: Mine → "Export data", through the system share sheet. There is also a command-line entry that can export and import — see the command-line section in "Running your own sync server".',
@@ -5456,7 +5458,7 @@ export const en = {
   'site.docs.transfer.s5p2': 'So the rule you meet is hard: the target has to be empty. Before writing anything, the import reads the local log to decide whether that counts as empty, and when it says no, your existing data stays exactly as it was.',
   'site.docs.transfer.s5w1': '"Empty" means **this device has no operation log yet**, not "the app is freshly installed". A device that has already synced does have history, and an import there is refused.',
   'site.docs.transfer.s6': 'What to check after a restore',
-  'site.docs.transfer.s6p1': 'The file carries its own counts, and the import validates before it writes: not a heyta export, an unrecognised format version, counts that disagree with themselves — any of those rejects the whole document. It never imports "as much as it can".',
+  'site.docs.transfer.s6p1': 'The file carries its own counts, and the import validates before it writes: not a Settle export, an unrecognised format version, counts that disagree with themselves — any of those rejects the whole document. It never imports "as much as it can".',
   'site.docs.transfer.s6p2': 'Then reconcile against the counts from the export and look through the interface: lists, tags, the trash. Deleted entries should still be visible in the trash — inside a backup they are content, not noise to tidy away.',
   'site.docs.transfer.s6i1': 'This JSON is not a sync channel: it stands for the one device that exported it. To bring the other devices in line, use sync.',
 
@@ -5497,7 +5499,7 @@ export const en = {
   'site.docs.account.fig.subscription': 'When signed out, use the sign-in button in subscription settings.',
   'site.docs.account.fig.subscription.alt': 'Subscription status with a refresh control in subscription settings',
   'site.docs.first-run.title': 'Getting started',
-  'site.docs.first-run.seo.title': 'Add tasks, set dates and adjust appearance · heyta',
+  'site.docs.first-run.seo.title': 'Add tasks, set dates and adjust appearance · Settle',
   'site.docs.first-run.sum': 'Add your first task and learn about local use and account sync.',
   'site.docs.first-run.s1': 'Work on one device',
   'site.docs.first-run.s1p1': 'You can add and complete tasks without an account. Changes are saved on this device first.',
@@ -5523,7 +5525,7 @@ export const en = {
 
   // Core concepts
   'site.docs.concepts.title': 'Tasks, lists and tags',
-  'site.docs.concepts.seo.title': 'Task, list, tag and habit — what each means — heyta',
+  'site.docs.concepts.seo.title': 'Task, list, tag and habit — what each means — Settle',
   'site.docs.concepts.sum': 'Organize your tasks and learn how habits differ from tasks.',
   'site.docs.concepts.s1': 'Set priority and complete a task',
   'site.docs.concepts.s1p1': 'Open a task and select the flag at the top right. Choose High, Medium, Low or None.',
@@ -5558,7 +5560,7 @@ export const en = {
 
   // Repeating tasks
   'site.docs.repeat.title': 'Set repeating tasks',
-  'site.docs.repeat.seo.title': 'Repeating tasks: how the next due date is computed — heyta',
+  'site.docs.repeat.seo.title': 'Repeating tasks: how the next due date is computed — Settle',
   'site.docs.repeat.sum': 'Set a repeat rule and understand how the next due date is calculated.',
   'site.docs.repeat.s1': 'Repeat a task daily or weekly',
   'site.docs.repeat.s1p1': 'Set the first due date, then select the repeat icon at the top of task details.',
@@ -5578,7 +5580,7 @@ export const en = {
 
   // Views
   'site.docs.views.title': 'Choose a task view',
-  'site.docs.views.seo.title': 'Quadrants, calendar, timeline and search — heyta',
+  'site.docs.views.seo.title': 'Quadrants, calendar, timeline and search — Settle',
   'site.docs.views.sum': 'Plan dates in the calendar, prioritize with quadrants and review with timeline and search.',
   'site.docs.views.s1': 'Quadrants answer "which one now"',
   'site.docs.views.s1p1': 'Two axes: **importance** (its own field on the task) and **urgency** (has a due time, falls within two days, or is already overdue). Completed and deleted tasks do not enter the grid.',
@@ -5605,7 +5607,7 @@ export const en = {
 
   // Reminders
   'site.docs.reminders.title': 'Reminders and notifications',
-  'site.docs.reminders.seo.title': 'Reminders and notifications: when they actually fire — heyta',
+  'site.docs.reminders.seo.title': 'Reminders and notifications: when they actually fire — Settle',
   'site.docs.reminders.sum': 'Enable reminders and check system permissions and platform limits.',
   'site.docs.reminders.s1': 'Get a reminder before a task is due',
   'site.docs.reminders.s1p1': 'Set a date and time for the task and select the bell at the top of its details.',
@@ -5629,7 +5631,7 @@ export const en = {
 
   // Trash
   'site.docs.trash.title': 'Trash and deletion',
-  'site.docs.trash.seo.title': 'Trash and permanent delete — why history survives — heyta',
+  'site.docs.trash.seo.title': 'Trash and permanent delete — why history survives — Settle',
   'site.docs.trash.sum': 'Restore deleted tasks and understand what permanent deletion means for history.',
   'site.docs.trash.s1': 'What the trash holds',
   'site.docs.trash.s1p1': 'Tasks, notes, lists and habits all land in the trash once deleted — restore and delete-forever both live on that one panel. Tags, reminders and focus sessions deliberately do **not**: a tag is trivial to recreate, deleting a reminder means ’cancel it’, which is not the same decision as ’I don’t want this thing anymore’, and a focus session is the source of truth for your statistics — letting it be deleted would mean letting your history be rewritten.',
@@ -5656,7 +5658,7 @@ export const en = {
 
   // Privacy
   'site.docs.privacy.title': 'Privacy and data flow',
-  'site.docs.privacy.seo.title': 'Every route by which data leaves this device — heyta',
+  'site.docs.privacy.seo.title': 'Every route by which data leaves this device — Settle',
   'site.docs.privacy.sum': 'Learn which data is used by sync, AI and external services.',
   'site.docs.privacy.s1': 'First, what "local-first" actually guarantees',
   'site.docs.privacy.s1p1': 'Writes land locally first. That is an **order**, not a guarantee that data never leaves. What decides where it goes is whether you opened the routes below.',
@@ -5677,11 +5679,11 @@ export const en = {
   'site.docs.privacy.s5p1': 'The product sends five kinds of mail, and every one of them is triggered by an action you just took: address verification, sign-in link, password reset, a notice that the password changed, and passkey recovery. No marketing mail, no "we recommend some articles for you".',
   'site.docs.privacy.s5p2': 'Mail is sent by the server you configure (ours when hosted). On a self-hosted stack it is something you **should** configure — but not configuring it does not lock anyone out: the account is still created, and the app says the mail was not sent instead of pretending it was.',
   'site.docs.privacy.s6': 'Open source is not permission to stop checking',
-  'site.docs.privacy.s6p1': 'heyta is MIT licensed with its code public. Each of the four routes above has **its own switch, off by default**: syncing only opens once you configure a server yourself, outbound AI has a master switch plus per-feature grants, and the local interface is switched off entirely by default. This page’s job is to tell you **who flips which switch**, not to vouch for them.',
+  'site.docs.privacy.s6p1': 'Settle is MIT licensed with its code public. Each of the four routes above has **its own switch, off by default**: syncing only opens once you configure a server yourself, outbound AI has a master switch plus per-feature grants, and the local interface is switched off entirely by default. This page’s job is to tell you **who flips which switch**, not to vouch for them.',
 
   // Loss
   'site.docs.loss.title': 'Recover access and data',
-  'site.docs.loss.seo.title': 'Losing a device, a passkey, or the passphrase — heyta',
+  'site.docs.loss.seo.title': 'Losing a device, a passkey, or the passphrase — Settle',
   'site.docs.loss.sum': 'Find recovery options for a lost device, sign-in credential or encryption passphrase.',
   'site.docs.loss.s1': 'One: a device',
   'site.docs.loss.s1p1': 'Sign in on a new device, then unlock with your encryption passphrase or saved recovery code to **replay** synced data from the server. Signing in alone does not provide decryption, and data never uploaded is not on the server.',
@@ -5701,8 +5703,8 @@ export const en = {
   'site.docs.loss.s4p3': 'You hold the recovery code yourself. It provides another on-device unlock path without giving the server decryption capability. If neither secret is available, recovery still depends on a readable local copy or a previous export.',
 
   // ── Changelog ──
-  'site.changelog.seo.title': 'What’s new — heyta',
-  'site.changelog.seo.description': 'What changed in heyta, dated, with the evidence and with the things we explicitly decided not to do.',
+  'site.changelog.seo.title': 'What’s new — Settle',
+  'site.changelog.seo.description': 'What changed in Settle, dated, with the evidence and with the things we explicitly decided not to do.',
   'site.changelog.title': 'What’s new',
   'site.changelog.lede': 'Newest first, and only things that **actually happened**. Items we decided against are in here too — a roadmap that only grows is not worth trusting.',
   'site.changelog.20261005.title': 'Notes and reminders work on both hosts',
@@ -5730,8 +5732,8 @@ export const en = {
   //   so the whole block was removed on 2026-10-03: the explanation moved into
   //   the docs centre ("Accounts, tokens, and how you sign in", s5) and the page
   //   keeps only the things you can actually click.
-  'site.signin.seo.title': 'Sign in — heyta',
-  'site.signin.seo.description': 'Sign in to heyta with email plus password, a passkey, or an emailed link — all of them inside the app.',
+  'site.signin.seo.title': 'Sign in — Settle',
+  'site.signin.seo.description': 'Sign in to Settle with email plus password, a passkey, or an emailed link — all of them inside the app.',
   'site.signin.title': 'Sign in',
   'site.signin.lede': 'Signing in happens inside the app: email plus password, a passkey and an emailed link are all supported.',
   'site.signin.cta': 'Sign in from the app',
@@ -5772,7 +5774,7 @@ export const en = {
   'web.sync.help.link': 'View help',
   'site.signin.recover.link': 'Recover your passkey in the app',
 
-  'site.og.imageAlt': 'heyta share card: local-first task management where your data lands on your own device first; optional end-to-end encrypted sync, self-hostable, no feature gating.',
+  'site.og.imageAlt': 'Settle share card: local-first task management where your data lands on your own device first; optional end-to-end encrypted sync, self-hostable, no feature gating.',
   // 🔴 R16：the card is **generated per language** (og-card.png / og-card-en.png),
   //    so these are the words actually printed on it — not a description for alt.
   'site.og.card.title1': 'Local-first task management',
@@ -6006,8 +6008,8 @@ export const en = {
   'reminder.settings.notAsked': 'Not asked yet',
   'reminder.settings.exempted': 'Exempted',
   'reminder.settings.optimized': 'Limited by battery saver',
-  'reminder.settings.note': 'These three switches live in your system, not in heyta; tapping a row asks the system to open it. Declining any of them never blocks creating, editing or viewing tasks — reminders stay in the app, they just may not ring, or may arrive late.',
-  'reminder.settings.batteryLanding': 'This device has no “ignore battery optimisation” page, so we opened heyta’s app-info page instead.',
+  'reminder.settings.note': 'These three switches live in your system, not in Settle; tapping a row asks the system to open it. Declining any of them never blocks creating, editing or viewing tasks — reminders stay in the app, they just may not ring, or may arrive late.',
+  'reminder.settings.batteryLanding': 'This device has no “ignore battery optimisation” page, so we opened Settle’s app-info page instead.',
   'reminder.settings.batteryFailed': 'Could not open the system settings page.',
   'reminder.settings.exactAlarmFailed': 'Could not open the system “Alarms & reminders” page (some devices do not have it).',
   'reminder.settings.notificationFailed': 'Could not open the system notification settings.',
@@ -6048,7 +6050,7 @@ export const en = {
   // ── Admin console (ADR-0038) ─────────────────────────────────────────
   'web.admin.title': 'Admin',
   'web.admin.lead': 'Read-mostly: users, subscriptions, orders, coupons, invites. Five places write: unlock/quota/force-logout in the user detail, holiday rows, refund decisions, announcements, and subscription grants. Only refunds move money; grants move entitlements and never land in the revenue board.',
-  'web.admin.console.title': 'heyta admin console',
+  'web.admin.console.title': 'Settle admin console',
   'web.admin.console.back': 'Back to the app',
   'web.admin.console.navLabel': 'Console sections',
   'web.admin.console.expand': 'Expand menu',
@@ -6132,7 +6134,7 @@ export const en = {
   'web.admin.analytics.dau': 'DAU',
   'web.admin.analytics.wau': 'WAU',
   'web.admin.analytics.mau': 'MAU',
-  'web.admin.console.brand': 'heyta',
+  'web.admin.console.brand': 'Settle',
   'web.admin.analytics.newUsers': 'New users',
   'web.admin.analytics.retention': 'Retention cohorts',
   'web.admin.analytics.col.cohort': 'Cohort',
@@ -6483,33 +6485,34 @@ export const en = {
 
   // ── Server-side copy (emails / credential pages) ──
   'server.email.common.autoNote': 'This email was sent automatically. Please do not reply.',
+  'server.email.common.brand': 'Settle',
   'server.email.common.fallbackIntro': 'If the button does not work, copy this link into your browser:',
   'server.email.common.tagline': 'Local-first tasks and habits',
-  'server.email.verify.subject': 'Verify your heyta account',
-  'server.email.verify.title': 'Welcome to heyta',
+  'server.email.verify.subject': 'Verify your Settle account',
+  'server.email.verify.title': 'Welcome to Settle',
   'server.email.verify.body': 'Click the button below to verify your email and finish creating your account.',
   'server.email.verify.button': 'Verify email',
   'server.email.verify.expiry': 'This link is valid for 24 hours.',
-  'server.email.registerCode.subject': 'Your heyta registration code',
-  'server.email.registerCode.title': 'Finish creating your heyta account',
+  'server.email.registerCode.subject': 'Your Settle registration code',
+  'server.email.registerCode.title': 'Finish creating your Settle account',
   'server.email.registerCode.body': 'Enter the code below to verify your email and activate your account.',
   'server.email.registerCode.codeLabel': 'Registration code',
   'server.email.registerCode.expiry': 'This code is valid for 10 minutes and can be tried up to 5 times.',
   'server.email.registerCode.ignore': 'If you did not start this registration, just ignore this email.',
-  'server.email.loginCode.subject': 'Your heyta login code',
-  'server.email.loginCode.title': 'Sign in to heyta',
+  'server.email.loginCode.subject': 'Your Settle login code',
+  'server.email.loginCode.title': 'Sign in to Settle',
   'server.email.loginCode.body': 'Enter the code below to finish signing in. If you did not request this, never share the code with anyone.',
   'server.email.loginCode.codeLabel': 'Login code',
   'server.email.loginCode.expiry': 'The code is valid for 10 minutes, with at most 5 attempts.',
   'server.email.loginCode.ignore': 'If you did not request this, just ignore this email — your account is unchanged.',
-  'server.email.recover.subject': 'Recover your heyta passkey',
+  'server.email.recover.subject': 'Recover your Settle passkey',
   'server.email.recover.title': 'Passkey recovery',
   'server.email.recover.body': 'You asked to recover your passkey. Click the button below to register a new passkey for your account — it replaces the previous one.',
   'server.email.recover.button': 'Register a new passkey',
   'server.email.recover.ignore': 'If you did not request this, just ignore this email — nothing about your account will change.',
   'server.email.recover.expiry': 'This link is valid for 1 hour.',
-  'server.email.login.subject': 'Your heyta login link',
-  'server.email.login.title': 'Sign in to heyta',
+  'server.email.login.subject': 'Your Settle login link',
+  'server.email.login.title': 'Sign in to Settle',
   'server.email.login.body': 'Click the button below to finish signing in.',
   'server.email.login.button': 'Sign in',
   'server.email.login.ignore': 'If you did not request this, just ignore this email.',
@@ -6517,40 +6520,40 @@ export const en = {
   // 「密码 / 口令」这条区分同样适用于英文：登录用的是 password，
   // 端到端加密那把钥匙在本项目里一直是 passphrase。两者写混一次，
   // 收件人就会以为这封邮件也能找回加密钥匙 —— 那个承诺不成立。
-  'server.email.reset.subject': 'Reset your heyta sign-in password',
+  'server.email.reset.subject': 'Reset your Settle sign-in password',
   'server.email.reset.title': 'Reset your password',
   'server.email.reset.body': 'You asked to reset your sign-in password. Click the button below to choose a new one — once that succeeds, every other device will be signed out.',
   'server.email.reset.button': 'Choose a new password',
   'server.email.reset.ignore': 'If this wasn’t you, just ignore this email — your password will not change.',
   'server.email.reset.expiry': 'This link is valid for 15 minutes and can be used once.',
-  'server.email.passwordChanged.subject': 'Your heyta sign-in password was changed',
+  'server.email.passwordChanged.subject': 'Your Settle sign-in password was changed',
   'server.email.passwordChanged.title': 'Password changed',
-  'server.email.passwordChanged.body': 'A new sign-in password was just set for your heyta account, and every other device has been signed out.',
-  'server.email.passwordChanged.button': 'Open heyta',
+  'server.email.passwordChanged.body': 'A new sign-in password was just set for your Settle account, and every other device has been signed out.',
+  'server.email.passwordChanged.button': 'Open Settle',
   'server.email.passwordChanged.notYou': 'If this wasn’t you, take your account back right away with “Forgot password?”, and check whether someone else can read your email inbox.',
   // ── Rebinding the sign-in email (ADR-0063): two halves of one confirmation + a completion notice ──
-  'server.email.changeConfirm.subject': 'Confirm this address as your heyta sign-in email',
+  'server.email.changeConfirm.subject': 'Confirm this address as your Settle sign-in email',
   'server.email.changeConfirm.title': 'Confirm the new sign-in email',
-  'server.email.changeConfirm.body': 'Someone is setting this address as the sign-in email for a heyta account. This step is only done once you open the link below yourself.',
+  'server.email.changeConfirm.body': 'Someone is setting this address as the sign-in email for a Settle account. This step is only done once you open the link below yourself.',
   'server.email.changeConfirm.button': 'Confirm this address',
   'server.email.changeConfirm.expiry': 'This link expires after 24 hours. If you didn’t start this, you can ignore this message.',
-  'server.email.changeAuthorize.subject': 'Someone asked to change the sign-in email on your heyta account',
+  'server.email.changeAuthorize.subject': 'Someone asked to change the sign-in email on your Settle account',
   'server.email.changeAuthorize.title': 'Change it to this address?',
-  'server.email.changeAuthorize.body': 'Your heyta account asked to change its sign-in email to {email}. That email is the only way back into this account, so this message has to be opened too.',
+  'server.email.changeAuthorize.body': 'Your Settle account asked to change its sign-in email to {email}. That email is the only way back into this account, so this message has to be opened too.',
   'server.email.changeAuthorize.button': 'Approve this change',
   'server.email.changeAuthorize.warning': 'If you didn’t start this, don’t open the link above — change your sign-in password right away.',
-  'server.email.changed.subject': 'Your heyta sign-in email was changed',
+  'server.email.changed.subject': 'Your Settle sign-in email was changed',
   'server.email.changed.title': 'Sign-in email changed',
-  'server.email.changed.body': 'Your heyta account now signs in with this address. Every other device has been signed out and needs the new address to sign in again.',
-  'server.email.changed.button': 'Open heyta',
+  'server.email.changed.body': 'Your Settle account now signs in with this address. Every other device has been signed out and needs the new address to sign in again.',
+  'server.email.changed.button': 'Open Settle',
   'server.email.changed.notYou': 'If this wasn’t you, someone can read both of these mailboxes — take your account back with “Forgot password?” right away.',
   // ── A new way to sign in was added (closes email-password-auth.md gap 13) ──
-  'server.email.authenticatorAdded.title': 'A new sign-in method was added to your heyta account',
-  'server.email.authenticatorAdded.password.subject': 'A sign-in password was set on your heyta account',
-  'server.email.authenticatorAdded.password.body': 'A sign-in password was just set on your heyta account. Before this it could only be opened with a passkey or an email link.',
-  'server.email.authenticatorAdded.passkey.subject': 'A new passkey was added to your heyta account',
-  'server.email.authenticatorAdded.passkey.body': 'A passkey was just added to your heyta account. Another way in means another way for someone else in too.',
-  'server.email.authenticatorAdded.button': 'Open heyta',
+  'server.email.authenticatorAdded.title': 'A new sign-in method was added to your Settle account',
+  'server.email.authenticatorAdded.password.subject': 'A sign-in password was set on your Settle account',
+  'server.email.authenticatorAdded.password.body': 'A sign-in password was just set on your Settle account. Before this it could only be opened with a passkey or an email link.',
+  'server.email.authenticatorAdded.passkey.subject': 'A new passkey was added to your Settle account',
+  'server.email.authenticatorAdded.passkey.body': 'A passkey was just added to your Settle account. Another way in means another way for someone else in too.',
+  'server.email.authenticatorAdded.button': 'Open Settle',
   'server.email.authenticatorAdded.notYou': 'If you didn’t add this, remove it under “Passkeys” in Settings and change your sign-in password.',
   // 🔴 The fourth credential page: **set a new password**. It sets the password and
   //    issues **no session** — getting here only proves they hold the inbox,
@@ -6626,46 +6629,46 @@ export const en = {
   // <<<generated:packages/legal/scripts/gen-site-copy.mjs>>>
   // Generated by packages/legal/scripts/gen-site-copy.mjs - do not edit by hand.
   // Source of truth: the titles and summaries in src/documents/*.ts.
-  "site.legal.terms.title": "heyta Terms of Service",
+  "site.legal.terms.title": "Settle Terms of Service",
   "site.legal.terms.lede": "These terms define the scope of the hosted sync service, the rights granted by the MIT licence, the operational metadata processed by the server, the effects of subscription expiry and the allocation of responsibility; specific prices and service durations are stated elsewhere.",
-  "site.legal.terms.seo.title": "heyta Terms of Service — heyta",
+  "site.legal.terms.seo.title": "Settle Terms of Service — Settle",
   "site.legal.terms.seo.description": "These terms define the scope of the hosted sync service, the rights granted by the MIT licence, the operational metadata processed by the server, the effects of subscription expiry and the allocation of responsibility; specific prices and service durations are stated elsewhere.",
   "site.legal.privacy.title": "Privacy Policy",
-  "site.legal.privacy.lede": "What the hosted heyta service (accounts, sync, subscriptions) actually handles: which personal information, where it lives, who can read it, how long it stays, and how you exercise your rights. End-to-end encryption covers the sync channel only — not your device’s disk, and not the 11 plaintext metadata fields.",
-  "site.legal.privacy.seo.title": "Privacy Policy — heyta",
-  "site.legal.privacy.seo.description": "What the hosted heyta service (accounts, sync, subscriptions) actually handles: which personal information, where it lives, who can read it, how long it stays, and how you exercise your rights. End-to-end encryption covers the sync channel only — not your device’s disk, and not the 11 plaintext metadata fields.",
+  "site.legal.privacy.lede": "What the hosted Settle service (accounts, sync, subscriptions) actually handles: which personal information, where it lives, who can read it, how long it stays, and how you exercise your rights. End-to-end encryption covers the sync channel only — not your device’s disk, and not the 11 plaintext metadata fields.",
+  "site.legal.privacy.seo.title": "Privacy Policy — Settle",
+  "site.legal.privacy.seo.description": "What the hosted Settle service (accounts, sync, subscriptions) actually handles: which personal information, where it lives, who can read it, how long it stays, and how you exercise your rights. End-to-end encryption covers the sync channel only — not your device’s disk, and not the 11 plaintext metadata fields.",
   "site.legal.personal-info-list.title": "Personal Information Collection Inventory",
-  "site.legal.personal-info-list.lede": "Every item heyta collects about you, its purpose and how it is gathered, where it lives (device-only cleartext, server ciphertext, server cleartext) and for how long — split into five tables by data class, including all eleven sync metadata items we keep in cleartext.",
-  "site.legal.personal-info-list.seo.title": "Personal Information Collection Inventory — heyta",
-  "site.legal.personal-info-list.seo.description": "Every item heyta collects about you, its purpose and how it is gathered, where it lives (device-only cleartext, server ciphertext, server cleartext) and for how long — split into five tables by data class, including all eleven sync metadata items we keep in cleartext.",
+  "site.legal.personal-info-list.lede": "Every item Settle collects about you, its purpose and how it is gathered, where it lives (device-only cleartext, server ciphertext, server cleartext) and for how long — split into five tables by data class, including all eleven sync metadata items we keep in cleartext.",
+  "site.legal.personal-info-list.seo.title": "Personal Information Collection Inventory — Settle",
+  "site.legal.personal-info-list.seo.description": "Every item Settle collects about you, its purpose and how it is gathered, where it lives (device-only cleartext, server ciphertext, server cleartext) and for how long — split into five tables by data class, including all eleven sync metadata items we keep in cleartext.",
   "site.legal.permissions.title": "App Permissions Inventory",
-  "site.legal.permissions.lede": "Every permission heyta actually declares on each platform, the feature behind it, and what still works if you decline — transcribed from the manifest files, nothing pre-declared.",
-  "site.legal.permissions.seo.title": "App Permissions Inventory — heyta",
-  "site.legal.permissions.seo.description": "Every permission heyta actually declares on each platform, the feature behind it, and what still works if you decline — transcribed from the manifest files, nothing pre-declared.",
+  "site.legal.permissions.lede": "Every permission Settle actually declares on each platform, the feature behind it, and what still works if you decline — transcribed from the manifest files, nothing pre-declared.",
+  "site.legal.permissions.seo.title": "App Permissions Inventory — Settle",
+  "site.legal.permissions.seo.description": "Every permission Settle actually declares on each platform, the feature behind it, and what still works if you decline — transcribed from the manifest files, nothing pre-declared.",
   "site.legal.third-parties.title": "Third Parties and Data Sharing Inventory",
   "site.legal.third-parties.lede": "Every destination your data can reach: the four classes of request sent from our servers and the infrastructure that hosts them, the four flows sent straight from your device, and an item-by-item list of what is not integrated — organised by destination, not by vendor name.",
-  "site.legal.third-parties.seo.title": "Third Parties and Data Sharing Inventory — heyta",
+  "site.legal.third-parties.seo.title": "Third Parties and Data Sharing Inventory — Settle",
   "site.legal.third-parties.seo.description": "Every destination your data can reach: the four classes of request sent from our servers and the infrastructure that hosts them, the four flows sent straight from your device, and an item-by-item list of what is not integrated — organised by destination, not by vendor name.",
   "site.legal.ai-and-transfer.title": "AI Features and Where Your Data Goes",
-  "site.legal.ai-and-transfer.lede": "AI features ship switched off; what each feature sends out field by field, as your original text rather than a redacted summary; by default the destination is the address you type, and heyta servers are not a relay. The cloud AI operated by us can now be subscribed to, but it only works on an instance where the operator configured an upstream, only after you choose hosted in Settings, and only per feature with your own consent, and it does not include the conversational assistant.",
-  "site.legal.ai-and-transfer.seo.title": "AI Features and Where Your Data Goes — heyta",
-  "site.legal.ai-and-transfer.seo.description": "AI features ship switched off; what each feature sends out field by field, as your original text rather than a redacted summary; by default the destination is the address you type, and heyta servers are not a relay. The cloud AI operated by us can now be subscribed to, but it only works on an instance where the operator configured an upstream, only after you choose hosted in Settings, and only per feature with your own consent, and it does not include the conversational assistant.",
+  "site.legal.ai-and-transfer.lede": "AI features ship switched off; what each feature sends out field by field, as your original text rather than a redacted summary; by default the destination is the address you type, and Settle servers are not a relay. The cloud AI operated by us can now be subscribed to, but it only works on an instance where the operator configured an upstream, only after you choose hosted in Settings, and only per feature with your own consent, and it does not include the conversational assistant.",
+  "site.legal.ai-and-transfer.seo.title": "AI Features and Where Your Data Goes — Settle",
+  "site.legal.ai-and-transfer.seo.description": "AI features ship switched off; what each feature sends out field by field, as your original text rather than a redacted summary; by default the destination is the address you type, and Settle servers are not a relay. The cloud AI operated by us can now be subscribed to, but it only works on an instance where the operator configured an upstream, only after you choose hosted in Settings, and only per feature with your own consent, and it does not include the conversational assistant.",
   "site.legal.algorithm-disclosure.title": "Algorithm Mechanism Disclosure",
-  "site.legal.algorithm-disclosure.lede": "What algorithm powers heyta’s AI assistance, what it can and cannot do, and which controls are yours.",
-  "site.legal.algorithm-disclosure.seo.title": "Algorithm Mechanism Disclosure — heyta",
-  "site.legal.algorithm-disclosure.seo.description": "What algorithm powers heyta’s AI assistance, what it can and cannot do, and which controls are yours.",
+  "site.legal.algorithm-disclosure.lede": "What algorithm powers Settle’s AI assistance, what it can and cannot do, and which controls are yours.",
+  "site.legal.algorithm-disclosure.seo.title": "Algorithm Mechanism Disclosure — Settle",
+  "site.legal.algorithm-disclosure.seo.description": "What algorithm powers Settle’s AI assistance, what it can and cannot do, and which controls are yours.",
   "site.legal.minors.title": "Protection of Minors",
   "site.legal.minors.lede": "How an adult-oriented productivity app handles minors: we do not verify age and rely on declarations; the dedicated processing rules for children under fourteen, article-by-article applicability under the Minors Protection Regulations, and the channels open to guardians.",
-  "site.legal.minors.seo.title": "Protection of Minors — heyta",
+  "site.legal.minors.seo.title": "Protection of Minors — Settle",
   "site.legal.minors.seo.description": "How an adult-oriented productivity app handles minors: we do not verify age and rely on declarations; the dedicated processing rules for children under fourteen, article-by-article applicability under the Minors Protection Regulations, and the channels open to guardians.",
   "site.legal.subscription-refund.title": "Subscription, Billing and Refund Rules",
   "site.legal.subscription-refund.lede": "How two paid services with **their own separate terms** — hosted sync and cloud AI, where the tier that grants cloud AI today also includes hosted sync — are priced, how they end, how they are refunded and invoiced, including one deliberate absence: we never charge you without your confirmation.",
-  "site.legal.subscription-refund.seo.title": "Subscription, Billing and Refund Rules — heyta",
+  "site.legal.subscription-refund.seo.title": "Subscription, Billing and Refund Rules — Settle",
   "site.legal.subscription-refund.seo.description": "How two paid services with their own separate terms — hosted sync and cloud AI, where the tier that grants cloud AI today also includes hosted sync — are priced, how they end, how they are refunded and invoiced, including one deliberate absence: we never charge you without your confirmation.",
   "site.legal.data-rights.title": "Exercising Your Rights: Requests and Responses",
-  "site.legal.data-rights.lede": "Access, copy, correction, deletion, account closure and withdrawal of consent — what is self-service in heyta, what is email-only, the 15-working-day response window, and what \"deletion\" actually means in this architecture.",
-  "site.legal.data-rights.seo.title": "Exercising Your Rights: Requests and Responses — heyta",
-  "site.legal.data-rights.seo.description": "Access, copy, correction, deletion, account closure and withdrawal of consent — what is self-service in heyta, what is email-only, the 15-working-day response window, and what \"deletion\" actually means in this architecture.",
+  "site.legal.data-rights.lede": "Access, copy, correction, deletion, account closure and withdrawal of consent — what is self-service in Settle, what is email-only, the 15-working-day response window, and what \"deletion\" actually means in this architecture.",
+  "site.legal.data-rights.seo.title": "Exercising Your Rights: Requests and Responses — Settle",
+  "site.legal.data-rights.seo.description": "Access, copy, correction, deletion, account closure and withdrawal of consent — what is self-service in Settle, what is email-only, the 15-working-day response window, and what \"deletion\" actually means in this architecture.",
   // <<<end:generated:packages/legal/scripts/gen-site-copy.mjs>>>
   // ── Countdowns & anniversaries (batch two, W5) ──
   'web.countdown.title': 'Countdowns',
@@ -6790,13 +6793,13 @@ export const en = {
   'web.admin.refund.code.notCheckoutOrder': 'This order did not come from the checkout path, so there is no countable segment to retract.',
   'web.admin.refund.code.notDecidable': 'This row was already decided or has finished; a decision can only be made once.',
   'web.admin.refund.code.providerNotRegistered': 'The approval is recorded, but this instance does not have the channel that originally took the payment, so no money was sent. Reconnect that channel or handle it manually.',
-  'mobile.countdown.export.noModule': 'This build of heyta ships without the export component — it is not a data problem; reinstalling this version fixes it.',
+  'mobile.countdown.export.noModule': 'This build of Settle ships without the export component — it is not a data problem; reinstalling this version fixes it.',
   'mobile.countdown.export.rasterize': 'The system could not draw the card into an image. Nothing was lost and nothing left this device.',
   'mobile.countdown.export.write': 'The image was rendered, but it could not be written to storage on this device.',
   'mobile.countdown.export.share': 'The share sheet rejected this image.',
 
   // ── AI Agent (one mobile screen; capabilities stay behind the chat surface) ──
-  'mobile.ai.entry': 'Xiaohei',
+  'mobile.ai.entry': 'Xiaoding',
   'mobile.ai.entry.hint': 'Ask one assistant to capture, plan, break down, or review your tasks',
   'mobile.ai.toolbox.entry': 'AI tools',
   'mobile.ai.toolbox.entry.hint': 'Four structured panels: capture · breakdown · prioritize · duration',
@@ -6825,11 +6828,11 @@ export const en = {
   'mobile.ai.toolbox.openSettings': 'Open AI settings',
   'mobile.ai.toolbox.due': 'Due',
   'mobile.ai.toolbox.priority': 'Priority',
-  'mobile.ai.title': 'Xiaohei',
+  'mobile.ai.title': 'Xiaoding',
   'mobile.ai.back': 'Back',
   'mobile.ai.section.mode': 'Quick start',
   'mobile.ai.hostFailed.title': 'Could not read the data on this device',
-  'mobile.ai.hostFailed.hint': 'Nothing was sent anywhere. Go back and open this again; if it still fails, restart heyta.',
+  'mobile.ai.hostFailed.hint': 'Nothing was sent anywhere. Go back and open this again; if it still fails, restart Settle.',
   'mobile.ai.notConfigured.title': 'Start with your local tasks',
   'mobile.ai.notConfigured': 'Ask about local tasks now. Set up AI to organize ideas and plan ahead.',
   'mobile.ai.notConfiguredShort': 'AI not configured',
@@ -6904,11 +6907,11 @@ export const en = {
   'web.ai.inbound.status.noKeyOnThisDevice': 'This device has no recipient key yet, so it will not process anything. Create the key once on an unlocked device (for example, the web app).',
   // Same two-lane wording as the zh entry: a rule may opt into extraction on our server
   // (ADR-0077), so "only while the device is open" is no longer the whole truth.
-  'web.ai.inbound.boundary.foregroundOnly': 'Each rule decides who processes it: a rule without “extract on our server when content arrives” is processed only while heyta is open on this device — nothing is claimed after the app goes to the background or the page closes.',
+  'web.ai.inbound.boundary.foregroundOnly': 'Each rule decides who processes it: a rule without “extract on our server when content arrives” is processed only while Settle is open on this device — nothing is claimed after the app goes to the background or the page closes.',
   'web.ai.inbound.hosted.label': 'Extract on our server when content arrives',
-  'web.ai.inbound.hosted.notice': 'When this is on, content is read by the AI we run the moment it arrives, and the title, dates and other fields are extracted. After that we keep only the encrypted task result and discard the original. When it is off, only the device you keep heyta open on reads it.',
+  'web.ai.inbound.hosted.notice': 'When this is on, content is read by the AI we run the moment it arrives, and the title, dates and other fields are extracted. After that we keep only the encrypted task result and discard the original. When it is off, only the device you keep Settle open on reads it.',
   'web.ai.inbound.hosted.stateHosted': 'Extraction: our server (as content arrives)',
-  'web.ai.inbound.hosted.stateDevice': 'Extraction: this device (heyta must be open)',
+  'web.ai.inbound.hosted.stateDevice': 'Extraction: this device (Settle must be open)',
   'web.ai.inbound.signIn': 'Sign in to the sync service before managing automatic capture rules.',
   'web.ai.inbound.formHint': 'Rules can only create new tasks. The field allowlist, target list, timezone and item limit are frozen with each rule version.',
   'web.ai.inbound.keyId': 'Webhook key id',

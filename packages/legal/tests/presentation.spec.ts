@@ -85,7 +85,7 @@ describe('法律文本展示与同意事实分离', () => {
     const table = presented.sections['zh-CN'][0]?.blocks?.find((b) => b.kind === 'table');
     expect(table?.kind).toBe('table');
     if (table?.kind !== 'table') throw new Error('missing scope table');
-    expect(table.rows[0]).toEqual(['heyta 应用本体（全部功能）', '不受，MIT 许可', '免费']);
+    expect(table.rows[0]).toEqual(['落定应用本体（全部功能）', '不受，MIT 许可', '免费']);
     const codes = (value: unknown): string[] => JSON.stringify(value).match(/`[^`]+`/g) ?? [];
     expect(codes(presented)).toEqual(codes(document));
   });

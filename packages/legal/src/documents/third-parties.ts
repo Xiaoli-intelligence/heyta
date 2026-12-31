@@ -50,7 +50,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这份清单只回答一件事：**你的哪些数据离开了 heyta，去了哪里，是以什么身份离开的。** 先说一句不客气的话：我们不会写「我们不与任何第三方共享数据」，因为这句话是假的。下面第二节的表里有四类由我们的服务器主动发出的请求，第一节还有承载这些服务器的云基础设施。一份真实的清单比一份好听的清单安全。',
+        text: '这份清单只回答一件事：**你的哪些数据离开了落定，去了哪里，是以什么身份离开的。** 先说一句不客气的话：我们不会写「我们不与任何第三方共享数据」，因为这句话是假的。下面第二节的表里有四类由我们的服务器主动发出的请求，第一节还有承载这些服务器的云基础设施。一份真实的清单比一份好听的清单安全。',
       },
       {
         kind: 'p',
@@ -58,7 +58,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['流转方式', '判定标准', '在 heyta 里对应什么'],
+        head: ['流转方式', '判定标准', '在落定里对应什么'],
         rows: [
           [
             '委托处理',
@@ -104,7 +104,7 @@ const zh = [
   },
   {
     id: 's2',
-    title: '由 heyta 服务器发出的对外请求',
+    title: '由落定服务器发出的对外请求',
     blocks: [
       {
         kind: 'p',
@@ -193,7 +193,7 @@ const zh = [
           [
             '你填写的 AI 端点',
             '🔴 按功能逐项送出的**明文原文**：任务标题、任务备注正文、你刚敲进去的那句话',
-            'heyta 刻意**不内置任何云端预设**，两个内置预设都是本机地址',
+            '落定刻意**不内置任何云端预设**，两个内置预设都是本机地址',
             '三道闸默认全关：AI 总开关、「允许远程」、逐功能出境授权',
           ],
           [
@@ -212,7 +212,7 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '「出境」这件事在这里有两种完全不同的情形，不要混着读。经由我们服务器的情形不由你决定：服务器在**中国内地**，你不使用同步就没有这一项。而**你自配的端点构成的出境是你自己的决定** —— 如果你把一个境外推理服务的地址填进来，那一次数据传输的处理者是你。我们不替你评估目的地是否合规，也不会把它写成 heyta 的一项安全承诺。',
+        text: '「出境」这件事在这里有两种完全不同的情形，不要混着读。经由我们服务器的情形不由你决定：服务器在**中国内地**，你不使用同步就没有这一项。而**你自配的端点构成的出境是你自己的决定** —— 如果你把一个境外推理服务的地址填进来，那一次数据传输的处理者是你。我们不替你评估目的地是否合规，也不会把它写成落定的一项安全承诺。',
       },
       {
         kind: 'p',
@@ -241,9 +241,9 @@ const zh = [
         kind: 'table',
         head: ['类别', '是否接入', '依据（截至 2026-10-01）'],
         rows: [
-          ['第三方数据统计 / 埋点 SDK', '否', '未接入任何第三方统计或埋点 SDK（`posthog`、`mixpanel`、`amplitude`、`logEvent`、`track(` 等第三方组件在依赖与锁文件中命中 0）。应用内仅含**一方自建运维遥测与交互异常上报**（`telemetry_events` / `client_anomaly_events`），**仅发往你配置的 heyta 服务端**，仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台），不含任务/便签/AI 明文且不存储 IP'],
+          ['第三方数据统计 / 埋点 SDK', '否', '未接入任何第三方统计或埋点 SDK（`posthog`、`mixpanel`、`amplitude`、`logEvent`、`track(` 等第三方组件在依赖与锁文件中命中 0）。应用内仅含**一方自建运维遥测与交互异常上报**（`telemetry_events` / `client_anomaly_events`），**仅发往你配置的落定服务端**，仅采集脱敏后的技术与交互信号（事件名、路由、DOM 选择器/无响应点击诊断、应用版本、平台），不含任务/便签/AI 明文且不存储 IP'],
           ['广告 / 归因 SDK', '否', '`gtag`、`ga(`、`hotjar`、`clarity`、`openreplay` 命中 0'],
-          ['第三方崩溃与错误聚合 SDK', '否', '未接入 `sentry`、`bugsnag`、`captureException` 等第三方崩溃聚合 SDK，锁文件层面亦无第三方 APM。可靠性异常与错误上报由**一方自建链路**承担（`client_anomaly_events` / `server_anomaly_events`），**仅发往你配置的 heyta 服务端**，仅含脱敏后的错误码/消息、路由、版本与平台信息，不含任务/便签/AI 明文且不存储 IP'],
+          ['第三方崩溃与错误聚合 SDK', '否', '未接入 `sentry`、`bugsnag`、`captureException` 等第三方崩溃聚合 SDK，锁文件层面亦无第三方 APM。可靠性异常与错误上报由**一方自建链路**承担（`client_anomaly_events` / `server_anomaly_events`），**仅发往你配置的落定服务端**，仅含脱敏后的错误码/消息、路由、版本与平台信息，不含任务/便签/AI 明文且不存储 IP'],
           ['App 端推送 SDK（Firebase / 个推 / 厂商通道）', '否', '移动端经系统授权使用 Android/iOS 本地通知，标题在设备上生成，未集成第三方推送 SDK；Web 推送使用浏览器标准能力'],
           ['社交登录 SDK（微信 / QQ / Google / Apple 登录）', '否', '登录只有邮箱口令与通行密钥两条路，无第三方登录组件'],
           ['远程字体 / 第三方 CDN 脚本', '否', '前端源码内无外部 CDN、无样式表远程引用、无 Google Fonts，命中 0'],
@@ -367,7 +367,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 26 条（联合控制者）与第 28 条（处理者）',
@@ -407,7 +407,7 @@ const zh = [
       {
         kind: 'ul',
         items: [
-          '证据来源：对 heyta 服务端、客户端与 AI 链路三份出网面逐项代码核查 —— 每一个会发出数据的请求点、每一处发信、每一种备份与其保留期。本文件里每一条断言都能指回一段具体的代码，核查记录随源代码一起公开，任何贡献者都能逐条复核。',
+          '证据来源：对落定服务端、客户端与 AI 链路三份出网面逐项代码核查 —— 每一个会发出数据的请求点、每一处发信、每一种备份与其保留期。本文件里每一条断言都能指回一段具体的代码，核查记录随源代码一起公开，任何贡献者都能逐条复核。',
           '与《个人信息收集清单》的分工：那一份回答「存了什么、存在哪、存多久」，本份回答「离开过我们、到了谁手上」。同一件事在两份里说法不一致时，以本份关于接收方的表述为准。',
           '与《应用权限清单》的分工：那一份是系统替你守的门（会弹窗、可拒绝），本份是不需要弹窗的数据流出 —— 两者不能互相代替。',
         ],
@@ -437,15 +437,15 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'This inventory answers one question only: **which of your data leaves heyta, where it goes, and in what capacity it goes there.** A blunt sentence first: we will not write "heyta shares no data with any third party", because that sentence is false. Section 2 below lists four kinds of request our own servers send out, and its first row is the cloud infrastructure that hosts those servers. A truthful list is safer than a flattering one.',
+        text: 'This inventory answers one question only: **which of your data leaves Settle, where it goes, and in what capacity it goes there.** A blunt sentence first: we will not write "Settle shares no data with any third party", because that sentence is false. Section 2 below lists four kinds of request our own servers send out, and its first row is the cloud infrastructure that hosts those servers. A truthful list is safer than a flattering one.',
       },
       {
         kind: 'p',
-        text: 'Legally, "sharing" is not one thing but several, and the test is **whether the other party decides the purpose itself** (the line drawn between Articles 21 and 23 of PIPL). The regulatory template asks us to distinguish at least three: processing on our behalf, data you send to a third party directly, and transfers made at your instruction. We add a fourth, because it is the correct characterisation of two rows in Section 2 — and that single word decides **whether your separate consent is required**. Since 2026-10-08 we also list a fifth: **sharing between you and other heyta users** — absent from the regulatory template\'s three, it still turns on the same question of separate consent; see section s4b for the item-by-item disclosure.',
+        text: 'Legally, "sharing" is not one thing but several, and the test is **whether the other party decides the purpose itself** (the line drawn between Articles 21 and 23 of PIPL). The regulatory template asks us to distinguish at least three: processing on our behalf, data you send to a third party directly, and transfers made at your instruction. We add a fourth, because it is the correct characterisation of two rows in Section 2 — and that single word decides **whether your separate consent is required**. Since 2026-10-08 we also list a fifth: **sharing between you and other Settle users** — absent from the regulatory template\'s three, it still turns on the same question of separate consent; see section s4b for the item-by-item disclosure.',
       },
       {
         kind: 'table',
-        head: ['Mode', 'The test', 'What it corresponds to in heyta'],
+        head: ['Mode', 'The test', 'What it corresponds to in Settle'],
         rows: [
           [
             'Entrusted processing',
@@ -491,7 +491,7 @@ const en = [
   },
   {
     id: 's2',
-    title: 'Outbound requests sent from heyta\'s servers',
+    title: 'Outbound requests sent from Settle\'s servers',
     blocks: [
       {
         kind: 'p',
@@ -580,7 +580,7 @@ const en = [
           [
             'The AI endpoint you configure',
             '🔴 **Verbatim cleartext**, field by field per feature: task titles, task note bodies, the sentence you just typed',
-            'heyta deliberately **ships no cloud preset**; both built-in presets point at your own machine',
+            'Settle deliberately **ships no cloud preset**; both built-in presets point at your own machine',
             'Three gates, all off by default: the AI master switch, "allow remote", and per-feature egress authorisation',
           ],
           [
@@ -599,7 +599,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: 'Two entirely different things are called "cross-border" here, and they must not be read together. What travels through our servers is not your decision: those servers are in **mainland China**, and if you do not use sync, that case simply does not arise. But **a destination you configure yourself constitutes a cross-border transfer made by you** — if you type in the address of an inference service located abroad, you are the handler of that transfer. We do not assess destinations on your behalf, and we will not dress that up as one of heyta\'s security assurances.',
+        text: 'Two entirely different things are called "cross-border" here, and they must not be read together. What travels through our servers is not your decision: those servers are in **mainland China**, and if you do not use sync, that case simply does not arise. But **a destination you configure yourself constitutes a cross-border transfer made by you** — if you type in the address of an inference service located abroad, you are the handler of that transfer. We do not assess destinations on your behalf, and we will not dress that up as one of Settle\'s security assurances.',
       },
       {
         kind: 'p',
@@ -628,9 +628,9 @@ const en = [
         kind: 'table',
         head: ['Category', 'Integrated?', 'Basis (as of 2026-10-01)'],
         rows: [
-          ['Third-party analytics / behavioural tracking SDK', 'No', 'No third-party analytics or tracking SDK is integrated (`posthog`, `mixpanel`, `amplitude`, `logEvent`, `track(` return zero hits in dependencies and lockfiles). The app includes only **first-party self-hosted operational telemetry and interaction diagnostics** (`telemetry_events` / `client_anomaly_events`), sent **strictly to your configured heyta server**, collecting only scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform) with zero task/note/AI plaintext and zero IP storage'],
+          ['Third-party analytics / behavioural tracking SDK', 'No', 'No third-party analytics or tracking SDK is integrated (`posthog`, `mixpanel`, `amplitude`, `logEvent`, `track(` return zero hits in dependencies and lockfiles). The app includes only **first-party self-hosted operational telemetry and interaction diagnostics** (`telemetry_events` / `client_anomaly_events`), sent **strictly to your configured Settle server**, collecting only scrubbed technical and interaction signals (event names, route, DOM selector/dead-click diagnostics, app version, platform) with zero task/note/AI plaintext and zero IP storage'],
           ['Advertising / attribution SDK', 'No', '`gtag`, `ga(`, `hotjar`, `clarity`, `openreplay` return zero hits'],
-          ['Third-party crash and error-aggregation SDK', 'No', 'No third-party crash SDK (`sentry`, `bugsnag`, `captureException`) is integrated, and the lockfile contains no third-party APM. Reliability anomaly and error reporting uses a **first-party self-hosted path** (`client_anomaly_events` / `server_anomaly_events`), sent **strictly to your configured heyta server**, carrying only scrubbed error codes/messages, route, version and platform with zero task/note/AI plaintext and zero IP storage'],
+          ['Third-party crash and error-aggregation SDK', 'No', 'No third-party crash SDK (`sentry`, `bugsnag`, `captureException`) is integrated, and the lockfile contains no third-party APM. Reliability anomaly and error reporting uses a **first-party self-hosted path** (`client_anomaly_events` / `server_anomaly_events`), sent **strictly to your configured Settle server**, carrying only scrubbed error codes/messages, route, version and platform with zero task/note/AI plaintext and zero IP storage'],
           ['Push SDK on mobile (Firebase / Getui / vendor channels)', 'No', 'Mobile uses authorised Android/iOS local notifications with titles generated on-device and no third-party push SDK; Web push uses standard browser capabilities'],
           ['Social sign-in SDK (WeChat / QQ / Google / Apple)', 'No', 'Sign-in has exactly two paths — e-mail plus password, or passkey. No third-party login component'],
           ['Remote web fonts / third-party CDN scripts', 'No', 'No external CDN, no remote stylesheet import, no Google Fonts anywhere in the frontend sources'],
@@ -654,7 +654,7 @@ const en = [
   },
   {
     id: 's4b',
-    title: 'Sharing with other heyta users: disclosing one list to the people you choose',
+    title: 'Sharing with other Settle users: disclosing one list to the people you choose',
     blocks: [
       {
         kind: 'p',
@@ -754,7 +754,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where GDPR sits', 'What it asks', 'What heyta can show today', 'What does not line up'],
+        head: ['Where GDPR sits', 'What it asks', 'What Settle can show today', 'What does not line up'],
         rows: [
           [
             'Article 26 (joint controllers) and Article 28 (processors)',
@@ -794,7 +794,7 @@ const en = [
       {
         kind: 'ul',
         items: [
-          'Evidence: an item-by-item code review of the outbound surfaces of the heyta server, the clients and the AI path — every request that sends data anywhere, every place mail is sent, every kind of backup and how long it is kept. Each claim in this document points back to a specific piece of code; the review itself ships with the source and anyone can re-check it line by line.',
+          'Evidence: an item-by-item code review of the outbound surfaces of the Settle server, the clients and the AI path — every request that sends data anywhere, every place mail is sent, every kind of backup and how long it is kept. Each claim in this document points back to a specific piece of code; the review itself ships with the source and anyone can re-check it line by line.',
           'Division of labour with the Personal Information Collection Inventory: that document answers what is stored, where and for how long; this one answers what left us and whose hands it reached. Where the two disagree about a recipient, this document\'s wording about the recipient prevails.',
           'Division of labour with the App Permissions Inventory: that one covers the gates your operating system holds for you (prompts you can refuse); this one covers data flows that never prompt. Neither can substitute for the other.',
         ],
@@ -811,7 +811,7 @@ const en = [
       {
         kind: 'docRef',
         docId: 'permissions',
-        text: 'Which permissions heyta declares on each platform, and what still works if you decline, are set out in the App Permissions Inventory.',
+        text: 'Which permissions Settle declares on each platform, and what still works if you decline, are set out in the App Permissions Inventory.',
       },
     ],
   },
@@ -828,7 +828,7 @@ export const thirdParties: LegalDocument = {
   },
   summary: {
     'zh-CN':
-      '数据离开 heyta 的全部去向：由我们服务器发出的四类对外请求与承载它们的云基础设施，由你的设备直接发出的四条，以及逐项列明为「否」的未接入清单 —— 按目的地写，不按服务商名单写。',
+      '数据离开 Settle 的全部去向：由我们服务器发出的四类对外请求与承载它们的云基础设施，由你的设备直接发出的四条，以及逐项列明为「否」的未接入清单 —— 按目的地写，不按服务商名单写。',
     en:
       'Every destination your data can reach: the four classes of request sent from our servers and the infrastructure that hosts them, the four flows sent straight from your device, and an item-by-item list of what is not integrated — organised by destination, not by vendor name.',
   },

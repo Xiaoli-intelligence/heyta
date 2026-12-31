@@ -133,7 +133,7 @@ describe('助手的系统提示带着锚点，且锚点是**每次现算**的', 
     expect(prompt).toContain('今天是：2026-03-15（周日，UTC+08:00）');
     expect(prompt).toContain(CALENDAR_ANCHOR_RULES);
     // 固定那段还在（锚点是**追加**，不是替换掉角色说明）。
-    expect(prompt).toContain('你是 heyta 任务管理器里的助手');
+    expect(prompt).toContain('你叫小定（Xiaoding），是落定的任务助手。');
   });
 
   it('🔴 跨零点：同一份提示词函数换 `now` 就换日期（锚点不许冻在第一次）', () => {

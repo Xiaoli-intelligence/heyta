@@ -277,9 +277,9 @@ function describeRestoreFailure(reason: string, detail?: string): string {
       case 'invalid-json':
         return '这个文件不是合法 JSON';
       case 'invalid-document':
-        return '这个文件不是一份完整的 heyta 导出';
+        return '这个文件不是一份完整的落定导出';
       case 'wrong-application':
-        return '这个文件不是 heyta 导出的';
+        return '这个文件不是落定导出的';
       case 'unsupported-format-version':
         return '导出格式版本不认识（文件可能来自更新的版本）';
       case 'unsupported-schema-version':
@@ -937,7 +937,7 @@ async function main(): Promise<number> {
         }
         if (!managed && endpointUrl === undefined && endpointModel === undefined && endpointKeyId === undefined) {
           throw new Error(
-            'worker run 要选解析档位：--ai-managed（走 heyta 托管），' +
+            'worker run 要选解析档位：--ai-managed（走落定托管），' +
               '或 --ai-endpoint <url> --ai-model <id> --ai-key-id <端点 id>（走自带端点）。\n' +
               '这一格不许由本壳替你猜：它决定收件事件的明文正文发到哪儿。',
           );

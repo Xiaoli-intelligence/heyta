@@ -53,7 +53,7 @@ import '@heyta/design-system/tokens.css';
 type DesktopTask = Task;
 
 const L = {
-  heading: 'heyta',
+  heading: '落定',
   subheading: '桌面端 · 共享 UI 垂直切片',
   add: '添加一条示例任务',
   loading: '正在读取本地库…',

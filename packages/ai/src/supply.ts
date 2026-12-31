@@ -271,9 +271,9 @@ export function describeDestination(destination: EgressDestination): string {
     case 'local':
       return '数据不离开这台设备（端点在本地）。';
     case 'third-party-endpoint':
-      return '数据会发送到你自己配置的 AI 端点。该端点由你提供，heyta 不参与，也无法审计它的日志与保留策略。';
+      return '数据会发送到你自己配置的 AI 端点。该端点由你提供，落定不参与，也无法审计它的日志与保留策略。';
     case 'heyta-cloud-managed':
-      return '数据会发送到 heyta 的云 AI 服务，由 heyta 处理后返回结果。⚠️ 这条路径上 heyta 能看到明文，该功能不受端到端加密保护。任务同步走的是另一条通道，不受此影响。';
+      return '数据会发送到落定的云 AI 服务，由落定处理后返回结果。⚠️ 这条路径上落定能看到明文，该功能不受端到端加密保护。任务同步走的是另一条通道，不受此影响。';
   }
 }
 
@@ -303,7 +303,7 @@ export function describeRetention(destination: EgressDestination): string {
     case 'not-applicable':
       return '未离开设备，不涉及服务端保留。';
     case 'third-party-decides':
-      return '保留策略由你自己的端点决定，heyta 无从知晓。';
+      return '保留策略由你自己的端点决定，落定无从知晓。';
     case 'metadata-only': {
       const { contentDays, metadataDays } = disclosure;
       // 🔴 这一句说**两个载体**，不是一个。上一版只说"服务端只记调用计数"，

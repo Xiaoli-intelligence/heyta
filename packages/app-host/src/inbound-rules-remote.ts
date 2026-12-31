@@ -136,7 +136,7 @@ export function createInboundRulesRemote(options: {
     },
     async testSend(ruleId: string, keyId: string, secret: string): Promise<{ eventId: string; state: string }> {
       const eventId = `test-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-      const body = new TextEncoder().encode(JSON.stringify({ title: 'heyta automatic capture test' }));
+      const body = new TextEncoder().encode(JSON.stringify({ title: '落定自动收集测试' }));
       const timestamp = Math.floor(Date.now() / 1000).toString();
       const path = `/api/automation/v1/hooks/${encodeURIComponent(ruleId)}`;
       const signature = signWebhook(decodeSecret(secret), { method: 'POST', path, ruleId, keyId, timestamp, eventId, contentType: 'application/json', body });

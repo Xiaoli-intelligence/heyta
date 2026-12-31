@@ -198,7 +198,7 @@ function jsonLdFor(page, locale, table) {
     {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
-      name: 'heyta',
+      name: text('common.brand'),
       url: SITE_URL,
       description,
       applicationCategory: 'ProductivityApplication',
@@ -240,6 +240,7 @@ for (const page of SITE_PAGES) {
       .replaceAll('{{OG_LOCALE_ALTERNATE}}', ogLocaleAlternateFor(locale))
       .replaceAll('{{OG_IMAGE}}', ogImageFor(locale))
       .replaceAll('{{OG_IMAGE_ALT}}', escapeHtml(table['site.og.imageAlt']))
+      .replaceAll('{{SITE_NAME}}', escapeHtml(table['common.brand']))
       .replaceAll('{{JSONLD}}', jsonLdFor(page, locale, table));
 
     const dir = entryDir(page, locale);

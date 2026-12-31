@@ -146,7 +146,7 @@ export function tasksToIcs(tasks: readonly Task[], options: TasksToIcsOptions = 
     `PRODID:${prodId}`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    `X-WR-CALNAME:heyta`,
+    `X-WR-CALNAME:落定`,
   ];
 
   for (const task of tasks) {

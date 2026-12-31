@@ -454,7 +454,7 @@ export const projectPrices = (
     if (hit === null) continue;
     out[priceId] = {
       totalFen: hit.amountMinor,
-      description: hit.note ?? `heyta ${priceId}（${formatMinor(hit.amountMinor, currency)}）`,
+      description: hit.note ?? `落定 ${priceId}（${formatMinor(hit.amountMinor, currency)}）`,
     };
   }
   return out;

@@ -243,7 +243,7 @@ export function armGlobalSummon(
     if (tray === null) {
       try {
         tray = new Tray(createTrayIcon());
-        tray.setToolTip('heyta');
+        tray.setToolTip('落定');
         // 闭包里不能靠外层可空变量做类型收窄：先固定成非空的局部常量。
         const created = tray;
         /**

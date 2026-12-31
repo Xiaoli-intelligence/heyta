@@ -757,7 +757,7 @@ function emitIco(outPath, sizes, label) {
  * 否则每加一个尺寸就要重算一次矩形、多一处会漂的地方。
  */
 const faviconGlyph = brandMarkGlyphMarkup(BRAND_MARK_SAFE, ON_PRIMARY);
-const faviconSvgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 ${BRAND_MARK_CANVAS} ${BRAND_MARK_CANVAS}" role="img" aria-label="heyta">
+const faviconSvgContent = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 ${BRAND_MARK_CANVAS} ${BRAND_MARK_CANVAS}" role="img" aria-label="落定">
   <!--
     生成物（scripts/gen-app-icons.mjs）—— 不要手改。
     几何来自 packages/design-system/src/brand-mark.ts（全站唯一一份「h」），

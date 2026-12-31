@@ -144,7 +144,7 @@ test('中文落地页 →「立即使用」→ 应用：全程新域名，且无
   await cta.click();
   // 允许 301：`/app` → `/app/`（nginx `location = /app`）。
   await page.waitForURL(/\/app\/?(\?|$)/u, { timeout: 60_000 });
-  await expect(page).toHaveTitle('heyta');
+  await expect(page).toHaveTitle(/落定/);
 
   const rootLength = await waitForAppRender(page);
   await page.waitForTimeout(1000);

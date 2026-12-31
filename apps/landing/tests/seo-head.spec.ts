@@ -591,7 +591,7 @@ describe('结构化数据（JSON-LD）', () => {
     const app = readHead(page, locale).jsonLd.find((n) => typeOf(n) === 'SoftwareApplication');
     expect(app, `${entryPath(page, locale)} 里没有 SoftwareApplication`).toBeDefined();
     expect(app?.['url']).toBe(ORIGIN);
-    expect(String(app?.['name'])).toBe('heyta');
+    expect(String(app?.['name'])).toBe(locale === 'zh-CN' ? '落定' : 'Settle');
     // `inLanguage` 与页面语言一致：一份中文描述不该挂在英文页上。
     expect(app?.['inLanguage']).toBe(locale);
   });

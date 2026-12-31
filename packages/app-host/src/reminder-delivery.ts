@@ -92,7 +92,7 @@ export async function reconcileReminderDelivery(
   const permission = await delivery.authorizationStatus();
   if (permission !== 'granted') return;
   for (const reminder of pending) {
-    await delivery.schedule(reminder.occurrenceId, reminder.atMs, 'heyta', reminder.title);
+    await delivery.schedule(reminder.occurrenceId, reminder.atMs, '落定', reminder.title);
   }
 }
 

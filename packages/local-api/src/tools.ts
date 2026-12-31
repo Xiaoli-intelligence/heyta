@@ -306,7 +306,7 @@ export function validateLocalApiConfig(config: LocalApiConfig): LocalApiConfigVe
       message:
         `只允许监听回环地址（127.0.0.1 / ::1 / localhost），拒绝了「${config.bindAddress}」。` +
         '监听其他地址会把你的任务暴露给同一网络里的其他人 —— ' +
-        '如果你确实想这样，正确的做法是用你自己的反向代理，而不是让 heyta 直接对外监听。',
+        '如果你确实想这样，正确的做法是用你自己的反向代理，而不是让落定直接对外监听。',
     };
   }
 

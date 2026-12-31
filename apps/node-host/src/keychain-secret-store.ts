@@ -93,7 +93,7 @@ export function quoteForSecurity(value: string): string {
   if (/[\u0000-\u001f\u007f]/.test(value)) {
     throw new Error(
       '密钥里有换行或其他控制字符，无法安全写入系统钥匙串。' +
-        'heyta 的 AI 端点密钥应该是一行文本；如果你在填多行私钥，请改用别的接法。',
+        '落定的 AI 端点密钥应该是一行文本；如果你在填多行私钥，请改用别的接法。',
     );
   }
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;

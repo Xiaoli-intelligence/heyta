@@ -58,7 +58,7 @@ export function armDesktopUpdateCheck(): () => void {
       try {
         await shell.openExternal(url);
       } catch {
-        if (!stopped) dialog.showErrorBox('heyta', zh ? '无法打开下载页，请稍后重试。' : 'Could not open the download page.');
+        if (!stopped) dialog.showErrorBox('落定', zh ? '无法打开下载页，请稍后重试。' : 'Could not open the download page.');
       }
     },
     onError: () => console.warn('[app-update] desktop check failed'),

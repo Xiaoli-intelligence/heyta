@@ -179,7 +179,7 @@ function winOf(app: ElectronApplication, title: string): Promise<WindowInfo | un
 }
 
 const mainVisible = (app: ElectronApplication): Promise<boolean> =>
-  winOf(app, 'heyta').then((w) => w !== undefined && w.visible);
+  winOf(app, '落定').then((w) => w !== undefined && w.visible);
 
 /**
  * 起一次应用。
@@ -340,7 +340,7 @@ test.describe('R6 全局唤出（Electron 壳）', () => {
       expect(frontAfter, '不抢前台：唤出之后前台应用应当还是原来那个').toBe(frontBefore);
 
       // 窗口"出现但没拿到焦点"是这一档的正确形态；反过来才是抢前台。
-      const mainWin = await winOf(app, 'heyta');
+      const mainWin = await winOf(app, '落定');
       expect(mainWin?.visible).toBe(true);
       expect(mainWin?.focused, 'NO_FOCUS 档下窗口不许拿到焦点').toBe(false);
     } catch (failure) {
@@ -368,7 +368,7 @@ test.describe('R6 全局唤出（Electron 壳）', () => {
       await wait(1_000);
 
       await pressUntil(app, DEFAULT_SHOW_HIDE, () => mainVisible(app), true);
-      const mainWin = await winOf(app, 'heyta');
+      const mainWin = await winOf(app, '落定');
       expect(mainWin?.focused, '判据①：唤出之后窗口要拿到焦点').toBe(true);
       ensureShotDir();
       await main.screenshot({ path: shot('3-focus-leg') });
@@ -593,7 +593,7 @@ test.describe('R6 全局唤出（Electron 壳）', () => {
        */
       await app.evaluate(({ BrowserWindow }) => {
         BrowserWindow.getAllWindows()
-          .filter((win) => win.getTitle() === 'heyta')
+          .filter((win) => win.getTitle() === '落定')
           .forEach((win) => win.webContents.send('heyta:shell:command', { kind: 'showToday' }));
       });
 

@@ -197,12 +197,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>CFBundleName</key><string>Heyta</string>
+  <key>CFBundleName</key><string>落定</string>
   <key>HeytaWidgetAppGroupIdentifier</key><string>${WIDGET_TEAM}.cloud.finlaw.heyta.widgets</string>
   <key>HeytaWidgetKeychainAccessGroup</key><string>${WIDGET_TEAM}.com.heyta.shared</string>
   <key>keychain-access-groups</key><array><string>${WIDGET_TEAM}.com.heyta.shared</string></array>
   <key>CFBundleIconFile</key><string>Heyta</string>
-  <key>CFBundleDisplayName</key><string>heyta</string>
+  <key>CFBundleDisplayName</key><string>落定</string>
   <key>CFBundleExecutable</key><string>HeytaMac</string>
   <key>CFBundleIdentifier</key><string>${BUNDLE_ID}</string>
   <key>CFBundlePackageType</key><string>APPL</string>

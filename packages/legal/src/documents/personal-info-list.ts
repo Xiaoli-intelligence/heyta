@@ -35,11 +35,11 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '这份清单逐项列出 heyta 会保存哪些与你有关的信息：每项用来做什么、怎么来的、存在哪里、存多久。它和《隐私政策》的分工是——政策讲原则和法律依据，这里只讲**一行一条的事实**，因为监管的判据是「有没有逐一列出」。',
+        text: '这份清单逐项列出落定会保存哪些与你有关的信息：每项用来做什么、怎么来的、存在哪里、存多久。它和《隐私政策》的分工是——政策讲原则和法律依据，这里只讲**一行一条的事实**，因为监管的判据是「有没有逐一列出」。',
       },
       {
         kind: 'p',
-        text: '看懂下面三个**存储位置**的档次，就看懂了 heyta 的隐私模型。每个档次都对应真实存在的代码路径，不是承诺。',
+        text: '看懂下面三个**存储位置**的档次，就看懂了落定的隐私模型。每个档次都对应真实存在的代码路径，不是承诺。',
       },
       {
         kind: 'ul',
@@ -66,7 +66,7 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '下表每一项都是**你在应用里敲出来或点出来的**，没有一项是自动采集的。「收集方式」这一列全表都是「你输入 / 你选择 / 你的操作产生」——这是 heyta 作为本地优先工具最根本的一条事实。',
+        text: '下表每一项都是**你在应用里敲出来或点出来的**，没有一项是自动采集的。「收集方式」这一列全表都是「你输入 / 你选择 / 你的操作产生」——这是落定作为本地优先工具最根本的一条事实。',
       },
       {
         kind: 'table',
@@ -278,7 +278,7 @@ const zh = [
             '昵称（显示名）',
             '让你在自己的设备上认出一个账号是谁的；不用于向他人展示',
             '你自填，可留空',
-            '服务器明文。**它不是实名、不做唯一性**，登录标识始终是上面那行邮箱；🔴 heyta 没有共享与协作，所以今天**只有你本人**读得到它——服务端也没有按他人身份查它的端点',
+            '服务器明文。**它不是实名、不做唯一性**，登录标识始终是上面那行邮箱；🔴 落定没有共享与协作，所以今天**只有你本人**读得到它——服务端也没有按他人身份查它的端点',
             '非必要（留空即回落到邮箱派生的显示名）',
           ],
           [
@@ -464,11 +464,11 @@ const zh = [
     blocks: [
       {
         kind: 'p',
-        text: '《个人信息保护法》第二十八条把「一旦泄露或者非法使用，容易导致自然人的人格尊严受到侵害或者人身、财产安全受到危害」的个人信息列为敏感个人信息，并列举了生物识别、宗教信仰、特定身份、医疗健康、金融账户、行踪轨迹，以及不满十四周岁未成年人的个人信息。我们逐项对照 heyta 的实际数据流：',
+        text: '《个人信息保护法》第二十八条把「一旦泄露或者非法使用，容易导致自然人的人格尊严受到侵害或者人身、财产安全受到危害」的个人信息列为敏感个人信息，并列举了生物识别、宗教信仰、特定身份、医疗健康、金融账户、行踪轨迹，以及不满十四周岁未成年人的个人信息。我们逐项对照落定的实际数据流：',
       },
       {
         kind: 'table',
-        head: ['第二十八条列举的类别', 'heyta 是否收集', '依据什么这么说'],
+        head: ['第二十八条列举的类别', '落定是否收集', '依据什么这么说'],
         rows: [
           [
             '生物识别',
@@ -509,7 +509,7 @@ const zh = [
       },
       {
         kind: 'p',
-        text: '所以结论是：**heyta 不主动收集任何敏感个人信息**，也不因为某条任务「看起来像健康或财务内容」而把它标记成敏感数据。这个结论建立在「我们不判断内容」这个前提上，不是建立在「我们看不到内容」上。',
+        text: '所以结论是：** 落定不主动收集任何敏感个人信息**，也不因为某条任务「看起来像健康或财务内容」而把它标记成敏感数据。这个结论建立在「我们不判断内容」这个前提上，不是建立在「我们看不到内容」上。',
       },
       {
         kind: 'callout',
@@ -587,7 +587,7 @@ const zh = [
       },
       {
         kind: 'table',
-        head: ['GDPR 的位置', '它问的是什么', 'heyta 现在拿得出的', '对不上的部分'],
+        head: ['GDPR 的位置', '它问的是什么', '落定现在拿得出的', '对不上的部分'],
         rows: [
           [
             '第 30 条（处理活动记录）',
@@ -664,11 +664,11 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'This inventory lists, item by item, every piece of information about you that heyta keeps: what each one is used for, where it comes from, where it is stored, and for how long. The Privacy Policy covers principles and legal bases; this document covers **one row per fact** — because the regulatory test is literally whether items have been "listed one by one".',
+        text: 'This inventory lists, item by item, every piece of information about you that Settle keeps: what each one is used for, where it comes from, where it is stored, and for how long. The Privacy Policy covers principles and legal bases; this document covers **one row per fact** — because the regulatory test is literally whether items have been "listed one by one".',
       },
       {
         kind: 'p',
-        text: 'Once you understand the three tiers in the **Storage location** column below, you understand heyta\'s privacy model. Each tier maps to a code path that actually exists; none of them is a promise.',
+        text: 'Once you understand the three tiers in the **Storage location** column below, you understand Settle\'s privacy model. Each tier maps to a code path that actually exists; none of them is a promise.',
       },
       {
         kind: 'ul',
@@ -695,7 +695,7 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'Every item below is **typed or tapped by you inside the app**. Nothing is harvested automatically. The "How collected" column across this whole table reads "you enter it / you pick it / it results from your action" — the most fundamental fact about heyta as a local-first tool.',
+        text: 'Every item below is **typed or tapped by you inside the app**. Nothing is harvested automatically. The "How collected" column across this whole table reads "you enter it / you pick it / it results from your action" — the most fundamental fact about Settle as a local-first tool.',
       },
       {
         kind: 'table',
@@ -907,7 +907,7 @@ const en = [
             'Nickname (display name)',
             'Lets you recognise which account is yours on your own devices; it is not used to show you to anyone else',
             'You type it; it may stay empty',
-            'Cleartext on the server. **It is not your legal name and is not unique** — the sign-in identifier remains the email address in the row above. 🔴 heyta has no sharing or collaboration, so today **only you** can read it, and the server exposes no endpoint that looks another user’s profile up by identity',
+            'Cleartext on the server. **It is not your legal name and is not unique** — the sign-in identifier remains the email address in the row above. 🔴 Settle has no sharing or collaboration, so today **only you** can read it, and the server exposes no endpoint that looks another user’s profile up by identity',
             'Not necessary (when empty, the display name falls back to one derived from your email)',
           ],
           [
@@ -1093,11 +1093,11 @@ const en = [
     blocks: [
       {
         kind: 'p',
-        text: 'Article 28 of PIPL defines sensitive personal information as personal information that, if leaked or unlawfully used, is likely to infringe on a person\'s dignity or endanger their personal or property safety, and it enumerates biometric identification, religious beliefs, specific identities, medical health, financial accounts and movement trajectories, **plus personal information of minors under fourteen**. Checked against heyta\'s actual data flows, item by item:',
+        text: 'Article 28 of PIPL defines sensitive personal information as personal information that, if leaked or unlawfully used, is likely to infringe on a person\'s dignity or endanger their personal or property safety, and it enumerates biometric identification, religious beliefs, specific identities, medical health, financial accounts and movement trajectories, **plus personal information of minors under fourteen**. Checked against Settle\'s actual data flows, item by item:',
       },
       {
         kind: 'table',
-        head: ['Category under Article 28', 'Does heyta collect it?', 'What that answer rests on'],
+        head: ['Category under Article 28', 'Does Settle collect it?', 'What that answer rests on'],
         rows: [
           [
             'Biometric identification',
@@ -1138,7 +1138,7 @@ const en = [
       },
       {
         kind: 'p',
-        text: 'So the conclusion is: **heyta does not proactively collect any sensitive personal information**, and it never flags a task as sensitive because its content "looks medical or financial". That conclusion rests on "we do not judge content", not on "we cannot see content".',
+        text: 'So the conclusion is: **Settle does not proactively collect any sensitive personal information**, and it never flags a task as sensitive because its content "looks medical or financial". That conclusion rests on "we do not judge content", not on "we cannot see content".',
       },
       {
         kind: 'callout',
@@ -1216,7 +1216,7 @@ const en = [
       },
       {
         kind: 'table',
-        head: ['Where in the GDPR', 'What it asks', 'What heyta can produce', 'What does not line up'],
+        head: ['Where in the GDPR', 'What it asks', 'What Settle can produce', 'What does not line up'],
         rows: [
           [
             'Article 30 (record of processing activities)',
@@ -1301,9 +1301,9 @@ export const personalInfoList: LegalDocument = {
   },
   summary: {
     'zh-CN':
-      'heyta 逐项收集哪些与你有关的信息、每项的目的与方式、存在哪里（仅本机明文／服务器密文／服务器明文）、存多久 —— 按数据类别拆成五张表，包含服务端以明文保存的全部 11 项同步元数据。',
+      'Settle 逐项收集哪些与你有关的信息、每项的目的与方式、存在哪里（仅本机明文／服务器密文／服务器明文）、存多久 —— 按数据类别拆成五张表，包含服务端以明文保存的全部 11 项同步元数据。',
     en:
-      'Every item heyta collects about you, its purpose and how it is gathered, where it lives (device-only cleartext, server ciphertext, server cleartext) and for how long — split into five tables by data class, including all eleven sync metadata items we keep in cleartext.',
+      'Every item Settle collects about you, its purpose and how it is gathered, where it lives (device-only cleartext, server ciphertext, server cleartext) and for how long — split into five tables by data class, including all eleven sync metadata items we keep in cleartext.',
   },
   sections: { 'zh-CN': zh, en },
 };

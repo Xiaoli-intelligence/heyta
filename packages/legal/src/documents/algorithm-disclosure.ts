@@ -49,8 +49,8 @@ export const algorithmDisclosure: LegalDocument = {
     en: 'Algorithm Mechanism Disclosure',
   },
   summary: {
-    'zh-CN': 'heyta 的 AI 辅助功能用了什么算法、能做什么、不能做什么，以及你手上有哪些控制。',
-    en: 'What algorithm powers heyta’s AI assistance, what it can and cannot do, and which controls are yours.',
+    'zh-CN': 'Settle 的 AI 辅助功能用了什么算法、能做什么、不能做什么，以及你手上有哪些控制。',
+    en: 'What algorithm powers Settle’s AI assistance, what it can and cannot do, and which controls are yours.',
   },
   sections: {
     'zh-CN': [
@@ -60,7 +60,7 @@ export const algorithmDisclosure: LegalDocument = {
         blocks: [
           {
             kind: 'p',
-            text: '算法名称：heyta任务智能辅助生成合成算法。算法类型：生成合成类（深度合成）。角色：服务提供者。',
+            text: '算法名称：落定任务智能辅助生成合成算法。算法类型：生成合成类（深度合成）。角色：服务提供者。',
           },
           {
             kind: 'p',
@@ -186,7 +186,7 @@ export const algorithmDisclosure: LegalDocument = {
           },
           {
             kind: 'p',
-            text: '应用内也提供一键入口：Web 端在「设置 → 帮助与关于」、移动端在「设置 → 通用 → 帮助与反馈」，点下去以该邮箱为收件人起草邮件、主题预填「heyta 算法服务投诉/举报」。它的形态是邮件而不是应用内工单，所以应用内不生成工单编号、也不回显处理进度；移动端在这台设备没有可用邮件应用时会在界面上说明未能开始，并把该地址显示出来。',
+            text: '应用内也提供一键入口：Web 端在「设置 → 帮助与关于」、移动端在「设置 → 通用 → 帮助与反馈」，点下去以该邮箱为收件人起草邮件、主题预填「落定算法服务投诉/举报」。它的形态是邮件而不是应用内工单，所以应用内不生成工单编号、也不回显处理进度；移动端在这台设备没有可用邮件应用时会在界面上说明未能开始，并把该地址显示出来。',
           },
           {
             kind: 'p',
@@ -212,7 +212,7 @@ export const algorithmDisclosure: LegalDocument = {
         blocks: [
           {
             kind: 'p',
-            text: 'Algorithm name: heyta task-assistance generative-synthesis algorithm. Type: generative synthesis (deep synthesis). Role: service provider.',
+            text: 'Algorithm name: Settle task-assistance generative-synthesis algorithm. Type: generative synthesis (deep synthesis). Role: service provider.',
           },
           {
             kind: 'p',
@@ -338,7 +338,7 @@ export const algorithmDisclosure: LegalDocument = {
           },
           {
             kind: 'p',
-            text: 'The app also offers a one-tap entry: on the web under \"Settings → Help and about\", on mobile under \"Settings → General → Help and feedback\". It opens a draft addressed to that mailbox with the subject pre-filled as \"heyta algorithm service complaint/report\". It is email rather than an in-app ticket, so the app issues no ticket number and shows no progress; on mobile, if no mail app is available on the device, the screen says the draft did not open and shows the address itself.',
+            text: 'The app also offers a one-tap entry: on the web under "Settings → Help and about", on mobile under "Settings → General → Help and feedback". It opens a draft addressed to that mailbox with the subject pre-filled as "Settle algorithm service complaint/report". It is email rather than an in-app ticket, so the app issues no ticket number and shows no progress; on mobile, if no mail app is available on the device, the screen says the draft did not open and shows the address itself.',
           },
           {
             kind: 'p',

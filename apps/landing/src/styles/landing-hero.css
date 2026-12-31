@@ -110,7 +110,7 @@
   pointer-events: none;
 }
 
-/* 导航与页脚**共用**同一个类，而且两边都用 BrandMark（.lp-brand__mark）——
+/* 导航与页脚**共用**同一个类，而且两边都用 BrandMark（.lp-brand__wordmark）——
    同一个品牌在一页里出现两种画法（字标 / 蓝点+文字）是没道理的区别，已经统一。
    这里的文字排版规则留着不比配任何文字元素了，但**不要删**：
    `aria-label` 之外的兜底文字、以及将来加回文字字标时都还要它。 */
@@ -132,15 +132,17 @@
 /* 字标的尺寸只由这里决定：给高度，宽度靠 viewBox 的固有比例推出来（不写死 width，
    否则样式表和 SVG 两处会打架）。颜色走 currentColor —— 亮色 blue-600、暗色 blue-400，
    随主题自动切换，所以静态 SVG 里那套烘死的渐变不能用在导航上。 */
-.lp-brand__mark {
-  display: block;
-  block-size: var(--ht-icon-lg);
-  inline-size: auto;
+.lp-brand__wordmark {
+  display: inline-block;
+  font-size: var(--ht-font-size-2xl);
+  font-weight: var(--ht-font-weight-bold);
+  line-height: var(--ht-line-height-tight);
+  letter-spacing: var(--ht-tracking-title);
   color: var(--ht-color-primary);
   transition: color var(--ht-duration-normal) var(--ht-ease-standard);
 }
 
-.lp-brand:hover .lp-brand__mark {
+.lp-brand:hover .lp-brand__wordmark {
   color: var(--ht-color-primary-hover);
 }
 

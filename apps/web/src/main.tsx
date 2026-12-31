@@ -212,7 +212,7 @@ function renderFatal(error: unknown, label: string): void {
   } catch {
     // 连 React 都渲染不了 —— 用最原始的方式让用户看到字，而不是纯白。
     try {
-      if (container !== null) container.textContent = `heyta 启动失败：${message}`;
+      if (container !== null) container.textContent = `落定启动失败：${message}`;
     } catch {
       // 到这一步已无可为。
     }

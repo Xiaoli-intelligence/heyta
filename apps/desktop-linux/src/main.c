@@ -223,7 +223,7 @@ static void build_fallback_ui(Shell *shell, const char *db, const char *create_e
     gtk_widget_set_margin_end(root, 24);
     gtk_window_set_child(GTK_WINDOW(shell->window), root);
 
-    GtkWidget *title = gtk_label_new("heyta");
+    GtkWidget *title = gtk_label_new("落定");
     gtk_label_set_xalign(GTK_LABEL(title), 0.0f);
     gtk_widget_add_css_class(title, "title-1");
     gtk_widget_add_css_class(title, "heyta-title");
@@ -298,7 +298,7 @@ static void activate(GtkApplication *app, gpointer user_data) {
 
     shell->window = gtk_application_window_new(app);
     gtk_widget_add_css_class(shell->window, "heyta-window");
-    gtk_window_set_title(GTK_WINDOW(shell->window), "heyta");
+    gtk_window_set_title(GTK_WINDOW(shell->window), "落定");
     gtk_window_set_default_size(GTK_WINDOW(shell->window), 900, 560);
 
     char err[2048] = {0};

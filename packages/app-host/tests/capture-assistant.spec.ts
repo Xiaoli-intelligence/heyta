@@ -53,7 +53,7 @@ it('新账号不配密钥、不先开助手，首次就地同意后重启自动�
   expect(bind({ ...managed, account: null })).toEqual({});
   const first = bind(managed);
   expect(first.askAssistant).toBeUndefined();
-  expect(first.capturePermission?.label).toBe('heyta');
+  expect(first.capturePermission?.label).toBe('落定');
   expect(fetchImpl).not.toHaveBeenCalled();
   first.capturePermission!.choose(true);
   const loaded = parseAiSettingsState(JSON.stringify({ ...fresh, capture: save.mock.calls[0]![0] }));

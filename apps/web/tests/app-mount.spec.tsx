@@ -838,7 +838,7 @@ describe('应用 → 站点：孤岛的另一半', () => {
     expect(href.startsWith(`mailto:${OPERATOR.contactEmail}?subject=`)).toBe(true);
     expect(
       decodeURIComponent(href.slice(`mailto:${OPERATOR.contactEmail}?subject=`.length)),
-    ).toBe('heyta 算法服务投诉/举报');
+    ).toBe('落定算法服务投诉/举报');
     expect(complaintLink.textContent).toContain('投诉与举报');
     // `target="_blank"` 在 mailto 上会先开一个空白标签页，读起来像"点了没反应"。
     expect(complaintLink.getAttribute('target')).toBeNull();
@@ -1005,7 +1005,7 @@ describe('信息架构：rail / sidebar / header 的分工', () => {
       '日历',
       '习惯',
       '搜索',
-      '小黑',
+      '小定',
     ]);
 
     const more = [...rail!.querySelectorAll('button')].find((button) =>

@@ -534,7 +534,7 @@ function initializeResult(config: LocalApiConfig): unknown {
     serverInfo: { name: MCP_SERVER_NAME, version: '0.0.0' },
     capabilities: { tools: { listChanged: false } },
     instructions:
-      'heyta 任务管理器。默认只开放少数工具，且受保护的任务只能看到标题、读不到内容。' +
+      '落定任务管理器。默认只开放少数工具，且受保护的任务只能看到标题、读不到内容。' +
       (config.grants === undefined || Object.keys(config.grants).length === 0
         ? '当前没有任何工具被授权。'
         : ''),
@@ -651,7 +651,7 @@ function toolNotImplemented(name: string): ToolReadOutcome {
   return {
     ok: false,
     kind: 'tool-not-implemented',
-    message: `工具「${name}」在目录里，但没有任何实体工具包处理它 —— 注册不齐，是 heyta 的缺陷，不是你的参数错。`,
+    message: `工具「${name}」在目录里，但没有任何实体工具包处理它 —— 注册不齐，是落定的缺陷，不是你的参数错。`,
   };
 }
 
@@ -708,7 +708,7 @@ export function toWriteIntent(name: string, args: unknown): ToolWriteIntentOutco
   // 所以"注册不齐"这条信息只能进消息文本。
   return {
     ok: false,
-    message: `工具「${name}」在目录里，但没有任何实体工具包处理它的写入 —— 注册不齐，是 heyta 的缺陷，不是你的参数错。`,
+    message: `工具「${name}」在目录里，但没有任何实体工具包处理它的写入 —— 注册不齐，是落定的缺陷，不是你的参数错。`,
   };
 }
 

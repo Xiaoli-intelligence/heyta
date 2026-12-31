@@ -13,7 +13,7 @@ import { Logger } from './logger';
  * 根因是同一个字符串散在 7 处字面量里（3 个 subject、3 个正文、1 个 From 兜底）。
  * 收成常量不是为了好看，是为了下次改名时**一次改完**。
  */
-export const PRODUCT_NAME = 'heyta';
+export const PRODUCT_NAME = '落定';
 
 /**
  * `SMTP_FROM` 未配置时的兜底发件人。

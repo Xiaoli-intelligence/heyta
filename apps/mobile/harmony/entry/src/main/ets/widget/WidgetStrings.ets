@@ -12,10 +12,10 @@
  * 能发现四份不一致（进度账本 U11）。把第 4 处摆在明面上，不假装它更安全。
  */
 export class WidgetStrings {
-  static readonly PLACEHOLDER_ZH: string = '打开 Heyta 以显示小组件';
-  static readonly PLACEHOLDER_EN: string = 'Open Heyta to show the widget';
-  static readonly STALE_ZH: string = '数据已过期，打开 Heyta 刷新';
-  static readonly STALE_EN: string = 'Data is out of date — open Heyta to refresh';
+  static readonly PLACEHOLDER_ZH: string = '打开落定以显示小组件';
+  static readonly PLACEHOLDER_EN: string = 'Open Settle to show the widget';
+  static readonly STALE_ZH: string = '数据已过期，打开落定刷新';
+  static readonly STALE_EN: string = 'Data is out of date — open Settle to refresh';
   static readonly EMPTY_TODAY_ZH: string = '今天没有任务';
   static readonly EMPTY_TODAY_EN: string = 'Nothing due today';
   static readonly EMPTY_HABITS_ZH: string = '还没有习惯';

@@ -242,7 +242,7 @@ export function cardExportFileStem(title: string): string {
   );
   const taken = characters.slice(0, EXPORT_CARD_FILE_STEM_MAX_CODE_POINTS).join('').trim();
   // 全被滤掉的标题（一条空名字的倒数日）不能产出一个以 `-` 开头的怪文件名。
-  return taken === '' ? 'heyta' : taken;
+  return taken === '' ? '落定' : taken;
 }
 
 /** `heyta-上线那天-2026年11月1日.png`：分隔用的是日期段，宿主给的。 */
