@@ -129,7 +129,6 @@ L_TO_SIGNIN="已经有账号了？直接登录"
 L_CONFIRM_PASSWORD="再次输入密码"
 L_CODE_TITLE="验证邮箱"
 L_CHANGE_EMAIL="更改邮箱"
-L_SAVE_SYNC="保存并启用同步"
 # 主按钮与表单节点一律按 **testID** 定位（线上是 `resource-id`）：
 # 「登录」这两个字在屏幕上不止一处（切换链接里也有），按文本点会串到别的控件上，
 # 而症状是"点完没反应"—— 看起来像按钮坏了。
@@ -757,8 +756,8 @@ if tap_id "$ID_SUBMIT" "登录"; then
   dismiss_system_prompt >/dev/null 2>&1 || true
   sleep 4
   dump
-  if [ "$(has_sub "$L_E2EE")" = "1" ] || [ "$(has_sub "$L_SAVE_SYNC")" = "1" ]; then
-    bad "普通账号仍被要求输入加密口令或手动启用同步"
+  if [ "$(has_sub "$L_E2EE")" = "1" ]; then
+    bad "普通账号仍被要求输入端到端加密口令"
   fi
   close_settings_sheet || true
   sleep 2

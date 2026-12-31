@@ -244,7 +244,7 @@ describe('任务备注编辑', () => {
     await act(async () => {
       await useTaskStore
         .getState()
-        .setNote(id, `${'很长的第一行'.repeat(10)}\n第二行不该出现在 chip 里`);
+        .setNote(id, `${'很长的第一行'.repeat(20)}\n第二行不该出现在 chip 里`);
     });
 
     const el = await mountFor(id);

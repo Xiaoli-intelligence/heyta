@@ -31,6 +31,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 import { OFFICIAL_SITE_ORIGIN } from '@heyta/app-host';
 import { OPERATOR, operatorFilingLine } from '@heyta/legal';
 
@@ -56,6 +57,7 @@ let container: HTMLDivElement | undefined;
 
 beforeEach(async () => {
   localStorage.clear();
+  prepareReturningDevice();
   localStorage.setItem('privacy.consent', JSON.stringify({ decision: 'local-only', decidedAt: new Date().toISOString() }));
   usePrivacyStore.setState({ open: false, reason: 'first-launch', notPersisted: false });
   __resetOpLogForTests();
@@ -387,11 +389,21 @@ describe('侧栏导航', () => {
     });
     expect(titleEl(), '日历页挂着上一个视图残留的象限名').toBe('日历');
 
-    // ③ 搜索同理 —— 它同样不在那张白名单上。
+    // ③ 搜索是浮层：底层视图与标题保持日历，关闭后仍回到日历。
     await act(async () => {
       railTab('搜索')!.click();
     });
-    expect(titleEl(), '搜索页挂着上一个视图残留的象限名').toBe('搜索');
+    expect(
+      container!.querySelector('[data-testid="search-overlay-surface"]'),
+      '搜索应当以浮层打开',
+    ).not.toBeNull();
+    expect(titleEl(), '搜索浮层不改底层视图标题').toBe('日历');
+    await act(async () => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await Promise.resolve();
+    });
+    expect(container!.querySelector('[data-testid="search-overlay-surface"]')).toBeNull();
+    expect(titleEl()).toBe('日历');
 
     // ④ 回任务视图：筛选还在象限上，标题也就还是象限名。
     await act(async () => {
@@ -990,7 +1002,8 @@ describe('信息架构：rail / sidebar / header 的分工', () => {
     //
     // 默认主段 = 4 个高频目的地（任务/日历/习惯/搜索）+ 单一 AI Agent 入口。
     // Agent 是统一聊天入口，不再拆成工具/会话多个目的地。
-    // 低频的**看板 / 四象限 / 时间线**进入「更多」，但仍必须保持可达。
+    // 低频的**四象限 / 时间线**进入「更多」，仍必须保持可达；
+    // 看板作为任务布局从侧栏当前清单行切换（2026-12-15 导航统一）。
     // 🔴 回收站**不在 rail 上了**（2026-11-04 滴答对齐 D2，搬到侧栏底部，见下面那条）。
     //
     // ⚠️ 2026-11-10：`看板` 进这一组，顺序 = 它在 `MODULE_VIEW_TABS` 里的声明序
@@ -1018,7 +1031,7 @@ describe('信息架构：rail / sidebar / header 的分工', () => {
     const overflowLabels = [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((button) =>
       (button.textContent ?? '').trim(),
     );
-    expect(overflowLabels, '低频视图必须在「更多」里可达').toEqual(['四象限', '看板', '时间线']);
+    expect(overflowLabels, '低频视图必须在「更多」里可达').toEqual(['四象限', '时间线']);
 
     const header = container.querySelector('.ht-header');
     expect(header, '没有 header').not.toBeNull();
@@ -1035,14 +1048,20 @@ describe('信息架构：rail / sidebar / header 的分工', () => {
     expect(sidebar!.textContent ?? '').toContain('今天');
   });
 
-  it('🔴 没有范围的视图（设置）**不画 sidebar**', async () => {
+  it('🔴 设置以浮层打开，底层任务视图与 sidebar 保留', async () => {
     const { container } = await mountApp();
+    const sidebar = container.querySelector('.ht-sidebar');
+    expect(sidebar, '任务视图本来就有范围列').not.toBeNull();
     await openSettingsViaAvatar(container);
 
     expect(
+      container.querySelector('[data-testid="settings-sheet"]'),
+      '设置应当作为一个浮层出现',
+    ).not.toBeNull();
+    expect(
       container.querySelector('.ht-sidebar'),
-      '设置视图不该有范围列 —— 那列东西与它无关',
-    ).toBeNull();
+      '设置是盖在当前视图上的浮层，底层的范围列保留',
+    ).toBe(sidebar);
   });
 
   it('侧栏不再列「四象限」那组筛选（2026-11-27：四象限只在四象限视图里看）', async () => {

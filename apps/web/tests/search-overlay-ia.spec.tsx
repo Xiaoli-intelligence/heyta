@@ -24,6 +24,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 import { initOpLog, __resetOpLogForTests } from '../src/lib/oplog.js';
 import { useTaskStore } from '../src/features/tasks/store.js';
@@ -42,6 +43,7 @@ let container: HTMLDivElement | undefined;
 
 beforeEach(async () => {
   localStorage.clear();
+  prepareReturningDevice();
   localStorage.setItem('privacy.consent', JSON.stringify({ decision: 'local-only', decidedAt: new Date().toISOString() }));
   usePrivacyStore.setState({ open: false, reason: 'first-launch', notPersisted: false });
   __resetOpLogForTests();

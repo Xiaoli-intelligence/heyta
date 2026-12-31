@@ -122,7 +122,7 @@ export function EmptyState(props: EmptyStateProps): React.JSX.Element {
         action: { alignItems: 'center', gap: tokens['space.2'] }, 
         detailDanger: { color: tokens['color.danger'] },
         // 🔴 `section` 档：**不居中、不占页面高度**。它画的是"卡片里的一行占位"，
-        //    所以根节点除了行间距什么都没有 —— 沿用页面档的 `paddingVertical: space.16`
+        //    所以根节点除了行间距什么都没有 —— 沿用页面档的 `paddingVertical: space.12`
         //    会把设置页撑出一大块空白，那是视觉回归，不是统一。
         rootSection: { gap: tokens['space.2'] },
         // 🔴 `line` 档：**一行辅助文字**。它住在分组标签下面（侧栏"今天"、
@@ -132,7 +132,7 @@ export function EmptyState(props: EmptyStateProps): React.JSX.Element {
         rootLine: { gap: tokens['space.1'] },
         // 🔴 `card` 档：**居中但紧凑**。它是 `page` 的紧凑版，所以
         //    **只继承"居中"这一条，一级上下留白都不继承** ——
-        //    `page` 的 `paddingVertical: space.16`（64px）×2 在 24rem 的下拉面板、
+        //    `page` 的 `paddingVertical: space.12`（48px）×2 在 24rem 的下拉面板、
         //    月历格、日档那条"带"里会把"没有内容"画成一整块空白。
         //    外框的内边距归**所在卡片**（这一档的契约就是"留白由容器给"），
         //    这里只保留 `space.2` 的行距。
@@ -155,7 +155,7 @@ export function EmptyState(props: EmptyStateProps): React.JSX.Element {
 
   const size = view.size;
   // 🔴 四档各自的根节点，**任何一档都不许"落到兜底分支"**：
-  //    `styles.root` 带 `space.16` 的页面级留白，非 `page` 档掉进去
+  //    `styles.root` 带 `space.12` 的页面级留白，非 `page` 档掉进去
   //    都会把紧凑的容器撑成一块空白（`card` 就是这么被错用的）。
   //    所以这里写成显式的四支、不写 `: styles.root` 这种兜底 ——
   //    新增第五档时 TS 不会报错（联合类型变宽不是错），但

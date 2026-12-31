@@ -630,8 +630,14 @@ describe('调用点与顺序（删掉或挪晚都会红）', () => {
     assertOrdered(
       body,
       /askLegalRecheck\(\)/,
-      /startRealtime\(\)/,
+      /scheduler\?\.notifyConfigured\(\)/,
       '反过来写就是"每次登录先把数据推出去、再收到要补签" —— 那道闸只剩事后弹个窗',
+    );
+    assertOrdered(
+      body,
+      /scheduler\?\.notifyConfigured\(\)/,
+      /startRealtime\(syncSignals\)/,
+      '补签闸必须排在调度器与实时通道之前：先问，再放行出站',
     );
   });
 
@@ -660,7 +666,7 @@ describe('调用点与顺序（删掉或挪晚都会红）', () => {
       /dataEgressAllowed\(\)/.test(callback),
       '回调没读闸门：那是把"要不要放行"又写了一遍',
     ).toBe(true);
-    expect(/startRealtime\(\)/.test(callback), '放行那一支没重建通道').toBe(true);
+    expect(/startRealtime\(syncSignals\)/.test(callback), '放行那一支没重建通道').toBe(true);
     expect(/notifyConfigured\(\)/.test(callback), '放行那一支没把拦下期间攒的改动补出去').toBe(true);
     expect(/stopRealtime\(\)/.test(callback), '拦下那一支没关通道').toBe(true);
     // 🔴 不许在这里调**模块那个** `notifyConfigured()`（它会重问一次 ⇒ 死循环）。

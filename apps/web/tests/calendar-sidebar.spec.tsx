@@ -34,6 +34,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 (globalThis as unknown as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
 (globalThis as unknown as { IDBKeyRange: typeof IDBKeyRange }).IDBKeyRange = IDBKeyRange;
@@ -59,6 +60,7 @@ let dbName: string;
 async function resetStores(): Promise<void> {
   __resetOpLogForTests();
   localStorage.clear();
+  prepareReturningDevice();
   dbName = `calendar-sidebar-${Math.random().toString(36).slice(2)}`;
   await initOpLog(dbName);
   // 🔴 三个 store 都是**模块级单例**，不随库重置。上一轮勾的清单、翻到的月份

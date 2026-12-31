@@ -20,6 +20,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 import { App } from '../src/App.js';
 import { LocaleHost } from '../src/lib/locale-host.js';
@@ -705,6 +706,7 @@ describe('🔴🔴 时间线真的能点到（不是"写好了没人挂载"）',
   beforeEach(async () => {
     (globalThis as unknown as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
     localStorage.clear();
+    prepareReturningDevice();
     __resetOpLogForTests();
     await initOpLog();
   });

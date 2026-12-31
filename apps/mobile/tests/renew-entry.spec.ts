@@ -128,7 +128,7 @@ describe('移动端续费入口', () => {
    */
   it('订阅页挂上了它、「我的」有入口、设置目录有这一节', () => {
     const src = profile();
-    expect(subscriptionSection()).toMatch(/<RenewSection \/>/);
+    expect(subscriptionSection()).toMatch(/<RenewSection\s+entitled=/);
     expect(src).toContain("testID: 'profile-entry-subscription'");
     expect(src).toContain("setSettingsSection('subscription')");
     expect(settingsScreen()).toContain("case 'subscription'");

@@ -65,7 +65,7 @@ const BRANCHES: readonly {
   {
     label: 'all（兜底本身）',
     filter: { kind: 'all' },
-    title: '收集箱是空的',
+    title: '暂无待办任务',
     variant: 'tasks',
   },
   {
@@ -95,19 +95,19 @@ const BRANCHES: readonly {
   {
     label: 'tomorrow（无自有文案 ⇒ 兜底到 all，图借今天）',
     filter: { kind: 'tomorrow' },
-    title: '收集箱是空的',
+    title: '暂无待办任务',
     variant: 'today',
   },
   {
     label: 'project（无自有文案 ⇒ 兜底到 all，图用清单）',
     filter: { kind: 'project', projectId: 'p1' },
-    title: '收集箱是空的',
+    title: '暂无待办任务',
     variant: 'projects',
   },
   {
     label: 'tag（无自有文案 ⇒ 兜底到 all，图用标签）',
     filter: { kind: 'tag', tagId: 't1' },
-    title: '收集箱是空的',
+    title: '暂无待办任务',
     variant: 'tags',
   },
 ];

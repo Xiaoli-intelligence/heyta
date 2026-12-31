@@ -34,6 +34,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 (globalThis as unknown as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
 (globalThis as unknown as { IDBKeyRange: typeof IDBKeyRange }).IDBKeyRange = IDBKeyRange;
@@ -178,6 +179,7 @@ beforeEach(async () => {
   };
   __resetOpLogForTests();
   localStorage.clear();
+  prepareReturningDevice();
   dbName = `search-panel-${Math.random().toString(36).slice(2)}`;
   await initOpLog(dbName);
 });

@@ -23,11 +23,14 @@
 - 生成物门禁：`check:brand-assets`、`check:pwa`、`check:legal-copy`、`check:server-copy`、`gen:entries --check`、`check:site-control-names`
 - 真实浏览器截图：`evidence/landing-desktop.png`、`landing-mobile.png`、`landing-en.png`、`web-boot.png`
 
-既有失败（与本次改动无关，未修改）：
-- `@heyta/domain` 全量套件中农历逐日往返用例在并发负载下超过 5s；单独复跑通过
-- `check:ui-language`：`RecordBoardPanel.tsx` / `TaskBoard.tsx` 12 处既有硬编码文案
-- `check:mobile-e2e-labels`：`verify-mobile-auth.sh` 引用的「保存并启用同步」在 HEAD 已不存在
-- `@heyta/ui` 2 项源码形状测试；`@heyta/mobile` 5 项组件重构后过期断言；Web 全量中 16 个文件的既有界面/黄金 DOM 断言
-- `docs-link-check`：289 处既有章节引用不匹配
+后续修复（2026-12-31 第二批，与本品牌改名分开提交）：
+- `@heyta/domain`：农历逐日往返用例显式放宽到 30s，全量 1508 项通过。
+- `check:ui-language`：`TaskBoard` 迁到 i18n；`RecordBoardPanel` 是 product-kit 生成的双语组件，按生成器签名精确豁免，全部 685 个扫描文件通过。
+- `check:mobile-e2e-labels`：删除随自动同步已移除的「保存并启用同步」锚点，设备腿 44 个脚本通过。
+- Web：16 个文件的 76 条失败全部修复（首启前置、新导航/浮层交互、当前词条、备注 80 字截断、窄屏规则块解析），全量 2850 通过 / 13 跳过；并确认 Web 清单空态文案按 056c8837 的产品裁决保持移除（同时更新了过期的跨端断言）。
+- `@heyta/ui` 2 条（空态 96px 留白、任务规划只读字段登记）：全量 1081 通过。
+- `@heyta/mobile` 5 条（同步回调签名、自查词条与共享创建弹层、订阅挂载 props）：全量 1437 通过。
+- `@heyta/landing` mockup 形状 2 条（页头新 `task-views`/`task-board` 锚点）：全量 1458 通过。
+- `check:docs`：`docs-link-check` 支持 `AGENT-MAP §4a` 旧号别名与显式 HTML 锚点；补老 §0.1/§2 迁移行并登记父仓共享规范链接，检查通过。
 
 未覆盖：商标/域名/应用商店重名核验与真实上架提审、新图标重绘与「已落定」完成动效。

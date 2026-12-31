@@ -645,6 +645,7 @@ export const zhCN = {
   'web.records.preview': '查看修改明细',
   'web.records.task': '任务',
   'web.records.workspace': '清单字段与规则',
+  'web.records.showField': '显示 {name}',
   'web.records.teamHint': '设置保存在清单便签中，共享成员可见，修改沿用清单权限。',
   'web.records.personalHint': '设置保存在便签中，随任务同步。',
   'web.records.invalid': '清单配置有冲突或不可用，请检查设置便签。',

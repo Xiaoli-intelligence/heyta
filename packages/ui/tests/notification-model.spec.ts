@@ -127,6 +127,9 @@ describe('反向那一半：指派落地后——写点与档位同时在场，�
     'packages/app-host/src/local-api-host.ts',
     // #18 智能清单「指派给我」只读筛选分支（`t.assigneeUserId === options.currentUserId`），非写点。
     'packages/domain/src/task-filter.ts',
+    // 任务规划只读过滤：`!t.assigneeUserId || t.assigneeUserId === accountId`，
+    // 与 task-filter 同一类（读字段做可见性判断，不写指派）。
+    'packages/app-host/src/task-planning.ts',
     'packages/local-api/src/tools/shared.ts',
     'packages/local-api/src/tools/task.ts',
     'packages/ui/src/sync/notification-model.ts',

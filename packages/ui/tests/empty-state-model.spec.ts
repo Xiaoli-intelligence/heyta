@@ -310,8 +310,8 @@ describe('EmptyState.tsx 的源码形状 —— card 档的"无页面级留白"�
     throw new Error(`${key} 的花括号没有闭合`);
   };
 
-  it('锚点：page 档确实拿着那 128px 留白（不然下面那条"card 没有"就是空断言）', () => {
-    expect(styleBlock('root')).toContain("tokens['space.16']");
+  it('锚点：page 档确实拿着那 96px 留白（不然下面那条"card 没有"就是空断言）', () => {
+    expect(styleBlock('root')).toContain("tokens['space.12']");
   });
 
   it('① card 档一级上下留白都不给 —— 衬 `space.16` 就是又借了页面档的留白', () => {

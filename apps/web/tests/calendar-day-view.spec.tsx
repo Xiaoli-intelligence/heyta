@@ -44,6 +44,7 @@ const { startOfMonth, toLocalDate, FULL_SCOPE } = await import('@heyta/domain');
 /** 🔴 行数**从共享层取**，不在测试里抄一个 24 —— 抄件一定会漂。 */
 const { HOURS_IN_DAY } = await import('@heyta/ui');
 const { applyLocale } = await import('../src/lib/locale.js');
+const { prepareReturningDevice } = await import('./returning-device.js');
 /**
  * 🔴 期望串一律从**词条表**取（`en` / `zhCN` 就是 `packages/i18n` 的那两份真身），
  * 不在这个文件里抄任何一句界面文字 —— 抄进测试的第二份，从词条改名那天起就开始漂。
@@ -76,6 +77,7 @@ async function waitTitle(title: string): Promise<void> {
 }
 
 async function mount(locale?: Locale): Promise<void> {
+  prepareReturningDevice();
   // 🔴 语言的**来源**要写清楚：`resolveInitialLocale` 的第 1 层是显式偏好
   // （`locale.ts:72-73` 读 `localStorage['heyta.locale']`），它胜过 `?lang=` 与系统语言。
   // jsdom 的 `navigator.language` 恰好是 `en-US`，所以"界面是英文"这件事**不能**由它来证明 ——

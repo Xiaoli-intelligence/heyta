@@ -565,6 +565,7 @@ export const en = {
   'web.records.preview': 'Review changes',
   'web.records.task': 'Task',
   'web.records.workspace': 'List fields and rules',
+  'web.records.showField': 'Show {name}',
   'web.records.teamHint': 'Settings are in a shared note. List permissions apply.',
   'web.records.personalHint': 'Settings sync in a note with your tasks.',
   'web.records.invalid': 'Check the settings note for conflicts.',

@@ -118,13 +118,31 @@ describe('P1 那一栏"放不放得下"只有一个算法', () => {
       `@media ${ABOVE_COMPACT} and ${BELOW_WIDE}`,
       `@media ${WIDE} and ${SHORT}`,
     ]) {
-      const at = css.indexOf(q);
-      expect(at, `narrow.css 里找不到 ${q}`).toBeGreaterThan(-1);
-      const next = css.indexOf('@media', at + q.length);
-      const block = css.slice(at, next === -1 ? css.length : next);
-      expect(block, `${q} 这一块里没有隐藏详情列，那 JS 侧的"放不下"就是凭空写的`).toContain(
-        '.ht-app__detail,',
-      );
+      // 同一查询串可以出现多次（narrow.css 顶部有紧凑规则、底部又有一块详情列规则）。
+      // 要验的是「该查询下存在隐藏详情列的规则」，不能只读第一次出现的那块。
+      const blocks: string[] = [];
+      let at = css.indexOf(q);
+      while (at !== -1) {
+        const open = css.indexOf('{', at);
+        if (open === -1) throw new Error(`${q} 的规则没有花括号`);
+        let depth = 0;
+        for (let i = open; i < css.length; i += 1) {
+          if (css[i] === '{') depth += 1;
+          else if (css[i] === '}') {
+            depth -= 1;
+            if (depth === 0) {
+              blocks.push(css.slice(at, i + 1));
+              break;
+            }
+          }
+        }
+        at = css.indexOf(q, at + q.length);
+      }
+      expect(blocks.length, `narrow.css 里找不到 ${q}`).toBeGreaterThan(0);
+      expect(
+        blocks.some((block) => block.includes('.ht-app__detail,')),
+        `${q} 这一档里没有隐藏详情列，那 JS 侧的"放不下"就是凭空写的`,
+      ).toBe(true);
     }
   });
 

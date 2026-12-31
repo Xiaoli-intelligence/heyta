@@ -599,13 +599,13 @@ describe('#7 页头右侧：登记处 ⟷ 真应用 `.ht-header__actions`', () =
 
   it('解析器读得出东西（阳性对照：挡"改名/挪走之后恒返回空集，于是双向都绿"）', () => {
     expect(webTestids()).toEqual([
-      // 批量栏（模式态才渲染）
+      // 批量栏（模式态才渲染）—— 重复任务提示排在批量动作之后（与产品顺序一致）
       'bulk-toolbar',
       'bulk-complete',
-      'bulk-repeat-warning',
       'bulk-move',
       'bulk-delete',
       'bulk-exit',
+      'bulk-repeat-warning',
       // ⌘Z 撤销回执（R19，`5bc42d31`）：全局的，住在这一段里，
       // 但**只有失败才出现**、4 秒自己消失。
       'history-notice',
@@ -613,6 +613,9 @@ describe('#7 页头右侧：登记处 ⟷ 真应用 `.ht-header__actions`', () =
       // 页头唯一的功能入口
       'task-menu-open',
       'task-menu',
+      // 任务菜单里的视图与看板布局入口（2026-12 导航统一后从 rail 收起）
+      'task-views',
+      'task-board',
       // R8 标签管理（B 包 `e69f08f5`）：住在 `⋯` 里
       'manage-tags-open',
       'task-select-open',

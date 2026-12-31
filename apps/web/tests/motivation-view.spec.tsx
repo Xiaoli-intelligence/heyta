@@ -21,6 +21,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { enableModules } from './enable-all-modules.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 (globalThis as unknown as { indexedDB: IDBFactory }).indexedDB = new IDBFactory();
 (globalThis as unknown as { IDBKeyRange: typeof IDBKeyRange }).IDBKeyRange = IDBKeyRange;
@@ -90,6 +91,7 @@ function byText(text: string): HTMLElement | undefined {
 }
 
 beforeEach(async () => {
+  prepareReturningDevice();
   // 这些用例要走「成长/番茄钟/便签」——它们默认是关的（见 enable-all-modules.ts）。
   enableModules(['focus', 'growth', 'notes']);
   __resetOpLogForTests();

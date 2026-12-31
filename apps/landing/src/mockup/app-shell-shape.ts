@@ -319,7 +319,7 @@ export const SHELL_HEADER_ACTIONS: readonly ShellHeaderAction[] = [
     labelKey: 'web.shell.overflow.label',
     // `manage-tags-open`（R8 标签管理，B 包 `e69f08f5`）住在 `⋯` 里 —— 与排序、
     // 「选择任务」同居一个"视图设置"面。它**不是**页头的独立控件，所以归这一项。
-    anchors: ['task-menu-open', 'task-menu', 'manage-tags-open'],
+    anchors: ['task-menu-open', 'task-menu', 'task-views', 'task-board', 'manage-tags-open'],
     // 产品那边是 `view === 'tasks'`（**不是** `visible.length > 0`）—— 空列表里 `⋯` 也在。
     onlyForView: 'tasks',
   },

@@ -89,6 +89,7 @@ const SKIP_PATHS = ['research/upstream', 'research/standalone', 'research/parts'
  */
 const UNTRACKED_LINK_OK = new Map([
   ['docs/operations/icp-app-filing.values.local.md', '真实填报值含证件号与手机号，刻意不进仓库（.gitignore 的 *.local.md）'],
+  ['../_shared/docs/standards/versioning.md', '跨项目版本规范住在同级共享仓 _shared，本仓只链接不复制正文；同机工作区可读、干净单仓检出不跟踪'],
   ['.local/profile-center-evidence-20261118/', 'iPad 模拟器实拍证据（含设备截图），刻意只留本机；计划里保留可点的本机路径便于复核'],
   ['.agents/skills/tencent-cloud-icp-app-filing/', '指向仓库外（另一个项目）的本机 skill 软链，.gitignore 逐条拦在库外；提交进去对所有克隆者都是死链'],
   /*
@@ -488,6 +489,31 @@ function sectionNumbers(markdown) {
   return map;
 }
 
+/**
+ * `AGENT-MAP.md §4a` 的旧章节号 → 标题。
+ *
+ * 拆分前的引用（`AGENTS.md §3.5`、`§6.2`、`§7`…）按该表继续有效，但旧号已经
+ * 不在 `AGENTS.md` 的正文标题里。检查器必须把那块表当成 `AGENTS.md` 的章节别名，
+ * 否则会把全仓数百条合法的旧号引用误判成「该章节号不存在」。
+ */
+let legacyAgentSectionsCache;
+function legacyAgentSections() {
+  if (legacyAgentSectionsCache !== undefined) return legacyAgentSectionsCache;
+  let map = new Map();
+  try {
+    const md = readFileSync(join(ROOT, 'AGENT-MAP.md'), 'utf8');
+    const start = md.search(/^##\s+4a\./m);
+    if (start !== -1) {
+      const next = md.indexOf('\n## ', start + 1);
+      map = sectionNumbers(md.slice(start, next === -1 ? md.length : next));
+    }
+  } catch {
+    map = new Map();
+  }
+  legacyAgentSectionsCache = map;
+  return map;
+}
+
 // ── 自检：这个检查器自己的解析逻辑 ──────────────────────────────
 //
 // 🔴 门禁自己也得能被验证。这一节是有来历的：本文件曾经**同时**带着两个缺陷 ——
@@ -526,6 +552,7 @@ function assertSelfTest() {
   //      纯数字那档 1 条阴性对照（放宽不许把原来认得的形状弄丢）。
   eq('§1a 要整体解析（不能截成 1）', refNumOf('见 `x.md` §1a 第 1 条'), '1a');
   eq('§4d 要整体解析（不能截成 4）', refNumOf('见 `x.md` §4d）。'), '4d');
+  eq('显式 HTML 锚点（<a id>）也要进页内锚点索引', headingSlugs('<a id="product-interaction"></a>\n## 1.4 主工作区的导航与交互\n').has('product-interaction'), true);
   eq('字母后缀标题要进索引', sectionNumbers('### 1a. 勘误段的边界\n').get('1a'), '勘误段的边界');
   eq('纯数字标题不受影响', sectionNumbers('## 3. 结论\n').get('3'), '结论');
   const letterBoth = sectionNumbers('## 4. 翻车记录\n## 4d. M2-D 通过\n');
@@ -576,6 +603,11 @@ function assertSelfTest() {
   // (5) 表格行号也算章节号。
   //     来源：`docs/research/feature-matrix.md` 是需求矩阵 `| 1.2 | 子任务（树形，可折叠） | P0 |`，
   //     那里**没有** `## 1.2` 标题，而 `§1.2` 这个引用是**对的**。
+  eq(
+    '三列表格（AGENT-MAP §4a 旧号映射）仍取第二列做标题',
+    sectionNumbers('| 3.5 | 宿主外壳的边界 | [hard-constraints.md](x) §3.5 |\n').get('3.5'),
+    '宿主外壳的边界',
+  );
   const tbl = sectionNumbers('| 1.2 | 子任务（树形，可折叠） | P0 |\n');
   eq('表格行号要算章节号', tbl.get('1.2'), '子任务（树形，可折叠）');
   eq('标题仍然优先于表格行', sectionNumbers('## 1.2 真标题\n| 1.2 | 表里的 |\n').get('1.2'), '真标题');
@@ -697,7 +729,14 @@ for (const file of files) {
         continue;
       }
 
-      const sections = sectionNumbers(readFileSync(targetPath, 'utf8'));
+      const realSections = sectionNumbers(readFileSync(targetPath, 'utf8'));
+      const legacy = basename(targetPath) === 'AGENTS.md' ? legacyAgentSections() : undefined;
+      const sections = new Map(realSections);
+      if (legacy !== undefined) {
+        for (const [num, title] of legacy) {
+          if (!sections.has(num)) sections.set(num, title);
+        }
+      }
       checkedRefs++;
 
       let realTitle = sections.get(refNum);
@@ -733,6 +772,8 @@ for (const file of files) {
       if (claimed === null || claimed.length < 2) continue;
       // 本节标题的前缀 ⇒ 引用是对的（真实标题常带括号补充）。
       if (realTitle.startsWith(claimed)) continue;
+      // 旧号映射的标题也算数（`AGENTS.md §6 常用命令` 与现行 §6「工作流」并存）。
+      if (legacy?.get(refNum)?.startsWith(claimed)) continue;
 
       // 🔴 只在「这段话**确实是目标文档里另一个章节的标题**」时才报错。
       //
@@ -801,6 +842,11 @@ function headingSlugs(markdown) {
       continue;
     }
     if (inFence) continue;
+    // 显式锚点（<a id="…"></a> / <a name="…"></a>）是给稳定链接用的，
+    // 标题改名时由它保住旧引用（如 product-interaction、task-actions）。
+    for (const anchor of rawLine.matchAll(/<a\s+(?:id|name)=(["'])([^"']+)\1/gi)) {
+      out.add(anchor[2]);
+    }
     const m = /^#{1,6}\s+(.*?)\s*$/.exec(rawLine);
     if (!m) continue;
     const base = ghSlug(m[1]);

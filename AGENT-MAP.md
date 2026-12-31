@@ -76,6 +76,8 @@
 
 | 编号 | 原内容 | 现在在哪 |
 |---|---|---|
+| 0.1 | 判「做不做」的只有用户价值（最高优先级） | [AGENTS.md](AGENTS.md) 开头的「先看用户价值」段（精简后不再单列小节号） |
+| 2 | 仓库地图 | [AGENT-MAP.md](AGENT-MAP.md) §2 与 [repo-map.md](docs/agents/repo-map.md) |
 | 3.1 | 可维护性门槛 | [`hard-constraints.md`](docs/agents/hard-constraints.md) §3.1 |
 | 3.2 | 许可证 | [`hard-constraints.md`](docs/agents/hard-constraints.md) §3.2 |
 | 3.3 | schema 与持久化字段 | [`hard-constraints.md`](docs/agents/hard-constraints.md) §3.3 |

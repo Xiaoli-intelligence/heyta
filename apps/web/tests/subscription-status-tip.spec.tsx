@@ -15,7 +15,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nProvider } from '@heyta/i18n';
+import { I18nProvider, zhCN } from '@heyta/i18n';
 
 /**
  * 把订阅 store 钉成"已到期"这一支。
@@ -37,7 +37,7 @@ vi.mock('../src/features/subscription/store.js', () => {
 
 const { SubscriptionPanel } = await import('../src/features/subscription/SubscriptionPanel.js');
 
-const LOCAL_DATA = '到期不会删任何数据';
+const LOCAL_DATA = zhCN['web.subscription.status.localData'];
 
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
@@ -69,7 +69,7 @@ function renderPanel(): HTMLDivElement {
 }
 
 describe('订阅状态气泡：同一句话不许印两遍', () => {
-  it('🔴 「到期不会删任何数据」在气泡正文里**恰好出现一次**', () => {
+  it('🔴 本机数据保留说明在气泡正文里**恰好出现一次**', () => {
     const el = renderPanel();
     const tip = el.querySelector('[data-testid="tip-subscription-status"]');
     expect(tip).toBeTruthy();

@@ -65,7 +65,7 @@ export function TaskBoard({
               <label key={f.id}>
                 <input
                   type="checkbox"
-                  aria-label={(locale === 'en' ? 'Show ' : '显示 ') + f.name}
+                  aria-label={t('web.records.showField', { name: f.name })}
                   checked={!hidden.includes(f.id)}
                   onChange={(e) =>
                     apply(e.target.checked ? hidden.filter((key) => key !== f.id) : [...hidden, f.id], sort)

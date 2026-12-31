@@ -31,6 +31,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 import './enable-all-modules.js';
 
@@ -60,6 +61,7 @@ async function flush(): Promise<void> {
 }
 
 async function mount(): Promise<void> {
+  prepareReturningDevice();
   container = document.createElement('div');
   document.body.appendChild(container);
   root = createRoot(container);

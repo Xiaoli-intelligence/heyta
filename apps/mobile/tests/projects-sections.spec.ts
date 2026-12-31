@@ -95,9 +95,6 @@ describe('文案复用既有词条（零新增同义键）', () => {
       'mobile.lists.remove',
       'common.organizer.lists.empty',
       'mobile.lists.removeHint',
-      'mobile.lists.nameLabel',
-      'mobile.lists.newPlaceholder',
-      'mobile.lists.add',
     ]) {
       expect(lists, `ListsSection 少用了词条 ${key}`).toContain(`t('${key}'`);
     }
@@ -107,39 +104,46 @@ describe('文案复用既有词条（零新增同义键）', () => {
       'mobile.tags.remove',
       'common.organizer.tags.empty',
       'mobile.tags.removeHint',
-      'mobile.tags.nameLabel',
-      'mobile.tags.newPlaceholder',
-      'mobile.tags.add',
     ]) {
       expect(tags, `TagsSection 少用了词条 ${key}`).toContain(`t('${key}'`);
+    }
+
+    // 新建清单/标签的名称与标题现在都住在共享创建弹层里（同一份输入表单）。
+    const createSheet = readFileSync(resolve(HERE, '../src/ui/CategoryCreateSheet.tsx'), 'utf8');
+    for (const key of [
+      'mobile.lists.nameLabel',
+      'mobile.lists.add',
+      'mobile.tags.nameLabel',
+      'mobile.tags.add',
+    ]) {
+      expect(createSheet, `CategoryCreateSheet 少用了词条 ${key}`).toContain(`t('${key}'`);
     }
   });
 });
 
 /**
- * 空态那一族**跨端只有一份**，而且两端都得**接上线**。
+ * 空态那一族**跨端只有一份**；移动端接入，Web 侧栏按 2026-12 的裁决不显示。
  *
- * 这一条是 2026-10-01 对着参照图重做收集箱时补的：共享层 `OrganizerList`
- * 早就支持 `labels.empty/emptyHint`，可 web 侧栏那份 `labels` 只传了
- * `removeLabel` —— 于是"一个清单都没有"的时候界面**什么都不显示**，
- * 而移动端同样的状态下有一句说明。两个端对同一件事给出两种界面，
- * 且没有任何测试会红，正是本文件存在的理由（判据 A）。
+ * `OrganizerList` 支持 `labels.empty/emptyHint`。移动端两段传的是同一族
+ * `common.organizer.*` 词条；Web 侧栏在 `056c8837` 明确移除了空态文案
+ * （空列表只保留分组标题与创建入口），`projects-panel.spec.tsx` 也钉住了
+ * "不出现还没有清单/标签"。本文件要防的是**过期接线/第二套词条**，
+ * 所以 Web 侧断言它的缺席，移动端断言它仍在。
  *
  * ⚠️ 源码级断言（不渲染）：本套件跑在 node 环境，`@heyta/ui` 会拖进
  * `react-native`。这里能钉住的是"接线在不在、词条是不是同一族"。
  */
-describe('空态词条是 `common.organizer.*`，两个宿主都接了线', () => {
+describe('空态词条是 `common.organizer.*`：移动端接入，Web 侧栏不显示空态文案', () => {
   const REPO = resolve(HERE, '../../..');
   const read = (rel: string): string => readFileSync(resolve(REPO, rel), 'utf8');
 
-  it('web 侧栏（`ProjectsPanel`）传了同一套 empty（只写事实，不传 hint）', () => {
+  it('web 侧栏（`ProjectsPanel`）按 056c8837 不传 empty / emptyHint', () => {
     const panel = read('apps/web/src/features/projects/ProjectsPanel.tsx');
     for (const key of ['common.organizer.lists.empty', 'common.organizer.tags.empty']) {
-      expect(panel, `web 侧栏没有接线词条 ${key}`).toContain(`t('${key}'`);
+      expect(panel, `web 侧栏又接回了空态文案 ${key}`).not.toContain(key);
     }
-    // 🔴 2026-11-25 产品裁决（AGENTS §0.2）：空态只写事实、不写引导。
-    // 这两段下面就是输入框，不需要再用一句话教用户"输入名称就能新建"。
-    expect(panel, '空态又带上了引导句').not.toContain('empty.hint');
+    // 空列表只保留分组标题与创建入口，不写说明文字（`projects-panel.spec.tsx` 有渲染断言）。
+    expect(panel, 'web 侧栏又带上了空态引导').not.toContain('emptyHint');
   });
 
   it('旧的 `mobile.lists.empty*` / `mobile.tags.empty*` 已经改名，没有留下第二套', () => {

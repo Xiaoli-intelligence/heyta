@@ -30,6 +30,7 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb';
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { prepareReturningDevice } from './returning-device.js';
 
 import {
   IDLE_WHEEL_ACCUMULATOR,
@@ -191,6 +192,7 @@ let container: HTMLDivElement | undefined;
 async function resetStores(): Promise<void> {
   __resetOpLogForTests();
   localStorage.clear();
+  prepareReturningDevice();
   await initOpLog(`calendar-wheel-${Math.random().toString(36).slice(2)}`);
   useTaskStore.setState({ entities: currentState(), now: SEPT(28) });
   useProjectStore.setState({ projects: [], tags: [] });
