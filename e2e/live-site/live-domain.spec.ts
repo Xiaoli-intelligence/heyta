@@ -365,6 +365,13 @@ test('PWA 资产在 /app/ 子路径下拿到真身，且 SW 真的注册成功',
     '点了同意之后披露面板必须收掉（还开着就是决定没落）',
   ).toHaveCount(0, { timeout: 15_000 });
 
+  // 生产按 /app/ 构建。缺失的轮播素材会退回源码相对路径，首页仍能挂载。
+  const slides = page.getByTestId('auth-plan-scene').locator('img');
+  await slides.first().waitFor({ state: 'attached' });
+  await slides.evaluateAll(async (images) => {
+    await Promise.all(images.map((image) => (image as HTMLImageElement).decode()));
+  });
+
   /**
    * 🔴 这两个资产**不许**在 `page.evaluate` 里用 `fetch` 取 —— 要用 `page.request`。
    *

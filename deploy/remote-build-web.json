@@ -6,6 +6,7 @@
     "pnpm-workspace.yaml",
     "tsconfig.base.json",
     "apps/web",
+    "assets/illustrations/auth",
     "packages"
   ],
   "archive": [
@@ -14,6 +15,7 @@
     "pnpm-workspace.yaml",
     "tsconfig.base.json",
     "apps/web",
+    "assets/illustrations/auth",
     "packages"
   ],
   "build": "test \"$(node --version)\" = v24.9.0 && test \"$(uname -m)\" = x86_64 && npx --yes pnpm@11.8.0 install --frozen-lockfile --force && HEYTA_WEB_BASE=/app/ npx --yes pnpm@11.8.0 --workspace-concurrency=2 --filter @heyta/web... build",
