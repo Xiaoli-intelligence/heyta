@@ -215,7 +215,6 @@ async function inspect(page: Page, surface: Surface, viewport: (typeof VIEWPORTS
       });
     const layoutOverflow = horizontalOverflow.filter((item) => {
       if (item.reason || item.expectedScrollable || item.clientWidth <= 0) return false;
-      if (item.selector.includes('.css-view-')) return false;
       return item.scrollWidth - item.clientWidth >= 4;
     });
     const wraps = [...document.querySelectorAll<HTMLElement>('button, [role="tab"], [role="menuitem"], input, select')]
@@ -276,6 +275,19 @@ async function capture(page: Page, surface: Surface, viewport: (typeof VIEWPORTS
     expect(await page.locator('.ht-settings__preference-label:visible').evaluateAll((labels) =>
       labels.filter((label) => label.scrollWidth > label.clientWidth + 1).map((label) => label.textContent),
     )).toEqual([]);
+  }
+  if (surface.id === 'growth') {
+    const months = page.getByTestId('growth-heatmap-month');
+    await expect(months.first()).toBeAttached();
+    if (viewport.width === VIEWPORTS[0].width) {
+      const grid = page.getByTestId('growth-heatmap-scroll');
+      expect(await grid.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    expect(await months.evaluateAll((labels) => labels.filter((label, i) => {
+      const previous = labels[i - 1];
+      return label.scrollWidth > label.clientWidth + 1
+        || (previous && previous.getBoundingClientRect().right > label.getBoundingClientRect().left + 1);
+    }).map((label) => label.textContent))).toEqual([]);
   }
   const name = `${locale}-${theme}-${surface.id}-${viewport.width}x${viewport.height}`;
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });

@@ -98,13 +98,6 @@ function makeStyles(tokens: HeytaNativeTokens) {
       borderRadius: tokens['radius.lg'],
       backgroundColor: tokens['color.surface'],
     },
-    months: {
-      flexDirection: 'row',
-      gap: tokens['space.1'],
-    },
-    monthCell: {
-      width: tokens['icon.xs'],
-    },
     grid: {
       flexDirection: 'row',
       gap: tokens['space.1'],
@@ -180,6 +173,12 @@ export function ActivityHeatmap({
   // 分档与周列排布全部由纯函数给，这里只负责摆。
   const mapped = useMemo(() => toActivityHeatmapDays(days), [days]);
   const weeks = useMemo(() => toHeatmapWeeks(mapped), [mapped]);
+  const cell = tokens['icon.xs'];
+  const gap = tokens['space.1'];
+  const pitch = cell + gap;
+  // 月份占两列。末月只有一周时，标签向前借一格，不移动整行或后续周列。
+  const monthWidth = cell + pitch;
+  const gridWidth = Math.max(0, weeks.length * pitch - gap);
   const total = activityHeatmapTotal(mapped);
   const { less, more, scrollHint } = labels;
   const scrollRef = useRef<ScrollView>(null);
@@ -282,27 +281,27 @@ export function ActivityHeatmap({
       >
         <View>
           {/* 月份标签与格子**同一套列宽**，否则标签会与它标注的那一列错开。 */}
-          <View style={styles.months} accessible={false}>
-            {weeks.map((week, index) => (
-              <View key={`m-${String(index)}`} style={styles.monthCell}>
-                {week.month === undefined ? null : (
-                  <Text
-                    numberOfLines={1}
-                    testID="growth-heatmap-month"
-                    style={[text.caption, {
-                      color: tokens['color.foreground-muted'],
-                      width: tokens['space.8'],
-                      minWidth: tokens['space.8'],
-                      marginLeft: Math.min(0,
-                        (weeks.length - index) * (Number(tokens['icon.xs']) + Number(tokens['space.1']))
-                        - Number(tokens['space.1']) - Number(tokens['space.8'])),
-                    }]}
-                  >
-                    {labels.month(week.month)}
-                  </Text>
-                )}
-              </View>
-            ))}
+          <View style={{ height: text.caption.lineHeight }} accessible={false}>
+            {weeks.map((week, index) => {
+              if (week.month === undefined) return null;
+              // 起始残周和下一月相邻时，优先标记完整月份，避免两个标签相互覆盖。
+              if (index === 0 && weeks[1]?.month !== undefined) return null;
+              return (
+                <Text
+                  key={`m-${String(index)}`}
+                  numberOfLines={1}
+                  testID="growth-heatmap-month"
+                  style={[text.caption, {
+                    color: tokens['color.foreground-muted'],
+                    position: 'absolute',
+                    width: monthWidth,
+                    left: Math.max(0, Math.min(index * pitch, gridWidth - monthWidth)),
+                  }]}
+                >
+                  {labels.month(week.month)}
+                </Text>
+              );
+            })}
           </View>
 
           <View style={styles.grid}>

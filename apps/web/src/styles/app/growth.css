@@ -18,7 +18,8 @@
 
 [data-testid='growth-board'] {
   inline-size: 100%;
-  max-inline-size: var(--ht-layout-report-max);
+  /* 报表宽度另计热力图内边距和跨年残周，宽屏不会因滚到末端而切掉首月。 */
+  max-inline-size: calc(var(--ht-layout-report-max) + var(--ht-space-8));
   margin-inline: auto;
   min-inline-size: 0;
   padding-block-end: var(--ht-space-8);
