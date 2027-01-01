@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openApp } from './helpers';
+import { openReturningApp } from './helpers';
 
 /**
  * 侧栏的两条改动（goal-layout-audit 追加：产品负责人 2026-09-30）
@@ -74,7 +74,7 @@ async function dragBy(page: Page, dx: number): Promise<number> {
 }
 
 test('侧栏宽度：默认 = token、拖拽生效、刷新仍在、界内夹取、双击复位', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
 
   const def = await tokenPx(page, '--ht-layout-sidebar-width');
   const min = await tokenPx(page, '--ht-layout-sidebar-min-width');
@@ -130,7 +130,7 @@ test('侧栏宽度：默认 = token、拖拽生效、刷新仍在、界内夹取
 });
 
 test('把手的可拖性要看得见：idle 不画线，hover 画主蓝且比静态边框粗', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   const handle = page.locator(HANDLE);
 
   const idle = await handle.evaluate((el) => getComputedStyle(el, '::after').opacity);
@@ -168,7 +168,7 @@ test('把手的可拖性要看得见：idle 不画线，hover 画主蓝且比静
 });
 
 test('新建入口打开统一对话框：校验、取消、颜色能力和标签上下文', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   const sidebar = page.locator('aside[aria-label="清单与标签"]');
   const addList = page.getByRole('button', { name: '新建清单' });
   const listInput = page.locator('#ht-category-create-name');
@@ -194,8 +194,8 @@ test('新建入口打开统一对话框：校验、取消、颜色能力和标�
   // 提交后对话框关闭，侧栏出现新清单。
   await listInput.fill('深度工作');
   await page.getByRole('button', { name: '创建清单' }).click();
-  await expect(sidebar.getByText('深度工作', { exact: true })).toBeVisible();
   await expect(page.locator('[data-testid="category-create-dialog"]')).toHaveCount(0);
+  await expect(sidebar.getByText('深度工作', { exact: true })).toBeVisible();
   await expect(addList).toHaveAttribute('aria-expanded', 'false');
 
   // Escape 是明确取消，不会写入一条空记录。

@@ -43,6 +43,11 @@ function DurationSettings({
   const locked = focus.state.phase !== 'idle';
   const [draft, setDraft] = useState<Partial<Record<keyof FocusConfigDraft, string>>>({});
 
+  const settings = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (open) settings.current?.scrollIntoView({ block: 'nearest' });
+  }, [open]);
+
   const current = focusConfigToDraft(focus.config);
 
   const fields = [
@@ -72,6 +77,7 @@ function DurationSettings({
   return (
     <details
       className="ht-app__focus-settings"
+      ref={settings}
       data-testid="focus-config"
       open={open}
       onToggle={(e) => {

@@ -739,6 +739,7 @@
 /* 两层 bands 实际是 `.ht-header__calendar-toolbar` 的子项；这一层也跟着横过来，
    否则 actions 变成 row 之后工具栏仍竖排，两层错位照旧。 */
 .ht-header--calendar .ht-header__calendar-toolbar {
+  position: relative;
   flex-direction: row;
   flex-wrap: wrap;
   align-items: center;
@@ -836,6 +837,24 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* 原生选择器和分段视图保留读屏语义。键盘进入时，在工具栏下方显示当前焦点。 */
+.ht-content__cal-seg:focus-within,
+.ht-content__cal-sr-only:focus-within {
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  z-index: var(--ht-z-popover);
+  clip-path: none;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  block-size: auto;
+  box-sizing: border-box;
+  overflow: auto;
+  padding: var(--ht-space-2);
+  border: var(--ht-border-width-thin) solid var(--ht-color-border);
+  border-radius: var(--ht-radius-sm);
+  background: var(--ht-color-surface);
 }
 
 .ht-content__agenda-entry {

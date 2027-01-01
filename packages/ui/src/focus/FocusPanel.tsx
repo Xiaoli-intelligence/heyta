@@ -197,7 +197,7 @@ export function FocusPanel({
           minHeight: tokens['touch-target.min'],
           alignItems: 'center',
           justifyContent: 'center',
-          paddingHorizontal: tokens['space.2'],
+          padding: tokens['space.2'],
           borderRadius: tokens['radius.md'],
         },
         controls: {

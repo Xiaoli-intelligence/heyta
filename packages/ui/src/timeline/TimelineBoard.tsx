@@ -60,9 +60,6 @@ import {
 } from './board-model.js';
 import { safeLocalDate } from './model.js';
 
-/** 刻度标签的固定宽度（dp）。首/尾刻度贴边用（与旧 `GanttChart` 同值同理由）。 */
-const AXIS_LABEL_WIDTH = 64;
-
 /** 数字 → RN 百分比维度（`${number}%` 模板字面量类型，见旧 `GanttChart.pct`）。 */
 function pct(value: number): DimensionValue {
   return `${value}%`;
@@ -443,9 +440,9 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
           top: 0,
           bottom: tokens['space.2'],
           justifyContent: 'center',
-          width: AXIS_LABEL_WIDTH,
         },
         tickLabel: {
+          textAlign: 'center',
           fontSize: tokens['font-size.xs'],
           color: tokens['color.foreground-subtle'],
         },
@@ -599,10 +596,27 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
   // 🔴 紧凑档（窄屏）：刻度密度减半 —— 实测 411dp 的轨道放不下 7 个日期标签，
   // 相邻标签两两重叠成"09-2829"（2026-10-02 移动端截图人眼抓到）。
   // 今天的刻度**永远保留**（隔位过滤时不被跳掉）；定位是百分比，过滤不影响坐标。
-  const candidateTicks = compactTicks
+  const fontSize = tokens['font-size.xs'];
+  const compact = compactTicks || axisWidth < fontSize * 24;
+  const candidateTicks = compact
     ? allTicks.filter((tick, index) => index % 2 === 0 || tick.isToday)
     : allTicks;
-  const ticks = fitBoardTicks(candidateTicks, timelineWindow, axisWidth, AXIS_LABEL_WIDTH);
+  // 跨年时日期包含年份。按当前文案与字号给刻度留宽，排布和渲染共用同一宽度。
+  const captions = new Map(candidateTicks.map((tick) => {
+    const caption = tickText(tick, labels, compact, clock);
+    // 小屏把年份或“今天”放在日期上方，避免长标签挤掉左右两侧的参照日期。
+    const display = compact && tick.granularity !== 'month'
+      ? caption.replace(/^(.*)[ -](\d{2}-\d{2})$/u, '$1\n$2')
+      : caption;
+    return [tick.atMs, display];
+  }));
+  const captionWidths = Array.from(captions.values()).flatMap((caption) =>
+    caption.split('\n').map((line) =>
+      Array.from(line).reduce((width, char) => width + (char.charCodeAt(0) < 128 ? 0.65 : 1), 0) * fontSize,
+    ),
+  );
+  const labelWidth = Math.min(axisWidth, Math.ceil(Math.max(fontSize, ...captionWidths) + tokens['space.1']));
+  const ticks = axisWidth > 0 ? fitBoardTicks(candidateTicks, timelineWindow, axisWidth, labelWidth) : [];
   const todayPct = todayPercent(timelineWindow, clock);
 
   const scheduled = sortRowsForBoard(
@@ -678,15 +692,16 @@ export function TimelineBoard(props: TimelineBoardProps): React.JSX.Element {
                   styles.tick,
                   {
                     left,
+                    width: labelWidth,
                     alignItems: 'center',
                   },
                 ]}
               >
                 <Text
-                  numberOfLines={1}
+                  numberOfLines={compact ? 2 : 1}
                   style={[styles.tickLabel, tick.isToday ? styles.tickToday : undefined]}
                 >
-                  {tickText(tick, labels, compactTicks, clock)}
+                  {captions.get(tick.atMs)}
                 </Text>
               </View>
             );

@@ -40,7 +40,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import type { Locator } from '@playwright/test';
 
-import { addTask, openApp, parkCursor, switchView } from './helpers';
+import { addTask, openReturningApp, parkCursor, switchView } from './helpers';
 
 /** 🔴 按本文件位置解析，不用相对路径（`detail-column-slot.spec.ts` 文件头记着那次事故）。 */
 const SHOT = (name: string) =>
@@ -114,7 +114,7 @@ async function dragBy(page: Page, dx: number): Promise<number> {
 }
 
 test('D1 没东西可画时那一栏不占位：主区吃满、零横向溢出、把手不画', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   /* 🔴 载体是**日历视图**，不是"任务视图 + 没选中"（第二刀改的，判据本身一个字没动）。
      任务视图里那一格今天由 AI 面住着（2026-10-04 拍板「无状态的时候就可以默认显示
      AI Chatbot」，第二刀才兑现），它不再是"没东西可画"的那一档。
@@ -146,7 +146,7 @@ test('D1 没东西可画时那一栏不占位：主区吃满、零横向溢出�
 });
 
 test('D2 选中一条任务之后那一栏回来，宽走 token，把手正压在交界上', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await addAndOpenTask(page, '详情栏回来甲');
 
   // 🔴 "回来"今天有两层意思（第二刀之后）：这一栏在任务视图里**默认由 AI 面住着**，
@@ -203,7 +203,7 @@ test('D2 选中一条任务之后那一栏回来，宽走 token，把手正压�
 });
 
 test('D3 拖拽：往左变宽、刷新仍在、界内夹取、窄窗口 45vw 接管、双击与键盘等价', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await addAndOpenTask(page, '可拖宽乙');
 
   const def = await tokenPx(page, '--ht-layout-detail-width');
@@ -271,7 +271,7 @@ test('D3 拖拽：往左变宽、刷新仍在、界内夹取、窄窗口 45vw �
 });
 
 test('D4 可拖性看得见：idle 不画线，hover 画主蓝且比静态边框粗', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await addAndOpenTask(page, '看得见丙');
   const handle = page.locator(HANDLE);
 
@@ -318,7 +318,7 @@ test('D4 可拖性看得见：idle 不画线，hover 画主蓝且比静态边框
 });
 
 test('D5 用户收起：栏与把手都不画，而且不留 33px 的视口外残余', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   await addAndOpenTask(page, '收起丁');
   expect(await columnWidth(page), '起点就该有宽度（否则"收起后贴边"量的不是这次动作）').toBeGreaterThan(
     100,
@@ -371,7 +371,7 @@ test('D5 用户收起：栏与把手都不画，而且不留 33px 的视口外�
 });
 
 test('D6 两条列共用一份实现：把手都从 ColumnResizer 拿，旧模块名不许再有人引用', async ({ page }) => {
-  await openApp(page, APP_ZH);
+  await openReturningApp(page, APP_ZH);
   const app = readFileSync(
     fileURLToPath(new URL('../../apps/web/src/App.tsx', import.meta.url)),
     'utf8',
@@ -387,7 +387,15 @@ test('D6 两条列共用一份实现：把手都从 ColumnResizer 拿，旧模�
 
   // 从**哪个模块**拿：两条列的把手必须来自同一枚文件。
   expect(app).toContain("from './features/shell/ColumnResizer.js'");
-  expect(calendar).toContain("from '../shell/ColumnResizer.js'");
+  const frame = readFileSync(
+    fileURLToPath(new URL('../../apps/web/src/features/shell/SidebarFrame.tsx', import.meta.url)),
+    'utf8',
+  );
+  expect(calendar).toContain("from '../shell/SidebarFrame.js'");
+  expect(calendar).toContain('<SidebarFrame variant="calendar"');
+  expect(app).toContain('<SidebarFrame variant="tasks"');
+  expect(frame).toContain("import { SidebarResizer } from './ColumnResizer.js'");
+  expect(frame).toContain('<SidebarResizer />');
   // 不许再抄一份：旧模块名整个仓库不该还有人引用（它已经改名了）。
   expect(app, 'App.tsx 还在从旧模块名拿把手').not.toContain("from './features/shell/SidebarResizer.js'");
   expect(impl).toContain('export function SidebarResizer');

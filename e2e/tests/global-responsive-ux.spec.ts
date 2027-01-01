@@ -169,6 +169,36 @@ async function inspect(page: Page, surface: Surface, viewport: (typeof VIEWPORTS
       if (id !== '') return `#${id}`;
       return `${element.tagName.toLowerCase()}.${String(element.className).split(/\s+/u).filter(Boolean).slice(0, 2).join('.')}`;
     };
+    // Chromium 在 details 收起时仍可能报告子项上次布局的矩形。首个 summary 仍可见。
+    const hiddenReason = (element: HTMLElement) => {
+      for (let parent: HTMLElement | null = element; parent; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement && !parent.open && parent !== element
+          && !parent.querySelector(':scope > summary')?.contains(element)) return 'closed-details';
+        const style = getComputedStyle(parent);
+        if (style.position === 'absolute' && style.overflow === 'hidden'
+          && (style.clipPath === 'inset(50%)' || style.clip === 'rect(0px, 0px, 0px, 0px)')) return 'visually-hidden';
+      }
+      return null;
+    };
+    // 把手跨在两栏交界。只在把手居中且移开它后内容确实能放下时归因于命中区。
+    const isResizeExtension = (element: HTMLElement) => {
+      const edge = element.getBoundingClientRect().left + element.clientLeft + element.clientWidth;
+      for (const handle of element.querySelectorAll<HTMLElement>(':scope > [role="separator"][aria-orientation="vertical"]')) {
+        const style = getComputedStyle(handle);
+        const box = handle.getBoundingClientRect();
+        if (style.position !== 'absolute' || style.cursor !== 'col-resize' || !box.width
+          || Math.abs(box.left + box.width / 2 - edge) > 1
+          || Math.abs(box.right - edge - (element.scrollWidth - element.clientWidth)) > 1) continue;
+        const original = handle.style.cssText;
+        try {
+          handle.style.setProperty('inset-inline-end', '0', 'important');
+          return element.scrollWidth <= element.clientWidth + 1;
+        } finally {
+          handle.style.cssText = original;
+        }
+      }
+      return false;
+    };
     const visibleElements = [...document.querySelectorAll<HTMLElement>('*')].filter(isVisible);
     const horizontalOverflow = visibleElements
       .filter((element) => element.scrollWidth > element.clientWidth + 1)
@@ -180,19 +210,12 @@ async function inspect(page: Page, surface: Surface, viewport: (typeof VIEWPORTS
           scrollWidth: element.scrollWidth,
           overflowX: style.overflowX,
           expectedScrollable: style.overflowX === 'auto' || style.overflowX === 'scroll',
+          reason: hiddenReason(element) ?? (isResizeExtension(element) ? 'resize-hit-area' : null),
         };
-      })
-      .slice(0, 20);
-    // Keep the raw list above for diagnosis, but expose a smaller review list
-    // that removes known intentional/implementation geometry: scroll containers,
-    // sync status text, RN-Web layout nodes, zero-width popover descendants and
-    // the horizontally scrollable rail itself. This is still a lead list, not a
-    // defect count; each item requires visual confirmation in the screenshot.
+      });
     const layoutOverflow = horizontalOverflow.filter((item) => {
-      if (item.expectedScrollable || item.clientWidth <= 0) return false;
-      if (item.selector.includes('.ht-rail__sync__') || item.selector.includes('.css-view-')) return false;
-      if (item.selector.includes('.ht-material') || item.selector.includes('[data-testid="date-picker"]')) return false;
-      if (item.selector.includes('.ht-rail__item')) return false;
+      if (item.reason || item.expectedScrollable || item.clientWidth <= 0) return false;
+      if (item.selector.includes('.css-view-')) return false;
       return item.scrollWidth - item.clientWidth >= 4;
     });
     const wraps = [...document.querySelectorAll<HTMLElement>('button, [role="tab"], [role="menuitem"], input, select')]
@@ -258,6 +281,31 @@ async function capture(page: Page, surface: Surface, viewport: (typeof VIEWPORTS
   await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: false });
   rows.push(await inspect(page, surface, viewport, theme, locale));
 }
+
+test('隐藏辅助文字和分栏把手不能掩盖同栏裁切，展开菜单必须复测', async ({ page }) => {
+  await page.setContent(`
+    <style>
+      #pane { position:relative; width:100px }
+      [role=separator] { position:absolute; cursor:col-resize; width:8px; right:-4px; top:0; bottom:0 }
+      .short { display:block; width:20px; white-space:nowrap; overflow:hidden }
+      #sr { position:absolute; clip-path:inset(50%) }
+    </style>
+    <div id="pane">内容<div role="separator" aria-orientation="vertical" tabindex="0"></div></div>
+    <details><summary class="short">菜单标题过长</summary><button class="short" id="item">菜单选项过长</button></details>
+    <span id="sr" class="short">读屏说明</span>
+  `);
+  const measure = () => inspect(page, { kind: 'view', id: 'tasks', label: '任务' }, VIEWPORTS[0], 'light', 'zh-CN');
+  const closed = await measure();
+  expect(closed.horizontalOverflow).toEqual(expect.arrayContaining([
+    expect.objectContaining({ selector: '#pane', reason: 'resize-hit-area' }),
+    expect.objectContaining({ selector: '#sr', reason: 'visually-hidden' }),
+  ]));
+  expect(closed.layoutOverflow.map((item) => item.selector)).toEqual(['summary.short']);
+  await page.locator('summary').click();
+  await page.locator('#pane').evaluate((el) => el.insertAdjacentHTML('beforeend', '<div style="width:104px">同宽溢出</div>'));
+  expect((await measure()).layoutOverflow.map((item) => item.selector)).toEqual(['#pane', 'summary.short', '#item']);
+  await expect(page.getByRole('separator')).toBeVisible();
+});
 
 test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ page }) => {
   test.setTimeout(1_200_000);
@@ -340,4 +388,52 @@ test('全页面响应式 UX 审计：视图、个人中心与设置', async ({ p
   expect(rows.filter((row) => (row as { globalOverflow: boolean }).globalOverflow)).toEqual([]);
   console.log(`GLOBAL_RESPONSIVE_ROWS=${String(rows.length)}`);
   console.log(`GLOBAL_RESPONSIVE_FINDINGS=${String(findings.length)}`);
+  expect(findings.map((row) => (row as { surface: Surface }).surface.id)).toEqual([]);
+});
+
+test('跨年刻度、时长编辑、展开的侧栏和日历键盘焦点在窄屏仍可达', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 31, 12));
+  await page.addLocatorHandler(page.getByTestId('welcome-tour-scrim'), async () => {
+    await page.getByTestId('welcome-skip').click();
+  });
+  await openApp(page, '/?lang=zh-CN');
+  await addTask(page, '跨年布局');
+  for (const viewport of [VIEWPORTS[0], VIEWPORTS[2], VIEWPORTS[4]]) {
+    await page.setViewportSize(viewport);
+    await navigateView(page, 'tasks', '任务');
+    const toggle = page.getByTestId('task-scope-toggle');
+    if (await toggle.isVisible()) await toggle.click();
+    await page.getByTestId('sidebar-inbox-options').click();
+    const choice = page.getByTestId('sidebar-layout-project');
+    await expect(choice).toBeVisible();
+    await expect.poll(() => choice.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    await page.getByTestId('sidebar-inbox-options').click();
+    if (await page.locator('.ht-scope-drawer[open]').isVisible()) await page.keyboard.press('Escape');
+
+    await navigateView(page, 'calendar', '日历');
+    const select = page.getByTestId('calendar-view-select');
+    for (const control of [page.getByTestId('calendar-view-tabs').getByRole('tab').first(), select]) {
+      await control.focus();
+      await expect(control).toBeFocused();
+      await expect(control).toBeInViewport({ ratio: 1 });
+      expect(await control.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      })).toBe(true);
+    }
+    await page.keyboard.press('Tab');
+    await navigateView(page, 'focus', '番茄钟');
+    await page.getByTestId('focus-time-trigger').click();
+    await expect(page.getByTestId('focus-config').locator('input').last()).toBeInViewport({ ratio: 1 });
+    await page.getByTestId('focus-config-toggle').click();
+
+    await navigateView(page, 'timeline', '时间线');
+    const ticks = page.locator('[data-testid^="timeline-tick-"]');
+    await expect(ticks.filter({ hasText: '今天' })).toHaveCount(1);
+    await expect(ticks.filter({ hasText: '2027' }).first()).toBeVisible();
+    const clipped = await ticks.locator('div').evaluateAll((elements) => elements
+      .filter((el) => el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1)
+      .map((el) => el.textContent));
+    expect(clipped).toEqual([]);
+  }
 });
