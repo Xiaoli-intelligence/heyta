@@ -1,0 +1,21 @@
+import { strict as assert } from 'node:assert';
+import { DEFAULT_PEAK_MULTIPLIER, MIN_PRODUCTION_FREE_BYTES, assertExpectedCurrent, validateCapacity, validateHealthMarker, validateReleaseIdentity, validateRollbackPlan } from './heyta-prebuilt-release.mjs';
+
+const sourceCommit = 'a'.repeat(40);
+const fingerprint = 'b'.repeat(64);
+const imageRef = `supersync:heyta-${fingerprint}`;
+const iid = `sha256:${'c'.repeat(64)}`;
+assert.deepEqual(validateReleaseIdentity({ sourceCommit, fingerprint, imageRef }), { sourceCommit, fingerprint, imageRef });
+assert.throws(() => validateReleaseIdentity({ sourceCommit, fingerprint, imageRef: 'supersync:local' }), /不可变/);
+const archiveBytes = 100_000_000;
+assert.deepEqual(validateCapacity({ freeBytes: MIN_PRODUCTION_FREE_BYTES + archiveBytes * DEFAULT_PEAK_MULTIPLIER, archiveBytes }), { freeBytes: MIN_PRODUCTION_FREE_BYTES + archiveBytes * DEFAULT_PEAK_MULTIPLIER, required: MIN_PRODUCTION_FREE_BYTES + archiveBytes * DEFAULT_PEAK_MULTIPLIER, headroom: 0 });
+assert.throws(() => validateCapacity({ freeBytes: MIN_PRODUCTION_FREE_BYTES + archiveBytes, archiveBytes }), /空间不足/);
+assert.equal(assertExpectedCurrent({ actual: iid, expected: iid }), true);
+assert.throws(() => assertExpectedCurrent({ actual: iid, expected: `sha256:${'d'.repeat(64)}` }), /CAS/);
+const rollbackTag = 'supersync:heyta-rollback-20261227T120000Z-abcdef123456';
+assert.equal(validateRollbackPlan({ oldImage: iid, rollbackTag }), true);
+assert.throws(() => validateRollbackPlan({ oldImage: '', rollbackTag }), /旧镜像/);
+assert.throws(() => validateRollbackPlan({ oldImage: iid, rollbackTag: 'supersync:rollback' }), /回退 tag/);
+assert.deepEqual(validateHealthMarker(JSON.stringify({ status: 'ok', source_commit: sourceCommit, fingerprint }), { sourceCommit, fingerprint }), { status: 'ok', source_commit: sourceCommit, fingerprint });
+assert.throws(() => validateHealthMarker('<html>200</html>', { sourceCommit, fingerprint }), /JSON/);
+console.log('heyta-prebuilt-release.test: identity/CAS/capacity/rollback/health cases passed');
